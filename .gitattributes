@@ -1,2 +1,5 @@
 # Codex profiles include byte-checked instruction assets. Keep repository bytes unchanged.
 src/openai/codex_profiles/** -text
+
+# Keep shell scripts LF across Windows and Linux checkouts.
+*.sh text eol=lf

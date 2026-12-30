@@ -166,7 +166,7 @@ def test_latest_profile_matches_authoritative_release_source():
 @pytest.mark.parametrize("current,minimum,expected", [
     (VERSION, "0.177.0", True), ("0.169.0", "0.177.0", False),
     (VERSION, "0.180.0", True), (VERSION, "0.180.0-alpha.11", True),
-    (VERSION, "0.178.0-alpha.1", False), (VERSION, VERSION, True),
+    ("0.177.3", "0.178.0-alpha.1", False), (VERSION, VERSION, True),
     ("0.157.0-alpha.10", "0.157.0", False),
     ("0.157.0-alpha.10", "0.157.0-alpha.11", False),
     ("0.180.0+build.1", VERSION, True), ("0.157.0-alpha.01", VERSION, None),

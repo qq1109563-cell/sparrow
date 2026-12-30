@@ -376,7 +376,7 @@
       "supportsReasoningSummaryParameter": true,
       "baseInstructionsFile": "rust-v0.157.0-alpha.10/gpt-5.4-base-instructions.txt",
       "baseInstructionsSha256": "f8c4032f78fdb19b46f468239c5dc757f745fbb10520e64e1e4afbf747e52fb8",
-      "sourceCodexTag": "rust-v0.180.0",
+      "sourceCodexTag": "rust-v0.157.0-alpha.10",
       "sourceModelProfileSha256": "e0bea42a4212d1797aa59b525c7bd4fc026833becd51f71a94938779c89bf9b1"
     },
     "gpt-5.4-mini": {
@@ -390,7 +390,7 @@
       ],
       "defaultReasoningEffort": "medium",
       "defaultVerbosity": "medium",
-      "sourceCodexTag": "rust-v0.180.0"
+      "sourceCodexTag": "rust-v0.153.4"
     },
     "gpt-5.2": {
       "minimalClientVersion": "0.0.1",
@@ -403,7 +403,7 @@
       ],
       "defaultReasoningEffort": "medium",
       "defaultVerbosity": "low",
-      "sourceCodexTag": "rust-v0.180.0"
+      "sourceCodexTag": "rust-v0.153.4"
     }
   }
 }
