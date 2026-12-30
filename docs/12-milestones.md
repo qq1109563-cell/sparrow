@@ -33,7 +33,7 @@
 - `state_db.py`：全部表结构 + CRUD 接口
 - `log_db.py`：全部表结构 + CRUD 接口（包括 retry_chain）
 - `server.py`：FastAPI 骨架、生命周期、/v1/messages 返回 "not implemented" JSON 并写 log
-- `deploy.sh`：systemd 安装脚本（复刻 cc-proxy，改名）
+- `deploy.sh`：Docker Compose 一键部署脚本
 - `requirements.txt`：fastapi, uvicorn, httpx, xxhash
 - 首次启动生成 `.anthropic_proxy_ids.json`
 
@@ -197,14 +197,14 @@
 ## 迁移与上线
 
 完成 M4 后即可作为 cc-proxy 的"单渠道平替"跑起来做对比验证：
-1. 把 cc-proxy 的 oauth.json 内容作为一条 `oauthAccounts` 放入 anthropic-proxy/config.json
+1. 把旧版 oauth.json 内容转换为一条 `oauthAccounts` 放入 Sparrow 的 config.json
 2. 在同一台机器上两个端口并行运行（18081 vs 18082）
 3. 部分下游 API Key 流量切到 18082 做验证
 4. 稳定 1-2 周后全面切换，cc-proxy 停止
 
 上线后若发现异常回滚：
 - 把下游流量指回 18081
-- 保留 anthropic-proxy 日志以供分析
+- 保留 Sparrow 日志以供分析
 
 ## 开发建议
 

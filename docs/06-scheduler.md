@@ -263,7 +263,7 @@ server.py 调用方后续单独记 `log_db.update_pending(request_id, affinity_h
 | `loadBalancing.priorityOrders.*` | [] | priority 模式下的用户优先级队列 |
 | `errorWindows` | [1,3,5,10,15,0] | 错误阶梯（分钟） |
 
-## 6.7 TG Bot 可干预的点
+## 6.7 管理 API 和 WebUI 可干预的点
 
 - **清空亲和绑定**：`affinity.delete_all()` 或 `affinity.delete_by_channel(key)`
 - **清除错误**：`cooldown.clear(channel_key, model=None)`

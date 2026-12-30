@@ -3,7 +3,7 @@
 Google 会不定期要求 Antigravity OAuth 账号重新验证身份。撞上这道墙时：
 
 - 文本/图片请求返回 **HTTP 403**，报错是 `Verify your account to continue.`，`details[].reason = VALIDATION_REQUIRED`，`metadata.validation_url` 是一条一次性的 Google 登录续接链接；
-- TG「🔐 管理 OAuth」账户详情的模型配额一行显示「需完成 Google 账号验证」（查额度接口返回同一个 403，Sparrow 只做分类，不缓存链接）；
+- WebUI 的 OAuth 账户详情在模型配额一行显示「需完成 Google 账号验证」（查额度接口返回同一个 403，Sparrow 只做分类，不缓存链接）；
 - **token 刷新照常成功**，账户不会被标 `auth_error`，所以「🧨 移除失效」列表里不会出现它。
 
 这是 Google 侧的账号验证，不是 token 失效，也不是 Sparrow 的问题。
@@ -11,7 +11,7 @@ Google 会不定期要求 Antigravity OAuth 账号重新验证身份。撞上这
 ## 不要做
 
 - 删号重加、重新授权、覆盖导入、重启容器：都解不开这道墙。删号重加还会丢掉该账户的停用模型列表等账户级设置。
-- 反复请求这个账户：每多一次 403，Google 那边就多一条风控记录。验证完成前可以先在 TG 里停用该账户（「🚫 停用」），让流量走其他账户。
+- 反复请求这个账户：每多一次 403，Google 那边就多一条风控记录。验证完成前可以先在 WebUI 中停用该账户，让流量走其他账户。
 
 ## 1. 取验证链接（只读）
 
@@ -45,7 +45,7 @@ python3 scripts/antigravity_validation_link.py --log-dir /path/to/logs
 - 如果该账户在这条记录之后已有成功请求，脚本会提示「很可能已用过或不再需要」。这是按邮箱（可能跨项目）汇总的历史提示，不代表账号当前已恢复。
 - 日志可能在 4000 字符处截断。URL 字符串已经完整、仅后面的 JSON 截断时仍可提取；URL 本身未结束时不会猜补或输出残缺链接。部分验证记录缺少完整链接时会向 stderr 警告，并说明展示的旧链接不保证对应最新验证要求；`--json` 的 stdout 仍保持 JSON 格式。空值或类型异常字段不会阻止继续检查其他链接候选。
 - 日志里没有记录时脚本返回 1：账户刚被要求验证、但还没有请求落到它上面时，日志里不会有链接。给它发 1 次请求再运行。
-- TG「📋 最近日志 → 💬 请求日志」的详情只显示错误摘要（`HTTP 403 — Verify your account to continue.`），可以用来确认是哪个账户撞墙，但看不到链接，链接要用脚本取。手动拼接时，把链接末尾的 `authuser` 改成 `authuser=邮箱`（`@` 写成 `%40`）。
+- WebUI 的请求日志详情只显示错误摘要（`HTTP 403 — Verify your account to continue.`），可以用来确认是哪个账户撞墙，但看不到链接，链接要用脚本取。手动拼接时，把链接末尾的 `authuser` 改成 `authuser=邮箱`（`@` 写成 `%40`）。
 - 这条链接能直接续接该账户的登录，**不要发到公开场合**。
 
 ## 2. 打开链接验证
@@ -70,7 +70,7 @@ python3 scripts/antigravity_validation_link.py --log-dir /path/to/logs
 
 页面显示成功不等于已恢复。用只会路由到该账户的模型（或临时只启用这一个 Antigravity 账户），发 1 次 `POST /v1/chat/completions`（`max_tokens` ≥ 64）：
 
-- 返回 200：已恢复，在 TG 里重新启用账户，点「📊 刷新额度」确认配额一行恢复正常；
+- 返回 200：已恢复，在 WebUI 中重新启用账户并刷新额度，确认配额一行恢复正常；
 - 仍是 403 `VALIDATION_REQUIRED`：回到第 1 步取新链接。
 
 ## 风险提示

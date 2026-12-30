@@ -90,9 +90,11 @@ PATCH 请求体（稀疏，未知字段 422）：`{"enabled": true}`、`{"public
 ```json
 {
 
-  "approvalId": "map_…",
-  "exchangeSecret": "max_…",
-  "sessionTransport": "cookie"
+  "grantType": "managementKey",
+  "managementKey": "<write-only>",
+  "sessionTransport": "cookie",
+  "clientName": "Sparrow WebUI",
+  "deviceSummary": "Chrome on macOS"
 }
 ```
 
@@ -383,7 +385,7 @@ sessions 表新增 `client_name`、`source_address`、`device_summary`（旧库�
   `getStatsTimeseries`、`/overview` 的今日与累计统计、`listApiKeys` / `getApiKey` / `getApiKeyStats`、
   OAuth 账号详情的当月统计。统计口径不变：代码只决定什么时候调用原有的 `log_db` 聚合函数。
 
-- 服务启动 20 秒后会在后台预热当月快照。环境变量 `PARROT_STATS_CACHE=0` 可以关闭缓存（测试套件会设置）。
+- 服务启动 20 秒后会在后台预热当月快照。环境变量 `PARROT_STATS_CACHE=0` 可以关闭缓存（测试套件会设置）。该环境变量名称是现有运行时兼容接口。
 - 开发环境实测（13.6 万条日志）：
   - 冷启动第一次 `GET /api-keys` 约 4.8 秒，之后约 5 毫秒；
   - `getModelStats` 7 天 / 本月、`period=lifetime` 的 summary 和 breakdown，缓存命中后约 7 毫秒；

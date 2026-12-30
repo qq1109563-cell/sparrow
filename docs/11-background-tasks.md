@@ -204,7 +204,7 @@ async def probe_channel_model(ch: ApiChannel, model: str, timeout_s: int) -> boo
 
 理由有两点：
 1. **避免误消耗配额**：OAuth 账户的配额是与真实用量绑定的（5h/7d/Sonnet/Opus 利用率），probe 流量会计入配额。
-2. **风控风险**：重复的、小 token、固定模式的探测请求可能被 Anthropic 识别为异常流量。cc-proxy 当前线上运行没有做 probe，anthropic-proxy 也必须保持这个行为。
+2. **风控风险**：重复的、小 token、固定模式的探测请求可能被 Anthropic 识别为异常流量。Sparrow 不对真实 OAuth 上游做 probe。
 
 OAuth 的"可用性恢复"路径完全依赖：
 - `oauth_quota_monitor_loop`（见 §11.6）读取真实 usage 判断是否解除 quota 禁用

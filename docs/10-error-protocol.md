@@ -156,7 +156,7 @@ def classify_http_status(status: int) -> str:
 OAuth 渠道返回 401/403 时：
 1. 首次发生 → `force_refresh(email)` → 重新发起请求（计入 retry_chain，但**不记入 cooldown**）
 2. 刷新后仍 401/403 → 认为 refresh_token 已失效，标记 `disabled_reason = "auth_error"`，本次请求走下一个候选
-3. 管理员在 TG Bot 中通过"重新登录"或"手动设置 OAuth JSON"恢复
+3. 管理员在 WebUI 的 OAuth 账户详情中重新登录或更新凭据恢复
 
 记录：
 - retry_chain 中 outcome = `http_auth_error`

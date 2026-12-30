@@ -26,7 +26,7 @@ class UpstreamRequest:
 
 @dataclass
 class ChannelDisplay:
-    """TG Bot 用的展示信息"""
+    """管理 API 和 WebUI 用的展示信息"""
     key: str
     type: str                       # "oauth" | "api"
     display_name: str
@@ -270,7 +270,7 @@ _COLON_PATTERN = re.compile(r"[:：]")
 
 def parse_models_input(raw: str) -> list[dict]:
     """
-    解析用户在 TG Bot 中输入的模型列表：
+    解析管理界面输入的模型列表：
       "GLM-5:glm-5, GLM-5-Turbo:glm-5-turbo ; gpt-5.4"
     返回 [{"real":"GLM-5","alias":"glm-5"}, ...]
 

@@ -2,18 +2,18 @@
 
 ## 1.1 项目定位
 
-**anthropic-proxy** 是对 cc-proxy 的完整重构，从"单 OAuth 账号中转"升级为"多渠道（OAuth + 第三方云平台 Coding Plan）智能调度 + 故障转移"的 Anthropic API 代理。
+**Sparrow** 是基于 danger-dream/Parrot 的多渠道 AI API 网关，提供 OAuth 与第三方云平台 Coding Plan 的智能调度和故障转移。
 
-### 与 cc-proxy 的关系
+### 与上游项目的关系
 
-- **cc-proxy 保持不变**，作为历史版本保留，随时可回滚。
-- **anthropic-proxy 是新项目**，目录：`/opt/src-space/anthropic-proxy/`。
-- **CC 伪装按实证 wire 基线维护**（见文档 05）；当前协议关键行为对齐 Claude Code v2.1.258，旧 cc-proxy 仅作历史回滚参考。
+- Sparrow 保留与上游 cc-proxy 的兼容迁移说明，历史实现仅用于离线 fixture 和回归对照。
+- 默认部署目录为 `/opt/sparrow/`。
+- **CC 伪装按实证 wire 基线维护**（见文档 05）；协议兼容字段保持不变，历史 cc-proxy 仅作离线回归参考。
 - fresh install 默认端口 `22122`；已有配置显式设置的其他端口保持不变。
 
 ## 1.2 功能对比
 
-| 功能 | cc-proxy | anthropic-proxy |
+| 功能 | 上游旧实现 | Sparrow |
 |---|---|---|
 | 下游入口 | `/v1/messages` | `/v1/messages` |
 | 下游 API Key 验证 | ✅ | ✅ |
@@ -37,7 +37,7 @@
 ## 1.3 目录结构
 
 ```
-anthropic-proxy/
+sparrow/
 ├── DESIGN.md                         # 方案索引（本目录根）
 ├── docs/                             # 分章节设计文档
 │   ├── 01-overview.md
@@ -65,7 +65,7 @@ anthropic-proxy/
 │
 ├── server.py                         # FastAPI 入口：uvicorn + 生命周期
 ├── requirements.txt
-├── deploy.sh                         # systemd 部署脚本
+├── deploy.sh                         # Docker Compose 一键部署脚本
 │
 └── src/
     ├── __init__.py
@@ -153,12 +153,12 @@ auth → fingerprint → scheduler → failover → upstream
 2. 关闭 httpx client
 3. 严格刷写并关闭 JSON StateStore；随后关闭日志、图片和独立 Store 等数据库连接，并按各自策略完成 checkpoint
 
-## 1.6 与 cc-proxy 的迁移关系
+## 1.6 从上游旧配置迁移
 
 用户自行处理（不做自动迁移）：
-1. 启动 anthropic-proxy（首次生成空 `config.json` 模板）
-2. 打开 `config.json`，手动将 cc-proxy 的 `oauth.json` 内容作为一条记录追加到 `oauthAccounts` 数组
+1. 启动 Sparrow（首次生成空 `config.json` 模板）
+2. 按当前 schema 将旧 OAuth 凭据转换为 `oauthAccounts` 中的记录，旧消息平台字段不会迁移
 3. 手动填入下游 API Key（可从 cc-proxy 的 config.json 拷贝）
 4. 重启服务
 
-cc-proxy 继续运行直至 anthropic-proxy 验证稳定。
+迁移完成后以 Sparrow 的隔离配置和离线测试结果为准。

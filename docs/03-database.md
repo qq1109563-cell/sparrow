@@ -58,7 +58,7 @@ CREATE INDEX IF NOT EXISTS idx_affinity_used ON cache_affinities(last_used);
 CREATE INDEX IF NOT EXISTS idx_affinity_channel ON cache_affinities(channel_key);
 
 -- ─── OAuth 配额缓存 ─────────────────────────────────
--- 后台 quota_monitor 每 60s 写入一次；TG Bot 渲染时直接读取（避免频繁拉远端）
+-- 后台 quota_monitor 每 60s 写入一次；管理 API 和 WebUI 读取缓存，避免频繁拉远端
 CREATE TABLE IF NOT EXISTS oauth_quota_cache (
   email            TEXT PRIMARY KEY,
   fetched_at       INTEGER NOT NULL,   -- Unix ms
@@ -220,7 +220,7 @@ def finish_error(request_id, error_message, retry_count,
 def cleanup_stale_pending(timeout_seconds=1800)
 def checkpoint()
 
-# 查询（TG Bot 使用）
+# 查询（管理 API 和 WebUI 使用）
 def recent_logs(limit=20, channel_key=None, model=None, status=None)
 def stats_summary(since_ts, group_by=None)   # group_by: None|"channel"|"model"|"apikey"
 def cache_stats_by_channel(since_ts, limit=10)
@@ -245,7 +245,7 @@ def retry_chain_of(request_id) -> list[Row]
 attempt-usage 写入都携带同一个 `RowLogHandle`。因此跨过北京时间月界的长请求仍完整
 落在开始月份，不会出现摘要在旧库、结算在新库的拆分；月界之后新建的请求才进入新库。
 
-## 3.4 跨库数据聚合（TG Bot 统计）
+## 3.4 跨库数据聚合（管理界面统计）
 
 默认只查询当月库。若用户选择更长时间范围（超过当月），`stats_summary(since_ts)`：
 
@@ -253,7 +253,7 @@ attempt-usage 写入都携带同一个 `RowLogHandle`。因此跨过北京时间
 2. 逐个打开（只读）查询
 3. Python 侧聚合结果
 
-目前 TG Bot 的时间范围选项是"今天/3天/7天/本月"，最多跨 1 个月边界（7 天可能跨月），按此规则支持即可。
+管理界面支持"今天/3天/7天/本月"时间范围，最多跨 1 个月边界（7 天可能跨月），按此规则支持即可。
 
 ## 3.5 状态数据 vs 业务日志的区分
 
@@ -272,7 +272,7 @@ attempt-usage 写入都携带同一个 `RowLogHandle`。因此跨过北京时间
 
 原则：轻量可重建状态放 runtime JSON，必须持久化状态放 durable JSON；体积可能很大的 OpenAI history 独立分库；业务日志写多读少且数据量大，按月分库便于归档与迁移。
 
-当 `logRetention.mode="days"` 时，完整过期月份直接删除整库；留存临界所在月份会删除过期请求及 `request_detail` / retry / proxy / local-web / attempt-usage 关联行，再压缩 SQLite 以实际回收磁盘空间。TG Bot 必须经两次确认后才会保存该策略并执行首次清理；之后由后台维护循环每天最多检查一次。
+当 `logRetention.mode="days"` 时，完整过期月份直接删除整库；留存临界所在月份会删除过期请求及 `request_detail` / retry / proxy / local-web / attempt-usage 关联行，再压缩 SQLite 以实际回收磁盘空间。管理界面通过 retention plan 的准备与提交两步确认保存策略并执行首次清理；之后由后台维护循环每天最多检查一次。
 
 ## 按上游尝试结算
 

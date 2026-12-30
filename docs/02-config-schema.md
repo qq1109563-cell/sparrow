@@ -437,7 +437,7 @@ OAuth 备用模型已退役。普通对话只使用账户 `models` 的成功同�
 
 - 只作用于大字段：`request_detail` 的 `request_headers` / `request_body` / `response_body` 与 `mcp_call_detail.result_body`；被清理行保留并写入 `purged_at`。`request_log`、`retry_chain`、`upstream_attempt_usage`、`proxy_chain`、`search_call_log`、`mcp_call_log` 等元数据永久保留，统计与成本不受影响。
 - 缺失或非法配置 fail-closed 为 `forever`。首次启用或缩短 `days` 必须经扫描预览与二次确认（管理接口 `scope="bodies"` 计划）；延长或切回 `forever` 直接保存。
-- 清理由单个后台线程按 `created_at` 游标分批执行（每批 ≤ 500 行且约 ≤ 16 MiB，批间释放日志写锁），跳过进行中的请求；每月库的 `parrot_retention_state` 表记录水位，重启后从水位继续。非当前月整月过期后按上一条规则压缩。
+- 清理由单个后台线程按 `created_at` 游标分批执行（每批 ≤ 500 行且约 ≤ 16 MiB，批间释放日志写锁），跳过进行中的请求。非当前月整月过期后按上一条规则压缩。
 
 ### 渠道 `disabled_reason` 状态机
 
@@ -634,7 +634,7 @@ MCP 端点有独立的请求体上限 `maxRequestBodyBytes`（默认 32 MiB）�
  t=0          t_connect     t_first_byte            ...            t_idle_limit
   │─────────────┼───────────────┼────────────────────────────────────┼───
   │  connect    │  first_byte   │  chunk 1  │  chunk 2  │ ...  │ idle│
-  │  ≤ 10s      │  ≤ 30s        │           │           │      │≤ 30s│
+  │  ≤ 10s      │  ≤ 30s        │           │           │      │≤ 120s│
   │                                                                  │
   └──────────────────────── total ≤ 600s ───────────────────────────┘
 ```
@@ -642,7 +642,7 @@ MCP 端点有独立的请求体上限 `maxRequestBodyBytes`（默认 32 MiB）�
 实现：
 - `connect_timeout`：httpx 的 `timeout=Timeout(connect=10)`
 - `first_byte_timeout`：发起请求后 `asyncio.wait_for(resp.aiter_bytes().__anext__(), 30)`
-- `idle_timeout`：每次 `chunk` 到达后 `asyncio.wait_for(next_chunk, 30)`
+- `idle_timeout`：每次 `chunk` 到达后 `asyncio.wait_for(next_chunk, 120)`
 - `total_timeout`：外层 `asyncio.wait_for(whole_call, 600)`
 
 详见 `docs/07-failover.md`。
@@ -675,7 +675,7 @@ MCP 端点有独立的请求体上限 `maxRequestBodyBytes`（默认 32 MiB）�
   "apiKeys": {},
   "oauthAccounts": [],
   "channels": [],
-  "timeouts": {"connect": 10, "firstByte": 30, "idle": 30, "total": 600},
+  "timeouts": {"connect": 10, "firstByte": 30, "idle": 120, "total": 600},
   "errorWindows": [1, 3, 5, 10, 15, 0],
 
   "logDir": "logs",

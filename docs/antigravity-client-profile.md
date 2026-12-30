@@ -29,7 +29,7 @@ OAuth token exchange/refresh 与 userinfo 固定使用 `Go-http-client/1.1`，�
 
 ## 新登录与存量账户
 
-TG 和管理 API 创建的新 Antigravity 登录会话都使用 PKCE S256，verifier 只保存在服务端待完成会话中。刷新已有 token 的请求不携带新的 scope，不主动重新登录，不撤销授权。
+WebUI 和管理 API 创建的新 Antigravity 登录会话都使用 PKCE S256，verifier 只保存在服务端待完成会话中。刷新已有 token 的请求不携带新的 scope，不主动重新登录，不撤销授权。
 
 默认仍采用原来的 localhost 回调 URL 粘贴方式，完整校验 state。若明确配置：
 
@@ -41,11 +41,11 @@ TG 和管理 API 创建的新 Antigravity 登录会话都使用 PKCE S256，veri
 }
 ```
 
-新官网回调会话可提交页面显示的裸授权码。该入口仅对绑定了 PKCE verifier 的官网会话开放；管理 API 还必须提交所属用户的 flowId/flowSecret，TG 绑定当前 chat 的一次性会话。完整 URL 提交仍必须携带正确 state，不能用裸 code 兼容入口放宽其他回调。旧登录会话不获得无 state 提交的权限。
+新官网回调会话可提交页面显示的裸授权码。该入口仅对绑定了 PKCE verifier 的官网会话开放；管理 API 还必须提交所属用户的 flowId/flowSecret。完整 URL 提交仍必须携带正确 state，不能用裸 code 兼容入口放宽其他回调。旧登录会话不获得无 state 提交的权限。
 
 新增 `aicode` 仅影响新授权申请，不会自动扩大存量 refresh token 的授权范围；真实 refresh 请求不发送 scope 或 PKCE verifier，仅在服务端返回新 scope 时更新本地授权记录。不要仅因旧 token 没有该 scope 就要求重登。
 
-旧 pending 会话不含 verifier 时，仍只按旧流程接受带正确 state 的完整回调 URL，不补发 verifier，也不开放官网裸 code 豁免。TG 对 Unicode 等非法 state 返回不匹配，不会因此放宽校验；其原有一次性消费语义不变。
+旧 pending 会话不含 verifier 时，仍只按旧流程接受带正确 state 的完整回调 URL，不补发 verifier，也不开放官网裸 code 豁免。对 Unicode 等非法 state 返回不匹配，不会因此放宽校验；其原有一次性消费语义不变。
 
 ## 2.32.1 模型目录与参数
 
@@ -120,7 +120,7 @@ HTTP200 JSON/SSE 中的 Google 错误由 decoder 保存为进程内受信观察�
 
 当前产物支持 Linux amd64/arm64、glibc >=2.34；旧 glibc 系统可用发布的 Docker 镜像，不宣称 musl、Windows 或 macOS 原生支持。维护者构建脚本是 `scripts/build_go_tls.py`，普通安装不会调用它。交叉编译不是目标平台运行验收，正式候选在两架构 native runner 强制测试，缺库不能跳过。
 
-正常安装会带上原生库；如已有配置显式关闭，可在安装验证后将 `enabled` 改为 `true`。缺少开关时补为开启；旧配置里缺少 `profile`、或仍保存旧 `chrome131` / `antigravity-ls-2.22.0` 时，升级加载会自动收敛为 `antigravity-ls-2.36.0`。TG 与管理端的 AG 指纹开关负责切换 `enabled`，不再需要手动选择 profile。
+正常安装会带上原生库；如已有配置显式关闭，可在安装验证后将 `enabled` 改为 `true`。缺少开关时补为开启；旧配置里缺少 `profile`、或仍保存旧 `chrome131` / `antigravity-ls-2.22.0` 时，升级加载会自动收敛为 `antigravity-ls-2.36.0`。WebUI 与管理端的 AG 指纹开关负责切换 `enabled`，不再需要手动选择 profile。
 
 新 Go 档案覆盖 Antigravity 文本/图片传输，以及 token、用户信息、项目/配额和模型发现的控制面请求。其他 provider 不受影响。
 

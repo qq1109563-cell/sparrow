@@ -377,8 +377,8 @@ async def proactive_refresh_loop():
 
 用户自行操作：
 
-1. 打开 `cc-proxy/oauth.json`，复制内容（4 个字段：access_token / refresh_token / expired / email）
-2. 打开 `anthropic-proxy/config.json`，在 `oauthAccounts` 数组里追加一条：
+1. 打开旧版 OAuth 配置，复制必要字段（access_token / refresh_token / expired / email）
+2. 打开 `sparrow/config.json`，在 `oauthAccounts` 数组里追加一条：
    ```json
    {
      "email": "<从 oauth.json 复制>",
