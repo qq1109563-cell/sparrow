@@ -14,16 +14,26 @@ from fastapi.testclient import TestClient
 
 from src.management_api.routers import apikey as apikey_router
 from src.management_api.routers import foundation as foundation_router
+from src.management_control import OperationStore
 from src.tests.test_management_api_foundation import (
     FAKE_KEY,
     bearer,
     build_app as build_foundation_app,
     create_session,
 )
-from src.tests.test_management_apikey_api import (
-    build_app as build_apikey_app,
-    session_headers,
-)
+from src.tests import test_management_apikey_api as apikey_api_tests
+
+
+def build_apikey_app(*args, **kwargs):
+    """Build the API-key test app with the post-Telegram operation store."""
+    # The shared API-key helper still reads this module global while building
+    # ManagementRuntime. Telegram removal deleted its old initializer, so give
+    # each test app a fresh store without changing the shared helper file.
+    apikey_api_tests.operations = OperationStore()
+    return apikey_api_tests.build_app(*args, **kwargs)
+
+
+session_headers = apikey_api_tests.session_headers
 
 
 P0_ALLOW_LISTS = {
@@ -209,12 +219,12 @@ def _assert_unknown_query(response, name: str = "rogue") -> None:
     ]
 
 
-def test_ast_and_openapi_matrix_proves_all_18_routes_have_exactly_one_matching_guard(tmp_path):
+def test_ast_and_openapi_matrix_proves_all_19_routes_have_exactly_one_matching_guard(tmp_path):
     app, runtime, _, _, _ = build_apikey_app(tmp_path)
     try:
         operations = _operation_map(app.openapi())
         assert set(operations) == set(EXPECTED_ALLOW_LISTS)
-        assert len(operations) == 18
+        assert len(operations) == 19
 
         routes = [
             route
@@ -222,7 +232,7 @@ def test_ast_and_openapi_matrix_proves_all_18_routes_have_exactly_one_matching_g
             for route in module.router.routes
             if isinstance(route, APIRoute)
         ]
-        assert len(routes) == 18
+        assert len(routes) == 19
         assert {route.operation_id for route in routes} == set(EXPECTED_ALLOW_LISTS)
 
         guarded_allow_lists = {}

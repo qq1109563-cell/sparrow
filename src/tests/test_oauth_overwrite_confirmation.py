@@ -13,6 +13,17 @@ import pytest
 from src import config, log_db, oauth_manager
 
 
+@pytest.fixture(autouse=True)
+def reset_accounts():
+    config.update(lambda c: c.update({
+        "oauthAccounts": [],
+        "loadBalancing": {
+            "priorityOrders": {"anthropic": [], "openai": []},
+            "modelPriorityOrders": {},
+        },
+    }))
+
+
 
 
 _OPENAI_INSTALLATION = str(uuid.uuid4())

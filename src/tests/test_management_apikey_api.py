@@ -13,6 +13,7 @@ from src.management_api import ManagementRuntime, create_management_router, inst
 from src.management_api.dependencies import get_management_context
 from src.management_api.routers.apikey import router as apikey_router
 from src.management_auth import (
+    AuthMethod,
     Capability,
     ManagementPrincipal,
     ManagementStateStore,
@@ -57,6 +58,8 @@ def build_app(tmp_path, *, initial_config=None, generated=None):
         ),
         clock=time.time,
     )
+    audit = StoreAuditSink(store)
+    operations = OperationStore(audit_sink=audit)
     runtime = ManagementRuntime(
         sessions=sessions,
         operations=operations,

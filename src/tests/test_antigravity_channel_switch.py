@@ -11,6 +11,8 @@ from fastapi.testclient import TestClient
 from src import affinity, config, cooldown, image_catalog, media_config, oauth_manager as om, state_db
 from src.channel import registry
 from src.management_control import ManagementError, ManagementErrorCode
+from src.management_auth import AuthMethod, ManagementPrincipal
+from src.management_control.context import ManagementContext
 from src.management_control.oauth import OAuthControl
 from src.management_control.oauth.models import (
     CreateOAuthAccountCommand,
@@ -21,6 +23,16 @@ from src.management_control.oauth.models import (
 from src.management_control.system import DEFAULT_SETTINGS_CONTROL
 from src.model_registry import offers as model_offers
 from src.oauth import antigravity as ag_provider
+
+
+def _admin_ctx() -> ManagementContext:
+    return ManagementContext(
+        request_id="test-admin",
+        actor=ManagementPrincipal.administrator(
+            subject_id="test-admin",
+            auth_method=AuthMethod.MANAGEMENT_KEY,
+        ),
+    )
 
 
 def _ag_account(email: str = "ag-switch@example.test") -> dict:

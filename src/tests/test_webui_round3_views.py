@@ -328,8 +328,12 @@ def test_breakdown_family_and_channel_parameters(monkeypatch):
 
 # ── Channels ───────────────────────────────────────────────────────────────
 def test_channel_month_stats_dto_and_loading(monkeypatch):
+    from src import log_db
     from src.management_api.schemas.channels import month_stats_data
     from src.management_control.channels import list_stats
+
+    # 生产实现要求 log_db 已初始化；TG 移除后不再有 autouse fixture 顺带初始化它。
+    log_db.init()
 
     data = month_stats_data({"total": 4, "success_count": 3, "input": 10, "cache_read": 10, "output": 2,
                              "cost_ticks": 10_000_000_000, "costed_success": 3})
@@ -420,19 +424,13 @@ def test_pages_share_the_today_and_month_snapshots(monkeypatch):
     control = StatsControl()
     context = _api()
     month, today = control.period_since("month"), control.period_since("today")
-    assert control.period_snapshot_since(context, month) == {"since_ts": month}
     assert control.period_snapshot(context, "month") == {"since_ts": month}
     assert control.period_snapshot(context, "today") == {"since_ts": today}
-    assert control.period_snapshot_since(context, today) == {"since_ts": today}
     assert computed == [month, today]
     # A stale entry is recomputed by the scheduler instead of being served.
     monkeypatch.setattr(cache, "fresh_seconds", 0.0)
-    control.period_snapshot_since(context, month)
+    control.period_snapshot(context, "month")
     assert computed == [month, today, month]
-    # Other exact windows are not shared.
-    control.period_snapshot_since(context, month - 86400)
-    control.period_snapshot_since(context, month - 86400)
-    assert computed[3:] == [month - 86400, month - 86400]
 
 
 def test_log_detail_counts_local_searches_like_list(monkeypatch):

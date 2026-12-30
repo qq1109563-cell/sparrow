@@ -5,10 +5,36 @@ import os
 from dataclasses import replace
 import pytest
 from src import notifier, state_db, config
+from src.state_store import StateStore
 from src.notifications import subjects, store, content, delivery, reporting, providers
 from src.notifications.catalog import CATALOG, enabled, Spec, register
 from src.notifications.events import NotificationEvent, Effect, Subject
-from src.tests.test_notifications import env, event, publish
+from src.tests.test_notifications import event, publish
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    """Create the durable notification store without the removed transport API."""
+    cfg = copy.deepcopy(config.DEFAULT_CONFIG)
+    cfg["oauthAccounts"] = [{
+        "provider": "openai",
+        "email": "same@example.test",
+        "workspace_id": "w1",
+        "workspace_name": "Team",
+        "generationId": "nt-g1",
+        "label": "A<b>",
+        "enabled": True,
+    }]
+    monkeypatch.setattr(config, "get", lambda: cfg)
+    db = StateStore(str(tmp_path / "runtime.json"), str(tmp_path / "durable.json"))
+    db.start()
+    monkeypatch.setattr(state_db, "_store", db)
+    queue = []
+    monkeypatch.setattr(
+        notifier, "enqueue_delivery", lambda key: queue.append(key) or True, raising=False
+    )
+    yield cfg, db, queue
+    db.close()
 
 
 SCENES = {

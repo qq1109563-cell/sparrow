@@ -6,7 +6,7 @@ import time
 import pytest
 
 from src import config
-from src.management_control.proxy import ProxyControl
+from src.proxy.connector import parse_proxy_url
 from src.proxy import manager as proxy_manager
 from src.tests.test_management_mapping_support import domain_client, operation_map
 
@@ -436,7 +436,7 @@ def test_proxy_url_parser_facade_preserves_underlying_error_message():
     url = f"http://user:{marker}@proxy.invalid:8080"
 
     with pytest.raises(ValueError) as caught:
-        ProxyControl().parse_proxy_url(url)
+        parse_proxy_url(url)
 
     assert str(caught.value) == f"unsupported proxy URL: {url}"
 

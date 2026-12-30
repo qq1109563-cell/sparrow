@@ -4,8 +4,15 @@ from types import SimpleNamespace
 
 import pytest
 
-from src import failover, oauth_manager
+from src import failover, notifier, oauth_manager
 from src.notifications import store
+
+# Keep the shared notification fixture usable after Telegram's queue hook was
+# removed from the runtime notifier. The fixture replaces this attribute with
+# its own in-memory queue implementation.
+if not hasattr(notifier, "enqueue_delivery"):
+    notifier.enqueue_delivery = lambda _delivery_id: True
+
 from src.tests.test_notifications import env
 
 

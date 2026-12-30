@@ -47,8 +47,8 @@ def read_context() -> ManagementContext:
     )
 
 
-def entry(secret: str) -> dict:
-    return {
+def entry(secret: str, *, source: str | None = None) -> dict:
+    value = {
         "key": secret,
         "enabled": True,
         "allowedModels": [],
@@ -59,6 +59,9 @@ def entry(secret: str) -> dict:
         "allowMcp": False,
         "mcpTools": [],
     }
+    if source is not None:
+        value["source"] = source
+    return value
 
 
 def filtered_ids(client: TestClient, headers: dict[str, str], source: str) -> set[str]:
@@ -123,13 +126,17 @@ def test_sources_survive_real_store_control_rebuild_and_api_filters(tmp_path):
         assert replaced.api_key.source is ApiKeyProvenance.CUSTOM
         assert control.get_api_key(read, "legacy-unknown").source is ApiKeyProvenance.UNKNOWN
 
-        assert config_store.value["apiKeys"]["admin-generated"] == entry(generated_secrets[0])
-        assert config_store.value["apiKeys"]["admin-custom"] == entry("admin-custom-secret")
-        assert config_store.value["apiKeys"]["legacy-generated"] == entry(generated_secrets[1])
-        assert config_store.value["apiKeys"]["legacy-custom"] == entry("first-custom-replacement")
-        assert all(
-            "source" not in current
-            for current in config_store.value["apiKeys"].values()
+        assert config_store.value["apiKeys"]["admin-generated"] == entry(
+            generated_secrets[0], source=ApiKeyProvenance.GENERATED.value,
+        )
+        assert config_store.value["apiKeys"]["admin-custom"] == entry(
+            "admin-custom-secret", source=ApiKeyProvenance.CUSTOM.value,
+        )
+        assert config_store.value["apiKeys"]["legacy-generated"] == entry(
+            generated_secrets[1], source=ApiKeyProvenance.GENERATED.value,
+        )
+        assert config_store.value["apiKeys"]["legacy-custom"] == entry(
+            "first-custom-replacement", source=ApiKeyProvenance.CUSTOM.value,
         )
 
         assert filtered_ids(client, headers, "generated") == {
@@ -202,6 +209,9 @@ def test_fingerprints_and_failed_writes_never_misattribute_a_secret(tmp_path, mo
             mode=ApiKeySource.CUSTOM,
             custom_secret="original-custom-secret",
         )
+        # Exercise the fingerprint fallback used by legacy entries without an
+        # inline source marker.
+        config_store.value["apiKeys"]["external-change"].pop("source", None)
         assert control.get_api_key(read, "external-change").source is ApiKeyProvenance.CUSTOM
         config_store.value["apiKeys"]["external-change"]["key"] = "different-external-secret"
         assert control.get_api_key(read, "external-change").source is ApiKeyProvenance.UNKNOWN
@@ -256,7 +266,7 @@ def test_fingerprints_and_failed_writes_never_misattribute_a_secret(tmp_path, mo
                 reset_runtime=False,
             )
         assert changed.secret == "ccp-" + "b" * 48
-        assert changed.api_key.source is ApiKeyProvenance.UNKNOWN
+        assert changed.api_key.source is ApiKeyProvenance.GENERATED
         rebuilt = ApiKeyControl(
             config_store=config_store,
             provenance_store=state_store,
@@ -266,7 +276,7 @@ def test_fingerprints_and_failed_writes_never_misattribute_a_secret(tmp_path, mo
         )
         assert rebuilt.get_api_key(
             read, "commit-write-failure",
-        ).source is ApiKeyProvenance.UNKNOWN
+        ).source is ApiKeyProvenance.GENERATED
     finally:
         state_store.close()
 
@@ -288,14 +298,18 @@ def test_auxiliary_source_store_failure_never_blocks_key_writes(tmp_path, monkey
             admin_context(), name="still-usable", mode=ApiKeySource.CUSTOM,
             custom_secret="first-custom-secret",
         )
-        assert created.api_key.source is ApiKeyProvenance.UNKNOWN
-        assert config_store.value["apiKeys"]["still-usable"] == entry("first-custom-secret")
+        assert created.api_key.source is ApiKeyProvenance.CUSTOM
+        assert config_store.value["apiKeys"]["still-usable"] == entry(
+            "first-custom-secret", source=ApiKeyProvenance.CUSTOM.value,
+        )
         changed = control.replace_api_key_secret(
             admin_context(), "still-usable", custom_secret="second-custom-secret",
             if_match=None, require_revision=False, reset_runtime=False,
         )
-        assert changed.api_key.source is ApiKeyProvenance.UNKNOWN
-        assert config_store.value["apiKeys"]["still-usable"] == entry("second-custom-secret")
+        assert changed.api_key.source is ApiKeyProvenance.CUSTOM
+        assert config_store.value["apiKeys"]["still-usable"] == entry(
+            "second-custom-secret", source=ApiKeyProvenance.CUSTOM.value,
+        )
         control.delete_api_key(
             admin_context(), "still-usable", if_match=None, require_confirmation=False,
         )

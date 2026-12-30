@@ -459,6 +459,16 @@ def test_cedar_pending_changed_allowance_reconciles_without_claiming_success(env
     assert out['result'] == 'unconfirmed' and len(env.posts) == 1
 
 
+@pytest.mark.parametrize("grant,expected_kind", [
+    ({"gives_back_weekly": True, "type": "weekly", "clears": ["seven_day_overage_included"]}, "fable"),
+    ({"gives_back_weekly": False, "type": "session", "clears": ["five_hour", "seven_day"]}, "session"),
+    ({"type": "weekly", "clears": ["five_hour"]}, "weekly"),
+    ({"type": "full", "clears": ["seven_day"]}, "full"),
+    ({"type": None, "clears": ["five_hour"]}, "session"),
+    ({"clears": ["seven_day_overage_included"]}, "weekly"),
+    ({"clears": ["five_hour", "seven_day"]}, "full"),
+    ({"clears": []}, "full"),
+])
 def test_grant_kind_matches_321_ye_rules(grant, expected_kind):
     assert cr.grant_kind(grant) == expected_kind
 

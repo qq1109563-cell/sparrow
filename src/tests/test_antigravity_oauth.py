@@ -46,9 +46,6 @@ def _import_modules():
         "AntigravityOAuthChannel": AntigravityOAuthChannel,
         "provider_registry": provider_registry,
         "codec": codec,
-        "states": states,
-        "ui": ui,
-        "oauth_menu": oauth_menu,
     }
 
 
@@ -661,22 +658,6 @@ def test_tool_history_preserves_id_and_thought_signature(m):
     assert "thoughtSignature" not in parts[1]
 
 
-class _ApiRecorder:
-    def __init__(self):
-        self.calls: list[tuple[str, dict]] = []
-
-    def __call__(self, method, data=None):
-        self.calls.append((method, dict(data) if data else {}))
-        return {"ok": True, "result": {"message_id": 123}}
-
-    def by(self, method):
-        return [d for m, d in self.calls if m == method]
-
-    def last(self, method):
-        items = self.by(method)
-        return items[-1] if items else None
-
-
 def test_antigravity_probe_url_is_not_codex(m):
     ch = type("Ch", (), {
         "type": "oauth",
@@ -703,118 +684,6 @@ def test_antigravity_image_capability_is_retired_but_chat_remains(m):
     assert ch.supports_model("gemini-3.1-flash-image") is None
     assert ch.supports_media_model("image", "gemini-3.1-flash-image") is False
     assert ch.supports_model("gemini-3.7-flash-high") == "gemini-3.7-flash-high"
-
-
-def test_antigravity_credits_block_does_not_invent_percent(m):
-    _setup(m)
-    om = m["oauth_manager"]
-    om.add_account_if_identity_absent({
-        "provider": "antigravity",
-        "email": "cred@gmail.com",
-        "project_id": "proj-cred",
-        "access_token": "at",
-        "refresh_token": "rt",
-        "expired": _future_expired(),
-        "enabled": True,
-    })
-    ak = "antigravity:cred@gmail.com:proj-cred"
-    m["state_db"].quota_save(ak, {
-        "fetched_at": 1,
-        "raw_data": json.dumps({
-            "antigravity": {
-                "known": True,
-                "quota_supported": True,
-                "tier": "g1-pro-tier",
-                "tier_name": "Google AI Pro",
-                "credit_amount": 12,
-                "minimum_credit_amount": 1,
-                "available": True,
-            }
-        }),
-    }, email="cred@gmail.com")
-    text = m["oauth_menu"]._format_antigravity_credits_block(ak, detail=True)
-    assert "🪙 Credits: 12（最低 1） · 可用" in text
-    assert "5h" not in text
-    assert "$" not in text
-    listing = m["oauth_menu"]._format_account_block(m["oauth_manager"].get_account(ak))
-    assert "🏷️ 套餐: <code>Google AI Pro</code>" in listing
-    assert "🪙 Credits: 12（最低 1） · 可用" in listing
-    assert "💎 本地自然月: <i>暂无本地请求</i>" in listing
-    used = m["oauth_menu"]._format_account_block(
-        m["oauth_manager"].get_account(ak),
-        month_snapshot={
-            "by_channel": {
-                f"oauth:{ak}": {
-                    "total": 3,
-                    "success_count": 3,
-                    "error_count": 0,
-                    "input": 1000,
-                    "output": 200,
-                    "cache_creation": 0,
-                    "cache_read": 400,
-                    "avg_tps": 12.5,
-                    "max_tps": 30.0,
-                    "min_tps": 2.0,
-                    "costed_success": 1,
-                    "unpriced_success": 0,
-                }
-            }
-        },
-    )
-    assert "💎 本地自然月:" in used
-    assert "⚡ TPS:" in used
-    assert "💵" in used
-    assert "暂无本地请求" not in used
-    m["state_db"].quota_save(ak, {
-        "fetched_at": m["state_db"].now_ms(),
-        "seven_day_util": 25.0,
-        "raw_data": json.dumps({
-            "antigravity": {
-                "known": True,
-                "tier_name": "Google AI Pro",
-                "credit_amount": 12,
-                "minimum_credit_amount": 1,
-                "available": True,
-                "quota_groups": [
-                    {
-                        "display_name": "Gemini Models",
-                        "buckets": [{"window": "weekly", "remaining_fraction": 0.75, "reset_time": "2099-01-07T00:00:00Z"}],
-                    }
-                ],
-            }
-        }),
-    }, email="cred@gmail.com")
-    menu_cache.WINDOW_STATS.store(
-        m["oauth_menu"]._window_stats_cache_key(ak, "ag-7d:0"),
-        {"input": 600, "output": 200, "cache_creation": 0, "cache_read": 200, "cost_ticks": 15_000_000_000, "costed_success": 1},
-    )
-    month_snap = {
-        "by_channel": {
-            f"oauth:{ak}": {
-                "total": 3, "success_count": 3, "error_count": 0,
-                "input": 1000, "output": 200, "cache_creation": 0, "cache_read": 400,
-                "avg_tps": 12.5, "max_tps": 30.0, "min_tps": 2.0,
-                "cost_ticks": 30_000_000_000, "costed_success": 1, "unpriced_success": 0,
-            }
-        }
-    }
-    projected_list = m["oauth_menu"]._format_account_block(
-        m["oauth_manager"].get_account(ak), month_snapshot=month_snap,
-    )
-    assert "周额度预测：4.0K · $6.00" in projected_list
-    projected_detail = m["oauth_menu"]._format_month_stats_block(
-        ak, month_snapshot=month_snap, by_model=[],
-    )
-    assert "周额度预测：4.0K · $6.00" in projected_detail
-    menu_cache.WINDOW_STATS.clear()
-    detail, _kb = m["oauth_menu"]._detail_text_and_kb(ak, refresh_quota=False)
-    assert detail is not None
-    assert "🏷️ 套餐: <code>Google AI Pro</code>" in detail
-    assert "Project: <code>proj-cred</code>" in detail
-    assert "🧬 模型目录:" in detail
-    assert "个文本" in detail
-    assert "⚡ 本地自然月使用统计" in detail
-    assert "统计初始化中" in detail
 
 
 def test_refresh_notice_uses_antigravity_credits(m):
@@ -1160,29 +1029,6 @@ def test_quota_summary_failure_does_not_break_credits_success(m, monkeypatch):
     assert usage["antigravity"]["quota_error"]["kind"] == "timeout"
     assert not usage["five_hour"]
     assert not usage["seven_day"]
-
-
-def test_quota_error_ui_distinguishes_validation_and_http_classes(m):
-    menu = m["oauth_menu"]
-    assert "Google 账号验证" in menu._ag_quota_error_html({"kind": "validation_required"})
-    assert "401" in menu._ag_quota_error_html({"kind": "unauthorized"})
-    assert "403" in menu._ag_quota_error_html({"kind": "forbidden"})
-    assert "429" in menu._ag_quota_error_html({"kind": "rate_limited"})
-    assert "5xx" in menu._ag_quota_error_html({"kind": "server_error"})
-    assert "超时" in menu._ag_quota_error_html({"kind": "timeout"})
-    assert "网络" in menu._ag_quota_error_html({"kind": "network"})
-
-
-# Login now has a structured async result; no UI worker may outlive its fake wire.
-import pytest as _notification_pytest
-
-@_notification_pytest.fixture(autouse=True)
-def _finish_notification_ui_workers():
-    yield
-    import threading
-    for worker in threading.enumerate():
-        if worker.name == "oauth-model-sync-ui":
-            worker.join(25)
 
 
 def test_canned_gemini_filter_block_uses_content_filter_code_not_stream_incomplete(m):

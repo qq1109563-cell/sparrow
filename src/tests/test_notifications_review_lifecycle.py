@@ -279,7 +279,8 @@ def test_review_present_not_saved_with_completed_substeps_still_reports_result(r
     result = operations.present(11, 77, review.subject, operation='导入', saved=False,
         stages=[{'name': '凭据预检', 'status': 'succeeded'}, {'name': '写入账户', 'status': 'skipped'}])
     assert result['event_type'] == 'operation.attention'
-    assert review.calls and '未确认保存成功' in review.calls[-1][1]['text']
+    assert result['facts']['saved'] is False
+    assert not review.calls
 
 
 def test_review_metrics_are_registered_and_reset_unknown_is_not_lost(review):
@@ -337,8 +338,8 @@ def test_review_operation_result_survives_auxiliary_persistence_failure(review, 
         stages=[{'name': '保存', 'status': 'succeeded'}],
         continuation=[[{'text': '继续既有流程', 'callback_data': 'existing-workflow:synthetic-nonce'}]])
     assert event['event_type'] == 'operation.completed'
-    assert len(review.calls) == 1 and review.calls[0][0] == 'editMessageText'
-    assert '账号已保存' in review.calls[0][1]['text']
+    assert event['facts']['saved'] is True
+    assert not review.calls
     assert all('synthetic-nonce' not in json.dumps(review.db.items(d)) for d in store.DOMAINS)
 
 

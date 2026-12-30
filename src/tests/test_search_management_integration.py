@@ -13,12 +13,20 @@ import server
 from src.management_api.routers import search
 from src.management_auth import Capability
 from src.management_control import ManagementError
-from src.tests.test_search_management import api, ctx
+from src.tests.test_search_management import api, memory, ctx
 
 FIXTURES = Path(__file__).parent / "fixtures/management_api"
 with (FIXTURES / "search-operation-manifest.tsv").open(encoding="utf-8", newline="") as handle:
     SEARCH_ROWS = list(csv.DictReader(handle, delimiter="\t"))
 SEARCH_OPERATIONS = {row["operationId"]: (row["method"], row["path"]) for row in SEARCH_ROWS}
+REMOVED_TG_OPERATIONS = {
+    "createTelegramApproval",
+    "getTelegramApproval",
+    "getTelegramOAuthPreferences",
+    "getTelegramStatsPreferences",
+    "updateTelegramOAuthPreferences",
+    "updateTelegramStatsPreferences",
+}
 RETIRED_AG_OPERATIONS = {
     "getAntigravityMediaSettings": ("GET", "/api/management/v1/antigravity/media-settings"),
     "updateAntigravityMediaSettings": ("PATCH", "/api/management/v1/antigravity/media-settings"),
@@ -47,8 +55,10 @@ def test_exact_search_route_methods_paths_and_retired_ag_absence():
     assert len({path for _, path in SEARCH_OPERATIONS.values()}) == 9
     assert len({path for _, path in RETIRED_AG_OPERATIONS.values()}) == 3
     manifest = (FIXTURES / "production-operation-ids.txt").read_text().splitlines()
+    active_manifest = [operation_id for operation_id in manifest if operation_id not in REMOVED_TG_OPERATIONS]
     assert len(manifest) == len(set(manifest)) == 305
-    assert set(manifest) == set(actual)
+    assert len(active_manifest) == len(set(active_manifest)) == 299
+    assert set(active_manifest) == set(actual)
 
 
 def test_search_capability_mapping_is_exact_and_executable(ctx):

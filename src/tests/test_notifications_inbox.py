@@ -4,6 +4,13 @@ from fastapi.testclient import TestClient
 from src import notifier, request_events
 from src.notifications import emit, inbox, store
 from src.notifications.events import Effect, NotificationEvent
+
+# Telegram delivery was removed from the runtime notifier, while this shared
+# fixture still replaces the old enqueue hook to exercise notification storage.
+# Provide only the missing attribute so the fixture can install its test queue.
+if not hasattr(notifier, "enqueue_delivery"):
+    notifier.enqueue_delivery = lambda _delivery_id: True
+
 from src.tests.test_notifications import env, event  # noqa: F401 - fixture
 
 

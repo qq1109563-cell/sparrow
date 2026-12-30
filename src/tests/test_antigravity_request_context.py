@@ -11,8 +11,33 @@ from fastapi.responses import JSONResponse
 from src.antigravity import request_context as ctx
 from src.antigravity.generation_policy import SHORT_IDENTITY
 from src.openai.transform.guard import GuardError
-from src.tests.test_antigravity_oauth import _import_modules, _setup, _add_ag_account
+from src.tests.test_antigravity_oauth import _setup, _add_ag_account
 from src.tests.test_antigravity_package_a import _patch_failover_runtime, _google
+
+
+def _import_modules():
+    """Load the modules needed by this test file after TG helper removal."""
+    from src import config, network_monitor, oauth_ids, oauth_manager, state_db
+    from src.channel import registry
+    from src.channel.antigravity_oauth_channel import AntigravityOAuthChannel
+    from src.oauth import VALID_PROVIDERS, antigravity as ag, normalize_provider
+    from src.providers import antigravity_codec as codec
+    from src.providers import registry as provider_registry
+
+    return {
+        "config": config,
+        "oauth_manager": oauth_manager,
+        "state_db": state_db,
+        "network_monitor": network_monitor,
+        "ag": ag,
+        "oauth_ids": oauth_ids,
+        "VALID_PROVIDERS": VALID_PROVIDERS,
+        "normalize_provider": normalize_provider,
+        "registry": registry,
+        "AntigravityOAuthChannel": AntigravityOAuthChannel,
+        "provider_registry": provider_registry,
+        "codec": codec,
+    }
 
 MODEL = "gemini-4-carbon-medium"
 ENUM = "MODEL_PLACEHOLDER_M437"

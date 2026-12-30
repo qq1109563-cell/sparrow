@@ -103,18 +103,3 @@ def test_empty_packages_neither_disable_account_nor_resume_existing_quota(accoun
 
 
 
-
-@pytest.mark.parametrize("error,expected", [
-    (common.WorkBuddyError("usage", status=401, code=12153), "请重新登录"),
-    (TimeoutError("private-token"), "查询超时"),
-    (ValueError("private-token"), "数据格式异常"),
-    (OSError("private-token"), "本地数据读取或保存失败"),
-    (RuntimeError("private-token"), "请稍后重试"),
-])
-def test_query_exception_feedback_never_echoes_raw_exception(error, expected):
-    text = wb.query_result_text({"realm": "global"}, error=error)
-    assert expected in text and "private-token" not in text and "未执行签到" not in text
-
-
-
-

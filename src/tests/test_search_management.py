@@ -209,7 +209,24 @@ def test_real_config_atomic_save_and_reload_preserves_legacy(tmp_path, monkeypat
 
 
 @pytest.fixture
-def api(tmp_path, memory, control):
+def api(tmp_path, request):
+    # Imported fixtures are registered in the importing test module.  When a
+    # module imports only ``api``, pytest can resolve this fixture but cannot
+    # resolve its ``memory``/``control`` dependencies by name.  Reuse those
+    # fixtures when present, and provide the same isolated defaults for
+    # integration modules that import only ``api``.
+    try:
+        memory = request.getfixturevalue("memory")
+    except pytest.FixtureLookupError:
+        monkeypatch = request.getfixturevalue("monkeypatch")
+        memory = MemoryConfig()
+        monkeypatch.setattr(config, "get", memory.get)
+        monkeypatch.setattr(config, "update", memory.update)
+        monkeypatch.delenv("ANYSEARCH_API_KEY", raising=False)
+    try:
+        control = request.getfixturevalue("control")
+    except pytest.FixtureLookupError:
+        control = SearchControl(audit_sink=BoundedAuditSink())
     app, runtime, _ = build_app(tmp_path)
     app.include_router(router, prefix="/api/management/v1")
     control.operations = runtime.operations

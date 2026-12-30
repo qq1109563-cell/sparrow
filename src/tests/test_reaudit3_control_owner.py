@@ -48,7 +48,6 @@ def _runtime() -> ManagementRuntime:
     operations = OperationStore(audit_sink=audit)
     return ManagementRuntime(
         sessions=SimpleNamespace(),
-        approvals=SimpleNamespace(),
         operations=operations,
         operation_registry=OperationRegistry(operations),
         audit_sink=audit,  # type: ignore[arg-type]

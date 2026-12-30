@@ -444,6 +444,14 @@ def test_p05_openapi_keeps_counts_ids_and_uses_the_seven_camelcase_templates():
         .read_text(encoding="utf-8")
         .splitlines()
     )
+    expected_ids -= {
+        "createTelegramApproval",
+        "getTelegramApproval",
+        "getTelegramOAuthPreferences",
+        "getTelegramStatsPreferences",
+        "updateTelegramOAuthPreferences",
+        "updateTelegramStatsPreferences",
+    }
 
     expected = {
         "/api/management/v1/load-balancing/model-orders/{modelId}": {
@@ -466,9 +474,11 @@ def test_p05_openapi_keeps_counts_ids_and_uses_the_seven_camelcase_templates():
     # All seven pre-existing templates below stay exact.
     # WebUI adds six paths/eight operations (login options, session devices,
     # revoke-others, web-ui settings, stats timeseries, stats compare).
-    assert len(management_paths) == 235  # Includes prompt rewrite and error handling rules (with skipped-rule deletion), saved-account project selection, WebUI rounds 1-4, the notification inbox, four Antigravity reset endpoints, channel switches and API Key guard.
-    assert len(operations) == 305
-    assert len(set(operation_ids)) == 305
+    # Telegram removal drops four management paths (two approval endpoints,
+    # Telegram OAuth preferences, and Telegram stats preferences).
+    assert len(management_paths) == 231  # Includes prompt rewrite and error handling rules (with skipped-rule deletion), saved-account project selection, WebUI rounds 1-4, the notification inbox, four Antigravity reset endpoints, channel switches and API Key guard.
+    assert len(operations) == 299
+    assert len(set(operation_ids)) == 299
     assert set(operation_ids) == expected_ids
     assert sum(len(ids) for ids in expected.values()) == 14
     for path, ids in expected.items():
