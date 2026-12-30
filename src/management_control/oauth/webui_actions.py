@@ -1,8 +1,8 @@
-"""OAuth actions Telegram already offers, exposed with Management contracts.
+"""OAuth actions exposed with Management contracts.
 
 * Claude official quota reset (周额度重置卡 ``cedar_ember`` / 5h 重置
   ``juniper_tide``): plan (read-only explanation) → execute. The execute step
-  performs Telegram's 「最终确认」 and the consuming POST in one call; the
+performs the final confirmation and consuming POST in one call. The
   plan is one-shot and bound to the account revision.
 * OpenAI reset cards: cached or freshly fetched card list with ``creditId``.
 """
@@ -96,3 +96,4 @@ class OAuthWebUiActionsMixin:
             result = self.execute_claude_reset(context, account_id, final["plan_token"])
         return {"program": final["program"], "grant_id": final.get("grant_id"),
                 **(result if isinstance(result, dict) else {})}
+

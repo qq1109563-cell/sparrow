@@ -10,7 +10,6 @@
   - src/channel/oauth_channel.py  self.account_key / self.key 新格式
   - src/channel/openai_oauth_channel.py 同上
   - src/channel/registry.py       get_channel 新老格式兜底
-  - src/telegram/menus/oauth_menu.py _resolve_to_account_key 兜底
 
 运行：./venv/bin/python -m src.tests.test_composite_key_migration
 """
@@ -35,7 +34,6 @@ def _import_modules():
         sys.path.insert(0, root)
     from src import config, oauth_ids, oauth_manager, state_db
     from src.channel import oauth_channel, openai_oauth_channel, registry
-    from src.telegram.menus import oauth_menu
     return {
         "config": config,
         "oauth_ids": oauth_ids,
@@ -44,7 +42,6 @@ def _import_modules():
         "OAuthChannel": oauth_channel.OAuthChannel,
         "OpenAIOAuthChannel": openai_oauth_channel.OpenAIOAuthChannel,
         "registry": registry,
-        "oauth_menu": oauth_menu,
     }
 
 
@@ -382,21 +379,6 @@ def test_registry_get_channel_new_and_legacy_key(m):
 # TG menu 辅助
 # ==============================================================
 
-def test_resolve_to_account_key_upgrades_plain_email(m):
-    """_resolve_to_account_key 对纯 email 入参自动回查 provider 补成 account_key。"""
-    _setup(m)
-    om = m["oauth_manager"]
-    om.add_account({"email": "r@x.com", "provider": "openai",
-                    "access_token": "a", "refresh_token": "b",
-                    "chatgpt_account_id": "acct-r"})
-    ak = m["oauth_menu"]._resolve_to_account_key("r@x.com")
-    assert ak == "openai:r@x.com:acct-r", ak
-    # 已经是 account_key 时原样返回
-    ak2 = m["oauth_menu"]._resolve_to_account_key("openai:r@x.com:acct-r")
-    assert ak2 == "openai:r@x.com:acct-r"
-    # None 传入：原样返回 None
-    assert m["oauth_menu"]._resolve_to_account_key(None) is None
-    print("  [PASS] _resolve_to_account_key upgrades bare email to account_key")
 
 
 

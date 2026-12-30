@@ -1,11 +1,11 @@
-"""Telegram WebUI page: show and reset the fixed management key without a restart."""
+"""Management key reset changes the live key without a restart."""
 import copy
 
 import pytest
 
 from src import config
-from src.management_auth import SessionAuthenticationError
-from src.management_control import ManagementError, ManagementErrorCode
+from src.management_auth import AuthMethod, ManagementPrincipal, SessionAuthenticationError
+from src.management_control import ManagementContext, ManagementError, ManagementErrorCode
 from src.management_control.system import SettingsControl
 from src.tests.test_management_api_foundation import FAKE_KEY, build_app
 
@@ -22,7 +22,7 @@ def cfg(monkeypatch):
 def test_reset_through_runtime_controls_switches_the_live_key(tmp_path, cfg):
     _app, runtime, _ = build_app(tmp_path)
     settings = runtime.control_owner().system.settings
-    context = settings.bind_telegram_actor(42)
+    context = ManagementContext(request_id="key-reset", actor=ManagementPrincipal.administrator(subject_id="administrator", auth_method=AuthMethod.MANAGEMENT_KEY))
     assert settings.management_key(context) == FAKE_KEY
     old = runtime.sessions.create_from_management_key(FAKE_KEY, source="old", request_id="r1")
 
@@ -44,26 +44,6 @@ def test_reset_through_runtime_controls_switches_the_live_key(tmp_path, cfg):
 def test_reset_without_a_running_session_service_changes_nothing(cfg):
     settings = SettingsControl()
     with pytest.raises(ManagementError) as exc:
-        settings.reset_management_key(settings.bind_telegram_actor(42))
+        settings.reset_management_key(ManagementContext(request_id="key-reset-not-ready", actor=ManagementPrincipal.administrator(subject_id="administrator", auth_method=AuthMethod.MANAGEMENT_KEY)))
     assert exc.value.code is ManagementErrorCode.SERVICE_NOT_READY
     assert cfg["management"]["managementKey"] == FAKE_KEY
-
-
-def test_telegram_page_shows_the_key_and_resets_it(cfg, monkeypatch):
-    from src.telegram import ui
-    from src.telegram.menus import system_menu as sm
-    calls = []
-    monkeypatch.setattr(ui, "api", lambda method, data=None: calls.append((method, data)) or {"ok": True, "result": {}})
-    rotated = []
-    monkeypatch.setattr(sm, "_settings_control", SettingsControl(management_key_rotator=lambda key: rotated.append(key) or 2))
-    assert sm.handle_callback(42, 7, "cb", "sys:show:webui")
-    page = next(data for method, data in calls if method == "editMessageText")
-    assert f"管理密钥：<code>{FAKE_KEY}</code>" in page["text"]
-    calls.clear()
-    assert sm.handle_callback(42, 7, "cb", "sys:webui:key_reset")
-    new_key = cfg["management"]["managementKey"]
-    assert rotated == [new_key] and new_key != FAKE_KEY
-    assert ("answerCallbackQuery", {"callback_query_id": "cb", "text": "已重置，2 个密钥登录的会话已退出"}) in [
-        (m, {k: v for k, v in d.items() if k in {"callback_query_id", "text"}}) for m, d in calls]
-    page = next(data for method, data in calls if method == "editMessageText")
-    assert f"管理密钥：<code>{new_key}</code>" in page["text"]

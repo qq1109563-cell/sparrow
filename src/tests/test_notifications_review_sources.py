@@ -42,39 +42,6 @@ def test_codex_notice_uses_observed_window_lengths(env, monkeypatch, primary, se
         assert secondary_label in labels["secondary"]
 
 
-@pytest.mark.parametrize("model_result,expected_model,expected_metadata", [
-    ({"action": "error", "error": "discovery failed"}, "failed", None),
-    ({"action": "updated", "models": 1, "metadata_sync": {"status": "failed"}}, "succeeded", "failed"),
-    ({"action": "updated", "models": 1, "metadata_sync": {"status": "partial_failed"}}, "succeeded", "partial_failed"),
-])
-def test_zhipu_receipt_preserves_actual_stage_results(env, monkeypatch, model_result, expected_model, expected_metadata):
-    from src.notifications import operations
-    from src.telegram import states, ui
-    from src.telegram.menus import zhipu_oauth_menu as menu
-
-    cfg = env[0]
-    account = {"provider": "zhipu", "site": "bigmodel", "credential_mode": "oauth",
-               "subject": "source-review", "generationId": "source-review-zhipu",
-               "enabled": True, "model_key": "fixture-model-key", "models": ["old-model"]}
-    cfg["oauthAccounts"] = [account]
-    key = oauth_manager.get_account_key(account)
-    future = Future()
-    future.set_result(model_result)
-    saved = SimpleNamespace(account_id=key, post_save={"model_sync_future": future,
-        "usage": {}, "reset": {}})
-    received = []
-    monkeypatch.setattr(ui, "edit", lambda *a, **kw: {"ok": True})
-    monkeypatch.setattr(menu.control, "account_snapshot", lambda _key: account)
-    monkeypatch.setattr(menu, "_run_remote", lambda chat, data, work, done, failed: done(work()))
-    monkeypatch.setattr(operations, "present", lambda *a, **kw: received.append(kw))
-    states.clear_all()
-    menu._initialize_account(11, 101, key, result=saved)
-    assert len(received) == 1
-    stages = {stage["name"]: stage["status"] for stage in received[0]["stages"]}
-    assert stages["模型目录"] == expected_model
-    if expected_metadata:
-        assert stages.get("元数据") == expected_metadata
-    states.clear_all()
 
 
 def test_workbuddy_auto_result_does_not_rebind_to_readded_account(env, monkeypatch):

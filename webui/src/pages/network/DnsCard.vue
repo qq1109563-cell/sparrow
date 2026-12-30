@@ -56,7 +56,7 @@ async function commit(force: boolean): Promise<void> {
   if (force) {
     const ok = await confirmAction({
       title: '仍然保存这组 DNS？',
-      detail: '检测发现部分域名无法解析。保存后，依赖这些域名的上游请求、Telegram 通知或更新检查可能失败。',
+      detail: '检测发现部分域名无法解析。保存后，依赖这些域名的上游请求或更新检查可能失败。',
       confirmText: '仍然保存',
       danger: true,
     })

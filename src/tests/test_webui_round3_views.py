@@ -1,4 +1,4 @@
-"""WebUI round 3: TG-parity view data (secrets, logs, OAuth, models, stats, channels, keys)."""
+"""WebUI round 3 view data (secrets, logs, OAuth, models, stats, channels, keys)."""
 from __future__ import annotations
 
 import json
@@ -9,7 +9,6 @@ import pytest
 from src.management_auth import AuthMethod
 from src.management_auth.principal import Capability, ManagementPrincipal
 from src.management_control import ManagementContext, ManagementError, ManagementErrorCode
-from src.management_control.oauth.menu_bridge import telegram_context
 from src.tests.management_oauth_fakes import build_control
 
 OPENAI_ID = "openai:admin@example.test:workspace-1"
@@ -50,7 +49,7 @@ def test_secret_is_requested_only_by_list_and_get_routes():
         assert "include_secret" not in text and "ApiKeyData" not in text
 
 
-def test_api_key_list_summary_counts_like_tg():
+def test_api_key_list_summary_counts():
     from src.management_control.apikey.list_extras import list_summary
 
     usage = lambda total, inp=0, out=0: SimpleNamespace(total=total, input_tokens=inp, cache_creation_tokens=1 if total else 0,
@@ -62,10 +61,9 @@ def test_api_key_list_summary_counts_like_tg():
                                    "month_prompt_tokens": 11, "month_output_tokens": 5}
 
 
-def test_history_totals_skip_telegram_and_tolerate_missing_source():
+def test_history_totals_tolerate_missing_source():
     from src.management_control.apikey.list_extras import history_totals
 
-    assert history_totals(telegram_context(1)) == ({}, False)
     assert history_totals(_api(), SimpleNamespace(request_totals_by_apikey=lambda: {"a": 4})) == ({"a": 4}, False)
     assert history_totals(_api(), SimpleNamespace()) == ({}, True)
 
@@ -85,7 +83,7 @@ def _row(**extra):
     return row
 
 
-def test_log_list_fields_match_tg_formulas():
+def test_log_list_fields_match_expected_formulas():
     from src.management_control.observability import log_fields
 
     fields = log_fields.list_fields(_row(), channel=("chan", "kimi"))
@@ -140,7 +138,7 @@ def test_request_log_schema_accepts_round3_fields():
 
 
 # ── OAuth list card / detail ──────────────────────────────────────────────
-def test_oauth_list_items_carry_tg_card():
+def test_oauth_list_items_carry_cards():
     from src.management_api.routers.oauth_support import summary
 
     control, backend = build_control()
@@ -151,11 +149,9 @@ def test_oauth_list_items_carry_tg_card():
     assert card.cooldown.permanentModels == 1  # fake gpt-beta permanent cooldown
     invalid = summary(items["claude:invalid@example.test"]).card
     assert invalid.statusTag == "authFailed"
-    # Telegram reads keep their own caches: no card computed.
-    assert all(item.card is None for item in control.list_accounts(telegram_context(1)).items)
 
 
-def test_oauth_local_period_matches_tg_rules():
+def test_oauth_local_period_matches_expected_rules():
     from datetime import datetime, timezone
     from src.management_control.oauth.account_card import local_period, window_since
 
@@ -253,7 +249,7 @@ def test_model_shared_metadata_and_display_fields():
     assert "maxOutputTokens" not in shared and shared["compactTriggerTokens"] == 120000
 
 
-def test_model_source_order_and_reasons_like_tg():
+def test_model_source_order_and_reasons():
     from src.management_control.models.common import ModelKind, ModelSourceType
     from src.management_control.models.presentation import list_state, not_scheduled_reason, ordered_sources
 
@@ -318,15 +314,15 @@ def test_breakdown_family_and_channel_parameters(monkeypatch):
     monkeypatch.setattr(control.log_db, "channel_model_stats",
                         lambda key, since_ts: calls.append(key) or [{"final_model": "x", "total": 4}])
     query = lambda **kw: StatsBreakdownQuery(dimension=StatsDimension.MODEL, period=StatsPeriod.TODAY, **kw)
-    rows = control.breakdown(telegram_context(1), query(family="openai")).items
+    rows = control.breakdown(_api(), query(family="openai")).items
     assert [row["key"] for row in rows] == ["gpt"] and rows[0]["channels"][0]["key"] == "api:a"
-    rows = control.breakdown(telegram_context(1), query(channel="api:chan")).items
+    rows = control.breakdown(_api(), query(channel="api:chan")).items
     assert [(row["key"], row["metrics"]["total"]) for row in rows] == [("x", 4)] and calls == ["api:chan"]
     with pytest.raises(ManagementError) as bad:
-        control.breakdown(telegram_context(1), query(family="nope"))
+        control.breakdown(_api(), query(family="nope"))
     assert bad.value.code is ManagementErrorCode.VALIDATION_FAILED
     with pytest.raises(ManagementError):
-        control.breakdown(telegram_context(1), StatsBreakdownQuery(
+        control.breakdown(_api(), StatsBreakdownQuery(
             dimension=StatsDimension.CHANNEL, period=StatsPeriod.TODAY, channel="api:x"))
 
 
@@ -339,7 +335,7 @@ def test_channel_month_stats_dto_and_loading(monkeypatch):
                              "cost_ticks": 10_000_000_000, "costed_success": 3})
     assert data.promptTokens == 20 and data.successRate == 0.75 and data.cacheReadRatio == 0.5
     assert data.cost == "1" and data.costTicks == 10_000_000_000
-    assert list_stats.month_stats_by_channel(telegram_context(1)) == ({}, False)
+    assert list_stats.month_stats_by_channel(_api()) == ({}, False)
 
 
 # ── Live events / compression ─────────────────────────────────────────────
@@ -410,7 +406,7 @@ def test_stats_cache_get_takes_over_a_refresh_still_queued(monkeypatch):
     assert cache.get("k", lambda: 3) == 2
 
 
-def test_telegram_and_pages_share_the_today_and_month_snapshots(monkeypatch):
+def test_pages_share_the_today_and_month_snapshots(monkeypatch):
     from src import log_db
     from src.management_control import stats_cache
     from src.management_control.observability.stats import StatsControl
@@ -422,7 +418,7 @@ def test_telegram_and_pages_share_the_today_and_month_snapshots(monkeypatch):
     monkeypatch.setattr(log_db, "stats_period_snapshot",
                         lambda since, **kwargs: computed.append(since) or {"since_ts": since})
     control = StatsControl()
-    context = telegram_context(1)
+    context = _api()
     month, today = control.period_since("month"), control.period_since("today")
     assert control.period_snapshot_since(context, month) == {"since_ts": month}
     assert control.period_snapshot(context, "month") == {"since_ts": month}
@@ -447,7 +443,7 @@ def test_log_detail_counts_local_searches_like_list(monkeypatch):
         "log": _row(local_web_count=None, request_id=log_id), "detail": {},
         "local_web_log": [{"tool_name": "search"}, {"tool_name": "fetch"}]})
     monkeypatch.setattr(control.log_db, "cost_for_log", lambda row: {})
-    data = control.detail(telegram_context(1), "r9")
+    data = control.detail(_api(), "r9")
     assert data["log"]["localSearchCount"] == 2 and data["log"]["clientIp"] is None
 
 

@@ -30,8 +30,6 @@ P0_ALLOW_LISTS = {
     "createManagementSession": frozenset(),
     "getCurrentManagementSession": frozenset(),
     "revokeCurrentManagementSession": frozenset(),
-    "createTelegramApproval": frozenset(),
-    "getTelegramApproval": frozenset(),
     "getManagementMetadata": frozenset(),
     "getManagementCapabilities": frozenset(),
     "getManagementOperation": frozenset(),
@@ -74,19 +72,6 @@ P0_REQUESTS = (
     ),
     RequestCase("getCurrentManagementSession", "get", "/api/management/v1/auth/session"),
     RequestCase("revokeCurrentManagementSession", "delete", "/api/management/v1/auth/session", mutation=True),
-    RequestCase(
-        "createTelegramApproval",
-        "post",
-        "/api/management/v1/auth/telegram-approvals",
-        {"clientName": "strict-query", "deviceSummary": "test-device"},
-        mutation=True,
-    ),
-    RequestCase(
-        "getTelegramApproval",
-        "get",
-        "/api/management/v1/auth/telegram-approvals/approval-test",
-        extra_headers={"Authorization": "Approval exchange-test"},
-    ),
     RequestCase("getManagementMetadata", "get", "/api/management/v1/meta"),
     RequestCase("getManagementCapabilities", "get", "/api/management/v1/capabilities"),
     RequestCase("getManagementOperation", "get", "/api/management/v1/operations/operation-test"),
@@ -191,7 +176,7 @@ def _sqlite_state_snapshot(runtime) -> tuple[Any, ...]:
     store = runtime.state_store
     with store._lock:
         tables = []
-        for table in ("sessions", "approvals", "audit"):
+        for table in ("sessions", "audit"):
             rows = store._conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()
             tables.append((table, tuple(tuple(row) for row in rows)))
     with runtime.operations._lock:
@@ -224,12 +209,12 @@ def _assert_unknown_query(response, name: str = "rogue") -> None:
     ]
 
 
-def test_ast_and_openapi_matrix_proves_all_21_routes_have_exactly_one_matching_guard(tmp_path):
+def test_ast_and_openapi_matrix_proves_all_18_routes_have_exactly_one_matching_guard(tmp_path):
     app, runtime, _, _, _ = build_apikey_app(tmp_path)
     try:
         operations = _operation_map(app.openapi())
         assert set(operations) == set(EXPECTED_ALLOW_LISTS)
-        assert len(operations) == 21
+        assert len(operations) == 18
 
         routes = [
             route
@@ -237,7 +222,7 @@ def test_ast_and_openapi_matrix_proves_all_21_routes_have_exactly_one_matching_g
             for route in module.router.routes
             if isinstance(route, APIRoute)
         ]
-        assert len(routes) == 21
+        assert len(routes) == 18
         assert {route.operation_id for route in routes} == set(EXPECTED_ALLOW_LISTS)
 
         guarded_allow_lists = {}
@@ -278,7 +263,7 @@ def test_ast_and_openapi_matrix_proves_all_21_routes_have_exactly_one_matching_g
         runtime.close()
 
 
-def test_foundation_all_9_routes_reject_unknown_query_before_actions_or_state_changes(
+def test_foundation_all_7_routes_reject_unknown_query_before_actions_or_state_changes(
     tmp_path, monkeypatch,
 ):
     app, runtime, _ = build_foundation_app(tmp_path)
@@ -293,10 +278,7 @@ def test_foundation_all_9_routes_reject_unknown_query_before_actions_or_state_ch
 
         action_methods = (
             (runtime.sessions, "create_from_management_key"),
-            (runtime.sessions, "create_from_telegram_approval"),
             (runtime.sessions, "revoke_current"),
-            (runtime.approvals, "create"),
-            (runtime.approvals, "get"),
             (runtime.operations, "get"),
             (runtime.operations, "cancel"),
         )
@@ -312,7 +294,6 @@ def test_foundation_all_9_routes_reject_unknown_query_before_actions_or_state_ch
         assert {case.operation_id for case in P0_REQUESTS if case.mutation} == {
             "createManagementSession",
             "revokeCurrentManagementSession",
-            "createTelegramApproval",
             "cancelManagementOperation",
         }
         for case in P0_REQUESTS:

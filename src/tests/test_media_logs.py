@@ -1,4 +1,4 @@
-"""Unified multimedia log persistence, upgrade, and Telegram UI tests."""
+"""Unified multimedia log persistence and upgrade tests."""
 
 from __future__ import annotations
 
@@ -18,8 +18,6 @@ from src.tests import _isolation
 _isolation.isolate()
 
 from src import config, image_db, log_db, media_db
-from src.telegram import bot, states, ui
-from src.telegram.menus import image_menu, logs_menu, media_logs_menu, xai_imagine_menu
 
 
 class _ApiRecorder:
@@ -34,34 +32,6 @@ class _ApiRecorder:
         matches = [payload for name, payload in self.calls if name == method]
         return matches[-1] if matches else None
 
-
-@pytest.fixture(autouse=True)
-def _clean_media_logs(monkeypatch):
-    image_db.init()
-    log_db.init()
-    conn = image_db._get_conn()
-    conn.execute("DELETE FROM image_attempt_logs")
-    conn.execute("DELETE FROM image_call_logs")
-    conn.commit()
-    states.clear_all()
-    ui.configure("TOKEN", [42])
-    recorder = _ApiRecorder()
-    monkeypatch.setattr(ui, "api", recorder)
-
-    def _send_photo(chat_id: int, path: str, caption: str = ""):
-        payload = {"chat_id": chat_id, "photo": path, "caption": caption}
-        recorder.calls.append(("sendPhoto", payload))
-        return {"ok": True, "result": {}}
-
-    monkeypatch.setattr(ui, "send_photo", _send_photo)
-
-    def _send_video(chat_id: int, path: str, caption: str = ""):
-        payload = {"chat_id": chat_id, "video": path, "caption": caption}
-        recorder.calls.append(("sendVideo", payload))
-        return {"ok": True, "result": {}}
-
-    monkeypatch.setattr(ui, "send_video", _send_video)
-    yield recorder
 
 
 def _create_gpt_image(*, cache_path: str | None = None) -> int:
@@ -192,120 +162,8 @@ def test_unified_media_rows_keep_gpt_history_and_update_video_in_place():
     assert media_db.count() == 3  # polling updated the original task, no extra row
 
 
-def test_media_log_menu_is_separate_from_request_logs_and_can_send_cached_image(tmp_path, _clean_media_logs):
-    cached = tmp_path / "cached.png"
-    cached.write_bytes(b"not-a-real-png-but-present")
-    log_id = _create_gpt_image(cache_path=str(cached))
-
-    media_db.finish_call(
-        media_db.start_call(
-            request_id="video-pending",
-            api_key_name="client-video",
-            provider="xai",
-            media_type="video",
-            action="generate",
-            model="grok-imagine-video",
-            prompt="moving dot",
-            resolution="480p",
-            media_duration_seconds=1,
-        ),
-        status="pending",
-        account_key="xai:grok@example.test",
-        account_email="grok@example.test",
-        upstream_request_id="pending-job",
-        upstream_status="pending",
-        progress=64,
-        request_duration_ms=100,
-        expires_at=9_999_999_999,
-    )
-
-    media_logs_menu.show(42, 100, "cb-media")
-    message = _clean_media_logs.last("editMessageText")
-    assert message is not None
-    assert "最近日志 · 多媒体" in message["text"]
-    assert "GPT 1 · Grok 0 · 🎬 视频 1" in message["text"]
-    assert "gpt-image-2" in message["text"]
-    assert "grok-imagine-video" in message["text"]
-    assert "进度 64%" in message["text"]
-    keyboard = message["reply_markup"]["inline_keyboard"]
-    callbacks = {
-        button["callback_data"]
-        for row in keyboard
-        for button in row
-    }
-    labels = {button["text"] for row in keyboard for button in row}
-    assert "menu:logs" in callbacks
-    assert any(value.startswith("media:detail:") for value in callbacks)
-    assert {"🏠 首页", "◀ 上一页", "1/1", "下一页 ▶"} <= labels
-    assert {"⏮ 首页", "◀", "▶"}.isdisjoint(labels)
-
-    short = ui.register_code(f"medialog:{log_id}")
-    media_logs_menu.show_detail(42, 100, "cb-detail", short, page=1)
-    detail = _clean_media_logs.last("editMessageText")
-    assert "多媒体日志详情" in detail["text"]
-    assert "gpt@example.test" in detail["text"]
-    detail_callbacks = {
-        button["callback_data"]
-        for row in detail["reply_markup"]["inline_keyboard"]
-        for button in row
-    }
-    assert f"media:view:{short}:1" in detail_callbacks
-    assert "menu:logs" not in detail_callbacks
-
-    media_logs_menu.send_cached_images(42, "cb-view", short)
-    assert _clean_media_logs.last("sendPhoto")["photo"] == str(cached)
-
-    logs_menu.show(42, 100, "cb-requests")
-    request_message = _clean_media_logs.last("editMessageText")
-    request_callbacks = {
-        button["callback_data"]
-        for row in request_message["reply_markup"]["inline_keyboard"]
-        for button in row
-    }
-    assert "media:logs" in request_callbacks
 
 
-def test_media_detail_can_send_cached_grok_video(tmp_path, _clean_media_logs):
-    cached = tmp_path / "grok-result.mp4"
-    cached.write_bytes(b"small-test-video")
-    log_id = media_db.start_call(
-        request_id="grok-video-cached",
-        api_key_name="client-video",
-        provider="xai",
-        media_type="video",
-        action="generate",
-        model="grok-imagine-video",
-        prompt="moving dot",
-        resolution="480p",
-        media_duration_seconds=1,
-    )
-    media_db.finish_call(
-        log_id,
-        status="success",
-        account_key="xai:subject-current",
-        account_email="current@example.test",
-        upstream_request_id="video-cached-job",
-        upstream_status="done",
-        progress=100,
-        cached_media_count=1,
-        media_bytes=cached.stat().st_size,
-        cache_paths=[str(cached)],
-    )
-
-    short = ui.register_code(f"medialog:{log_id}")
-    media_logs_menu.show_detail(42, 100, "cb-video-detail", short, page=1)
-    detail = _clean_media_logs.last("editMessageText")
-    assert "查看缓存视频" in str(detail["reply_markup"])
-    callbacks = {
-        button["callback_data"]
-        for row in detail["reply_markup"]["inline_keyboard"]
-        for button in row
-    }
-    assert "menu:logs" not in callbacks
-    assert f"media:view:{short}:1" in callbacks
-
-    media_logs_menu.send_cached_media(42, "cb-video-view", short)
-    assert _clean_media_logs.last("sendVideo")["video"] == str(cached)
 
 
 def test_oauth_top_excludes_accounts_removed_from_current_config(monkeypatch):
@@ -347,39 +205,6 @@ def test_oauth_top_excludes_accounts_removed_from_current_config(monkeypatch):
         account_email="current@example.test",
     )
 
-    top = media_logs_menu._current_account_top(3)
-    assert [row["account_key"] for row in top] == ["xai:subject-current"]
-    assert all(row["account_email"] != "removed@example.test" for row in top)
-
-
-def test_settings_pages_link_to_unified_media_logs_and_bot_routes_callback(_clean_media_logs):
-    image_menu.show(42, 100, "cb-image")
-    image_message = _clean_media_logs.last("editMessageText")
-    # 文案为「已生成」：旧的「统计为历史成功产物」已按模型中心改造移除。
-    assert "当前缓存占用" in image_message["text"] and "已生成" in image_message["text"]
-    assert any(
-        button.get("callback_data") == "media:logs"
-        for row in image_message["reply_markup"]["inline_keyboard"]
-        for button in row
-    )
-
-    xai_imagine_menu.show(42, 100, "cb-xai")
-    xai_message = _clean_media_logs.last("editMessageText")
-    assert "模型中心 · 视频" in xai_message["text"] and "已生成" in xai_message["text"]
-    assert any(
-        button.get("callback_data") == "media:logs"
-        for row in xai_message["reply_markup"]["inline_keyboard"]
-        for button in row
-    )
-
-    bot._handle_callback({
-        "id": "cb-route",
-        "message": {"chat": {"id": 42}, "message_id": 100},
-        "data": "media:logs",
-    })
-    assert "最近日志 · 多媒体" in _clean_media_logs.last("editMessageText")["text"]
-
-
 def test_legacy_image_database_is_extended_in_place(tmp_path):
     data_dir = tmp_path / "legacy"
     data_dir.mkdir()
@@ -393,7 +218,6 @@ def test_legacy_image_database_is_extended_in_place(tmp_path):
             "channels": [],
             "stateDbPath": "state.db",
             "logDir": "logs",
-            "telegram": {"botToken": "", "adminIds": []},
             "images": {"dbPath": "image_logs.db"},
             "oauth": {"mockMode": True},
         }),

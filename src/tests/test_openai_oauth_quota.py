@@ -48,8 +48,6 @@ def _import_modules():
     from src.channel.oauth_channel import OAuthChannel
     from src.oauth import openai as openai_provider
     from src.openai.channel.registration import register_factories
-    from src.telegram import menu_cache, states, ui
-    from src.telegram.menus import oauth_menu, status_menu
     register_factories()
     return {
         "config": config, "oauth_manager": oauth_manager, "state_db": state_db,
@@ -58,8 +56,6 @@ def _import_modules():
         "OpenAIOAuthChannel": OpenAIOAuthChannel,
         "OAuthChannel": OAuthChannel,
         "openai_provider": openai_provider,
-        "menu_cache": menu_cache, "states": states, "ui": ui,
-        "oauth_menu": oauth_menu, "status_menu": status_menu,
     }
 
 
@@ -73,17 +69,9 @@ def _setup(m):
         m["state_db"].quota_delete(row.get("account_key") or row["email"])
     # 清 failover / UI 的跨 test 状态。
     m["failover"]._codex_snapshot_last.clear()
-    m["states"].clear_all()
-    since = m["menu_cache"].month_start_ts()
-    m["menu_cache"].PERIOD_STATS.store(("period", int(since)), {})
     # UI list/detail helpers schedule daemon background refreshes in production. In
     # this standalone integration test they race with the next case's isolated
     # config/state, so no-op the schedulers and clear in-flight buckets.
-    if "oauth_menu" in m:
-        m["oauth_menu"]._schedule_oauth_cache_refresh_for_ui = lambda *a, **kw: None
-        m["oauth_menu"]._schedule_openai_metadata_for_ui = lambda *a, **kw: None
-        m["oauth_menu"]._BACKGROUND_REFRESH_INFLIGHT.clear()
-        m["oauth_menu"]._METADATA_REFRESH_INFLIGHT.clear()
 
 
 def _add_openai(m, email="q@openai.test"):
@@ -101,9 +89,6 @@ class _MockResp:
         self.headers = headers
 
 
-def _preheat_oauth_menu_windows(m) -> None:
-    """执行生产调度器使用的窗口预热入口，不手工伪造菜单快照。"""
-    assert m["oauth_menu"].refresh_window_snapshots_now()
 
 
 # ─── state_db write ───────────────────────────────────────────────
@@ -363,190 +348,14 @@ class _UiRecorder:
         self.calls.clear()
 
 
-def test_oauth_menu_detail_openai_shows_provider_and_codex_usage(m):
-    _setup(m)
-    _add_openai(m, "ui@openai.test")
-    # 写一条 codex snapshot
-    ch = m["OpenAIOAuthChannel"](m["oauth_manager"].get_account("openai:ui@openai.test:acct-ui@openai.test"))
-    resp = _MockResp({
-        "x-codex-primary-used-percent": "77",
-        "x-codex-primary-window-minutes": "10080",
-        "x-codex-secondary-used-percent": "22",
-        "x-codex-secondary-window-minutes": "300",
-    })
-    m["failover"]._maybe_record_codex_snapshot(ch, resp)
-
-    _preheat_oauth_menu_windows(m)
-    rec = _UiRecorder()
-    m["ui"].api = rec
-    short = m["ui"].register_code("openai:ui@openai.test:acct-ui@openai.test")
-    m["oauth_menu"].on_view(42, 100, "cb", short)
-    last = rec.last("editMessageText")
-    assert last, "no editMessageText captured"
-    text = last["text"]
-    # provider 行：正文使用 Telegram custom emoji HTML + 明文 provider label。
-    assert "tg-emoji" in text and "6141162084857031383" in text and "OpenAI" in text, text[:500]
-    # plan 行
-    assert "套餐: <code>Plus</code>" in text
-    # 归一化 5h / 7d
-    assert "5h" in text and "77" in text
-    # 不再展示低价值的 Codex 原始窗口块
-    assert "Codex 原始窗口" not in text
-    assert "primary (10080min)" not in text
-    print("  [PASS] oauth_menu detail: provider tag + plan + normalized codex usage")
 
 
-def test_oauth_menu_list_cached_openai_over_dynamic_threshold_auto_disables(m):
-    """OAuth 列表按动态 disableThresholdPercent 收敛，不写死 95。"""
-    _setup(m)
-    def _set_threshold(c):
-        c.setdefault("quotaMonitor", {})["disableThresholdPercent"] = 80
-    m["config"].update(_set_threshold)
-    _add_openai(m, "cached@openai.test")
-    snap = m["openai_provider"].parse_rate_limit_headers({
-        "x-codex-primary-used-percent": "85",
-        "x-codex-primary-window-minutes": "10080",
-        "x-codex-primary-reset-after-seconds": "3600",
-        "x-codex-secondary-used-percent": "0",
-        "x-codex-secondary-window-minutes": "300",
-    })
-    norm = m["openai_provider"].normalize_codex_snapshot(snap)
-    m["state_db"].quota_save_openai_snapshot(
-        "openai:cached@openai.test:acct-cached@openai.test", snap, norm, email="cached@openai.test",
-    )
-
-    _preheat_oauth_menu_windows(m)
-    rec = _UiRecorder()
-    m["ui"].api = rec
-    m["oauth_menu"].show(42, 100, "cb")
-
-    acc = m["oauth_manager"].get_account("openai:cached@openai.test:acct-cached@openai.test")
-    assert acc.get("disabled_reason") == "quota", acc
-    text = rec.last("editMessageText")["text"]
-    assert "🔒" in text
-    assert "cached@openai.test" in text
-    assert "85" in text
-    print("  [PASS] oauth list: cached OpenAI value over dynamic threshold auto disables immediately")
 
 
-def test_oauth_menu_list_cached_openai_below_dynamic_threshold_kept_enabled(m):
-    """阈值调高后，缓存值低于当前阈值时不能误禁用。"""
-    _setup(m)
-    def _set_threshold(c):
-        c.setdefault("quotaMonitor", {})["disableThresholdPercent"] = 90
-    m["config"].update(_set_threshold)
-    _add_openai(m, "below@openai.test")
-    snap = m["openai_provider"].parse_rate_limit_headers({
-        "x-codex-primary-used-percent": "85",
-        "x-codex-primary-window-minutes": "10080",
-        "x-codex-primary-reset-after-seconds": "3600",
-        "x-codex-secondary-used-percent": "0",
-        "x-codex-secondary-window-minutes": "300",
-    })
-    norm = m["openai_provider"].normalize_codex_snapshot(snap)
-    m["state_db"].quota_save_openai_snapshot(
-        "openai:below@openai.test:acct-below@openai.test", snap, norm, email="below@openai.test",
-    )
-
-    _preheat_oauth_menu_windows(m)
-    rec = _UiRecorder()
-    m["ui"].api = rec
-    m["oauth_menu"].show(42, 100, "cb")
-
-    acc = m["oauth_manager"].get_account("openai:below@openai.test:acct-below@openai.test")
-    assert acc.get("disabled_reason") is None, acc
-    text = rec.last("editMessageText")["text"]
-    assert "✅" in text
-    assert "below@openai.test" in text
-    assert "85" in text
-    print("  [PASS] oauth list: cached OpenAI value below dynamic threshold stays enabled")
 
 
-@pytest.mark.parametrize("has_expiry", [False, True])
-def test_oauth_menu_refresh_usage_openai_wham(m, has_expiry):
-    """仅未知 expiry 时走 8 天兜底，已知未过期时直接 wham/usage；都不发 probe。"""
-    _setup(m)
-    _add_openai(m, "ru@openai.test")
-    m["registry"].rebuild_from_config()
-
-    def _stamp(c):
-        for a in c["oauthAccounts"]:
-            if a["email"] == "ru@openai.test":
-                a["access_token"] = "OLD-AT"
-                if has_expiry:
-                    a["expired"] = "2099-01-01T00:00:00Z"
-                else:
-                    a.pop("expired", None)
-                a["last_refresh"] = "2026-01-01T00:00:00Z"
-    m["config"].update(_stamp)
-    m["registry"].rebuild_from_config()
-
-    called = {"probe": 0}
-    orig_probe = m["OpenAIOAuthChannel"].probe_usage
-    async def _counting_probe(self, *args, **kwargs):
-        called["probe"] += 1
-        return await orig_probe(self, *args, **kwargs)
-
-    rec = _UiRecorder()
-    m["ui"].api = rec
-    try:
-        m["OpenAIOAuthChannel"].probe_usage = _counting_probe
-        short = m["ui"].register_code("openai:ru@openai.test:acct-ru@openai.test")
-        m["oauth_menu"].on_refresh_usage(42, 100, "cb", short)
-    finally:
-        m["OpenAIOAuthChannel"].probe_usage = orig_probe
-
-    acc = m["oauth_manager"].get_account("openai:ru@openai.test:acct-ru@openai.test")
-    if has_expiry:
-        assert acc["access_token"] == "OLD-AT"
-        assert acc["last_refresh"] == "2026-01-01T00:00:00Z"
-    else:
-        assert acc["access_token"].startswith("mock-openai-access-")
-        assert acc["last_refresh"] != "2026-01-01T00:00:00Z"
-    assert called["probe"] == 0
-    row = m["state_db"].quota_load("openai:ru@openai.test:acct-ru@openai.test")
-    assert row is not None, "wham should have written quota cache"
-    assert row["five_hour_util"] == 1.0
-    assert row["seven_day_util"] == 3.0
-    last = rec.last("editMessageText")
-    assert last and "wham/usage" in last["text"], last.get("text", "")[:200]
-    print("  [PASS] oauth_menu refresh_usage: expiry-aware refresh → wham + re-render")
 
 
-def test_oauth_menu_refresh_usage_openai_auto_disables_over_quota(m):
-    """OpenAI 单账号刷新用量后，若 7d/5h >= 阈值，应立刻标 quota 禁用。"""
-    _setup(m)
-    _add_openai(m, "limit@openai.test")
-    m["registry"].rebuild_from_config()
-
-    orig_fetch = m["openai_provider"].fetch_wham_usage_sync
-    def _usage_100(access_token: str, *, account_id: str | None = None):
-        return {
-            "five_hour": {"utilization": 0.0, "resets_at": "2026-01-01T00:01:00Z"},
-            "seven_day": {"utilization": 100.0, "resets_at": "2026-01-01T01:00:00Z"},
-            "seven_day_sonnet": {},
-            "seven_day_opus": {},
-            "extra_usage": {"is_enabled": False},
-            "openai": {"source": "wham_usage"},
-        }
-
-    rec = _UiRecorder()
-    m["ui"].api = rec
-    try:
-        m["openai_provider"].fetch_wham_usage_sync = _usage_100
-        short = m["ui"].register_code("openai:limit@openai.test:acct-limit@openai.test")
-        m["oauth_menu"].on_refresh_usage(42, 100, "cb", short)
-    finally:
-        m["openai_provider"].fetch_wham_usage_sync = orig_fetch
-
-    acc = m["oauth_manager"].get_account("openai:limit@openai.test:acct-limit@openai.test")
-    assert acc.get("disabled_reason") == "quota", acc
-    assert acc.get("enabled") is False
-    assert acc.get("disabled_until"), acc
-    last = rec.last("editMessageText")
-    assert last and "配额禁用" in last["text"]
-    assert "7d" in last["text"] and "100" in last["text"]
-    print("  [PASS] oauth_menu refresh_usage(openai): wham over-quota auto disables")
 
 
 def test_openai_quota_resume_respects_active_codex_snapshot(m):
@@ -1321,52 +1130,6 @@ def test_openai_plan_workspace_label_disambiguates_same_email(m):
     print("  [PASS] OpenAI notification label shows readable plan/workspace without raw id")
 
 
-def test_oauth_menu_refresh_all_uses_wham_for_openai(m):
-    """refresh_all 对 openai：有效 access_token 直接 wham/usage，不发 probe/强刷 token。"""
-    _setup(m)
-    m["oauth_manager"].add_account({
-        "email": "c@claude.test", "provider": "claude",
-        "access_token": "x", "refresh_token": "x",
-    })
-    _add_openai(m, "o@openai.test")
-    m["registry"].rebuild_from_config()
-
-    def _stamp(c):
-        for a in c["oauthAccounts"]:
-            if a["email"] == "o@openai.test":
-                a["access_token"] = "OLD-OPENAI-AT"
-                a["expired"] = "2099-01-01T00:00:00Z"
-    m["config"].update(_stamp)
-    m["registry"].rebuild_from_config()
-
-    called = {"probe": 0}
-    orig_probe = m["OpenAIOAuthChannel"].probe_usage
-    async def _counting_probe(self, *args, **kwargs):
-        called["probe"] += 1
-        return await orig_probe(self, *args, **kwargs)
-
-    rec = _UiRecorder()
-    m["ui"].api = rec
-    try:
-        m["OpenAIOAuthChannel"].probe_usage = _counting_probe
-        m["oauth_menu"].on_refresh_all(42, 100, "cb")
-    finally:
-        m["OpenAIOAuthChannel"].probe_usage = orig_probe
-
-    sends = [d for mth, d in rec.calls if mth == "sendMessage"]
-    assert sends, "expected progress messages"
-    final_text = sends[-1]["text"]
-    assert "c@claude.test" in final_text, final_text[:500]
-    assert "o@openai.test" in final_text, final_text[:500]
-    assert "刷新成功" in final_text, final_text[:500]
-    assert "重置次数" in final_text, final_text[:500]
-    assert "用量刷新完成" in final_text
-    assert called["probe"] == 0
-    acc = m["oauth_manager"].get_account("openai:o@openai.test:acct-o@openai.test")
-    assert acc["access_token"] == "OLD-OPENAI-AT"
-    row = m["state_db"].quota_load("openai:o@openai.test:acct-o@openai.test")
-    assert row is not None and row["seven_day_util"] == 3.0
-    print("  [PASS] oauth_menu refresh_all: openai wham without force_refresh")
 
 
 def test_probe_usage_writes_snapshot_in_mock_mode(m):
@@ -1411,67 +1174,8 @@ def test_delete_account_clears_codex_snapshot_throttle(m):
     print("  [PASS] delete_account: forget_codex_snapshot clears throttle bucket")
 
 
-def test_on_refresh_token_openai_updates_usage_via_wham(m):
-    """刷新 Token 后，OpenAI 也顺手用 wham/usage 更新 quota，且不发 probe。"""
-    _setup(m)
-    _add_openai(m, "rt@openai.test")
-    m["registry"].rebuild_from_config()
-
-    rec = _UiRecorder()
-    m["ui"].api = rec
-
-    called = {"fetch_usage": 0, "probe_usage": 0}
-    orig_fetch = m["oauth_manager"].fetch_usage
-    async def _counting_fetch(ak):
-        called["fetch_usage"] += 1
-        return await orig_fetch(ak)
-
-    orig_probe = m["OpenAIOAuthChannel"].probe_usage
-    async def _counting_probe(self, *args, **kwargs):
-        called["probe_usage"] += 1
-        return await orig_probe(self, *args, **kwargs)
-
-    try:
-        m["oauth_manager"].fetch_usage = _counting_fetch
-        m["OpenAIOAuthChannel"].probe_usage = _counting_probe
-        short = m["ui"].register_code("openai:rt@openai.test:acct-rt@openai.test")
-        m["oauth_menu"].on_refresh_token(42, 100, "cb", short)
-    finally:
-        m["oauth_manager"].fetch_usage = orig_fetch
-        m["OpenAIOAuthChannel"].probe_usage = orig_probe
-
-    assert called["fetch_usage"] >= 1
-    assert called["probe_usage"] == 0
-    row = m["state_db"].quota_load("openai:rt@openai.test:acct-rt@openai.test")
-    assert row is not None and row["five_hour_util"] == 1.0
-    last = rec.last("editMessageText")
-    assert last and ("已刷新" in last["text"] or "Token" in last["text"])
-    print("  [PASS] on_refresh_token(openai): wham usage updated, no probe")
 
 
-def test_status_menu_quota_warnings_tags_openai(m):
-    _setup(m)
-    _add_openai(m, "warn@openai.test")
-    # 写 warn 级别用量（85%）：高于 warnings 阈值 80%，低于 disable 阈值 95%
-    # → 应被预警，但不被自动禁用（2026-04-20 响应头自动禁用接入后的正确边界）
-    ch = m["OpenAIOAuthChannel"](m["oauth_manager"].get_account("openai:warn@openai.test:acct-warn@openai.test"))
-    resp = _MockResp({
-        "x-codex-primary-used-percent": "85",
-        "x-codex-primary-window-minutes": "10080",
-    })
-    m["failover"]._maybe_record_codex_snapshot(ch, resp)
-
-    # 确认没被禁用
-    acc = m["oauth_manager"].get_account("openai:warn@openai.test:acct-warn@openai.test")
-    assert acc.get("disabled_reason") is None, f"should not be auto-disabled at 85% (threshold 95%): {acc}"
-
-    warnings = m["status_menu"]._quota_warnings(threshold_pct=80.0)
-    assert warnings, "expected at least one warning"
-    joined = "\n".join(warnings)
-    assert "warn@openai.test" in joined
-    # custom emoji + OpenAI 明文标记 openai 账户
-    assert "tg-emoji" in joined and "6141162084857031383" in joined and "OpenAI" in joined, joined
-    print("  [PASS] status_menu _quota_warnings: openai accounts get custom emoji tag")
 
 
 def _low_wham(**openai_overrides):
@@ -1931,72 +1635,6 @@ def test_explicit_wham_gate_keeps_quota_disabled_with_distinct_action(m):
 
 # ─── main ────────────────────────────────────────────────────────
 
-def main():
-    m = _import_modules()
-    m["state_db"].init()
-
-    import json
-    orig_cfg = json.loads(json.dumps(m["config"].get()))
-
-    tests = [
-        test_quota_save_openai_snapshot_writes_all_columns,
-        test_quota_save_auto_normalize,
-        test_quota_save_openai_monthly_snapshot_maps_and_preserves_other_windows,
-        test_codex_secondary_monthly_window_maps_to_30d,
-        test_quota_save_openai_weekly_snapshot_preserves_active_30d,
-        test_window_only_codex_header_does_not_clear_active_wham_usage,
-        test_record_codex_snapshot_happy_path,
-        test_record_codex_snapshot_throttle,
-        test_record_skip_non_openai_channel,
-        test_record_skip_no_codex_headers,
-        test_oauth_menu_detail_openai_shows_provider_and_codex_usage,
-        test_oauth_menu_list_cached_openai_over_dynamic_threshold_auto_disables,
-        test_oauth_menu_list_cached_openai_below_dynamic_threshold_kept_enabled,
-        test_oauth_menu_refresh_usage_openai_wham,
-        test_oauth_menu_refresh_usage_openai_auto_disables_over_quota,
-        test_openai_quota_resume_respects_active_codex_snapshot,
-        test_openai_quota_ignores_expired_codex_snapshot_missing_reset,
-        test_openai_quota_resumes_when_fresh_wham_supersedes_codex_snapshot,
-        test_openai_quota_resumes_when_fresh_wham_supersedes_30d_codex_snapshot,
-        test_openai_quota_keeps_30d_codex_hit_without_matching_wham_window,
-        test_openai_quota_keeps_boundary_codex_snapshot_authoritative,
-        test_openai_quota_keeps_old_7d_codex_hit_when_wham_only_has_low_5h,
-        test_openai_quota_keeps_old_5h_codex_hit_when_wham_only_has_low_7d,
-        test_codex_window_supersede_requires_active_newer_wham,
-        test_quota_monitor_resumes_openai_after_early_upstream_reset,
-        test_new_codex_hit_survives_sqlite_snapshot_write_failure,
-        test_new_codex_hit_during_recovery_fails_generation_cas,
-        test_codex_observation_generation_isolated_per_workspace,
-        test_openai_quota_resume_uses_fresh_usage_over_future_disabled_until,
-        test_quota_monitor_notifies_when_openai_quota_really_resumes,
-        test_openai_plan_workspace_label_disambiguates_same_email,
-        test_oauth_menu_refresh_all_uses_wham_for_openai,
-        test_probe_usage_writes_snapshot_in_mock_mode,
-        test_delete_account_clears_codex_snapshot_throttle,
-        test_on_refresh_token_openai_updates_usage_via_wham,
-        test_status_menu_quota_warnings_tags_openai,
-        test_fresh_openai_recovery_clears_runtime_but_preserves_fresh_quota,
-        test_non_genuine_openai_recovery_never_clears_runtime,
-        test_explicit_wham_gate_keeps_quota_disabled_with_distinct_action,
-    ]
-
-    passed = 0
-    try:
-        for t in tests:
-            try:
-                t(m)
-                passed += 1
-            except AssertionError as exc:
-                print(f"  [FAIL] {t.__name__}: {exc}")
-            except Exception as exc:
-                import traceback
-                traceback.print_exc()
-                print(f"  [ERR]  {t.__name__}: {exc}")
-    finally:
-        m["config"].update(lambda c: (c.clear(), c.update(orig_cfg)))
-
-    print(f"\nRESULT: {passed} / {len(tests)} passed")
-    return 0 if passed == len(tests) else 1
 
 
 if __name__ == "__main__":

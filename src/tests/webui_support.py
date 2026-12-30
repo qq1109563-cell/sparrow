@@ -18,16 +18,30 @@ from src.management_api import (
     install_management_error_handlers,
 )
 from src.management_auth import (
-    ApprovalService,
+    AuthMethod,
+    ManagementPrincipal,
     ManagementStateStore,
     SessionPolicy,
     SessionService,
 )
 from src.management_control import OperationRegistry, OperationStore, StoreAuditSink
+from src.management_control.context import ManagementContext
 
 
 FAKE_KEY = "pmk_" + "W" * 64
 API = "/api/management/v1"
+
+
+def webui_context(label: str) -> ManagementContext:
+    """Build an administrator context for direct WebUI control tests."""
+    identity = f"webui:{label}"
+    return ManagementContext(
+        request_id=identity,
+        actor=ManagementPrincipal.administrator(
+            subject_id=identity,
+            auth_method=AuthMethod.MANAGEMENT_KEY,
+        ),
+    )
 
 
 class FakeNotifier:
@@ -43,8 +57,6 @@ def build_app(
     tmp_path,
     *,
     allowed_origins=(),
-    telegram_admins=(42,),
-    telegram_configured=True,
     clock=time.time,
     idle_timeout_seconds=3 * 24 * 60 * 60,
 ):
@@ -62,21 +74,10 @@ def build_app(
         rate_limit_global=1000,
     )
     notifier = FakeNotifier()
-    approvals = ApprovalService(
-        store,
-        clock=clock,
-        ttl_seconds=180,
-        admin_ids_provider=lambda: tuple(telegram_admins),
-        telegram_configured_provider=lambda: telegram_configured,
-        notifier=notifier,
-        rate_limit_per_source=1000,
-        rate_limit_global=1000,
-    )
     audit_sink = StoreAuditSink(store)
     operations = OperationStore(audit_sink=audit_sink)
     runtime = ManagementRuntime(
         sessions=sessions,
-        approvals=approvals,
         operations=operations,
         operation_registry=OperationRegistry(operations),
         audit_sink=audit_sink,

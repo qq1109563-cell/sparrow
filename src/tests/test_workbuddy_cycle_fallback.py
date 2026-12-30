@@ -8,7 +8,6 @@ from datetime import datetime, timezone
 import pytest
 
 from src.oauth.workbuddy import billing, common, runtime
-from src.telegram.menus import workbuddy_oauth_menu as wb
 from src.tests.test_workbuddy_provider import _package, _page, credential
 
 
@@ -117,54 +116,4 @@ def test_malformed_slice_is_not_hidden_by_valid_cycle(cn_experience, details):
     assert result["remaining"] is None
 
 
-@pytest.mark.parametrize("mode", ["remaining", "used"])
-@pytest.mark.parametrize("broken", [None, "missing_cycle", "expired_cycle", "malformed_slice"])
-def test_31_package_usage_and_ui_clear_old_snapshot_only_for_reliable_cycle(cn_experience, monkeypatch, mode, broken):
-    if broken == "missing_cycle":
-        del cn_experience["CycleCapacityRemainPrecise"]
-    elif broken == "expired_cycle":
-        cn_experience["CycleEndTime"] = "2026-10-17 23:59:59"
-    elif broken == "malformed_slice":
-        cn_experience["SlicePeriodUsageDetails"] = [{}]
-    # The failing experience package uses the real projection above. Surround
-    # it with 30 controlled, reliable 100-credit packages in the observed shape.
-    rows = [cn_experience] + [_package(i, CapacitySize=100, CapacityRemain=100, CapacityUsed=0)
-                              for i in range(1, 31)]
-    calls = []
 
-    def wire(account, path, **kwargs):
-        calls.append(path)
-        if path == "/v2/billing/meter/get-user-resource":
-            assert kwargs["body"]["PageNumber"] == 1
-            return _page(rows, 31)
-        if path == "/v2/billing/meter/checkin-activity-status":
-            return {"active": True, "todayCheckedIn": True}
-        assert path == "/v2/billing/meter/get-payment-type"
-        return {"paymentType": "free"}
-
-    monkeypatch.setattr(common, "request", wire)
-    monkeypatch.setattr(wb.oauth_control, "config_snapshot", lambda: {"oauthUsageDisplayMode": mode})
-    entry = credential()
-    old = {"raw_data": json.dumps({"workbuddy": {
-        "realm": "cn", "scope": "personal", "last_success_at": 1,
-        "credits": {"capacity": 3500, "remaining": 3500, "used": 0, "reliable": True},
-    }})}
-    usage = billing.fetch_usage_sync(entry["access_token"], account=entry)
-    result = runtime.preserve_snapshot("fixture", usage, old)
-    block = result["workbuddy"]
-    assert block["complete"] and block["errors"] == {} and len(block["packages"]) == 31
-    assert sum(not p["reliable"] for p in block["packages"]) == (1 if broken else 0)
-    snap = runtime.public_snapshot(entry, {"raw_data": json.dumps(result)})
-    text = wb.query_result_text(snap) + "\n" + wb.usage_block("fixture", detail=True, snapshot=snap)
-    if broken:
-        assert block["status"] == "partial" and not block["credits"]["reliable"]
-        assert block["last_success_at"] == 1 and block["last_success_credits"]["remaining"] == 3500
-        assert "旧快照" in text and "不是本次余额" in text
-    else:
-        assert block["status"] == "known" and block["credits"]["reliable"]
-        assert (block["credits"]["capacity"], block["credits"]["remaining"], block["credits"]["used"]) == (3500, 3000, 500)
-        assert block["last_success_at"] == block["fetched_at"] and not block.get("last_success_credits")
-        assert "旧快照" not in text and "数据不完整" not in text and "✅ 已更新积分与活动" in text
-        assert "总量 500.00 · 已用 500.00 · 剩余 0.00" in text
-        assert ("3,000.00 / 3,500.00" if mode == "remaining" else "500.00 / 3,500.00") in text
-    assert len(calls) == 3 and not any("daily-checkin" in path for path in calls)

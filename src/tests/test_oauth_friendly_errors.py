@@ -1,6 +1,6 @@
 """OAuth user-facing error message tests.
 
-These tests ensure Telegram/Admin UI does not leak raw httpx exception strings such
+These tests ensure the management UI does not leak raw httpx exception strings such
 as MDN URLs, and instead shows concise Chinese guidance.
 """
 

@@ -41,7 +41,6 @@ def test_old_state_db_is_migrated_read_only_without_losing_existing_rows(tmp_pat
                 "channels": [],
                 "stateDbPath": "state.db",
                 "logDir": "logs",
-                "telegram": {"botToken": "", "adminIds": []},
                 "xaiOAuth": {
                     "defaultModels": ["legacy-grok-model"],
                 },

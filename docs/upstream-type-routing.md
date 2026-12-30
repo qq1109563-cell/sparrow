@@ -1,6 +1,6 @@
 # 按上游类型选择出站路由
 
-入口：Telegram「网络设置 → 路由规则 → 功能路由」。固定显示 Telegram、OpenAI、Grok、Cursor、Antigravity、WorkBuddy、z.ai / 智谱、Anthropic，不依赖已添加账户。
+
 
 ## 配置与优先级
 
@@ -9,7 +9,7 @@
 ```json
 {
   "default": "direct",
-  "telegram": "direct",
+
   "providers": {"openai": "us", "workbuddy": "direct"}
 }
 ```
@@ -21,7 +21,7 @@
 - OAuth 按接入来源识别。WorkBuddy 请求 Claude 模型仍属于 WorkBuddy；智谱的 Anthropic 协议请求仍属于智谱。
 - API 渠道仅依据显式 `providerId`；`anthropic` 归到 `claude` 类型。未知／未填写供应商的自定义渠道不根据协议、模型名或 URL 猜测类型，继续走原有规则。
 - 登录前请求由提供商专用请求上下文识别，无需提前存在账户。登录、刷新、额度、模型发现、HTTP／WS、媒体与已知渠道的监测请求使用同一类型解析器。Cursor 本机桥接仍保持本机直连，其远端出口由桥接上游链路选择。
-- Telegram 独立使用原有 `telegram` 功能规则。
+
 - `directFallback`、代理组顺序及故障回退语义不变。显式代理不可用时，未开启直连兜底便保持失败。
 
 ## 旧配置兼容
@@ -40,7 +40,7 @@ WorkBuddy、智谱辅助请求的新标识分别为 `oauth_workbuddy`、`oauth_z
 {"providers": {"workbuddy": "direct", "openai": "us"}}
 ```
 
-PATCH 中 `{"providers":{"workbuddy":null}}` 仅清除该类型覆盖；省略的类型不变。供应商类型不要求已创建账户。类型键和代理目标会校验；代理／组重命名、引用冲突检查与 Telegram 删除清理均包含类型规则。
+
 
 ## 网络设置统计
 

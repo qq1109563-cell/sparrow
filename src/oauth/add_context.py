@@ -52,7 +52,7 @@ def bind(attempt: AddAttempt | None):
 
 def request_target(purpose: str, channel: str = "") -> str | None:
     attempt = current()
-    # Telegram delivery/file download and unrelated metadata are NOT OAuth IO.
+    # Delivery/file download and unrelated metadata are NOT OAuth IO.
     if attempt is None or not purpose.startswith("oauth_"):
         return None
     if channel in attempt.published:

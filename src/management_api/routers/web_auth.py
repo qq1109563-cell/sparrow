@@ -25,7 +25,6 @@ from ..schemas.auth import (
     ManagementKeyLoginOption,
     RevokeOtherSessionsData,
     SessionDeviceData,
-    TelegramApprovalLoginOption,
 )
 from ..schemas.base import DataEnvelope
 from ..session_cookie import clear_session_cookie, has_session_cookie
@@ -44,7 +43,7 @@ _SESSION_ERRORS = (
 )
 _DEVICE_EXAMPLE = {
     "sessionId": "ms_example",
-    "authMethod": "telegramApproval",
+    "authMethod": "managementKey",
     "clientName": "Parrot WebUI",
     "deviceSummary": "Chrome on macOS",
     "sourceAddress": "203.0.113.7",
@@ -89,7 +88,6 @@ def _no_content(description: str) -> dict[int, dict]:
     responses={
         **_ok(200, {
             "webUiEnabled": True,
-            "telegramApproval": {"available": True, "ttlSeconds": 180},
             "managementKey": {"available": True},
         }),
         **management_error_responses(
@@ -106,16 +104,11 @@ def get_management_login_options(
 ) -> DataEnvelope[LoginOptionsData]:
     """Unauthenticated, non-secret facts the login page needs before sign-in."""
     reject_unknown_query_parameters(request)
-    approvals = runtime.approvals
     web_ui_enabled = get_management_control_owner(runtime).system.settings.web_ui_enabled()
     response.headers["Cache-Control"] = "no-store"
     return DataEnvelope(
         data=LoginOptionsData(
             webUiEnabled=web_ui_enabled,
-            telegramApproval=TelegramApprovalLoginOption(
-                available=approvals.available(),
-                ttlSeconds=approvals.ttl_seconds,
-            ),
             # The fixed management key is mandatory for the control plane; when
             # the runtime is up, key exchange is always possible.
             managementKey=ManagementKeyLoginOption(available=True),

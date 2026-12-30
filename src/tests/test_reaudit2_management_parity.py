@@ -171,7 +171,6 @@ def _patch_successful_lifespan(monkeypatch, events: list[str]) -> None:
             "apiKeys": {},
             "oauthAccounts": [],
             "channels": [],
-            "telegram": {"botToken": "", "adminIds": []},
             "channelSelection": "smart",
             "oauth": {"mockMode": False},
             "timeouts": {},

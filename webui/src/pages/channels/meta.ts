@@ -63,13 +63,13 @@ export function dotTone(t: Tone): 'green' | 'orange' | 'red' | 'blue' | 'gray' {
   return t === 'green' || t === 'orange' || t === 'red' || t === 'blue' ? t : 'gray'
 }
 
-/** Success-rate colour tiers used by the Telegram menus: ≥80 green, ≥50 yellow, else red. */
+/** Success-rate colour tiers used by the channel list: ≥80 green, ≥50 yellow, else red. */
 export function rateTone(rate: number | null | undefined): Tone {
   if (rate === null || rate === undefined) return 'neutral'
   return rate >= 80 ? 'green' : rate >= 50 ? 'yellow' : 'red'
 }
 
-/** Channel status line, same wording as the Telegram channel list. */
+/** Channel status line used by the channel list. */
 export function channelStatus(c: Pick<Channel, 'enabled' | 'health' | 'cooldownCount' | 'recentSuccessRate' | 'permanentCooldownCount'>): { text: string; tone: Tone } {
   if (!c.enabled || c.health === 'disabled') return { text: '已停用', tone: 'neutral' }
   if (c.health === 'permanentCooldown') return { text: `永久冷却 · ${c.permanentCooldownCount} 个模型`, tone: 'red' }
@@ -186,7 +186,7 @@ export interface Usage {
   total: number
   success: number
   error: number
-  /** Full prompt: input + cache write + cache read (TG "↑"). */
+  /** Full prompt: input + cache write + cache read. */
   prompt: number
   output: number
   cacheRead: number

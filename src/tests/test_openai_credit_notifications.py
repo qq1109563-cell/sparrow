@@ -10,7 +10,7 @@ import pytest
 from src import notifier
 from src.openai import credit_notifications as alerts
 from src.tests.test_openai_credit_opt_in import _allow, _payload
-from src.tests.test_openai_oauth_quota import _import_modules, _MockResp, _UiRecorder
+from src.tests.test_openai_oauth_quota import _import_modules, _MockResp
 from src.tests.test_codex_quota_fragments import _account
 
 
@@ -74,8 +74,7 @@ def test_sent_episode_stops_repeat_events_at_the_source(m, monkeypatch):
     # new push even though the episode was already delivered.
     key, channel = _account(m, "credit-repeat")
     _allow(m, key)
-    m["config"].update(lambda cfg: cfg.update(notifications={"enabled": True, "events": {}},
-                                              telegram={**(cfg.get("telegram") or {}), "adminIds": [11]}))
+    m["config"].update(lambda cfg: cfg.update(notifications={"enabled": True, "events": {}}))
     queued = []
     monkeypatch.setattr(notifier, "enqueue_delivery", lambda delivery_id: queued.append(delivery_id) or True)
     alerts._states.clear()
@@ -253,22 +252,5 @@ def test_notification_failure_does_not_break_quota_or_response_path(m, account, 
     assert m["oauth_manager"].get_account(key)["enabled"]
     assert not alerts._states[key].sent
 
-
-def test_tg_notification_has_independent_toggle(m, account, monkeypatch):
-    from src.telegram.menus import system_menu
-    recorder = _UiRecorder()
-    monkeypatch.setattr(m["ui"], "api", recorder)
-    system_menu._show_notif(42, 100, "show")
-    page = recorder.last("editMessageText")
-    buttons = [button for row in page["reply_markup"]["inline_keyboard"] for button in row]
-    assert [button["callback_data"] for button in buttons if "套餐额度用完，开始消耗积分" in button["text"]] == ["sys:notif_toggle:account.credits.started"]
-    toggles = [button["text"][2:] for button in buttons if button["callback_data"].startswith("sys:notif_toggle:")]
-    assert len(toggles) == len(set(toggles))
-    assert not any(button["callback_data"] == "sys:notif_toggle:openai_credits_started" for button in buttons)
-    system_menu._on_notif_toggle_event(42, 100, "toggle", "account.credits.started")
-    events = m["config"].get()["notifications"]["events"]
-    assert events["account.credits.started"] is False
-    assert events.get("openai_credits_started", True) is True
-    assert events.get("quota_disabled", True) is True
 
 from src.tests.notification_helpers import capture

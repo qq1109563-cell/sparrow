@@ -21,9 +21,8 @@ def _import_modules():
     from src import config, provider_usage, state_db
     from src.channel import registry
     from src.providers.catalog import get_preset
-    from src.telegram.menus import channel_menu
     return {"config": config, "provider_usage": provider_usage, "state_db": state_db,
-            "registry": registry, "catalog_get": get_preset, "channel_menu": channel_menu}
+            "registry": registry, "catalog_get": get_preset}
 
 
 def _ch(provider="deepseek", preset="standard", key="secret-key", name="one"):
@@ -109,53 +108,6 @@ def test_zhipu_unit_mapping_mcp_total_bjt_and_whitelist(m):
     assert snap["windows"][0]["reset_at"] == "2023-11-15T06:13:20+08:00"
     encoded = json.dumps(snap)
     assert "discard" not in encoded and "huge" not in encoded and "raw" not in encoded
-
-
-def test_zhipu_live_model_and_tool_shapes_are_distinct_bounded_and_ui_visible(m, monkeypatch):
-    pu, menu = m["provider_usage"], m["channel_menu"]
-    ch = _ch("zhipu", "coding-global")
-    spec = pu.spec_for(ch)
-    models = [{"modelName": f"glm-{i}", "totalTokens": i, "sortOrder": i,
-               "tokensUsage": [0], "identity": "discard"} for i in range(10)]
-    model = pu.parse_payload(spec, {"data": {"totalUsage": {
-        "totalModelCallCount": 12, "totalTokensUsage": 345,
-        "modelSummaryList": models}, "x_time": ["discard"]}}, kind="model")
-    tools = [{"toolCode": f"tool-{i}", "toolName": f"Tool {i}",
-              "totalUsageCount": i, "usageCount": [0]} for i in range(10)]
-    tool = pu.parse_payload(spec, {"data": {"totalUsage": {
-        "totalNetworkSearchCount": 9, "totalSearchMcpCount": 8,
-        "totalWebReadMcpCount": 7, "totalZreadMcpCount": 6,
-        "toolSummaryList": tools}, "toolDetails": [{"identity": "discard"}]}}, kind="tool")
-    assert [x["id"] for x in model["counters"][:2]] == ["model_calls", "trend_tokens"]
-    assert len([x for x in model["counters"] if x.get("kind") == "distribution"]) == 8
-    assert [x["id"] for x in tool["counters"]] == ["mcp_total", "network_search", "web_read", "zread"]
-    assert all(Decimal(x["value"]) != 0 for x in tool["counters"])
-    snapshot = pu._merge(spec, [model, tool], [])
-    assert "discard" not in json.dumps(snapshot) and "model_scope_mismatch" in snapshot["notices"]
-    monkeypatch.setattr(pu, "cached", lambda channel: {"status": "fresh", "snapshot": snapshot})
-    detail = "\n".join(menu._usage_detail_lines(ch))
-    assert "近 24 小时模型用量" in detail and "模型分布" in detail
-    assert "不同统计口径" in detail and "近 24 小时工具调用" in detail
-    assert "MCP 总调用" in detail and "Tool 0" not in detail
-
-
-def test_kimi_duration_and_absolute_reset_fields_remain_distinct_in_parser_and_ui(m, monkeypatch):
-    pu, menu = m["provider_usage"], m["channel_menu"]
-    ch = _ch("kimi", "code")
-    snap = pu.parse_payload(pu.spec_for(ch), {"limits": [
-        {"detail": {"used": 4, "total": 10, "window": {"label": "rolling", "reset_in": 3600}}},
-        {"detail": {"usage": 2, "limit": 8}, "window": {"name": "weekly", "resetTime": 1700000000}},
-        {"detail": {"current": 1, "remaining": 9, "ttl": 7200}},
-    ]})
-    rolling, weekly, unknown = snap["windows"]
-    assert rolling["reset_in_seconds"] == 3600 and "reset_at" not in rolling
-    assert weekly["reset_at"] == "2023-11-15T06:13:20+08:00"
-    assert "reset_at" not in unknown and "reset_in_seconds" not in unknown
-    monkeypatch.setattr(pu, "cached", lambda channel: {"status": "fresh", "snapshot": snap})
-    rendered = menu._usage_summary(ch) + "\n" + "\n".join(menu._usage_detail_lines(ch))
-    assert "1970" not in rendered and "重置 未知" not in rendered and "3600" not in rendered
-    assert all(x["kind"] == "window" and x["unit"] == "count" for x in snap["windows"])
-    assert "token" not in json.dumps(snap).lower() and "request" not in json.dumps(snap).lower()
 
 
 def test_minimax_absolute_reset_uses_epoch_ms_not_duration_and_keeps_unlimited(m):
@@ -466,7 +418,6 @@ def test_no_token_refresh_keeps_usage_enabled_and_lifecycle_order(m, monkeypatch
         source = handle.read()
     assert source.index("registry.install_config_reload_hook()") < source.index("await provider_usage.start()")
     assert source.index("await provider_usage.start()") < source.index("provider_usage.schedule_startup_refresh()")
-    assert source.index("provider_usage.schedule_startup_refresh()") < source.index("tgbot.start()")
     stop_pos = source.index("await provider_usage.stop()")
     assert stop_pos < source.index("_finalize_state_store()", stop_pos)
 
@@ -501,17 +452,17 @@ async def test_single_queue_one_scheduler_three_workers_idempotent_and_threadsaf
             await asyncio.sleep(0)
             assert set(asyncio.all_tasks()) == before
 
-        # Telegram 等非 loop 线程可快速、安全预约到同一个 queue。
+        # 其他非 loop 线程可快速、安全预约到同一个 queue。
         result = []
         started = time.monotonic()
-        thread = threading.Thread(target=lambda: result.append(pu.schedule_refresh(_ch(key="tg-thread"))))
+        thread = threading.Thread(target=lambda: result.append(pu.schedule_refresh(_ch(key="worker-thread"))))
         thread.start()
         thread.join(timeout=1)
         assert result == [True] and time.monotonic() - started < .2
         for _ in range(20):
             if len(calls) == 2: break
             await asyncio.sleep(.005)
-        assert set(calls) == {"main-loop", "tg-thread"}
+        assert set(calls) == {"main-loop", "worker-thread"}
         gate.set()
     finally:
         await pu.stop()
@@ -656,79 +607,4 @@ async def test_worker_success_error_and_retry_update_deadline_preserve_stale(m, 
         await pu.stop()
 
 
-def test_zhipu_oauth_style_list_order_detail_groups_and_bjt_cache(m, monkeypatch):
-    pu, menu = m["provider_usage"], m["channel_menu"]
-    ch = _ch("zhipu", "coding-cn")
-    spec = pu.spec_for(ch)
-    quota = pu.parse_payload(spec, {"data": {"limits": [
-        {"type": "TIME_LIMIT", "unit": 5, "number": 1, "currentValue": 233, "usage": 4000, "percentage": 5, "nextResetTime": 1701209600000},
-        {"type": "TOKENS_LIMIT", "unit": 6, "number": 1, "percentage": 23, "nextResetTime": 1700604800000},
-        {"type": "TOKENS_LIMIT", "unit": 3, "number": 5, "percentage": 74, "nextResetTime": 1700000000000},
-    ]}}, kind="quota")
-    model = pu.parse_payload(spec, {"data": {"totalUsage": {"totalModelCallCount": 805, "totalTokensUsage": 121607293},
-        "modelSummaryList": [{"modelName": "glm-a", "totalTokens": 100}, {"modelName": "glm-b", "totalTokens": 300}]}}, kind="model")
-    tool = pu.parse_payload(spec, {"data": {"totalUsage": {"totalSearchMcpCount": 203,
-        "totalNetworkSearchCount": 201, "totalWebReadMcpCount": 2, "totalZreadMcpCount": 0},
-        "toolSummaryList": [{"toolName": "重复项", "totalUsageCount": 203}]}}, kind="tool")
-    snap = pu._merge(spec, [quota, model, tool], [])
-    monkeypatch.setattr(pu, "cached", lambda channel: {"status": "fresh", "fetched_at": 1700000000000, "snapshot": snap})
-    summary = menu._usage_summary(ch)
-    assert summary.index("5h") < summary.index("7d") < summary.index("MCP 月度")
-    assert "233 / 4,000" in summary and "11-15 06:13" in summary
-    detail = "\n".join(menu._usage_detail_lines(ch))
-    assert detail.index("上游账户额度") < detail.index("近 24 小时模型用量") < detail.index("近 24 小时工具调用")
-    assert "121.6M" in detail and "glm-a 25.0%" in detail and "不同统计口径" in detail
-    assert "MCP 总调用：<code>203 次</code>" in detail and "网页读取：<code>2 次</code>" in detail
-    assert "重复项" not in detail and "Zread" not in detail and "更新于 06:13:20" in detail
 
-
-def test_usage_time_uses_bjt_and_omits_date_for_today_in_list(m):
-    menu = m["channel_menu"]
-    now = datetime.now(timezone(timedelta(hours=8)))
-    now_ms = int(now.timestamp() * 1000)
-    assert menu._usage_time(now_ms, detail=False) == now.strftime("%H:%M")
-    assert menu._usage_time(now_ms, detail=True) == "今天 " + now.strftime("%H:%M")
-
-
-def test_provider_aware_balance_openrouter_and_token_plan_renderers(m, monkeypatch):
-    pu, menu = m["provider_usage"], m["channel_menu"]
-    fixtures = [
-        (_ch("kimi", "api-cn"), pu.parse_payload(pu.spec_for(_ch("kimi", "api-cn")), {"data": {"available_balance": "12.34", "cash_balance": "10", "currency": "CNY"}}), "可用余额", "现金余额"),
-        (_ch("openrouter", "standard"), pu.parse_payload(pu.spec_for(_ch("openrouter", "standard")), {"data": {"limit_remaining": 10, "limit": 20, "usage_daily": 1, "usage_weekly": 2, "usage_monthly": 3}}), "Key 剩余", "今日用量"),
-        (_ch("minimax", "token-cn"), pu.parse_payload(pu.spec_for(_ch("minimax", "token-cn")), {"model_remains": [{"model_name": "MiniMax-M2", "current_interval_total_count": 100, "current_interval_usage_count": 25, "end_time": 1700000000000, "current_weekly_total_count": 1000, "current_weekly_usage_count": 200, "weekly_end_time": 1700604800000}]}), "MiniMax-M2 · 当前周期", "MiniMax-M2 · 每周"),
-    ]
-    for ch, snap, list_expected, detail_expected in fixtures:
-        monkeypatch.setattr(pu, "cached", lambda channel, snap=snap: {"status": "fresh", "fetched_at": 1700000000000, "snapshot": snap})
-        assert list_expected in menu._usage_summary(ch)
-        assert detail_expected in "\n".join(menu._usage_detail_lines(ch))
-
-
-def test_cache_implementation_status_is_hidden_but_useful_failure_remains(m, monkeypatch):
-    pu, menu = m["provider_usage"], m["channel_menu"]
-    ch = _ch("zhipu", "coding-cn")
-    old = {"source": "zhipu-coding", "windows": [{"label": "5 小时额度 · 分桶 1", "used_percent": 1}], "balances": [], "counters": [], "notices": []}
-    monkeypatch.setattr(pu, "cached", lambda channel: {"status": "stale", "snapshot": old})
-    rendered = menu._usage_summary(ch) + "\n" + "\n".join(menu._usage_detail_lines(ch))
-    assert "暂无法展示" in rendered
-    assert "缓存" not in rendered and "后台" not in rendered and "刷新" not in rendered
-    for status in ("not_fetched", "refreshing"):
-        monkeypatch.setattr(pu, "cached", lambda channel, status=status: {"status": status})
-        rendered = menu._usage_summary(ch) + "\n" + "\n".join(menu._usage_detail_lines(ch))
-        assert "上游用量尚未获取" in rendered
-        assert "缓存" not in rendered and "后台" not in rendered and "刷新" not in rendered
-    snap = {"source": "zhipu-coding", "version": 2, "windows": [], "balances": [], "counters": [], "notices": []}
-    monkeypatch.setattr(pu, "cached", lambda channel: {"status": "stale_error", "snapshot": snap})
-    assert "最近一次更新失败" in menu._usage_summary(ch)
-
-
-def test_ui_formats_cached_usage_and_callback_is_short(m, monkeypatch):
-    pu, menu = m["provider_usage"], m["channel_menu"]
-    ch = _ch("deepseek", "standard")
-    monkeypatch.setattr(pu, "cached", lambda channel: {"status": "fresh", "fetched_at": 1,
-        "snapshot": {"balances": [{"label": "总余额", "value": "12.34", "currency": "CNY"}], "windows": [], "counters": [], "notices": [], "partial": False}})
-    summary = menu._usage_summary(ch)
-    detail = "\n".join(menu._usage_detail_lines(ch))
-    assert "💰 总余额：<b>12.34 CNY</b>" in summary
-    assert "上游账户额度" in detail and "Parrot 本地统计" not in detail
-    payload = "ch:usage:abcdefgh:999999"
-    assert len(payload.encode()) <= 64 and "deepseek" not in payload and "secret" not in payload

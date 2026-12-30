@@ -1,4 +1,4 @@
-"""Shared controls, HTTP confirmation gates, TG callbacks and late OAuth results."""
+"""Shared Zhipu management controls and HTTP confirmation gates."""
 from __future__ import annotations
 import copy
 import json
@@ -168,35 +168,3 @@ def test_confirm_creation_only_after_org_project_bound_plan(reset_env):
     assert result["status"] == "succeeded" and om.get_account(key)["project_key_id"] == "new-id"
     assert len([url for url,kw in state["calls"] if kw.get("method") == "POST" and url.endswith("/api_keys")]) == 1
     assert "new-secret" not in str(control.get_zhipu(context(), key))
-
-
-def test_http_and_tg_confirmation_real_shared_controls(reset_env, tmp_path, monkeypatch):
-    control, key, state, _ = reset_env
-    app, _, _ = build_app(tmp_path); app.include_router(router, prefix="/api/management/v1")
-    app.dependency_overrides[get_oauth_control_dependency] = lambda: control
-    base = "/api/management/v1/oauth/accounts/" + key + "/zhipu"
-    with TestClient(app) as client:
-        headers = bearer(create_session(client))
-        response = client.post(base + "/actions/execute", headers=headers, json={"planToken": "invalid.plan"})
-        assert response.status_code == 400 and not state["calls"]
-        response = client.post(base + "/action-plans", headers=headers, json={"action": "opportunity"})
-        assert response.status_code == 200, response.text
-        plan = response.json()["data"]
-        assert response.headers["cache-control"] == "no-store"
-        assert all(kw.get("method", "GET") == "GET" for _,kw in state["calls"])
-        response = client.post(base + "/actions/execute", headers=headers, json={"planToken": plan["planToken"]})
-        assert response.status_code == 200 and response.json()["data"]["status"] == "succeeded", response.text
-    from src.telegram.menus import oauth_menu, zhipu_oauth_menu as menu
-    from src.telegram import ui, states
-    rendered = []
-    monkeypatch.setattr(menu, "control", control)
-    monkeypatch.setattr(ui, "answer_cb", lambda *a,**k: None)
-    monkeypatch.setattr(ui, "edit", lambda *a, **k: rendered.append((a,k)))
-    short = ui.register_code(key)
-    assert oauth_menu.handle_callback(1, 2, "cb", "oa:zh:plan:" + short + ":use:FIVE_HOUR:0")
-    current = states.get_state(1)
-    assert current["action"] == "oa_zh_confirm" and "org / project" in rendered[-1][0][2]
-    assert not state["used"]
-    assert oauth_menu.handle_callback(1, 2, "cb", "oa:zh:confirm:" + current["data"]["nonce"])
-    assert state["used"] and "✅" in rendered[-1][0][2]
-    states.pop_state(1)

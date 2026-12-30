@@ -24,7 +24,7 @@ from src.management_control.observability import MediaControl
 from src.openai import images_openai_compat, images_runtime
 from src.xai import imagine
 from src.tests.test_model_center_media import FakeConfig, admin_context
-from src.tests.test_management_mapping_support import domain_client, operation_map
+from src.tests.test_model_registry_admin import domain_client, operation_map
 
 CTX = admin_context()
 
@@ -296,54 +296,3 @@ def test_hot_http_schema_discovery_permissions_cas_and_rebuilt_controls(domain_c
     persisted = json.loads(Path(config.CONFIG_PATH).read_text())
     for key in ('image_models', 'video_models', 'images', 'videos', 'oauthAccounts'):
         assert persisted[key] == config.get()[key]  # source/control result matches actual saved target
-
-
-def test_real_tg_panel_buttons_display_sources_stats_and_immediate_scoped_actions(media_env, monkeypatch):
-    from src.telegram import ui, states
-    from src.telegram.menus import model_center_menu as menu
-    store, images, videos, channel, _tmp = media_env
-    control = ModelCenterControl(images=images, videos=videos)
-    monkeypatch.setattr(menu, '_CONTROL', control)
-    monkeypatch.setattr(ui, 'is_admin', lambda chat: chat == 91)
-    edits, answers, sends = [], [], []
-    monkeypatch.setattr(ui, 'edit', lambda *args, **kw: edits.append((args, kw)))
-    monkeypatch.setattr(ui, 'answer_cb', lambda *args, **kw: answers.append((args, kw)))
-    monkeypatch.setattr(ui, 'send', lambda *args, **kw: sends.append((args, kw)))
-    menu.reset_for_tests(); states.clear_all()
-    menu._session(91).tab = 'image'
-    def button(kb, action, **match):
-        for row in kb['inline_keyboard']:
-            for item in row:
-                frozen = menu._thaw(91, item.get('callback_data', '').removeprefix('mc:a:'))
-                if frozen and frozen.name == action and all(frozen.data.get(key) == value for key,value in match.items()):
-                    return item
-        raise AssertionError((action, match))
-    log = image_db.start_media_call(request_id='panel-real-record', api_key_name='test', provider='xai', media_type='image', action='edit', model='grok-imagine-image')
-    image_db.finish_media_call(log, status='success', image_count=3, media_bytes=2048, output_sizes=['24x32'] * 3)
-    text, kb = menu.render(91)
-    assert '已生成：3 张图片 · 已记录 2.0KB' in text
-    destination = os.environ.get('PARROT_MEDIA_SAMPLE_REPORT')
-    if destination:
-        Path(destination, 'image-panel-sample.json').write_text(json.dumps({'text': text, 'keyboard': kb}, ensure_ascii=False, indent=2))
-    assert all(word in text for word in ('图片接口：开', '保留天数', '空间上限', '当前缓存占用', '已生成', 'gpt-image-2.5'))
-    assert not any(word in str(kb) for word in ('查询', '多选', '模型编号', '批量编辑', '新增模型', '主模型'))
-    account = button(kb, 'media_source', source_id=channel.key)
-    assert account['icon_custom_emoji_id'] == ui.provider_custom_emoji_id('xai')
-    assert 'grok-human@example.test' in account['text'] and 'stable-subject' not in text
-    snapshot = copy.deepcopy(store.value['oauthAccounts'])
-    assert menu.handle_callback(91, 2, 'on', account['callback_data'])
-    assert channel.supports_media_model('image', 'grok-imagine-image')
-    assert not channel.supports_media_model('video', 'grok-imagine-video')
-    assert store.value['oauthAccounts'] == snapshot
-    assert '可用来源：grok-human@example.test' in edits[-1][0][2]
-    assert menu.handle_callback(91, 2, 'stale', account['callback_data'])
-    assert any('页面版本已变化' in str(answer) for answer in answers)
-    video_text, video_kb = menu._video_settings_render(91)
-    assert '任务 TTL：600 秒' in video_text and '请求超时：47 秒' in video_text
-    ttl = button(video_kb, 'media_field', field='jobTtlSeconds')
-    menu.handle_callback(91, 2, 'ttl', ttl['callback_data'])
-    assert states.get_state(91)['action'] == 'mc_media_field'
-    menu.handle_text_state(91, 'mc_media_field', '2h')
-    assert videos.get_settings(CTX).job_ttl_seconds == 7200
-    assert images.get_settings(CTX).request_timeout_seconds == 180
-    menu.reset_for_tests(); states.clear_all()

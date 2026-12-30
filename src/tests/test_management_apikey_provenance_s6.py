@@ -24,12 +24,12 @@ from src.tests.test_management_apikey_control import (
 )
 
 
-def telegram_context() -> ManagementContext:
+def admin_context() -> ManagementContext:
     return ManagementContext(
-        request_id="telegram-apikey:42",
+        request_id="management-apikey:42",
         actor=ManagementPrincipal.administrator(
-            subject_id="telegram:42",
-            auth_method=AuthMethod.TELEGRAM_ADMIN,
+            subject_id="administrator",
+            auth_method=AuthMethod.MANAGEMENT_KEY,
             issued_at=datetime(2026, 9, 5, tzinfo=timezone.utc),
         ),
     )
@@ -70,7 +70,7 @@ def filtered_ids(client: TestClient, headers: dict[str, str], source: str) -> se
     return {item["keyId"] for item in response.json()["data"]["items"]}
 
 
-def test_tg_sources_survive_real_store_control_rebuild_and_api_filters(tmp_path):
+def test_sources_survive_real_store_control_rebuild_and_api_filters(tmp_path):
     initial = {
         "apiKeys": {
             "legacy-generated": entry("legacy-auto-secret"),
@@ -87,29 +87,29 @@ def test_tg_sources_survive_real_store_control_rebuild_and_api_filters(tmp_path)
     )
     client = TestClient(app)
     headers = session_headers(runtime)
-    tg = telegram_context()
+    admin = admin_context()
     read = read_context()
     try:
         assert control.get_api_key(read, "legacy-generated").source is ApiKeyProvenance.UNKNOWN
         assert control.get_api_key(read, "legacy-custom").source is ApiKeyProvenance.UNKNOWN
 
         generated = control.create_api_key(
-            tg, name="tg-generated", mode=ApiKeySource.GENERATED,
+            admin, name="admin-generated", mode=ApiKeySource.GENERATED,
         )
         custom = control.create_api_key(
-            tg,
-            name="tg-custom",
+            admin,
+            name="admin-custom",
             mode=ApiKeySource.CUSTOM,
-            custom_secret="tg-custom-secret",
+            custom_secret="admin-custom-secret",
         )
         regenerated = control.regenerate_api_key(
-            tg,
+            admin,
             "legacy-generated",
             require_plan=False,
             reset_runtime=False,
         )
         replaced = control.replace_api_key_secret(
-            tg,
+            admin,
             "legacy-custom",
             custom_secret="first-custom-replacement",
             if_match=None,
@@ -123,8 +123,8 @@ def test_tg_sources_survive_real_store_control_rebuild_and_api_filters(tmp_path)
         assert replaced.api_key.source is ApiKeyProvenance.CUSTOM
         assert control.get_api_key(read, "legacy-unknown").source is ApiKeyProvenance.UNKNOWN
 
-        assert config_store.value["apiKeys"]["tg-generated"] == entry(generated_secrets[0])
-        assert config_store.value["apiKeys"]["tg-custom"] == entry("tg-custom-secret")
+        assert config_store.value["apiKeys"]["admin-generated"] == entry(generated_secrets[0])
+        assert config_store.value["apiKeys"]["admin-custom"] == entry("admin-custom-secret")
         assert config_store.value["apiKeys"]["legacy-generated"] == entry(generated_secrets[1])
         assert config_store.value["apiKeys"]["legacy-custom"] == entry("first-custom-replacement")
         assert all(
@@ -133,10 +133,10 @@ def test_tg_sources_survive_real_store_control_rebuild_and_api_filters(tmp_path)
         )
 
         assert filtered_ids(client, headers, "generated") == {
-            "legacy-generated", "tg-generated",
+            "legacy-generated", "admin-generated",
         }
         assert filtered_ids(client, headers, "custom") == {
-            "legacy-custom", "tg-custom",
+            "legacy-custom", "admin-custom",
         }
         assert filtered_ids(client, headers, "unknown") == {"legacy-unknown"}
 
@@ -148,13 +148,13 @@ def test_tg_sources_survive_real_store_control_rebuild_and_api_filters(tmp_path)
             model_registry=FakeModels(),
         )
         app.state.management_apikey_control = rebuilt
-        assert rebuilt.get_api_key(read, "tg-generated").source is ApiKeyProvenance.GENERATED
-        assert rebuilt.get_api_key(read, "tg-custom").source is ApiKeyProvenance.CUSTOM
+        assert rebuilt.get_api_key(read, "admin-generated").source is ApiKeyProvenance.GENERATED
+        assert rebuilt.get_api_key(read, "admin-custom").source is ApiKeyProvenance.CUSTOM
         assert filtered_ids(client, headers, "generated") == {
-            "legacy-generated", "tg-generated",
+            "legacy-generated", "admin-generated",
         }
         assert filtered_ids(client, headers, "custom") == {
-            "legacy-custom", "tg-custom",
+            "legacy-custom", "admin-custom",
         }
 
         with sqlite3.connect(runtime.state_store.path) as connection:
@@ -165,10 +165,10 @@ def test_tg_sources_survive_real_store_control_rebuild_and_api_filters(tmp_path)
         assert len(rows) == 4
         for plaintext in (
             *generated_secrets,
-            "tg-custom-secret",
+            "admin-custom-secret",
             "first-custom-replacement",
-            "tg-generated",
-            "tg-custom",
+            "admin-generated",
+            "admin-custom",
             "legacy-generated",
             "legacy-custom",
         ):
@@ -193,11 +193,11 @@ def test_fingerprints_and_failed_writes_never_misattribute_a_secret(tmp_path, mo
         ]),
         provenance_store=state_store,
     )
-    tg = telegram_context()
+    admin = admin_context()
     read = read_context()
     try:
         control.create_api_key(
-            tg,
+            admin,
             name="external-change",
             mode=ApiKeySource.CUSTOM,
             custom_secret="original-custom-secret",
@@ -212,7 +212,7 @@ def test_fingerprints_and_failed_writes_never_misattribute_a_secret(tmp_path, mo
         ).items == ()
 
         control.create_api_key(
-            tg,
+            admin,
             name="config-write-failure",
             mode=ApiKeySource.CUSTOM,
             custom_secret="unchanged-custom-secret",
@@ -228,7 +228,7 @@ def test_fingerprints_and_failed_writes_never_misattribute_a_secret(tmp_path, mo
             scoped.setattr(config_store, "update", failed_config_update)
             with pytest.raises(OSError, match="config publish failure"):
                 control.regenerate_api_key(
-                    tg,
+                    admin,
                     "config-write-failure",
                     require_plan=False,
                     reset_runtime=False,
@@ -238,7 +238,7 @@ def test_fingerprints_and_failed_writes_never_misattribute_a_secret(tmp_path, mo
             read, "config-write-failure",
         ).source is ApiKeyProvenance.CUSTOM
         control.create_api_key(
-            tg,
+            admin,
             name="commit-write-failure",
             mode=ApiKeySource.CUSTOM,
             custom_secret="commit-old-custom-secret",
@@ -250,7 +250,7 @@ def test_fingerprints_and_failed_writes_never_misattribute_a_secret(tmp_path, mo
                 lambda **_kwargs: (_ for _ in ()).throw(OSError("commit failed")),
             )
             changed = control.regenerate_api_key(
-                tg,
+                admin,
                 "commit-write-failure",
                 require_plan=False,
                 reset_runtime=False,
@@ -271,7 +271,7 @@ def test_fingerprints_and_failed_writes_never_misattribute_a_secret(tmp_path, mo
         state_store.close()
 
 
-def test_auxiliary_source_store_failure_never_blocks_tg_key_writes(tmp_path, monkeypatch):
+def test_auxiliary_source_store_failure_never_blocks_key_writes(tmp_path, monkeypatch):
     store = ManagementStateStore(str(tmp_path / "unavailable-source.db"), clock=lambda: 1_788_557_400.0)
     control, config_store, _, _ = make_control(
         {"apiKeys": {}, "xaiOAuth": {"imageModels": [], "videoModels": []}},
@@ -285,19 +285,19 @@ def test_auxiliary_source_store_failure_never_blocks_tg_key_writes(tmp_path, mon
     monkeypatch.setattr(store, "forget_api_key_provenance", unavailable)
     try:
         created = control.create_api_key(
-            telegram_context(), name="still-usable", mode=ApiKeySource.CUSTOM,
+            admin_context(), name="still-usable", mode=ApiKeySource.CUSTOM,
             custom_secret="first-custom-secret",
         )
         assert created.api_key.source is ApiKeyProvenance.UNKNOWN
         assert config_store.value["apiKeys"]["still-usable"] == entry("first-custom-secret")
         changed = control.replace_api_key_secret(
-            telegram_context(), "still-usable", custom_secret="second-custom-secret",
+            admin_context(), "still-usable", custom_secret="second-custom-secret",
             if_match=None, require_revision=False, reset_runtime=False,
         )
         assert changed.api_key.source is ApiKeyProvenance.UNKNOWN
         assert config_store.value["apiKeys"]["still-usable"] == entry("second-custom-secret")
         control.delete_api_key(
-            telegram_context(), "still-usable", if_match=None, require_confirmation=False,
+            admin_context(), "still-usable", if_match=None, require_confirmation=False,
         )
         assert "still-usable" not in config_store.value["apiKeys"]
     finally:

@@ -1,8 +1,8 @@
 """Compatibility-oriented OAuth control use cases used by existing adapters.
 
-These operations keep the v0.31.13 Telegram orchestration intact while ensuring
+These operations preserve compatibility for existing adapters while ensuring
 that every business mutation crosses the same transport-neutral control boundary
-as the Management API.  They deliberately return the existing domain shapes;
+as the Management API. They deliberately return the existing domain shapes;
 typed public API use cases remain on :class:`OAuthControl` itself.
 """
 
@@ -15,7 +15,7 @@ from src.management_control.context import ManagementContext
 
 
 class OAuthCompatibilityControlMixin:
-    """Narrow raw-shape operations needed while preserving frozen TG rendering."""
+    """Narrow raw-shape operations needed by existing renderers."""
 
     def save_usage_snapshot(
         self,
@@ -129,3 +129,5 @@ class OAuthCompatibilityControlMixin:
         if result.get("status") != "replaced":
             raise RuntimeError("OAuth identity changed concurrently")
         return True
+
+

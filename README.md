@@ -9,7 +9,7 @@
 > 像鹦鹉学舌一样，把下游客户端的请求转发到多个上游，自动挑最快的、故障切到备用。
 > 双家族（Anthropic / OpenAI）、三种入口协议、多种上游协议，还能家族内互转。
 
-Parrot 的核心价值：**一个进程管住所有 AI 家族的上游复用**。你手上有一堆 Claude OAuth 账号、ChatGPT Plus OAuth 账号、Cursor 订阅账号、第三方 GLM / Codex Coding Plan，不想维护多套代理、统计和 TG Bot；Parrot 把它们统一抽象成「渠道」，配上评分调度、故障转移、会话亲和、OAuth 自动刷新、Telegram 图形面板。
+Parrot 的核心价值：**一个进程管住所有 AI 家族的上游复用**。你手上有一堆 Claude OAuth 账号、ChatGPT Plus OAuth 账号、Cursor 订阅账号、第三方 GLM / Codex Coding Plan，不想维护多套代理、统计和配置；Parrot 把它们统一抽象成「渠道」，配上评分调度、故障转移、会话亲和与 OAuth 自动刷新。
 
 ---
 
@@ -48,19 +48,19 @@ Parrot 的核心价值：**一个进程管住所有 AI 家族的上游复用**�
 - **首包锁**：发任何字节给下游前是"可切换"区；首字节发出后锁渠道，异常转 SSE error 事件收尾
 - **故障转移**：按智能排序依次试候选，`upstream_stream_only` 渠道（如 OAuth Codex）对非流式下游自动走 SSE 聚合
 - **错误阶梯冷却**：`[1, 3, 5, 10, 15, 0]` 分钟，成功一次清零；OAuth 渠道带宽容次数（`oauthGraceCount: 3`）避免偶发抖动误冷却；并带两层爆发保护（阶梯推进最小间隔 `cooldownLadderMinIntervalSeconds` + 永久冷却最小累计 `cooldownPermanentMinAgeSeconds`），挡住客户端秒级重试把渠道打穿
-- **渠道并发限制**（v0.2.0）：每个渠道可配 `maxConcurrent`，同一时刻只放行这么多个在途请求；其余候选**进 FIFO 排队**直到有位置或 `queueWaitSeconds` 超时（429）；TG 主菜单 overview 实时显示 `在途 / 排队 / 追踪渠道数`
+- **渠道并发限制**（v0.2.0）：每个渠道可配 `maxConcurrent`，同一时刻只放行这么多个在途请求；其余候选**进 FIFO 排队**直到有位置或 `queueWaitSeconds` 超时（429）；管理界面实时显示 `在途 / 排队 / 追踪渠道数`
 - **会话亲和**：双层指纹 = `hash(api_key | ip | 倒数两条消息)`；session 级 TTL 30min、client 级 soft 回退 TTL 120min（无历史也能命中最近用过的渠道）
 - **OAuth 配额监控**：Claude 账户拉 `/api/oauth/usage`；OpenAI 账户解析 Codex `rate-limit` 响应头；Cursor 拉 DashboardService 套餐/额度并区分 Cursor Models 与 Other Models 两个池，按池冷却/恢复对应模型，不粗暴禁用整个账号
 - **Cursor 实时用量**：每条请求独立使用 AgentService 返回并由 Parrot 实时记录的 input/output/cache/cost；上游未提供缓存拆分时如实记录为 0，不以延迟 Dashboard event 覆盖
 - **评分调度**：滑动窗口 EMA 延迟 + 失败惩罚；带 20% 探索率避免赢家通吃
-- **模型映射 & 入口默认模型**：三条入口（anthropic / openai-chat / openai-responses）各自独立维护 `别名 → 真实模型` 表和默认模型；下游客户端发别名、代理改写成真实名再走调度，上游发新模型时**改 TG bot 即生效，无需重启客户端**
-- **出站网络设置**：支持在 TG「系统设置 → 网络设置」里配置 DNS 与 SOCKS5。DNS 默认 `8.8.8.8`，首次启动可从系统 DNS 同步一次；DNS 支持普通 IP/域名、DoT（`dot://...`）和 DoH（`https://.../dns-query`），DNS 服务器域名本身用系统 DNS 解析避免套娃。启用 SOCKS5 后所有出站 HTTP 请求走 SOCKS5，代理地址若为域名则使用配置 DNS 解析，保存前会检测并二次确认。内置「网络检测」后台监控，可按间隔检测 DNS / SOCKS5 / 渠道 TCP 连通性 / OpenAI、Claude、Cloudflare 核心上游，并在失败/恢复边沿各通知一次。
-- **多媒体日志与媒体缓存**：GPT/Grok/Antigravity 图片及 Grok 视频任务统一写入独立 `image_logs.db`，不污染文本请求日志；视频轮询只更新原任务。开启缓存后，各图片来源与已完成的 Grok 视频共用 `images/` 缓存和清理策略，TG 管理员可在「最近日志 → 多媒体日志」查看仍存在的图片或视频。
-- **MCP 服务**：`POST /mcp` 对外提供搜索与媒体工具，供任意 MCP 客户端接入。工具与 HTTP 入口共用同一套实现、同一套开关（`mcp.enabled` / `mcp.tools` / `apiKeys.<name>.allowMcp` / `mcpTools`）和同一份资源 URL 生成逻辑，因此权限、渠道选择、日志与缓存完全一致。工具说明中的可用来源在每次 `tools/list` 时按当前配置实时计算，上游增删来源后模型立即看到最新列表。`web_search` 的 Grok 原生 X Search 默认使用虚拟来源 `x-twitter`；若升级前已有同名真实搜索后端，该后端继续保持普通 Web Search 语义，虚拟来源会自动改用 schema 实时枚举中的兼容 ID（当前为 `x:twitter`），不会抢占既有配置。调用事实独立记录在 `mcp_call_log`（含未触达上游的拒绝），工具返回的内容另存 `mcp_call_detail`（与摘要分表，受「数据留存 → 保存完整请求」控制）。TG 管理员可在「系统设置 → MCP 服务」开关服务、查看接入配置与调用统计，并在调用日志里逐条查看**搜了什么、用的哪个引擎、结果是什么**；工具与访问 Key 在「API Key 管理」按 Key 配置。
+- **模型映射 & 入口默认模型**：三条入口（anthropic / openai-chat / openai-responses）各自独立维护 `别名 → 真实模型` 表和默认模型；下游客户端发别名、代理改写成真实名再走调度，上游发新模型时**通过管理界面修改即可生效，无需重启客户端**
+- **出站网络设置**：支持在系统设置中配置 DNS 与 SOCKS5。DNS 默认 `8.8.8.8`，首次启动可从系统 DNS 同步一次；DNS 支持普通 IP/域名、DoT（`dot://...`）和 DoH（`https://.../dns-query`），DNS 服务器域名本身用系统 DNS 解析避免套娃。启用 SOCKS5 后所有出站 HTTP 请求走 SOCKS5，代理地址若为域名则使用配置 DNS 解析，保存前会检测并二次确认。内置「网络检测」后台监控，可按间隔检测 DNS / SOCKS5 / 渠道 TCP 连通性 / OpenAI、Claude、Cloudflare 核心上游，并在失败/恢复边沿各通知一次。
+- **多媒体日志与媒体缓存**：GPT/Grok/Antigravity 图片及 Grok 视频任务统一写入独立 `image_logs.db`，不污染文本请求日志；视频轮询只更新原任务。开启缓存后，各图片来源与已完成的 Grok 视频共用 `images/` 缓存和清理策略，管理员可在管理界面「最近日志 → 多媒体日志」查看仍存在的图片或视频。
+- **MCP 服务**：`POST /mcp` 对外提供搜索与媒体工具，供任意 MCP 客户端接入。工具与 HTTP 入口共用同一套实现、同一套开关（`mcp.enabled` / `mcp.tools` / `apiKeys.<name>.allowMcp` / `mcpTools`）和同一份资源 URL 生成逻辑，因此权限、渠道选择、日志与缓存完全一致。工具说明中的可用来源在每次 `tools/list` 时按当前配置实时计算，上游增删来源后模型立即看到最新列表。`web_search` 的 Grok 原生 X Search 默认使用虚拟来源 `x-twitter`；若升级前已有同名真实搜索后端，该后端继续保持普通 Web Search 语义，虚拟来源会自动改用 schema 实时枚举中的兼容 ID（当前为 `x:twitter`），不会抢占既有配置。调用事实独立记录在 `mcp_call_log`（含未触达上游的拒绝），工具返回的内容另存 `mcp_call_detail`（与摘要分表，受「数据留存 → 保存完整请求」控制）。管理员可在管理界面「系统设置 → MCP 服务」开关服务、查看接入配置与调用统计，并在调用日志里逐条查看**搜了什么、用的哪个引擎、结果是什么**；工具与访问 Key 在「API Key 管理」按 Key 配置。
 
-**Telegram 图形管理面板**
 
-发 `/start` 进主菜单，全图形化配置（文末详述）。
+
+
 
 ---
 
@@ -76,11 +76,10 @@ bash <(curl -Ls https://raw.githubusercontent.com/danger-dream/Parrot/main/deplo
 
 脚本会：
 1. 显示项目信息 + 检查 / 引导安装 Docker + Docker Compose
-2. 交互式收集：安装目录（默认 `/opt/parrot`）/ TG Bot Token / Admin Telegram User ID / 监听端口
+2. 交互式收集：安装目录（默认 `/opt/parrot`）/ 监听端口
 3. 生成 `docker-compose.yml` + 最小 `data/config.json`
-4. `docker compose pull && up -d`，并验证 `/health` + TG Bot polling
+4. `docker compose pull && up -d`，并验证 `/health` + 健康检查
 
-完成后到 Telegram 找你的 bot 发 `/start`，剩下的渠道 / OAuth / API Key 全在图形界面里配。
 
 ### 方式二：Docker Compose（手动）
 
@@ -94,10 +93,7 @@ curl -Lo docker-compose.yml https://raw.githubusercontent.com/danger-dream/Parro
 cat > data/config.json <<'EOF'
 {
   "listen": { "host": "0.0.0.0", "port": 22122 },
-  "telegram": {
-    "botToken": "<你的 bot token>",
-    "adminIds": [<你的 Telegram user id>]
-  }
+
 }
 EOF
 
@@ -370,9 +366,9 @@ JSON 请求体：
 - **开关按模型生效**：全局禁用覆盖该模型的所有来源（含以后新加入的）；按来源开关和“全局禁用但某来源例外”照旧。API Key 白名单也按模型匹配，写 `GLM-5.3` 等于写 `glm-5.3`。
 - **首次开启**时自动把现有开关改写为按模型记录，只做一次（`modelRegistry.migrated`）。开启前可用 `./venv/bin/python -I scripts/model_registry_report.py --runtime --out report.md` 在配置副本上预览列表和分流的变化，线上数据只读。把 `enabled` 改回 `false` 即退回按渠道命名。
 - 人工规则写在 `modelRegistry.rules`，如 `{"type": "merge", "from": "deepseek-flash", "into": "deepseek-v4.1-flash"}`。
-- **TG 管理**：模型中心列表页的「🧩 统一命名」处理三类事项。①待确认：证据互相矛盾的上游 ID（如 ID 与显示名指向不同模型），按“渠道 + 上游 ID”一次决定所有账号，可归入证据指向的名字、保持现名或自定义名称；②合并建议：可能是同一模型的两个名字（如浮动名与带日期的版本），合并或忽略；③人工规则：查看与删除。合并到一个还没有的名字即为改名，原名字的全局开关和来源例外随之迁移。模型详情页的「默认强度」为单个模型设置没传强度时用的档位，只在有来源声明了档位时出现。
+- **模型管理**：模型中心列表页的「🧩 统一命名」处理三类事项。①待确认：证据互相矛盾的上游 ID（如 ID 与显示名指向不同模型），按“渠道 + 上游 ID”一次决定所有账号，可归入证据指向的名字、保持现名或自定义名称；②合并建议：可能是同一模型的两个名字（如浮动名与带日期的版本），合并或忽略；③人工规则：查看与删除。合并到一个还没有的名字即为改名，原名字的全局开关和来源例外随之迁移。模型详情页的「默认强度」为单个模型设置没传强度时用的档位，只在有来源声明了档位时出现。
 - **模型详情页的调度**：显示当前调度方式；顺序调度和优先级模式下来源按实际调度顺序编号（优先级模式用该模型的专属顺序，没有则继承统一渠道顺序），内容相同的相邻账号合成一块，如“2–5. WorkBuddy · …（4 个账号）”；智能调度按实时评分挑选，无固定顺序，相同来源全部合并。「按账户/渠道启停」逐个停用或启用某个来源对这个模型的调度（「停用模型」则停用整个模型）；优先级模式下「调整调度优先级」进入该模型的专属顺序编辑页，返回或保存后回到详情。按模型保存或清除的专属顺序、元数据匹配与覆盖都按统一模型处理：用旧名字存的设置继续生效，编辑后合并到统一名下。
-- **管理接口**：`GET /api/management/v1/models/registry` 返回待确认、合并建议、人工规则和各模型默认强度；`PUT .../models/registry/rules` 整体替换规则与已忽略的建议；`PUT .../models/registry/models/{modelId}/default-effort` 设置或清除（`null`）默认强度。写操作都需要 `If-Match` 带上读取时的 revision；统一模型名未开启时拒绝写入。
+- **管理接口**：`GET /api/management/v1/models/registry` 返回待确认、合并建议、人工规则和各模型默认强度；`PUT .../models/registry/rules` 整体替换规则与已忽略的建议；`PUT .../models/registry/models/{modelId}/default-effort` 设置或清除（ull`）默认强度。写操作都需要 `If-Match` 带上读取时的 revision；统一模型名未开启时拒绝写入。
 - **命名漂移提醒**：每次重建后与上次的归并结果比对，已有上游 ID 改归了别的模型、出现新的待确认项、人工合并所依据的目录名称变了，都会发一条「模型命名变化」通知（通知设置里可单独关闭）。管理员自己加减规则造成的变化不提醒。
 
 ### `GET /health`
@@ -404,107 +400,10 @@ OAuth 的明确传输故障（连接/读写/首包/空闲/总时限超时、连�
 
 启动时，旧版已永久冻结的 OAuth 记录只有在错误文本完整匹配已知内部超时诊断（超时标识本身或 `<标识> while opening upstream response`）时，才转换为从本次加载起计算的有限冷却，并持久化后发布。错误次数和原诊断保留，后续重启不重置这个期限。未知错误、鉴权/配额/手动冻结诊断、API 渠道和已有有限冷却不会被此迁移解冻。旧快照没有结构化失败类型，因此仅按上述精确诊断识别；无法识别的历史记录仍需管理员核对。记录新错误时显式指定的冷却期限始终优先，后续在途传输错误也不覆盖已有永久冻结的原因。仍在冷却中的在途成功也不会提前清除冻结。
 
-## 💬 Telegram Bot 管理面板
-
-发 `/start` 进入主菜单：
-
-```
-[📈 统计汇总]   [📋 最近日志]
-[🔐 管理 OAuth] [📡 管理渠道]
-[🔁 模型映射]   [⚖️ 负载均衡]
-[⚙ 系统设置]   [❓ 帮助]
-```
-
-### 📈 统计汇总（4×4 时间×维度 + 两家族）
-- 时间：今天 / 3 天 / 7 天 / 本月
-- 维度：汇总（两家族分段）/ 按渠道 / 按模型 / 按 Key
-- **汇总视图**：先 🅰 Anthropic 段（overall + 按渠道 Top3 + 按模型 Top3），后 🅾 OpenAI 段（同上，完整含重试/亲和）；底部跨家族按 Key Top + 最近调用（带家族图标）+ 未命中样本
-- **专题视图**：按渠道 / 按模型 Top10，每条前缀 🅰/🅾 家族图标
-- **模型元数据与金额统计**：普通渠道的客户端可见模型通过默认或 scope 专属 binding 精确绑定到 [models.dev](https://models.dev) `provider/model`；上下文、最大输出、能力与完整价格均来自绑定指向的同一目录记录，专属优先于默认，无绑定不猜测 provider。Cursor OAuth 是明确例外：其账号 scope 永远优先使用该账号实时 `AvailableModels` 返回的上下文、Max Context、推理档位与原生变体，绝不套用同名 models.dev 限制；当前 Cursor bridge 未实现 SelectedImage，因此有效元数据会如实标记图片输入不可用。Telegram 支持 canonical exact 自动同步，以及 OAuth/API scope → 现有模型 → provider → 目录模型的专属绑定流程；压缩模型独立设置并按实际 compact 路由解析相同 binding limits。每次真实上游尝试在 dispatch 时冻结输入 / 输出 / 缓存写入 / 缓存读取 Token 的 USD 费率，支持单档长上下文阶梯、OpenAI Priority 与 Anthropic Fast 完整替换价；xAI 响应若返回可信的 `cost_in_usd_ticks` 则优先采用真实金额；Cursor 使用 bridge 实时返回并由 Parrot 记录的用量，不再以 Dashboard usage event 覆盖。界面区分实际、估算、混合与未计价；无绑定、缺失 usage、无法确认旧 Token 口径、Claude 缓存写入 TTL 不可区分、多档 context tier、缺失 Priority/Fast tariff、未知 service tier，或日志缺少独立 reasoning/audio Token 维度时都会 fail-closed 为“未计价”，不会静默按 `$0` 或错误档位处理。models.dev 与 xAI 实际费用均按 USD 展示，不做实时汇率换算。
-
-### 📋 最近日志
-页面可在两类日志之间切换：
-- `💬 请求日志`：普通文本 / Responses / Chat / WS 请求，详情包含完整重试链和请求/响应 body；
-- `🎞 多媒体日志`：统一展示 GPT/Grok/Antigravity 图片生成与编辑、Grok 视频生成/编辑/延长。视频后续轮询只更新同一任务，详情显示进度、最终状态、OAuth 账号、耗时和 xAI 实际费用。
-
-### 📡 渠道管理
-添加向导（4 步 + 测试面板）、渠道详情、编辑、测试模型（单/全部）。
-
-> **Base URL 自适应**：支持上游域名、带版本目录的地址（如 `https://provider.example/v1`）以及完整接口地址。默认按协议追加接口，已有 `/v1` 等版本目录不会重复追加，反代前缀原样保留；完整接口地址在配置文件和管理向导中均可使用。若上游接口挂在非标准路径（如智谱 Coding Plan 的 `https://open.bigmodel.cn/api/coding/paas/v4/chat/completions`），向导会自动拆分为 `baseUrl + apiPath` 存储，协议不匹配时给出交互式选择（采用识别到的协议 / 坚持当前协议清空路径 / 返回修改）。显式 `apiPath` 仍按相对整个 `baseUrl` 追加的方式执行，不自动改写自定义路径。模型发现和图片接口从相同的接口根目录推导。
-
-### 🔐 管理 OAuth
-- ➕ 新增账户：支持 Claude / OpenAI / Grok / Cursor；Cursor 显示可点击的浏览器登录链接，完成后点「已登录」即可自动获取并持久化 Token、套餐额度、账号模型和原生变体
-- 每条账户显示：状态图标 / 过期时间 / 5h 7d 用量 / 月度统计 / 冷却中的模型
-- 详情页：三家族统一布局（提供者 / 计划 / 过期 / 上次刷新 / 使用量 / 月度）
-- 操作：刷新 Token / 刷新用量 / 清模型错误 / 清亲和绑定 / 启停 / 删除
-- Cursor「模型目录」每页紧凑展示 6 个 canonical 模型及上下文/推理能力，使用编号按钮进入单模型详情；原生变体只保留给内部自动映射，不再铺满列表。所有存在独立 Max Context 档位的模型默认开启，单模型开关按账号持久化关闭例外，下游显式 true/false 仍可逐请求覆盖。目录还支持按账号批量禁用模型；禁用项不会注册为该 Cursor 渠道的候选，也不会出现在该账号的负载均衡顺序或被调度使用，重新进入批量页取消选择即可恢复。
-- 底部批量：🔄 刷新全部用量 / 🧹 清除所有账户错误（有冷却才显示）
-- OpenAI OAuth Codex 使用完整的 account/thread/turn/window 应用层身份生命周期：每个 canonical workspace 固定一个 UUIDv4 installation（versioned config + durable tombstone），每个 downstream principal+stable anchor 映射到 owner-scoped durable UUIDv7 logical session/thread；显式 native `turn_id` 的 HTTP/WS continuation 复用同一上游 UUIDv7 与 turn-state，新 turn 清空。相同 owner/thread 的上游 turn 细粒度串行，不同 thread 可并行；确认成功且 owner/session/model 匹配的 compaction response 以 durable CAS 推进 window，失败、retry 或普通 history 截断不推进。`response.created` 或可见输出后禁止跨账号重放。缺少 canonical workspace、profile 不匹配或身份冲突均 fail closed；不存在 `codexDeviceConvergenceEnabled` 退出开关。
-- 账户设置中的媒体入口明确拆分：
-  - 「🖼 GPT 图片设置」管理 GPT/Codex 图片模型、缓存和图片专用账号禁用列表；
-  - 「🎨 Grok Imagine」管理 xAI 图片/视频模型、视频任务绑定时长和媒体请求超时，并显示图片模型路由边界；
-  - 两个设置页都可跳转到统一的「🎞 多媒体日志」。
-
-### 🔑 API Key
-发送 `/keys` 管理下游代理 Key。列表直接显示完整 Key（单击即复制）；每个 Key 可设模型白名单（多选勾选，包含已配置的 Grok 图片/视频模型）；删除二次确认。图片权限由 `allowImages` 单独控制，视频权限由 `allowVideos` 单独控制，二者默认关闭，可在 Key 详情页分别点击「🖼 允许图片接口」和「🎬 允许视频接口」。
-
-API Key 还支持启用/停用与单 Key 请求限流：全局默认在「⚙ 系统设置 → 🔑 API Key 限流」里设置，默认单 Key 5 并发、50 队列、最长等待 30 分钟；单个 Key 可在详情页「🚦 请求限流」覆盖 `enabled / maxConcurrent / maxQueue / queueWaitSeconds`，其中 `limits.enabled` 优先级高于全局开关。
-
-### 🖼 GPT / Codex 图片设置
-从「🔐 管理 OAuth → ⚙️ 账户设置」进入，用于管理 GPT/Codex 图片接口的运行参数：
-- 功能开关、主模型 `mainModel`、图片工具模型 `toolModel`；
-- 图片专用账号禁用列表，只影响图片生成 / 编辑，不影响普通 OpenAI OAuth 文本请求；
-- 图片缓存开关、缓存路径、保留天数、缓存空间上限；
-- 统计、账号排行、最近任务和缓存图片查看统一移到「🎞 多媒体日志」。
-
-### 🎨 Grok Imagine 设置
-从「🔐 管理 OAuth → ⚙️ 账户设置」进入：
-- 编辑 `xaiOAuth.imageModels` 与 `xaiOAuth.videoModels`；
-- 编辑视频任务绑定时长 `videoJobTtlSeconds` 与媒体请求超时 `mediaRequestTimeoutSeconds`；
-- 路由边界：`grok-imagine-image*` 走 xAI OAuth；`image_models.antigravity` 中的模型走 Antigravity OAuth；其他图片模型按统一模型中心中的 GPT/Codex 或 API 来源路由；
-- API Key 详情页分别控制图片、视频权限，模型白名单页用 🖼 / 🎬 标出对应媒体模型；
-- 页面可直接进入「🎞 多媒体日志」，查看 GPT/Grok/Antigravity 统一统计、费用和任务状态。
-
-### ⚖️ 负载均衡
-- `smart` 智能调度：按滑动窗口评分 + 探索率排序
-- `order` 顺序调度：按 config 渠道定义顺序依次尝试
-- `priority` 优先级调度：不再按协议家族拆分；TG 提供“按渠道/账户”统一默认顺序和“按模型”canonical 专属顺序，模型专属优先级高于统一渠道优先级，转换层会先过滤不兼容候选
-- 按模型页面 6 个/页展示当前有效渠道顺序；支持单模型编辑，以及不分页的一次性全模型多选批量修改。批量渠道并集保存时会按每个模型真实支持范围过滤
-- 亲和优先于负载均衡：绑定目标仍可用就继续用；不可用时才由当前算法选接班渠道。
-
-### 🔁 模型映射 & 默认模型
-
-三条入口（anthropic / openai-chat / openai-responses）各自独立维护：
-- **默认模型**：body 缺失 `model` 字段时的兜底；点「✏ 设置默认」直接弹真实模型按钮列表选一下即可
-- **别名映射**：下游传别名 → 代理改写成真实模型名再走调度（只解一层，无递归）
-- **新增映射**：先输入别名，再从真实模型按钮列表里选（家族过滤 + 分页 10/页）；校验不能与真实模型重名、不能与已有别名冲突
-- **条目详情页**：点任一已有映射可进入详情页，支持「🏷 修改别名 / 🎯 修改真实 / 🗑 删除」三种操作，修改别名用原子替换保证中间状态不影响线上流量
-
-白名单校验和 `/v1/models` 列表**采用映射后的真实名**——API Key 只需授权真模型即可，别名自动跟随。
-
-### ⚙ 系统设置
-超时 / 错误阶梯（含阶梯推进最小间隔、永久最小累计两项爆发保护）/ 评分参数 / 亲和参数 / CCH 模式 / 配额监控 / 通知设置 / 首包黑名单 / ⚡ 渠道并发限制。**所有设置均热加载，无需重启。**
-
-#### Antigravity TLS 指纹伪装
-
-该功能默认开启，已有配置中显式设置的关闭状态会保留；可在「OAuth 账户」→「⚙️ 设置」点击「🛡 AG指纹」热切换。新 Go 档案覆盖 Antigravity 文本、图片及 OAuth/模型发现/配额控制面；其他渠道及关闭时继续使用原有 transport。对应配置为：
-
-```json
-"antigravityOAuth": {
-  "tlsFingerprint": {
-    "enabled": true,
-    "profile": "antigravity-ls-2.36.0"
-  }
-}
-```
-
-`antigravity-ls-2.36.0`（旧配置 `chrome131` / `antigravity-ls-2.22.0` 与缺省值会在加载时自动升级到该档案；显式 `enabled: false` 始终保留）使用 `parrot-go-tls-client` 0.3.2 的 Go TLS/HTTP/1.1 后端，覆盖 Antigravity 生成与控制面请求，通过 httpx 流式适配层保留请求取消、发送状态和代理边界（direct、SOCKS5 及内建 SS2022 经本地一次性认证 HTTP CONNECT bridge 穿透，TLS 仍由 Go 端到端建立）。库缺失、平台不支持或版本不匹配时明确失败，不静默降级；无法使用预编译原生库的环境可改用官方 Docker 镜像，或关闭 Antigravity 指纹开关。Linux amd64/arm64 原生库由维护者预编译并校验，Docker 内置，源码安装随 `requirements.txt` 安装；普通用户无需 Go/C 编译器（原生安装要求 glibc >=2.34）。版本/CL/平台身份固定成套，不能仅凭 JA3 或首帧相同宣称与官方全部行为一致。新登录使用 PKCE；存量账号不强制重登。详细配置、官网授权码入口及证据边界见 [Antigravity 客户端档案](docs/antigravity-client-profile.md)。
-
----
 
 ## 📢 通知系统
 
-通过 Telegram 主动告知运维关键事件。所有事件可在「⚙ 系统设置」→「🔔 通知设置」单独开关。
+系统会主动告知运维关键事件，所有事件均可单独开关。
 
 | 事件 | 触发条件 | 默认 |
 |---|---|---|
@@ -604,24 +503,23 @@ API Key 还支持启用/停用与单 Key 请求限流：全局默认在「⚙ �
   "notifications": { "enabled": true, "events": { ... } },
   "channelSelection": "smart",
   "loadBalancing": { "initialized": false, "channelPriorityOrder": [], "modelPriorityOrders": {}, "priorityOrders": { "anthropic": [], "openai": [] } },
-  "cchMode": "disabled",
-  "telegram": { "botToken": "...", "adminIds": [123] }
+  "cchMode": "disabled"
 }
 ```
 
 ### 统一通知与快捷处理
 
-账号、额度、模型、请求路由和 Responses 历史存储通知使用 `src/notifications/catalog.py` 的同一事件目录。Telegram 可精确查看账户/渠道及本地详情、关闭当前消息、按收件人静音；明确刷新仅针对绑定账户，权益消费/积分策略/清冷却遵守已有权限和确认。查看不隐式刷新，unknown 不等于成功，关闭不等于恢复或停用账户。
+账号、额度、模型、请求路由和 Responses 历史存储通知使用 `src/notifications/catalog.py` 的同一事件目录。管理界面可精确查看账户、渠道及本地详情；明确刷新仅针对绑定账户，权益消费/积分策略/清冷却遵守已有权限和确认。查看不隐式刷新，unknown 不等于成功，关闭不等于恢复或停用账户。
 
-`notifications.events` 中显式新事件名优先，否则兼容旧 key。历史逐次授权续期通知及 180 秒自动删除保持；不会在升级时静默关闭。模型目录/权益推送现在受统一开关控制，用户主动操作回执不受运维静音影响。官网状态、应用更新、网络通知及管理登录审批保留原通路。
+otifications.events` 中显式新事件名优先，否则兼容旧 key。历史逐次授权续期通知及 180 秒自动删除保持；不会在升级时静默关闭。模型目录/权益推送现在受统一开关控制，用户主动操作回执不受运维静音影响。官网状态、应用更新、网络通知及管理登录审批保留原通路。
 
-通知最小记录复用现有 JSON durable state，不保存凭据或确认计划秘密；每个管理员独立记录 Telegram 接受/拒绝/结果未知。无持久世代的旧账户在重启后旧写按钮失效，旧批准不会自动重做。未实现新的 Web 通知中心，也不承诺 Telegram 已读或恰好一次投递。
+通知最小记录复用现有 JSON durable state，不保存凭据或确认计划秘密；无持久世代的旧账户在重启后旧写按钮失效，旧批准不会自动重做。
 
 > `quotaMonitor.enabled` **默认关闭** —— 启用后每 N 秒拉一次每个 OAuth 账号的 usage（Claude 走 `/api/oauth/usage`，OpenAI 走 `wham/usage`）。关闭时不轮询，但因额度被暂停的账号到了记录的重置时间仍会查一次 usage 并自动恢复；查询失败或仍超限时按 1、2、5、10、30 分钟递增重试，已知下一个重置时间就直接等到那时。`openaiOAuth.quotaProbe` 是另一个会实际调用模型的诊断入口，默认禁用，只有配置开启且调用方明确请求时才发网。
 
-> `apiKeys.*.allowImages` **默认关闭** —— 新建或历史 API Key 不会自动获得图片生成 / 编辑能力，必须在 TG「🔑 管理 API Key」里显式开启。
+> `apiKeys.*.allowImages` **默认关闭** —— 新建或历史 API Key 不会自动获得图片生成 / 编辑能力，必须通过管理界面或管理 API 显式开启。
 
-> `apiKeys.*.allowVideos` **默认关闭** —— 视频费用较高，需在 TG「🔑 管理 API Key」里为获准的下游 Key 单独开启，并可配合 `allowedModels` 限定视频模型。
+> `apiKeys.*.allowVideos` **默认关闭** —— 视频费用较高，需通过管理界面或管理 API 为获准的下游 Key 单独开启，并可配合 `allowedModels` 限定视频模型。
 
 > **旧版本升级无需手工迁移：**启动时会保留既有 API Key、`allowedModels`、`allowImages`、OAuth 账号及全部 token，只为缺失字段补上 Imagine 默认配置，并将历史 Key 的 `allowVideos` 设为 `false`。旧版 `state.db` 中的 `xai_video_jobs` 会只读迁移到 `durable-state.json`；既有 `image_logs.db` 会原地补充多媒体字段，历史 GPT 图片记录自动按 `provider=openai`、`media_type=image` 解释，不删除、不改名、不清空。若要开放视频，升级后再按 Key 显式开启即可。
 
@@ -629,7 +527,7 @@ API Key 还支持启用/停用与单 Key 请求限流：全局默认在「⚙ �
 
 > `images.cacheRetentionDays=0` 表示不按时间清理；`images.cacheMaxBytes=0` 表示不按空间清理。相对 `cachePath` 会落在数据目录下，Parrot 会阻止相对路径逃逸。
 
-**不可热加载字段**（改后需重启容器）：`listen.host` / `listen.port` / `stateDbPath` / `runtimeStatePath` / `durableStatePath` / `openai.store.dbPath` / `logDir` / `telegram.botToken` / `telegram.adminIds`。
+**不可热加载字段**（改后需重启容器）：`listen.host` / `listen.port` / `stateDbPath` / `runtimeStatePath` / `durableStatePath` / `openai.store.dbPath` / `logDir`。
 
 ---
 
@@ -671,17 +569,17 @@ docker compose logs --since 1h         # 最近 1 小时
 
 ### 业务日志（请求流水）
 
-按月分库在 `data/logs/YYYY-MM.db`（SQLite）。在 TG Bot「📋 最近日志」查看；或宿主机直接 `sqlite3 <安装目录>/data/logs/2026-04.db`。
+按月分库在 `data/logs/YYYY-MM.db`（SQLite）。可通过管理界面或宿主机直接 `sqlite3 <安装目录>/data/logs/2026-04.db`。
 
 对于文本、Chat、Responses 和 Responses WebSocket 请求，模型不存在或所有来源均被明确禁用、因此无法路由时，不写入请求摘要和正文，也不计入基于请求日志的统计；客户端仍收到原有错误。冷却、渠道权限或其他暂时不可用的路由失败仍按原有方式记录。路由告警独立保留，历史日志不受影响。
 
-#### 数据留存（TG「系统设置 → 🗃 数据留存」/ 管理接口 `/api/management/v1/logs/retention`）
+#### 数据留存（管理接口 `/api/management/v1/logs/retention`）
 
 两种互相独立的策略，默认都是永久保留：
 
 - **完整正文保留 `logBodyRetention`**（推荐用于释放磁盘）：只清理过期的请求 Headers、请求 Body、响应正文（`request_detail`）和 MCP 返回内容（`mcp_call_detail`）。请求摘要、Token、金额、重试链、代理链、计费结算和各类调用日志**永久保留**，统计、成本、通知与排行照常可用；正文约占日志库体积的 99%，元数据每 1 万条请求约 50 MB。
   - 首次启用或缩短天数需要“扫描预览 → 确认”两步；延长天数或切回永久保留直接生效。管理接口对应 `PATCH {"bodyMode","bodyDays"}`，危险变更返回 `CONFIRMATION_REQUIRED`，需用 `POST /plans {"days":7,"scope":"bodies"}` + commit。
-  - 清理在后台线程分批进行（每批最多 500 行 / 16 MiB，批间释放日志写锁），跳过进行中的请求；进度水位写在各月库的 `parrot_retention_state` 表，服务重启后由每日维护（`maybe_cleanup_retention`）自动续做。进度和压缩结果显示在 TG 数据留存页与 `GET .../logs/retention` 的 `bodyCleanup`。
+  - 清理在后台线程分批进行（每批最多 500 行 / 16 MiB，批间释放日志写锁），跳过进行中的请求；进度水位写在各月库的 `parrot_retention_state` 表，服务重启后由每日维护（`maybe_cleanup_retention`）自动续做。进度和压缩结果显示在管理界面与 `GET .../logs/retention` 的 `bodyCleanup`。
   - 被清理的记录保留并标记 `purged_at`：日志详情和正文查看器会显示“正文已按保留策略清理”，与“未保存正文”区分；管理接口详情返回 `bodyPurgedAt`。
 - **按天留存 `logRetention`**：整行删除过期请求（含摘要与统计来源）。整月过期的库直接删文件；边界月精确删除旧记录。
 
@@ -691,7 +589,7 @@ GPT/Grok/Antigravity 图片及 Grok 视频任务使用独立日志库 `data/imag
 
 ### 多媒体缓存
 
-缓存默认关闭。开启后，GPT/Grok/Antigravity 图片以及轮询完成的 Grok 视频会保存到 `data/images/`（或 `images.cachePath` 指定的位置），并统一按 `images.cacheRetentionDays` 和 `images.cacheMaxBytes` 自动清理。缓存路径只在服务端内部使用，API 响应不会暴露本地文件路径；管理员可在 TG「📋 最近日志 → 🎞 多媒体日志」的任务详情中查看仍存在的缓存图片或视频。
+缓存默认关闭。开启后，GPT/Grok/Antigravity 图片以及轮询完成的 Grok 视频会保存到 `data/images/`（或 `images.cachePath` 指定的位置），并统一按 `images.cacheRetentionDays` 和 `images.cacheMaxBytes` 自动清理。缓存路径只在服务端内部使用，API 响应不会暴露本地文件路径；管理员可在管理界面的多媒体日志任务详情中查看仍存在的缓存图片或视频。
 
 ### 状态数据
 
@@ -804,22 +702,7 @@ Parrot/
     │   ├── store.py             ← previous_response_id 本地 store
     │   ├── channel/api_channel.py ← OpenAI 兼容第三方 API 渠道
     │   └── transform/           ← chat↔responses 双向 SSE 状态机 + guard
-    └── telegram/
-        ├── bot.py
-        ├── ui.py                ← 含 family_of / family_tag helpers
-        └── menus/
-            ├── main.py
-            ├── status_menu.py   ← 两家族分段 + 最快渠道 Top 5
-            ├── stats_menu.py    ← 家族化汇总 + 专题 + Key 家族拆分
-            ├── logs_menu.py
-            ├── channel_menu.py
-            ├── oauth_menu.py    ← 支持 Claude + OpenAI + Grok + Cursor OAuth 管理
-            ├── apikey_menu.py   ← API Key 模型 / 图片 / 视频权限
-            ├── image_menu.py    ← GPT/Codex 图片配置 / 缓存设置
-            ├── xai_imagine_menu.py ← Grok Imagine 图片 / 视频设置
-            ├── media_logs_menu.py   ← GPT/Grok/Antigravity 统一多媒体日志
-            ├── system_menu.py
-            └── help_menu.py
+
 ```
 
 ---
@@ -845,8 +728,8 @@ Parrot/
 ## 🔍 故障排查
 
 ### `/health` 显示 `error` 或 `degraded`
-- **error**：无启用渠道 → 加至少一个渠道（TG bot「📡 渠道管理」或「🔐 管理 OAuth」）
-- **degraded**：有渠道但全部冷却 → 「📡 渠道管理」→「🧹 清全部错误」，或 TG bot 的「🔐 管理 OAuth」→「🧹 清除所有账户错误」
+- **error**：无启用渠道 → 加至少一个渠道（管理界面或管理 API）
+- **degraded**：有渠道但全部冷却 → 「📡 渠道管理」→「🧹 清全部错误」，或 管理界面或管理 API 清除所有账户错误
 
 ### 下游返回 503 `No available channels for model: xxx`
 该模型在所有启用渠道里都不存在。检查：
@@ -855,36 +738,32 @@ Parrot/
 - 对 OpenAI OAuth：以该账户最近一次认证 `/models` 目录及选中 Codex profile 为准；源码不维护会过期的型号黑名单
 
 ### 下游返回 403 `Model 'xxx' is not allowed for this API key`
-该 Key 设了模型白名单但请求模型不在里面。去 TG bot「🔑 管理 API Key」→ 编辑 Key 的允许模型。
+该 Key 设了模型白名单但请求模型不在里面。通过管理界面或管理 API「🔑 管理 API Key」→ 编辑 Key 的允许模型。
 
 ### 图片接口返回 403 `Image generation is not allowed for this API key`
-该 API Key 没有开启图片权限。去 TG bot「🔑 管理 API Key」→ 点进该 Key →「🖼 允许图片接口」。
+该 API Key 没有开启图片权限。通过管理界面或管理 API「🔑 管理 API Key」→ 点进该 Key →「🖼 允许图片接口」。
 
-### 图片接口返回 503 `no available OpenAI OAuth account for images`
+### 图片接口返回 503 o available OpenAI OAuth account for images`
 没有可用于图片生成的 OpenAI OAuth 账号。检查：
 - 是否至少添加了一个 OpenAI OAuth 账号，且账号有 `chatgpt_account_id`。
 - 账号是否被停用、认证失败、配额禁用，或在「🖼 图片生成」里被图片模块单独禁用。
 - 账号是否处于图片模块独立冷却中。
 
-### 图片或视频生成成功但 TG 看不到查看按钮
+### 图片或视频生成成功但无法查看缓存
 「📋 最近日志 → 🎞 多媒体日志 → 任务详情」中的查看按钮只在以下条件同时满足时显示：
 - 多媒体缓存已开启；
 - 图片调用成功，或 Grok 视频已轮询到完成状态；
 - `image_logs.db` 里记录了缓存路径；
 - 本地缓存文件还没有被保留天数 / 空间上限清理掉。
 
-### TG bot 无响应
-`docker compose logs --tail 50` 看最近日志：
-- `Conflict: terminated by other getUpdates request` → 有多个实例在拉同一 bot
-- `Invalid bot token` → 检查 `config.json` 的 `telegram.botToken`
 
 ### OAuth 账户被标 `auth_error`
-refresh_token 已失效。在 TG bot「🔐 管理 OAuth」→ 点该账户 →「🔄 刷新 Token」；若还是失败则删除后重新添加。
+refresh_token 已失效。通过管理界面或管理 API 刷新 Token；若还是失败则删除后重新添加。
 
 ### Antigravity 账户返回 403 `Verify your account to continue.`
-Google 要求该账户完成账号验证（`VALIDATION_REQUIRED`），TG 配额一行显示「需完成 Google 账号验证」。token 刷新照常成功，不会标 `auth_error`；删号重加、重新授权都解不开。用 `docker exec -i parrot python3 - < scripts/antigravity_validation_link.py` 只读取出该账户最新的验证链接（已补好 `authuser`），在只登录该账号的无痕窗口中打开。完整步骤见 [Antigravity 账号验证](docs/antigravity-validation-required.md)。
+Google 要求该账户完成账号验证（`VALIDATION_REQUIRED`），管理界面会显示「需完成 Google 账号验证」。token 刷新照常成功，不会标 `auth_error`；删号重加、重新授权都解不开。用 `docker exec -i parrot python3 - < scripts/antigravity_validation_link.py` 只读取出该账户最新的验证链接（已补好 `authuser`），在只登录该账号的无痕窗口中打开。完整步骤见 [Antigravity 账号验证](docs/antigravity-validation-required.md)。
 
-### OpenAI OAuth 请求老是 503 `non-JSON response` ❓
+### OpenAI OAuth 请求老是 503 on-JSON response` ❓
 已修复（v0.x 起）。如升级后仍遇到，检查 OAuth 渠道的 `upstream_stream_only` 属性是否为 True（源码部署场景）。
 
 ### 查某次请求为什么失败
@@ -925,7 +804,7 @@ Windows 档案版本 `windows-generated-v1`：100 字段按 Windows SDK 布局�
 
 票据与档案分离，按账户、档案及实际 connector 配置绑定到私有 durable state，锁内复用一小时（本地策略）、失败退避。Type/Code 使用 XXHash64 确定性 mark，未检测分支为 90/0，不宣称检测为物理机；票据格式 v2 不复用旧随机三元组。UMID 保存失败时进程内复用同一候选；重启只保留已落盘票据或退避 intent，不保证恢复未落盘票据。普通模型 GET 不带 Encode 参数；对话保持已验证 codec/COSY 路线，设备头来自同一身份 provider；campaigns/usage 账户页继续保留原协议（包括 ClientType=10），不混用 IDE activity；桌面 ClientType=0/Version=1.24.2 用于已验证的普通 COSY 路线。国际 campaigns 仅从统一身份源取原有的 Token/Type 两头，CN campaigns 保留不带设备头行为。新容器不下载或运行 UMID SDK；已有 qoder-device 数据及可选 `scripts/qoder_runtime_info.py` 工具保留。
 
-一次性 job/device refresh 独立记录：消费 RT 前先写私有 durable intent，收到新 pair 后先落 durable candidate 再发布配置。保存失败、进程重启后有候选时仅重试保存；intent/unknown 缺候选时禁止 auto/force 重放旧 RT，管理 API `refreshStatus` / TG 显示结果不明、需重授权，不将其称为已吊销。安全存储失败不消费 RT。PAT 的可重复 exchange 与一次性 RT 区分；登录交换成功后保留 candidate，userinfo 失败只重查身份。准备、确认、identity_pending 均可 poll；10 分钟有效期从准备开始，TG 显示真实截止时间。
+一次性 job/device refresh 独立记录：消费 RT 前先写私有 durable intent，收到新 pair 后先落 durable candidate 再发布配置。保存失败、进程重启后有候选时仅重试保存；intent/unknown 缺候选时禁止 auto/force 重放旧 RT，管理 API `refreshStatus`，界面显示结果不明、需重授权，不将其称为已吊销。安全存储失败不消费 RT。PAT 的可重复 exchange 与一次性 RT 区分；登录交换成功后保留 candidate，userinfo 失败只重查身份。准备、确认、identity_pending 均可 poll；10 分钟有效期从准备开始，界面显示真实截止时间。
 
 SSE 保留 event:error / event:finish 和结构化业务码，三入口流/非流统一分类。官方兼容的干净 EOF（合法完整帧、正常输出）允许完成；损坏残余帧、显式错误、不完整工具、读异常/超时及 forceFinish 不当成功。finish_reason 后继续读取 usage；引用代码中的工具示例保持文本，并行 native tools 按 index 跟踪。105 仅在尚无下游输出时恢复一次，提交后绝不重放。明确 temperature 映射到 `parameters.temperature`；未确认本接口语义的 top_p、stop、schema、required/named tool choice 等候选请求明确拒绝，不以提示词冒充硬约束。
 

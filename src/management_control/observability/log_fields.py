@@ -1,8 +1,8 @@
-"""Structured request-log facts Telegram renders (logs_menu / ui.fmt_log_entry_*).
+"""Structured request-log facts used by management log views.
 
-Round 3: every fact the TG list card and detail page show is exposed as a
+Round 3: every fact the list card and detail page show is exposed as a
 typed field instead of pre-formatted text. Values are copied or derived with
-the same formulas as Telegram (``cache_display``, ``ui.calc_row_tps``,
+the same formulas as the legacy log view (``cache_display``, ``ui.calc_row_tps``,
 ``ui.log_fast_mode_badge``, ``model_reroute``); nothing here invents data.
 """
 
@@ -33,7 +33,7 @@ def _num(value: Any) -> float | None:
 
 
 def tokens_per_second(row: dict) -> float | None:
-    """Same formula as Telegram ``ui.calc_row_tps``."""
+    """Calculate tokens per second for a completed request."""
     if not row or row.get("status") != "success":
         return None
     out = _int(row.get("output_tokens"))
@@ -49,7 +49,7 @@ def tokens_per_second(row: dict) -> float | None:
 
 
 def speed_mode(row: dict) -> str | None:
-    """``ultrafast`` / ``fast`` / ``tier`` (other explicit tier) / None — TG badge."""
+    """Return the display speed tier for a request."""
     tier = str(row.get("actual_service_tier") or "").strip().lower()
     if tier == "ultrafast":
         return "ultrafast"
@@ -65,7 +65,7 @@ def speed_mode(row: dict) -> str | None:
 
 
 def websocket_leg(row: dict) -> str | None:
-    """``ingress`` (WS) / ``upstream`` (↑WS) / None, as TG's transport tag."""
+    """Return the WebSocket leg represented by the request."""
     ingress = str(row.get("ingress_protocol") or "")
     if ingress == "responses_ws":
         return "ingress"
@@ -75,7 +75,7 @@ def websocket_leg(row: dict) -> str | None:
 
 
 def error_summary(raw: Any) -> str | None:
-    """TG ``_extract_error_summary``: unwrap ``HTTP nnn: {json error}``."""
+    """Unwrap an ``HTTP nnn: {json error}`` message for display."""
     if not raw:
         return None
     text = str(raw)
@@ -115,7 +115,7 @@ def upstream_observation(row: dict) -> dict[str, Any]:
 
 
 def list_fields(row: dict, *, channel: tuple[str | None, str | None] = (None, None)) -> dict[str, Any]:
-    """Fields of one TG list card beyond the round-1 base record."""
+    """Fields of one management log list card beyond the base record."""
     clean = sanitize_credentials(dict(row))
     prompt = cache_display.prompt_total_from_row(clean)
     cache_read = _int(clean.get("cache_read_tokens"))
@@ -161,11 +161,11 @@ _STAGE_KEYS = (
 
 
 def detail_fields(row: dict) -> dict[str, Any]:
-    """Extra facts only the TG detail page shows (请求总览 / 客户端)."""
+    """Extra facts shown on the log detail page (请求总览 / 客户端)."""
     clean = sanitize_credentials(dict(row))
     stages = {name: _num(clean.get(key)) for name, key in _STAGE_KEYS if clean.get(key) is not None}
     if "targetTls" in stages:
-        stages.pop("tls", None)  # TG shows one reliable TLS phase only
+        stages.pop("tls", None)  # Show one reliable TLS phase only
     return {
         "clientIp": clean.get("client_ip") or None,
         "finalRoundId": clean.get("final_round_id") or None,
@@ -175,10 +175,10 @@ def detail_fields(row: dict) -> dict[str, Any]:
 
 
 class ChannelNames:
-    """Per-call memo of TG's ``channel_display_name(with_family=False)`` facts.
+    """Per-call memo of channel display-name facts.
 
-    Returns ``(name, provider)``; the provider is the raw id (TG shows its
-    label next to the name). Lookups never fail a log read.
+    Returns ``(name, provider)``; the provider is the raw id shown next to the
+    name. Lookups never fail a log read.
     """
 
     def __init__(self, oauth_manager: Any, registry: Any = None) -> None:

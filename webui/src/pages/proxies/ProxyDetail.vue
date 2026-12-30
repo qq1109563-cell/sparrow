@@ -160,7 +160,7 @@ async function rename(): Promise<void> {
   }
 }
 
-// ---- delete with reference cleanup (same outcome as the Telegram menu) ----
+// ---- delete with reference cleanup ----
 interface Ref {
   text: string
   failure: string

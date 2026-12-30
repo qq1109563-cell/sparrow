@@ -1,4 +1,4 @@
-"""Transport-neutral runtime queries used by the legacy system menu adapter."""
+"""Transport-neutral runtime queries used by management adapters."""
 
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ class SystemRuntimeControl(DomainControl):
     """Own the system menu's runtime/config query boundary.
 
     These compatibility queries intentionally preserve the legacy return shapes
-    and raw exception behavior.  Telegram remains responsible for rendering,
-    callback state and transport ordering.
+    and raw exception behavior.  Transport adapters remain responsible for
+    rendering, callback state and transport ordering.
     """
 
     def __init__(

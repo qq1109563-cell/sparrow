@@ -1,7 +1,7 @@
-"""Per-recipient Telegram protocol receipts. Enqueue != delivery != read."""
+"""Per-recipient notification receipts. Enqueue != delivery != read."""
 import threading
 import time
-from . import store, content
+from . import store
 from .catalog import CATALOG
 
 _transport = None
@@ -35,27 +35,6 @@ def request(method, payload):
     except Exception:
         # Exception messages can contain bot credentials; retain no raw exception.
         return None
-
-
-MAX_BUTTONS = 6
-
-
-def layout(event):
-    """(label, action) pairs for the notification itself: where to go and what to do, then mute/close."""
-    from .actions import available
-    spec = CATALOG[event["event_type"]]
-    choices = [(label, action) for action, label in available(event)]
-    tail = [("🔕 暂停提醒", "mute")] if spec.repeat or (spec.phase == "opened" and not spec.episodic) else []
-    tail.append(("✖ 关闭", "close"))
-    room = MAX_BUTTONS - len(tail)
-    if len(choices) > room:
-        choices = choices[:room - 1] + [("⋯ 更多", "more")]
-    return choices + tail
-
-
-def keyboard(delivery_id, event):
-    buttons = [{"text": label, "callback_data": store.action_ref(delivery_id, action)} for label, action in layout(event)]
-    return {"inline_keyboard": [buttons[i:i+2] for i in range(0, len(buttons), 2)]}
 
 
 def deliver(delivery_id):
@@ -94,34 +73,7 @@ def deliver(delivery_id):
                 row.get("episode", 0) < incident.get("episode", 0)):
             store.update_delivery(delivery_id, state="suppressed", reason="superseded_before_send")
             return
-        try:
-            markup = keyboard(delivery_id, event)
-            rendered = content.render(event)
-            store.update_delivery(delivery_id, state="sending", attempts=row["attempts"] + 1)
-        except Exception:
-            store.not_submitted(delivery_id, "pretransport_failed")
-            return
-        result = request("sendMessage", {"chat_id": row["chat_id"], "text": rendered, "parse_mode": "HTML", "reply_markup": markup})
-        if result and result.get("ok") and isinstance((result.get("result") or {}).get("message_id"), int):
-            mid = result["result"]["message_id"]
-            store.update_delivery(delivery_id, state="sent", message_id=mid, reason="telegram_accepted")
-            delay = CATALOG[event["event_type"]].auto_delete
-            if delay:
-                timer = threading.Timer(delay, close, args=(delivery_id,))
-                timer.daemon = True
-                timer.start()
-        elif result and result.get("ok") is False:
-            code = result.get("error_code")
-            retry_after = (result.get("parameters") or {}).get("retry_after")
-            if code == 429 and row["attempts"] < 2 and type(retry_after) in (int, float) and 0 <= retry_after <= 300:
-                # Persist the explicit-rejection retry BEFORE any process-local timer.
-                retry_at = time.time() + max(1, retry_after)
-                store.update_delivery(delivery_id, state="retry_wait", reason="telegram_rejected", error_code=code, retry_at=retry_at)
-                _schedule_retry(delivery_id, retry_at)
-            else:
-                store.update_delivery(delivery_id, state="failed", reason="telegram_rejected", error_code=code)
-        else:
-            store.update_delivery(delivery_id, state="unknown", reason="no_receipt")
+        store.update_delivery(delivery_id, state="failed", reason="channel_removed")
 
 
 def _schedule_retry(delivery_id, retry_at):
@@ -151,18 +103,3 @@ def interrupted(delivery_id):
         store.update_delivery(delivery_id, state="unknown", reason="receipt_persistence_failed")
 
 
-def close(delivery_id) -> str | None:
-    row = store.get("deliveries", delivery_id)
-    if not row or not row.get("message_id"):
-        return "未取得消息编号，无法确认删除。"
-    if row.get("state") == "closed":
-        return None
-    if row.get("message_owner") == "management":
-        return "此消息已转为管理详情页，未删除。"
-    result = request("deleteMessage", {"chat_id": row["chat_id"], "message_id": row["message_id"]})
-    if result and result.get("ok"):
-        store.update_delivery(delivery_id, state="closed")
-        return None
-    store.update_delivery(delivery_id, close_result="failed" if result else "unknown")
-    request("editMessageReplyMarkup", {"chat_id": row["chat_id"], "message_id": row["message_id"], "reply_markup": {"inline_keyboard": []}})
-    return "Telegram未允许删除或未返回确认；已尝试收起按钮，未标记已删除。"

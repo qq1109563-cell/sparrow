@@ -81,10 +81,6 @@ class ResourceCounts(StrictSchema):
     quotaHot: int = Field(ge=0)
 
 
-class OverviewTelegramBot(StrictSchema):
-    configured: bool
-
-
 class OverviewUpdate(StrictSchema):
     available: bool
     latestVersion: str | None = None
@@ -99,7 +95,6 @@ class OverviewData(StrictSchema):
     lifetime: dict[str, JsonValue]
     activeAlerts: dict[str, JsonValue]
     publicIp: str | None = None
-    telegramBot: OverviewTelegramBot = OverviewTelegramBot(configured=False)
     update: OverviewUpdate = OverviewUpdate(available=False)
     revision: str
     model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{
@@ -108,7 +103,6 @@ class OverviewData(StrictSchema):
         "counts": {"channels": 2, "oauthAccounts": 1, "apiKeys": 3, "quotaHot": 0},
         "today": {"total": 8}, "lifetime": {"total": 120},
         "activeAlerts": {}, "publicIp": "203.0.113.10",
-        "telegramBot": {"configured": True},
         "update": {"available": False, "latestVersion": None},
         "revision": "rev_example",
     }]})
@@ -415,28 +409,6 @@ class RecentOutcomeData(StrictSchema):
     lastAt: datetime | None = None
 
 
-class TelegramStatsPreferencesData(StrictSchema):
-    byChannel: bool
-    byModel: bool
-    byApiKey: bool
-    cacheMisses: bool
-    recentCalls: bool
-    revision: str
-    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{
-        "byChannel": True, "byModel": True, "byApiKey": True,
-        "cacheMisses": True, "recentCalls": True, "revision": "rev_example",
-    }]})
-
-
-class TelegramStatsPreferencesPatch(StrictSchema):
-    byChannel: bool | None = None
-    byModel: bool | None = None
-    byApiKey: bool | None = None
-    cacheMisses: bool | None = None
-    recentCalls: bool | None = None
-    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{"byChannel": False}]})
-
-
 class RequestLogBillingData(StrictSchema):
     costTicks: int = Field(ge=0)
     actualCostTicks: int = Field(ge=0)
@@ -475,7 +447,7 @@ class RequestLogData(StrictSchema):
     costTicks: int = Field(ge=0)
     billing: RequestLogBillingData
     error: str | None = None
-    # ── Round 3: every fact of the Telegram list card (ui.fmt_log_entry_*) ──
+    # ── every fact of the request log list card (ui.fmt_log_entry_*) ──
     httpStatus: int | None = None
     channelName: str | None = None
     channelProvider: str | None = None

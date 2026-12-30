@@ -7,10 +7,7 @@ from src import oauth_manager as om
 from src.management_control import ManagementError
 from src.management_control.oauth import OAuthProvider
 from src.oauth.qoder import device_platforms, device_profile, device_blocks, device_identity, umid_protocol
-from src.telegram import states
-from src.telegram.menus import oauth_menu as menu
 from src.tests.test_qoder_device_flows import setup, prepare, confirm, context, auth_client
-from src.tests.test_qoder_telegram import tg, click, buttons, open_detail
 
 
 @pytest.mark.parametrize("platform,os_name,process", [
@@ -117,41 +114,6 @@ def test_api_platform_selection_and_locked_confirmation(tmp_path, platform):
         client.close()
 
 
-def test_tg_selection_and_no_outbound_ip(tg):
-    key, _, output = tg
-    open_detail(key)
-    assert "出口 IP" not in output[-1][0]
-    menu.handle_callback(42, 900, "cb", "oa:add:qoder")
-    click(output, "国际区 · PAT")
-    text, kb = output[-1]
-    assert "出口 IP" not in text and "代理:" in text
-    assert all(len(b["callback_data"].encode()) <= 64 for b in buttons(kb))
-    rows = kb["inline_keyboard"]
-    assert [len(row) for row in rows] == [2, 2, 3]
-    assert "✅ macOS · Apple Silicon" in rows[0][0]["text"]
-    assert rows[0][1]["text"] == "Windows · x64"
-    assert [b["text"] for b in rows[1]] == ["Linux · x86_64", "Linux · ARM64"]
-    assert [b["text"] for b in rows[2]] == ["❌ 取消", "🔄 重新生成", "✅ 确认并继续"]
-    assert "平台: macOS · Apple Silicon" in text
-    assert not any("待适配" in b["text"] or "Intel" in b["text"] or "Windows · ARM64" in b["text"] for b in buttons(kb))
-    previous = states.get_state(42)["data"]["nonce"]
-    click(output, "Linux · ARM64")
-    assert "平台: Linux · ARM64" in output[-1][0]
-    assert states.get_state(42)["data"]["nonce"] != previous
-    click(output, "重新生成")
-    assert "平台: Linux · ARM64" in output[-1][0]
-    click(output, "macOS · Apple Silicon")
-    assert "平台: macOS · Apple Silicon" in output[-1][0]
-    click(output, "重新生成")
-    assert "平台: macOS · Apple Silicon" in output[-1][0]
-    click(output, "Windows · x64")
-    assert "平台: Windows · x64" in output[-1][0]
-    click(output, "重新生成")
-    assert "平台: Windows · x64" in output[-1][0]
-    state = copy.deepcopy(states.get_state(42))
-    menu.handle_callback(42, 900, "cb", "oa:qd:device_platform:" + state["data"]["nonce"] + ":macos-x64")
-    assert "尚未适配" in output[-1][0]
-    assert states.get_state(42) == state
 
 
 def test_issuer_uses_selected_process(monkeypatch):
@@ -214,3 +176,4 @@ def test_macos_tls_uses_same_routed_stream_and_verifies_certificate(monkeypatch,
     else:
         assert device_identity._fetch("issuer.invalid", blocks, "account-fixture") == "fixture-token"
         assert events == ["connect", "tls", "send", "close"]
+

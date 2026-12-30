@@ -19,7 +19,7 @@ from src.management_control.models import ModelCenterControl, ModelFilters, Mode
 from src.openai import images_runtime as runtime, images_openai_compat as compat, images_simple
 from src.tests.test_images_unified import setup, post, b64
 from src.tests.test_model_center_media import admin_context
-from src.tests.test_management_mapping_support import domain_client
+from src.tests.test_model_registry_admin import domain_client
 
 
 @pytest.fixture
@@ -225,64 +225,6 @@ async def test_direct_images_keeps_selected_generation(image_env, monkeypatch):
         await reload(runtime)._send(source, compat._ParsedRequest(model='gpt-image-2', prompt='icon'), action='generate', n=1, cfg={})
 
 
-def test_api_and_tg_share_explicit_authorization_and_return_context(domain_client, monkeypatch):
-    from src.management_api.routers.media_settings import router
-    from src.telegram import ui, states
-    from src.telegram.menus import model_center_menu as menu
-    client, runtime_owner, admin, read_only, _denied = domain_client
-    client.app.include_router(router, prefix='/api/management/v1')
-    config.update(lambda root: root.update(oauthAccounts=[dict(provider='openai', email='same@example.test',
-        workspace_id='workspace-a', generationId=uuid.uuid4().hex, enabled=False, disabled_reason='user',
-        access_token='test', expired='2099-01-01T00:00:00Z')]))
-    channel = OpenAIOAuthChannel(copy.deepcopy(config.get()['oauthAccounts'][0]))
-    monkeypatch.setattr(registry, '_channels', {channel.key: channel})
-    key = oauth_manager.get_account_key(config.get()['oauthAccounts'][0])
-    path = '/api/management/v1/images/accounts/' + quote(key, safe='')
-    state = client.get(path, headers=admin).json()['data']
-    assert not state['independentEnabled'] and not state['effectiveAvailable']
-    def api_image_source():
-        models = client.get('/api/management/v1/models?type=image', headers=admin)
-        assert models.status_code == 200, models.text
-        return next(row for row in models.json()['data'] if row['modelId'] == 'gpt-image-2')['sources'][0]
-    assert not api_image_source()['effectiveRoutable']
-    assert '图片独立启用' in api_image_source()['unavailableReason']
-    assert client.patch(path, headers=read_only, json={'independentEnabled': True}).status_code == 403
-    missing_revision = client.patch(path, headers=admin, json={'independentEnabled': True})
-    assert missing_revision.status_code == 400 and missing_revision.json()['error']['code'] == 'CONFIRMATION_REQUIRED'
-    assert client.patch(path, headers=admin, json={'enabled': True, 'independentEnabled': True}).status_code == 422
-    enabled = client.patch(path, headers={**admin, 'If-Match': state['revision']}, json={'independentEnabled': True})
-    assert enabled.status_code == 200, enabled.text
-    assert enabled.json()['data']['independentEnabled'] and not enabled.json()['data']['oauthEnabled']
-    assert api_image_source()['effectiveRoutable'] and api_image_source()['unavailableReason'] is None
-    owner = runtime_owner.control_owner()
-    monkeypatch.setattr(menu, '_CONTROL', owner.models)
-    monkeypatch.setattr(ui, 'is_admin', lambda chat_id: chat_id == 42)
-    edits = []
-    monkeypatch.setattr(ui, 'edit', lambda *args, **kwargs: edits.append((args, kwargs)))
-    monkeypatch.setattr(ui, 'answer_cb', lambda *args, **kwargs: None)
-    menu.reset_for_tests(); states.clear_all()
-    session = menu._session(42)
-    session.tab = 'image'
-    session.source = ModelSourceRef(ModelSourceType.OAUTH, key)
-    session.query = 'gpt-image'
-    session.page = 2
-    view = next(row for row in owner.models.list_models(menu._ctx(42), filters=ModelFilters(kinds=(ModelKind.IMAGE,))).items
-                if row.model_id == 'gpt-image-2')
-    back = menu._list_back_callback(42, menu._list_context(session))
-    text, kb = menu._detail_render(42, view.resource_key, back_callback=back)
-    assert '可用来源' in text and 'same@example.test' in text
-    button = next(b for row in kb['inline_keyboard'] for b in row
-                  if (menu._thaw(42, b.get('callback_data', '').removeprefix('mc:a:')) is not None and menu._thaw(42, b.get('callback_data', '').removeprefix('mc:a:')).name == 'media_source'))
-    assert menu.handle_callback(42, 10, 'toggle-off', button['callback_data'])
-    assert not client.get(path, headers=admin).json()['data']['independentEnabled']
-    assert not api_image_source()['effectiveRoutable']
-    assert session.tab == 'image' and session.source.id == key and session.query == 'gpt-image' and session.page == 2
-    assert any(b['callback_data'] == back for row in edits[-1][1]['reply_markup']['inline_keyboard'] for b in row)
-    text, kb = menu._detail_render(42, view.resource_key, back_callback=back)
-    assert '已禁用' in str(kb)
-    assert config.get()['oauthAccounts'][0]['enabled'] is False
-    assert config.get()['oauthAccounts'][0]['disabled_reason'] == 'user'
-    menu.reset_for_tests(); states.clear_all()
 
 
 def test_tombstoned_generation_cannot_be_reauthorized(image_env):

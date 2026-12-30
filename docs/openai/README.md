@@ -7,15 +7,15 @@
 1. **两个新入口**：`/v1/chat/completions`、`/v1/responses`；现有 `/v1/messages`、`/v1/models`、`/health` 保持原路径与原行为不变
 2. **三种上游协议**：`anthropic`（现状）、`openai-chat`、`openai-responses`
 3. **家族内互通**：`/v1/chat/completions` 入口可以打到 `openai-responses` 上游，反之亦然（下方 §3）
-4. **共用一个服务 / 一个配置 / 一个 Telegram 管理面板**
-5. **Anthropic 原有功能全部保留**：OAuth 账户、CC 伪装、配额监控、亲和、评分、冷却、TG 菜单——全部不动
+4. **共用一个服务 / 一个配置 / 一个 Web 管理界面**
+5. **Anthropic 原有功能全部保留**：OAuth 账户、CC 伪装、配额监控、亲和、评分、冷却——全部不动
 
 ## 核心约束（底线）
 
 **Anthropic 侧业务逻辑不得发生行为改变**。允许的只有：
 - 在协议无关的共享模块（`auth` / `errors` / `fingerprint` / `upstream` / `scheduler` / `failover` / `probe` 等）里**追加**新符号、或在签名里加带默认值的参数（默认值走原路径）
 - 在共享扩展点（如 `channel/registry`）里**增加**钩子（默认行为不变）
-- 在 TG 菜单里**追加**新按钮/向导步骤（不修改既有按钮）
+- 在管理界面里**追加**新按钮/向导步骤（不修改既有按钮）
 
 不允许的：
 - 修改 Anthropic 现有函数的函数体让它产出不同结果

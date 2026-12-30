@@ -20,7 +20,6 @@ from src.oauth import add_context, openai, xai, antigravity, cursor
 from src.oauth.workbuddy import auth as wb, common
 from src.oauth.zhipu import auth as zh
 from src.proxy.connector import SS2022Connector
-from src.tests.test_oauth_add_proxy import isolated
 from src.tests.test_workbuddy_lifecycle import context
 
 SECRET = "NEVER_LOG_password_cookie_state_token_account"
@@ -41,7 +40,9 @@ def no_socket_or_secret_output(monkeypatch, capsys, caplog):
 
 
 @pytest.fixture
-def wire(isolated, monkeypatch, caplog):
+def wire(monkeypatch, caplog):
+    from src.management_control.oauth import OAuthControl
+    isolated = OAuthControl()
     config.update(lambda c: (c.setdefault("oauth", {}).update(mockMode=False),
         c["network"]["proxies"].update({"misaka-lax": {
             "type": "ss2022", "server": "private.example", "port": 443,
@@ -310,18 +311,6 @@ def test_remaining_provider_boundaries_with_sensitive_responses(monkeypatch, cap
     assert len(events(caplog)) == 1
 
 
-@pytest.mark.parametrize("provider", [OAuthProvider.OPENAI, OAuthProvider.CLAUDE, OAuthProvider.XAI, OAuthProvider.ZHIPU])
-def test_json_credential_import_errors_keep_parse_stage_and_code(isolated, caplog, provider):
-    from src.management_control.oauth import JsonCredential
-    with pytest.raises(ManagementError) as caught:
-        isolated._flows.credential_entry(JsonCredential(provider=provider, payload='{ "password": "' + SECRET))
-    assert caught.value.code is ManagementErrorCode.VALIDATION_FAILED
-    assert "解析" in caught.value.message and SECRET not in caught.value.message
-    data, = events(caplog)
-    assert data["provider"] == provider.value and data["stage"] == "import_parse"
-    assert data["kind"] == "invalid_json"
-
-
 def test_unknown_business_strings_and_nested_errors_never_transmit(caplog):
     for code in (SECRET, PRIVATE_URL, "a" * 20000, {"token": SECRET}, [SECRET], True, 123456789012345):
         response = httpx.Response(400, json={"error": {"code": code, "message": SECRET}},
@@ -385,17 +374,6 @@ def test_logging_or_metadata_failure_never_replaces_original_error(monkeypatch):
     error = common.WorkBuddyError("request", kind="network")
     assert diag.inherit(error, original) is error
     assert error.kind == "network" and error.retryable
-
-
-def test_tg_receipt_rejects_malicious_metadata_and_unknown_class(capsys):
-    from src.telegram.error_reporting import report
-    from src.oauth.zhipu.common import ZhipuError
-    error = ZhipuError("projects", "business", status=200, code="123456789123",
-                       target_host=PRIVATE_URL, proxy_route=PRIVATE_URL, network_phase=PRIVATE_URL)
-    text = report(error, operation="组织/项目查询")
-    output = capsys.readouterr().out
-    assert SECRET not in text + output and PRIVATE_URL not in text + output
-    assert '"business_code": "unrecognized"' in output
 
 
 def test_optional_xai_metadata_error_is_safe_and_does_not_fail_required_usage(monkeypatch, caplog):

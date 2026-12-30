@@ -19,7 +19,7 @@
 | `getStatsCompare` | `GET /stats/compare` | 会话，`management.read` |
 | （WebSocket） | `WS /events` | Cookie 或 Bearer |
 
-另有：`POST /auth/sessions` 新增字段，`POST /auth/telegram-approvals` 响应新增 `confirmCode`，
+
 `GET /overview` 新增三个字段，`/ui/` 静态托管。
 
 ---
@@ -30,17 +30,17 @@
 { "management": { "webUi": { "enabled": true, "publicUrl": "" } } }
 ```
 
-- `enabled` 默认 **true**（新装与从旧版本升级都默认开启；登录仍需 Telegram 批准或管理密钥）。
+- `enabled` 默认 **true**（新装与从旧版本升级都默认开启；登录需要管理密钥）。
   缺少该段的旧配置在加载时自动补默认值并写回 `config.json`，不会启动失败；
   已显式写成 `false` 的保持关闭。
-- `publicUrl` 是控制台的访问地址，显示在 TG 主菜单和「⚙ 系统设置 → 🖥 WebUI」里。
+- `publicUrl` 是控制台的访问地址，显示在 管理界面和「⚙ 系统设置 → 🖥 WebUI」里。
   留空时按监听地址与公网 IP 推算 `http://<IP>:<端口>/ui/`；经域名或反向代理访问时填写实际地址
   （网页「系统设置 → 网页控制台」可一键「使用当前地址」）。必须是 http(s) 绝对地址，
   不能带账号密码、`?` 或 `#`。
 - 值必须是布尔；非布尔值会让管理面初始化失败（与其它 `management.*` 校验一致），
   此时 `/ui` 一律按关闭处理（fail-closed）。
 - 切换立即生效，不需要重启：静态托管每个请求都读当前配置。
-- 开关入口：`PATCH /settings/web-ui`，以及 TG「⚙ 系统设置 → 🖥 WebUI」。两者调用同一个
+- 开关入口：`PATCH /settings/web-ui`，。两者调用同一个
   control 用例 `SettingsControl.update_web_ui`。
 
 ### `GET /settings/web-ui` / `PATCH /settings/web-ui`
@@ -85,11 +85,11 @@ PATCH 请求体（稀疏，未知字段 422）：`{"enabled": true}`、`{"public
 
 两种 grant 都可带 `sessionTransport`：`"bearer"`（默认）或 `"cookie"`。`managementKey` grant
 另可带 `clientName`（1–80 字符）、`deviceSummary`（1–160 字符），用于登录设备列表。
-`telegramApproval` grant 的设备信息取自创建批准时的记录，不接受这两个字段。
+
 
 ```json
 {
-  "grantType": "telegramApproval",
+
   "approvalId": "map_…",
   "exchangeSecret": "max_…",
   "sessionTransport": "cookie"
@@ -103,7 +103,7 @@ cookie 模式响应（201）：`credential` 为 **null**，会话凭据只存在
   "data": {
     "credential": null,
     "session": {
-      "sessionId": "ms_…", "subjectId": "administrator", "authMethod": "telegramApproval",
+
       "roles": ["administrator"], "capabilities": ["management.destructive", "…"],
       "issuedAt": "2026-10-22T07:31:36.123456Z",
       "expiresAt": "2026-11-21T07:31:36.123456Z",
@@ -156,50 +156,26 @@ Set-Cookie: parrot_management_session=<credential>; HttpOnly; Max-Age=<绝对过
 {
   "data": {
     "webUiEnabled": true,
-    "telegramApproval": { "available": true, "ttlSeconds": 180 },
+
     "managementKey": { "available": true }
   },
   "meta": { "requestId": "…" }
 }
 ```
 
-- `telegramApproval.available`：已配置 TG Bot token 且至少有一个管理员 id。
-- `ttlSeconds`：批准有效期（`management.telegramApprovalTtlSeconds`）。
+
+
 - `managementKey.available`：管理面运行即为 true（管理密钥是管理面必需项）。
-- 前端约定：平时只显示 TG 登录；只有 `telegramApproval.available=false`，或
-  `POST /auth/telegram-approvals` 返回 503 `DEPENDENCY_UNAVAILABLE` 时，才显示管理密钥登录。
+
+
 - 响应 `Cache-Control: no-store`。管理面未就绪时 503 `SERVICE_NOT_READY`。
 
 ---
 
-## 5. Telegram 批准确认码
-
-`POST /auth/telegram-approvals` 响应新增 `confirmCode`：
-
-```json
-{
-  "data": {
-    "approvalId": "map_…",
-    "exchangeSecret": "max_…",
-    "expiresAt": "2026-10-22T07:34:36.123456Z",
-    "pollAfterSeconds": 2,
-    "confirmCode": "7KQ2"
-  },
-  "meta": { "requestId": "…" }
-}
-```
-
-- 4 位，字符集 `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`（无 0/1/O/I），存入 approvals 表
-  `confirm_code` 列。
-- TG 批准消息醒目显示：`确认码：<b><code>7KQ2</code></b>`，下一行
-  「请确认与网页上显示的一致」。前端应在等待批准页面大号显示该确认码。
-
----
-
-## 6. 登录设备
+## 5. 登录设备
 
 sessions 表新增 `client_name`、`source_address`、`device_summary`（旧库启动时自动
-`ALTER TABLE` 迁移，旧会话这三项为 null）。TG 批准换来的会话复制批准记录中的三项；
+
 管理密钥换来的会话用请求来源 IP 和 grant 里的可选字段。
 
 ### `GET /auth/sessions`
@@ -211,7 +187,7 @@ sessions 表新增 `client_name`、`source_address`、`device_summary`（旧库�
   "data": [
     {
       "sessionId": "ms_…",
-      "authMethod": "telegramApproval",
+
       "clientName": "Parrot WebUI",
       "deviceSummary": "Chrome on macOS",
       "sourceAddress": "203.0.113.7",
@@ -242,7 +218,7 @@ sessions 表新增 `client_name`、`source_address`、`device_summary`（旧库�
 
 ---
 
-## 7. `GET /stats/timeseries`
+## 6. `GET /stats/timeseries`
 
 | 参数 | 取值 | 说明 |
 |---|---|---|
@@ -306,22 +282,7 @@ sessions 表新增 `client_name`、`source_address`、`device_summary`（旧库�
 
 ---
 
-## 8. TG「🖥 WebUI」入口
-
-「⚙ 系统设置」新增一行「🖥 WebUI」（`sys:show:webui`）。页面显示当前状态、访问地址
-`http://<监听地址>:<端口>/ui/`（监听 `0.0.0.0`/`::` 时显示 `<服务器IP>` 并提示替换）、
-「登录需在 Telegram 中点击批准」，以及「🟢 开启 WebUI / 🔴 关闭 WebUI」（`sys:webui:toggle`）
-和「◀ 返回系统设置」按钮。切换调用与 `PATCH /settings/web-ui` 相同的 control 用例。
-
-页面同时显示当前管理密钥（`<code>`，点按即可复制），并有「🔄 重置管理密钥」（`sys:webui:key` →
-确认页 → `sys:webui:key_reset`）。重置生成同格式的新密钥（`pmk_` + 64 位）写入
-`management.managementKey`，正在运行的进程立即改用新密钥，无需重启：只有用管理密钥登录的会话被吊销，
-Telegram 批准登录的会话和待处理的批准请求不受影响；存储的凭据指纹同步更新，之后重启不会再按「密钥变化」
-清空全部会话。管理 API 不提供读取或重置密钥的接口。
-
----
-
-## 9. 实时事件 `WS /api/management/v1/events`
+## 7. 实时事件 `WS /api/management/v1/events`
 
 ### 连接与认证
 
@@ -383,21 +344,21 @@ Telegram 批准登录的会话和待处理的批准请求不受影响；存储�
 
 ---
 
-## 10. `GET /overview` 新增字段
+## 8. `GET /overview` 新增字段
 
 只追加，原有字段不变：
 
 ```json
 {
   "publicIp": "203.0.113.10",
-  "telegramBot": { "configured": true },
+
   "update": { "available": true, "latestVersion": "v0.36.0" }
 }
 ```
 
-- `publicIp`：TG 主菜单使用的同一缓存出口 IP（`public_ip` 后台任务），未获取到为 null。
-- `telegramBot.configured`：已配置 Bot token 且至少一个管理员 id。
-- `update`：只读 `update_checker` 已缓存的后台检查结果，不触发网络请求。`available` 与 TG 主菜单
+- `publicIp`：管理界面使用的同一缓存出口 IP（`public_ip` 后台任务），未获取到为 null。
+
+- `update`：只读 `update_checker` 已缓存的后台检查结果，不触发网络请求。`available` 与 管理界面
   更新提示规则一致（最新版本高于当前版本且未被忽略）；`latestVersion` 为缓存的最新版本号，未检查过为 null。
 
 ---
@@ -421,7 +382,7 @@ Telegram 批准登录的会话和待处理的批准请求不受影响；存储�
 - 走缓存的读取：`getStatsSummary` / `getStatsBreakdown` / `getModelStats`（同一份 period 快照）、
   `getStatsTimeseries`、`/overview` 的今日与累计统计、`listApiKeys` / `getApiKey` / `getApiKeyStats`、
   OAuth 账号详情的当月统计。统计口径不变：代码只决定什么时候调用原有的 `log_db` 聚合函数。
-  Telegram 仍走原来的读取路径和它自己的菜单缓存。
+
 - 服务启动 20 秒后会在后台预热当月快照。环境变量 `PARROT_STATS_CACHE=0` 可以关闭缓存（测试套件会设置）。
 - 开发环境实测（13.6 万条日志）：
   - 冷启动第一次 `GET /api-keys` 约 4.8 秒，之后约 5 毫秒；
@@ -456,30 +417,30 @@ Telegram 批准登录的会话和待处理的批准请求不受影响；存储�
   - 超时：502 `UPSTREAM_TIMEOUT`；
   - 网络被禁用：503 `DEPENDENCY_UNAVAILABLE`；
   - 其他：502 `UPSTREAM_ERROR`。
-  Telegram 仍收到 provider 原始异常，所以 TG 文案不变。
+
 - 同类排查：WorkBuddy 的计划与执行走 Operation，已有错误映射；新增的 Claude 重置、OpenAI 重置卡实时查询也走同一套映射。
 
 ## R2-3 失效账号判定统一（缺陷修复）
 
 `listInvalidOAuthAccounts`、账号摘要的 `invalid` 字段、`planInvalidOAuthAccountDeletion`（包括 `all:true`）
-共用同一个判定（`contracts.invalid_account`）。判定与 TG「移除失效账户」一致：
+共用同一个判定（`contracts.invalid_account`）。判定与 管理界面「移除失效账户」一致：
 `disabled_reason == "auth_error"`，并且账号有 e-mail，或者 provider 是 WorkBuddy / 智谱 / Qoder。
 
 ## R2-4 OpenAI 协议渠道的最大并发（缺陷修复）
 
 `OpenAIApiChannel` 现在读取 `maxConcurrent`，语义与 Anthropic API 渠道相同：0 表示使用
 `concurrency.defaultMaxConcurrent`，仍为 0 则不限。`getChannel` / `listChannels` 返回真实值，并发也会按它执行限流。
-TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7）”）。对应 TG 合同用 webui overlay 覆盖了
-`TG-CH-04.edit-fields-success` 这一条用例，只有这个按钮文本变化。
+
+
 
 ## R2-5 手动检查更新不受自动检查开关影响（行为变化）
 
-`checkForUpdates`（API）和 TG「🔄 立即检查」在 `updates.enabled=false` 时也会联网检查。自动检查关闭时，
-手动检查不推送通知，也不触发自动更新，结果只显示在发起检查的页面上。后台轮询仍受开关控制。TG 文案和按钮不变。
+`checkForUpdates`（API）和 管理界面「🔄 立即检查」在 `updates.enabled=false` 时也会联网检查。自动检查关闭时，
+
 
 ## R2-6 手动运行网络检测不受总开关影响（行为变化）
 
-`runNetworkMonitor`（API）和 TG「立即检测」在总开关关闭时，也会按已配置的检测项执行一次并返回结果。
+`runNetworkMonitor`（API）和 管理界面「立即检测」在总开关关闭时，也会按已配置的检测项执行一次并返回结果。
 总开关关闭时，这次结果只用于展示：不写入状态库（不会出现主菜单红色 banner），也不发通知。
 
 ## R2-7 Claude 官方额度重置（新增）
@@ -495,8 +456,8 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
   {"available": true, "reason": null, "program": "cedar_ember", "planToken": "...",
    "expiresAt": "...", "grantId": "grant-1", "status": {}}
   ```
-  不可用时 `available=false`、`planToken=null`，`reason` 说明原因（与 TG 相同）。
-- execute 请求：`{"planToken": "..."}`。这一步相当于 TG 的「最终确认」加实际消耗请求，一次完成。plan 只能使用一次，
+  不可用时 `available=false`、`planToken=null`，`reason` 说明原因（与管理界面相同）。
+- execute 请求：`{"planToken": "..."}`。这一步相当于 管理界面的「最终确认」加实际消耗请求，一次完成。plan 只能使用一次，
   并且绑定账号的 revision；失败不会自动重试。返回 `program`、`grantId`、`result`、`reason`、`resetsLeft`、
   `cleared`、`cooldownUntil`、`nextAvailableAt`、`weeklyResetsAt`、`quotaAction`。
 - 非 Claude 账号返回 `UNSUPPORTED_VALUE`；`program` 取值非法返回 `VALIDATION_FAILED`；上游失败按 R2-2 映射。
@@ -513,12 +474,12 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
 - `planOAuthQuotaReset` 的请求体新增可选字段 `creditId`（仅 OpenAI），响应中原样带回 `creditId`。
   `resetOAuthQuota` 执行时使用这张卡；不传则由上游使用默认卡。非 OpenAI 账号传 `creditId` 返回 `UNSUPPORTED_VALUE`。
 - `updateOAuthAccount` 新增 `allowCredits: bool`（仅 OpenAI，写入配置字段 `allowCredits`）。设为 false 时立即重新执行额度闸门，
-  与 TG 一致；设为 true 时，要等下一次刷新用量后才会解除暂停。非 OpenAI 账号返回 `UNSUPPORTED_VALUE`。
+
   `getOAuthAccount` 新增 `allowCredits`：OpenAI 账号为 bool，其他平台为 null。
 
 ## R2-9 新增账号选代理、原账号重新登录（扩展）
 
-- TG 的情况：「🔐 重新登录」对所有平台都可用（`oauth_menu.on_relogin`）；新增账号页的代理选择对所有平台都可用，
+
   重新登录时沿用原账号的路由。
 - `startOAuthLoginFlow`：
   - `reloginAccountId` 现在支持所有平台。目标账号必须属于同一 provider，并且已经认证失效（Qoder 除外，与原来一致）；
@@ -603,7 +564,7 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
 
 - `createChannel`（manual 和 preset 两种）新增 `initialProbeResults: [{model, ok, reason?}]`。`model` 必须是该渠道的
   `models[].real`，并且不能重复，否则返回 422 `VALIDATION_FAILED`（字段 `initialProbeResults`）。
-  `ok=false` 的模型会在新建的正式渠道上记录错误并进入冷却，与 TG「不可用（已加入冷却）」一致。
+  `ok=false` 的模型会在新建的正式渠道上记录错误并进入冷却，与 管理界面「不可用（已加入冷却）」一致。
 - `probeChannelDraft` 不再在临时的 `api:<名称>__wiz` 上记录冷却。前端把每个模型的探测结果原样放进 `createChannel` 即可。
 
 ## R2-15 常用管理页面的接口性能
@@ -618,12 +579,12 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
 
 ## R2-17 删除匹配后恢复自动匹配（行为变化）
 
-`deleteModelMetadataBinding` 的 `scope=global` 删除后，会立即按已发布的目录重新做一次自动匹配，与 TG「恢复自动匹配 / 继承」
+`deleteModelMetadataBinding` 的 `scope=global` 删除后，会立即按已发布的目录重新做一次自动匹配，与 管理界面「恢复自动匹配 / 继承」
 一致。删除账号或渠道范围的绑定后，回到继承全局绑定，这部分行为不变。
 
 ## R2-18 推理强度与渠道顺序来源（新增 / 扩展）
 
-- `getModelRegistry` 新增 `globalDefaultEffort`，即全局默认推理强度的当前值（TG「跟随全局（…）」中显示的值）。
+- `getModelRegistry` 新增 `globalDefaultEffort`，即全局默认推理强度的当前值（管理界面「跟随全局（…）」中显示的值）。
 - 新增 `listModelChannelOrders`：`GET /load-balancing/model-orders?source=modelOverride|channelDefault`。
   一次返回所有模型的 `{modelId, order, source, revision}`。不带 `source` 时返回全部，带上则按来源过滤。
   响应形状与 `bulkReplaceModelChannelOrders` 相同，为 `{orders: [...], revision}`。
@@ -641,7 +602,7 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
 ## R2-20 MCP 调用结果正文（新增）
 
 `getMcpCallResult`：`GET /mcp/logs/{callId}/result`，需要 `management.logs.body.read` 权限（与请求日志正文一致），
-对应 TG「📨 查看结果」。返回：
+对应 管理界面「📨 查看结果」。返回：
 
 ```json
 {"callId": "...", "createdAt": 1761100000.0, "body": "...", "purgedAt": null}
@@ -660,13 +621,13 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
 
 ## R2-22 多媒体日志汇总与 Range 下载（新增 / 扩展）
 
-- 新增 `getMediaLogSummary`：`GET /media-logs/summary`，字段与 TG 多媒体日志的「📊 汇总」和「👤 OAuth Top 3」一致：
+
   ```json
   {"total": 9, "openaiImages": 4, "xaiImages": 3, "videos": 2, "successCount": 7, "failedCount": 1,
    "pendingCount": 1, "expiredCount": 0, "costUsdTicks": 1234,
    "topAccounts": [{"accountKey": "...", "accountEmail": "...", "provider": "openai", "total": 4, "costUsdTicks": 100}]}
   ```
-  `topAccounts` 只包含当前仍存在的 OAuth 账号，最多 3 个，规则与 TG 相同。
+  `topAccounts` 只包含当前仍存在的 OAuth 账号，最多 3 个，规则与管理界面相同。
 - `downloadMediaArtifact` 支持单段 HTTP Range，写法包括 `bytes=a-b`、`bytes=a-`、`bytes=-n`：
   - 命中时返回 206，带 `Content-Range: bytes a-b/total`；
   - 不带 Range、多段 Range 或非 bytes 单位时，返回完整文件 200；
@@ -675,7 +636,7 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
 
 ## R2-23 图片 / 视频统计（新增）
 
-`getMediaStatistics`：`GET /media/{kind}/statistics`，`kind` 取 `image` 或 `video`，对应 TG 模型中心面板中的
+
 「当前缓存占用」和每个模型的「已生成」：
 
 ```json
@@ -692,8 +653,8 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
     （例如 gpt-5.6-sol 7 天 25/20）。
   - 修复后：`cacheHitRequests` / `cacheWriteRequests` 恢复为请求级口径，即“成功、并且响应中读取/写入了缓存的请求数”，
     不会超过 `successCount`；token 总量仍然按 attempt 账本计算，不受影响。
-  - 这是共享的 `log_db` 修复，TG 统计页的命中率也随之变正确，文案和按钮不变。
-- 新增 `listCacheMissSamples`：`GET /stats/cache-misses?period=today|3d|7d|month|lifetime`，对应 TG「最近未命中样本」。
+
+- 新增 `listCacheMissSamples`：`GET /stats/cache-misses?period=today|3d|7d|month|lifetime`，对应 管理界面「最近未命中样本」。
   返回最近最多 3 条成功但没有读取缓存的请求：
   ```json
   [{"id": "...", "createdAt": "...", "model": "...", "apiKeyName": "...", "channelId": "...",
@@ -728,7 +689,7 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
 
 # 第三轮（2026-10-22）
 
-目标：TG 能显示的信息，管理 API 都以结构化字段提供。本轮只**新增字段或新增可选参数**；除下面明确列出的行为变化外，原有字段的含义不变。
+目标：管理界面需要显示的信息，管理 API 都以结构化字段提供。本轮只**新增字段或新增可选参数**；除下面明确列出的行为变化外，原有字段的含义不变。
 
 ## R3-1 API Key 明文（用户要求，变更第一轮决定）
 
@@ -741,18 +702,18 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
 - 测试用 AST 门禁锁定：只有 `list_api_keys` / `get_api_key` 两个路由请求明文。
 - `createApiKey` / 换密钥接口仍按原样一次性返回新密钥。
 - 列表另外新增：
-  - 每项 `historyTotal`：全部历史调用次数，对应 TG「闲置（历史 N 次）」，加载中为 `null`；
-  - `data.summary`：TG 列表头部的统计，字段为 `{total, active, disabled, idle, monthRequests, monthPromptTokens, monthOutputTokens}`，按全部 Key 统计；
+  - 每项 `historyTotal`：全部历史调用次数，对应 管理界面「闲置（历史 N 次）」，加载中为 `null`；
+
   - `data.historyLoading`。
 - `ApiKeyUsageData`（`monthStats`、`modelStats[].usage`）新增：
-  - `promptTokens`：TG「↑」，= 输入 + 缓存写入 + 缓存读取；
+  - `promptTokens`：管理界面「↑」，= 输入 + 缓存写入 + 缓存读取；
   - `cacheReadRatio`、`successRate`。
 
 ## R3-2 请求日志（`listRequestLogs` / `getRequestLog` / 实时事件 `request.finished`）
 
-`RequestLogData` 新增字段，取值口径与 TG 的 `ui.fmt_log_entry_headline/body`、`logs_menu._render_detail` 一致，全部可选：
 
-| 字段 | TG 对应 |
+
+
 |---|---|
 | `httpStatus` | 详情「状态 (HTTP)」 |
 | `channelName`、`channelProvider`、`channelType` | 渠道显示名（OpenAI 同邮箱多工作区时附带工作区名）、平台、`api` / `oauth` |
@@ -766,7 +727,7 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
 | `upstreamActualModel`、`modelSignalConflict{httpHeader, eventHeaders, bodyModels}`、`safetyReview{flagged, reason}` | ⚠️ 上游模型变更 / 🛡️ 安全审查 |
 | `clientIp`、`finalRoundId`、`requestElapsedMilliseconds`、`stageMilliseconds{dns, tcp, proxyTcp, proxyTunnel, targetTls｜tls, wsHandshake, requestUpload, responseHeadersWait, responseBodyFirstByteWait}` | 仅详情：客户端、最终轮次、请求全程、可靠阶段 |
 
-- 详情的 `billing` 现在与 TG 一样，会带上存储的响应尾部再计价（影响 xAI）。
+- 详情的 `billing` 现在与 与管理界面一致，会带上存储的响应尾部再计价（影响 xAI）。
 - 缺陷修复：详情中的 `log.localSearchCount` 原来恒为 0，现在按该请求的搜索日志条数计算，与列表一致。
 - 实时事件 `request.updated` 新增可选 `proxyName`。
 
@@ -774,45 +735,45 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
 
 ### 列表：`listOAuthAccounts` 每项新增 `card`
 
-`card` 对应 TG `oauth_menu._format_account_block`，前端不必再逐个调用详情接口。Telegram 内部读取时为 `null`。结构如下：
+
 
 - `statusTag`：取值 `userDisabled` / `quotaDisabled` / `authFailed` / `providerRestricted`，或 `null`。
 - `plan`：套餐行，字段为 `label, status, billingType, startedAt, expiresAt, tier, access{state: ok|limited|blocked, grokCode}, textModelCount, imageModelCount, variantCount, workspaceLabel, resetCreditCount, credits{observedAt, source: official_usage|response_sample, stale}, globalDisabledModelCount, organizationId, projectId, site, credentialMode, entitlement, managementStatus, setupIncomplete, region, accountType, authMethod, deviceChat`。按平台各自取值，平台没有的字段为 `null`。
 - `usageSections`、`usageFetchedAt`：与 R2-10 相同。本轮补上 WorkBuddy 积分（企业 / 个人 / 资源包）和 Qoder 套餐与积分池。`windows` 段的 5 小时 / 7 天条目新增 `local`，即该上游窗口内经 Parrot 的本地用量。
-- `localPeriod`：`{source, label, moneyLabel, since, stats, statsLoading}`。周期规则同 TG 的 `_oauth_local_period`：
+- `localPeriod`：`{source, label, moneyLabel, since, stats, statsLoading}`。周期规则同管理界面的 `_oauth_local_period`：
   - OpenAI / Claude：套餐本期；
   - Cursor：账单本期；
   - Grok：本周；
   - 其他平台：本地自然月。
 - `stats` 的字段名与 `StatsMetricData` 一致：`total, successCount, errorCount, inputTokens, outputTokens, cacheCreationTokens, cacheReadTokens, promptTokens, cacheReadRatio, averageTokensPerSecond, maximumTokensPerSecond, minimumTokensPerSecond, costTicks, actualCostTicks, estimatedCostTicks, actualCostedSuccess, costedSuccess, unpricedSuccess`。
-- `windowStats`：`{fiveHour?, sevenDay?: {since, stats, statsLoading}}`。窗口起点规则同 TG 的 `_quota_window_since_ts`。
-- `weeklyProjection`：`{tokens, costTicks|null}`，对应 TG「周额度预测」。
+- `windowStats`：`{fiveHour?, sevenDay?: {since, stats, statsLoading}}`。窗口起点规则同管理界面的 `_quota_window_since_ts`。
+- `weeklyProjection`：`{tokens, costTicks|null}`，对应 管理界面「周额度预测」。
 - `cooldown`：`{accountPaused, quotaPausedModels, permanentModels, coolingModels}`。Cursor 的配额暂停单独计数，不算作故障。
-- 列表中的统计不阻塞请求：服务冷启动后第一次请求时 `statsLoading=true`，效果等同 TG 的「统计初始化中」，后台算完后再次请求即有数据。
+- 列表中的统计不阻塞请求：服务冷启动后第一次请求时 `statsLoading=true`，效果等同 管理界面的「统计初始化中」，后台算完后再次请求即有数据。
 
 ### 详情：`getOAuthAccount`
 
 - `account.card` 同上。详情中的统计在请求时同步计算，不会出现 loading。
-- 新增 `plan`、`weeklyProjection`、`windowStats`、`lastRefreshAt`（TG「🔄 刷新」）。
-- 行为变化：`localStats` 改为 TG 的周期口径。原有的 `requestCount / inputTokens / outputTokens / costUsd` 保留，但改按该周期统计。另新增 `periodLabel, periodSource, moneyLabel, since` 以及上面 `stats` 中的全部字段。
+- 新增 `plan`、`weeklyProjection`、`windowStats`、`lastRefreshAt`（管理界面「🔄 刷新」）。
+
 - `usageSections` 与 `card.usageSections` 相同，带 `local`。
 - `runtimeErrors[]` 新增：
-  - `errorCount`：TG「累计失败 N 次」；
+  - `errorCount`：管理界面「累计失败 N 次」；
   - `kind`：取值 `fault` / `quotaPause` / `quotaPauseHidden` / `accountRestriction`；
   - `pool`：仅 Cursor，取值 `cursor_models` / `other_models` / `unknown`。
 
 ## R3-4 模型（`listModels` / `getModel`）
 
 - `ModelData` 新增以下字段，列表和详情都有：
-  - `stateCode`：TG 列表状态。`null` 表示可用，其余取值为 `sourceOverride / globalDisabled / accountDisabled / channelDisabled / sourceContainerDisabled / sourceDisabled / noSources / unavailable / configured`。
-  - `creditRates`：`{workbuddy?: [倍率], qoder?: [标签]}`，对应 TG 💳 倍率行。
-  - `sharedMetadata`：参与调度的各来源共有的「容量 / 能力 / 价格」值，即 TG 详情顶部那一块。列表直接从这里取压缩阈值、最大输出等。字段为 `contextWindow, contextWindowMaxMode, maxInputTokens, maxOutputTokens, compactTriggerTokens, vision, toolCall, structuredOutput, reasoningEfforts, serviceTiers, knowledgeCutoff, cost{input, output, cacheRead, cacheWrite, longContextInput, longContextOutput}`。
-  - `usage`：TG 累计用量，按实际执行路由投影，与 `model_center_usage` 口径相同。字段为 `requestCount, successCount, errorCount, inputTokens, outputTokens, cacheCreationTokens, cacheReadTokens, promptTokens, cacheReadRatio, successRate, averageTokensPerSecond, maximumTokensPerSecond, minimumTokensPerSecond`。
+
+
+
+
   - `usageLoading`。
-- `listModels` 带 `sourceType` / `sourceId` 时，`usage` 只统计该来源，与 TG 相同。
+- `listModels` 带 `sourceType` / `sourceId` 时，`usage` 只统计该来源，与管理界面相同。
 - 仅 `getModel` 提供：
   - `schedule{mode: priority|order|smart, ownOrder, order[channelKey]}`；
-  - 来源按 TG 排序：参与调度的按调度顺序在前，未参与调度的在后。
+
 - 每个来源新增：
   - `scheduleRank`：在参与调度的来源中的位次；
   - `displayOrder`；
@@ -825,25 +786,25 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
 - `StatsMetricData` 新增 `promptTokens`、`cacheReadRatio`、`successRate`、`cacheHitRate`、`cacheWriteRate`、`retriedRequestRate`、`affinityHitRate`。分母为 0 时值为 `null`。这些字段出现在所有统计接口的指标中。
 - `getStatsSummary` 新增：
   - `familyTops{anthropic|openai: {channels[Top3], models[Top3 + channels「所属」]}}`；
-  - `topApiKeys[Top3 + familyTotals{anthropic, openai}]`，对应 TG 汇总页的 Top 块和 Key 的家族拆分。
+
 - `getStatsBreakdown` 新增可选参数：
   - `family=anthropic|openai`：取该家族的 Top；
-  - `channel=<api:渠道 | OAuth accountId | oauth:<id>>`：仅限 `dimension=model`，返回单个账号或渠道的按模型统计，对应 TG 详情里的按模型。
+
   - `channel` 与其他维度、或与 `family` 同时使用，返回 422。
-- `dimension=model` 时，每项新增 `channels[{key, type, count}]`，即 TG 的「所属」，取前 5 个。
+- `dimension=model` 时，每项新增 `channels[{key, type, count}]`，即 管理界面的「所属」，取前 5 个。
 - 统计缓存预热增加 API Key 历史次数和模型累计用量两项。
 
 ## R3-6 渠道
 
 - `ChannelData` 新增 `permanentCooldownCount`。
 - `listChannels` 每项新增：
-  - `monthStats`：TG「💎 Parrot 月度」，取共享的当月快照，不阻塞请求；
+  - `monthStats`：管理界面「💎 Parrot 月度」，取共享的当月快照，不阻塞请求；
   - `monthStatsLoading`。
 - `ChannelMonthStatsData`（列表和详情）新增 `promptTokens`、`successRate`、`cacheReadRatio`、`costTicks`、`costedSuccess`、`unpricedSuccess`。
 
 ## R3-7 其他行为变化
 
-- `deleteCompressionModel`，以及 TG 的「清除压缩指定」：清除时会一并删掉旧字段 `modelMetadata.*.compressionModel`，避免取消后又回落到旧的压缩模型。
+- `deleteCompressionModel`，以及 管理界面的「清除压缩指定」：清除时会一并删掉旧字段 `modelMetadata.*.compressionModel`，避免取消后又回落到旧的压缩模型。
 
 ## 第四轮
 
@@ -885,7 +846,7 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
 
 - **结构化通知**（`notifications.emit` 记录的 21 种场景）：直接读通知存储，不另存副本。同一对象的同一问题（同一 incident）合并成一条：显示最新一次的标题、对象、首条事实，`count` 为累计记录次数，`status` 为 `active`（进行中）/ `recovered`（已恢复）/ `ended`（已结束，例如套餐额度回来后静默结束）；一次性事件（模型目录变化、权益、操作结果）`status` 为 `null`。最新事件已被容量淘汰的 incident 不显示。
 - **旧通道文本**（`notifier.notify_event`：`status_alert`、`network_monitor`、`app_update`、`model_registry`、`translation_failed`）：通过开关检查后另存一条纯文本记录（durable 域 `notification_feed`，保留 30 天、最多 500 条），标题取第一个 `<b>…</b>`，按来源跳转到上游状态 / 网络 / 版本更新 / 模型中心 / 翻译设置页。
-- 过滤：跟随「系统设置 → 通知」的总开关与各类型开关（在读取时过滤，关掉的类型立即从列表消失）；Telegram 上会自动删除的临时提示（「授权已续期」）不进列表。与是否配置 Telegram、有没有管理员 ID 无关。
+- 过滤：跟随「系统设置 → 通知」的总开关与各类型开关（在读取时过滤，关掉的类型立即从列表消失）；临时提示（「授权已续期」）不进列表。与管理密钥配置无关。
 
 ## `listNotifications`：`GET /notifications`
 
@@ -895,7 +856,7 @@ TG 渠道编辑页的「⚡ 并发上限」随之显示真实值（例如“（7
 
 ## `markNotificationsRead`：`POST /notifications/actions/mark-read`
 
-- 会话，`management.read`（已读状态只影响控制台显示，不改任何业务状态，也不影响 Telegram 推送与静音）。请求体 `{ids?: string[], all?: bool}`，返回 `{unreadCount}`。
+- 会话，`management.read`（已读状态只影响控制台显示，不改任何业务状态，也不影响通知推送与静音）。请求体 `{ids?: string[], all?: bool}`，返回 `{unreadCount}`。
 - 已读状态存服务端（`notification_policy` 的 `inbox:*` 键），多设备共用。条目的 `lastAt` 晚于它的已读时间即为未读，所以同一问题再次被通知时会重新变成未读。
 
 ## 实时事件 `notification.created`

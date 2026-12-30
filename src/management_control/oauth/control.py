@@ -1,4 +1,4 @@
-"""Transport-neutral OAuth management use cases shared by API and Telegram."""
+"""Transport-neutral OAuth management use cases shared by the Management API."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from src.cooldown import ACCOUNT_SCOPE, is_account_restriction
 from src.model_pricing import TICKS_PER_USD
 from src.oauth import antigravity as antigravity_provider, pause_display
 from src.management_auth.policy import CapabilityDenied, authorize
-from src.management_auth.principal import AuthMethod, Capability
+from src.management_auth.principal import Capability
 from src.management_control.context import AuditSink, ManagementContext, audit_record
 from src.management_control.errors import ErrorField, ManagementError, ManagementErrorCode
 from src.management_control.operations import ManagementOperation, OperationStore
@@ -408,7 +408,7 @@ class OAuthControl(
                     resets_at=None if omit else utc_datetime(row.get(reset_key)),
                 )
             )
-        # Match Telegram's BJT accounting month, even while UTC is in the previous month.
+        # Use the BJT accounting month, even while UTC is in the previous month.
         month_start = self._clock().astimezone(timezone(timedelta(hours=8))).replace(
             day=1, hour=0, minute=0, second=0, microsecond=0,
         )
@@ -977,3 +977,4 @@ class OAuthControl(
             return result
 
         return self._start_operation(context, store, kind="oauth.models.sync", worker=worker)
+

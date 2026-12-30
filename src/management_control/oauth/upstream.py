@@ -48,8 +48,8 @@ def maps_upstream(method):
 def call_upstream(function, /, *args, **kwargs):
     """Run one platform-specific action with the API error contract.
 
-    Used by the HTTP adapter only: Telegram keeps receiving the provider's
-    own exceptions, which its menus turn into provider-specific wording.
+Used by the HTTP adapter to preserve the API error contract.
     """
     with mapped_upstream():
         return function(*args, **kwargs)
+

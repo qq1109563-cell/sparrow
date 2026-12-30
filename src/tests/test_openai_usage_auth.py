@@ -15,14 +15,6 @@ import pytest
 from src.tests.test_oauth_refresh_observation import isolated, add as add_account, install_refresh
 from src import config, log_db, oauth_manager as om, oauth_errors, state_db
 from src.management_control.oauth import OAuthControl
-from src.telegram import ui
-from src.telegram.menus import oauth_menu as menu
-
-
-@pytest.fixture(autouse=True)
-def no_background_ui(monkeypatch):
-    for name in ["_schedule_openai_metadata_for_ui", "_schedule_oauth_detail_stats"]:
-        monkeypatch.setattr(menu, name, Mock())
 
 
 def add_openai():
@@ -93,34 +85,6 @@ def test_usage_401_recovers_once_through_shared_paths(monkeypatch, path):
     assert om.usage_from_quota_row(state_db.quota_load(key))["openai"]["credits"]["balance"] == "37589"
 
 
-@pytest.mark.parametrize("failure", ["retry_401", "refresh_invalid_grant", "expired_invalid_grant"])
-def test_unrecoverable_authentication_pauses_and_preserves_cached_usage(monkeypatch, failure):
-    key = add_openai()
-    state_db.quota_save(key, om.flatten_usage(usage()))
-    old = state_db.quota_load(key)
-    error = http_error(400, token=True, code="invalid_grant")
-    refresh = rotation(monkeypatch, side_effect=error) if failure != "retry_401" else rotation(monkeypatch)
-    if failure == "expired_invalid_grant":
-        config.update(lambda c: c["oauthAccounts"][0].update(
-            expired=(datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()))
-    calls = []
-
-    async def fetch(*args, **kwargs):
-        calls.append(args[0])
-        raise http_error()
-
-    monkeypatch.setattr(om.openai_provider, "fetch_wham_usage", fetch)
-    with pytest.raises(httpx.HTTPStatusError):
-        asyncio.run(om.fetch_usage(key))
-    assert len(calls) == {"retry_401": 2, "refresh_invalid_grant": 1, "expired_invalid_grant": 0}[failure]
-    refresh.assert_called_once()
-    assert om.get_account(key)["enabled"] is False
-    assert om.get_account(key)["disabled_reason"] == "auth_error"
-    row = state_db.quota_load(key)
-    assert row["raw_data"] == old["raw_data"] and row["fetched_at"] == old["fetched_at"]
-    assert row["codex_usage_failed_at"] is not None
-    assert "重新登录" in str(menu._detail_text_and_kb(
-        key, actor_chat_id=42, model_stats=[], stats_loading=False)[1])
 
 
 @pytest.mark.parametrize("status", [400, 403, 429, 500, 502, 503])
@@ -211,39 +175,6 @@ def test_concurrent_usage_401s_share_one_credential_rotation(monkeypatch):
     assert om.get_account(key)["enabled"] is True
 
 
-@pytest.mark.parametrize("cached", [False, True])
-@pytest.mark.parametrize("failure", ["retry_401", "invalid_grant"])
-def test_refresh_callback_redraws_failure_and_relogin_even_without_cache(monkeypatch, cached, failure):
-    key = add_openai()
-    if cached:
-        state_db.quota_save(key, om.flatten_usage(usage()))
-    if failure == "invalid_grant":
-        rotation(monkeypatch, side_effect=http_error(400, token=True, code="invalid_grant"))
-    else:
-        rotation(monkeypatch)
-    log_db.init()
-    monkeypatch.setattr(menu, "oauth_control", OAuthControl())
-    for name in ["send", "edit", "answer_cb"]:
-        monkeypatch.setattr(ui, name, Mock())
-    for name in ["_schedule_openai_metadata_for_ui", "_schedule_oauth_detail_stats"]:
-        monkeypatch.setattr(menu, name, Mock())
-
-    async def fetch(*args, **kwargs):
-        raise http_error()
-
-    monkeypatch.setattr(om.openai_provider, "fetch_wham_usage", fetch)
-    menu.on_refresh_usage(42, 100, "cb", ui.register_code(key), page=3, filter_key="invalid")
-    assert ui.answer_cb.called
-    assert ui.edit.called
-    text = ui.edit.call_args.args[2]
-    assert ("OpenAI 登录状态已失效" if failure == "retry_401" else "OpenAI 授权已失效") in text
-    assert "用量刷新失败" in text and "重新登录这个 OpenAI 账号" in text
-    assert ("保留上次数据" in text) is cached
-    assert "🔐 重新登录" in str(ui.edit.call_args.kwargs["reply_markup"])
-    assert ("openai_usage_401" if failure == "retry_401" else "openai_token_invalid") in text
-    if failure == "retry_401":
-        assert "refresh_token" not in text
-    ui.send.assert_not_called()
 
 
 @pytest.mark.parametrize("reason", ["quota", "user", "auth_error"])

@@ -79,7 +79,6 @@ const functionRows = computed(() => {
   const r = routing.value
   if (!r) return []
   return [
-    { key: 'telegram', label: 'Telegram', section: 'functions', value: r.functions.telegram || '' },
     ...PROVIDER_ROUTES.map((p) => ({ key: p.key, label: p.label, section: 'providers', value: r.providers[p.key] || '' })),
     ...LEGACY_FUNCTIONS.filter((l) => r.functions[l.key]).map((l) => ({ key: l.key, label: l.label, section: 'functions', value: r.functions[l.key] || '' })),
   ]

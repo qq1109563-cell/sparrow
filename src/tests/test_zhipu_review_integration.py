@@ -2,16 +2,25 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 
 import httpx
 import pytest
 
-from src import config, network, oauth_manager as om, oauth_model_discovery, search_service as search
+from src import config, network, oauth_manager as om, oauth_model_discovery, search_service as search, state_db
 from src.oauth.zhipu import common, project_tokens
 from src.tests.test_search_service import backend
 from src.tests.test_search_zhipu import wire
-from src.tests.test_zhipu_provider import account_env, credential  # noqa: F401
+from src.tests.test_zhipu_provider import credential  # noqa: F401
 from src.tests.zhipu_pat_fixtures import envelope, pat
+
+@pytest.fixture
+def account_env(monkeypatch):
+    state_db.init()
+    before = copy.deepcopy(config.get())
+    config.update(lambda c: c.update(oauthAccounts=[], channels=[]))
+    yield
+    config.update(lambda c: (c.clear(), c.update(before)))
 
 
 @pytest.mark.parametrize("mode,site", [("api_key", "bigmodel"), ("oauth", "bigmodel"), ("oauth", "zai")])

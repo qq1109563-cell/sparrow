@@ -16,7 +16,8 @@ import pytest
 from src import config, oauth_manager as om, state_db
 from src.channel import registry
 from src.management_control import ManagementError, ManagementErrorCode
-from src.management_control.observability.common import telegram_context
+from src.management_auth import AuthMethod, ManagementPrincipal
+from src.management_control.context import ManagementContext
 from src.management_control.oauth import OAuthControl
 from src.management_control.oauth.models import UpdateOAuthAccountCommand
 from src.management_control.system.settings import SettingsControl
@@ -24,6 +25,14 @@ from src.oauth import antigravity as ag, antigravity_reset as reset
 from src.tests.test_antigravity_channel_switch import _ag_account
 from src.tests.test_antigravity_reset import CLAIM, LOAD, scene  # noqa: F401
 
+
+def _management_context():
+    return ManagementContext(
+        "test-antigravity",
+        ManagementPrincipal.administrator(
+            subject_id="test-antigravity", auth_method=AuthMethod.MANAGEMENT_KEY,
+        ),
+    )
 
 def _close():
     config.update(lambda c: c['antigravityOAuth'].update(enabled=False))
@@ -45,7 +54,7 @@ def sandbox():
 @pytest.mark.parametrize('action', ['add', 'replace', 'enable', 'legacy_enable'])
 def test_close_wins_before_account_commit(sandbox, monkeypatch, action):
     ctrl = OAuthControl()
-    ctx = telegram_context('tg:42')
+    ctx = _management_context()
     account = dict(_ag_account('race@example.test'), enabled=False)
     if action != 'add':
         om.add_account(account)
@@ -92,7 +101,7 @@ def test_off_preserves_local_management_and_other_providers(sandbox):
     om.add_account(account)
     key = om.get_account_key(account)
     ctrl = OAuthControl()
-    ctx = telegram_context('tg:42')
+    ctx = _management_context()
     _close()
     # Editing an already-enabled account locally must not implicitly enable it,
     # nor be rejected merely because the channel itself is unavailable.
@@ -110,7 +119,7 @@ def test_off_preserves_local_management_and_other_providers(sandbox):
 
 def test_on_allows_add_replace_and_enable(sandbox):
     ctrl = OAuthControl()
-    ctx = telegram_context('tg:42')
+    ctx = _management_context()
     account = dict(_ag_account(), enabled=False)
     assert ctrl.add_account_entry(ctx, account, defer_post_save=True)['status'] == 'added'
     key = om.get_account_key(account)
@@ -124,7 +133,7 @@ def test_on_allows_add_replace_and_enable(sandbox):
 
 @pytest.mark.parametrize('disabled', [False, True])
 def test_unconditional_replace_preserves_domain_signature(sandbox, monkeypatch, disabled):
-    """Legacy/TG replacement keeps two positional args and still maps cancellation."""
+    """Legacy replacement keeps two positional args and still maps cancellation."""
     ctrl = OAuthControl()
     account = _ag_account()
     key = om.get_account_key(account)
@@ -140,10 +149,10 @@ def test_unconditional_replace_preserves_domain_signature(sandbox, monkeypatch, 
     monkeypatch.setattr(om, 'replace_exact_identity', replace)
     if disabled:
         with pytest.raises(ManagementError) as caught:
-            ctrl.replace_account_entry(telegram_context('tg:42'), key, account, defer_post_save=True)
+            ctrl.replace_account_entry(_management_context(), key, account, defer_post_save=True)
         assert caught.value.code is ManagementErrorCode.INVALID_OPERATION_STATE
     else:
-        assert ctrl.replace_account_entry(telegram_context('tg:42'), key, account,
+        assert ctrl.replace_account_entry(_management_context(), key, account,
                                           defer_post_save=True) is result
     assert called == [(key, account)]
 
@@ -232,3 +241,4 @@ def test_close_after_claim_dispatch_does_not_authorize_replay(scene):
     assert response.json()['data']['status'] == 'uncertain'
     config.update(lambda c: c['antigravityOAuth'].update(enabled=True))
     assert scene.plan()['available'] is False
+

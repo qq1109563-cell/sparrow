@@ -183,7 +183,7 @@ def reset_state() -> None:
     save_state(
         stage=STAGE_IDLE, mode=None, from_version=None, to_version=None,
         target_tag=None, backup_ref=None, message=None,
-        chat_id=None, notify_msg_id=None, silent=False,
+        silent=False,
         source_target_commit=None, source_guard_digest=None,
         source_staged_commit=None,
     )
@@ -942,7 +942,7 @@ def _compose_up_inner(backup_digest: str = "", health_port: int = 0) -> str:
     flag_dir_q = shlex.quote(flag_dir)
     log_q = shlex.quote(log)
     backup_digest_q = shlex.quote(backup_digest) if backup_digest else "''"
-    # 全程把关键步骤 + 错误输出写入 .update_log，供 TG「查看失败日志」读取。
+    # 全程把关键步骤 + 错误输出写入 .update_log，供管理界面查看失败日志读取。
     #
     # 零裸奔重建策略（修订版，避开 rename+compose label 冲突）：
     #   ① 先 `compose config` 校验 compose 合法——不合法直接放弃，**完全不动旧容器**。
@@ -1270,7 +1270,7 @@ def try_silent_activate(*, quiet_seconds: float = SILENT_IDLE_QUIET_SECONDS) -> 
 #   cancel_staged()  ：staged 态下取消（源码回滚 checkout / docker 不动镜像）
 #   resume_after_restart()：新进程启动时调用，完成健康检查 + 成功/回滚
 
-_progress_cb = None  # 由 TG 层注册：cb(stage:str, text:str) -> None
+_progress_cb = None  # 可选进度回调：cb(stage:str, text:str) -> None
 
 
 def set_progress_callback(cb) -> None:
@@ -1287,9 +1287,7 @@ def _emit(stage: str, text: str, *, silent: bool = False) -> None:
     print(f"[updater:{stage}] {text}")
 
 
-def stage_update(target_tag: str, *, chat_id: Optional[int] = None,
-                 notify_msg_id: Optional[int] = None,
-                 silent: bool = False) -> tuple[bool, str]:
+def stage_update(target_tag: str, *, silent: bool = False) -> tuple[bool, str]:
     """第一阶段：备份 → 拉取 → staged。线程安全，幂等拒绝并发。"""
     if _stopping.is_set():
         return False, "服务正在关闭，未执行更新操作"
@@ -1305,8 +1303,6 @@ def stage_update(target_tag: str, *, chat_id: Optional[int] = None,
         append_update_log(f"开始更新：{__version__} → {target_tag}（形态 {mode}{' · 静默' if silent else ''}）")
         save_state(stage=STAGE_BACKING_UP, mode=mode, from_version=__version__,
                    target_tag=target_tag, to_version=target_tag, target_repo=_cfg()["repo"],
-                   chat_id=None if silent else chat_id,
-                   notify_msg_id=None if silent else notify_msg_id,
                    silent=bool(silent),
                    message="开始备份",
                    supervisor_id=None, supervisor_result=None, target_code_digest=None,
@@ -1636,7 +1632,6 @@ def notify_silent_failure(detail: str) -> None:
             "app_update",
             f"⚠️ <b>静默更新未完成（{notifier.escape_html(str(st.get('target_tag') or '?'))}）</b>\n"
             f"<code>{notifier.escape_html(detail[:500])}</code>",
-            reply_markup=_faillog_buttons(),
         )
         save_state(silent_error_notified=key if sent is not False else None,
                    silent_error_attempt_at=now)
@@ -1682,39 +1677,12 @@ def _watch_silent_dispatch(reservation, st: dict) -> None:
             return
 
 
-def _faillog_buttons() -> dict:
-    """失败/回滚通知用的 inline 按钮：查看失败日志 + 进入版本更新菜单。"""
-    return {
-        "inline_keyboard": [
-            [{"text": "📋 查看失败日志", "callback_data": "upd:faillog"}],
-            [{"text": "🆕 版本更新", "callback_data": "menu:update"}],
-        ]
-    }
-
-
-def _notify_cross_process(text: str, chat_id, notify_msg_id, reply_markup=None) -> None:
-    """跨进程通知：重启后新进程没有内存里的 TG 进度回调，这里直接用 TG ui
-    edit 之前记录的通知消息；edit 失败（如消息太旧）则用 notifier 发新消息兜底。
-    reply_markup：可选 inline 键盘（失败时带「查看失败日志」按钮）。
-    """
-    edited = False
-    if chat_id and notify_msg_id:
-        try:
-            from .telegram import ui as _ui
-            result = _ui.edit(int(chat_id), int(notify_msg_id), _ui.truncate(text), reply_markup=reply_markup)
-            edited = bool(isinstance(result, dict) and result.get("ok"))
-            if not edited:
-                desc = ""
-                if isinstance(result, dict):
-                    desc = str(result.get("description") or result)[:200]
-                print(f"[updater] cross-process edit not ok: {desc or result!r}")
-        except Exception as exc:
-            print(f"[updater] cross-process edit failed: {exc}")
-    if not edited:
-        try:
-            notifier.notify_event("app_update", text, reply_markup=reply_markup)
-        except Exception as exc:
-            print(f"[updater] cross-process notify failed: {exc}")
+def _notify_cross_process(text: str) -> None:
+    """跨进程发布更新结果通知。"""
+    try:
+        notifier.notify_event("app_update", text)
+    except Exception as exc:
+        print(f"[updater] cross-process notify failed: {exc}")
 
 
 def _update_log_path() -> str:
@@ -1741,7 +1709,7 @@ def reset_update_log() -> None:
 
 
 def get_update_log(max_chars: int = 3500) -> str:
-    """读 .update_log（供 TG「查看失败日志」）。返回末尾 max_chars 字符。"""
+    """读取更新日志末尾 max_chars 字符。"""
     try:
         with open(_update_log_path(), "r", encoding="utf-8") as f:
             data = f.read()
@@ -1833,10 +1801,7 @@ def resume_after_restart() -> None:
             if stage == STAGE_SUCCESS:
                 _prune_backups_locked()
             _emit(stage, message)
-            _notify_cross_process(
-                message, st.get("chat_id"), st.get("notify_msg_id"),
-                reply_markup=None if stage == STAGE_SUCCESS else _faillog_buttons(),
-            )
+            _notify_cross_process(message)
             return
 
         # docker 形态：sidecar 已经做过健康门控 + 回滚，这里优先读它写的结果标记。
@@ -1852,8 +1817,7 @@ def resume_after_restart() -> None:
                           f"目标 {target} 启动后健康检查未通过，已回滚到旧版本 "
                           f"<code>v{now_ver}</code>。请点下方查看失败日志。")
                 _emit(STAGE_ROLLED_BACK, rb_msg)
-                _notify_cross_process(rb_msg, st.get("chat_id"), st.get("notify_msg_id"),
-                                      reply_markup=_faillog_buttons())
+                _notify_cross_process(rb_msg)
                 return
             if result == "ROLLBACK_FAILED":
                 # 极端：回滚后旧版本也没起来，需人工介入
@@ -1863,8 +1827,7 @@ def resume_after_restart() -> None:
                           f"目标 {target} 失败，回滚后健康检查仍未通过。\n"
                           f"<b>请尽快人工检查</b>（查看失败日志定位）。")
                 _emit(STAGE_FAILED, rb_msg)
-                _notify_cross_process(rb_msg, st.get("chat_id"), st.get("notify_msg_id"),
-                                      reply_markup=_faillog_buttons())
+                _notify_cross_process(rb_msg)
                 return
             # OK 或无标记 → 落到下面的常规健康确认
 
@@ -1901,7 +1864,7 @@ def resume_after_restart() -> None:
             else:
                 msg = f"✅ <b>更新成功</b>，当前已运行 <code>v{now_ver}</code>（目标 {target}）\n{tail_hint}"
             _emit(STAGE_SUCCESS, msg)
-            _notify_cross_process(msg, st.get("chat_id"), st.get("notify_msg_id"))
+            _notify_cross_process(msg)
         elif rolled_back_by_version:
             save_state(stage=STAGE_ROLLED_BACK,
                        message=f"新版本未生效（仍为 v{now_ver}），判定已回滚")
@@ -1909,8 +1872,7 @@ def resume_after_restart() -> None:
                       f"目标 {target} 未能生效，当前仍为旧版本 <code>v{now_ver}</code>"
                       f"（健康正常）。请检查日志后重试。")
             _emit(STAGE_ROLLED_BACK, rb_msg)
-            _notify_cross_process(rb_msg, st.get("chat_id"), st.get("notify_msg_id"),
-                                  reply_markup=_faillog_buttons())
+            _notify_cross_process(rb_msg)
         else:
             # 健康检查失败 → 回滚（systemd/bare 路径；docker 已在 sidecar 处理）
             append_update_log(f"❌ 健康检查失败：{detail}，开始回滚")
@@ -1931,8 +1893,7 @@ def resume_after_restart() -> None:
             rb_msg = (f"❌ <b>更新失败，{outcome}</b>\n健康检查未通过：{detail}\n"
                       f"回滚结果：{rb_detail}\n请检查日志后重试。")
             _emit(final_stage, rb_msg)
-            _notify_cross_process(rb_msg, st.get("chat_id"), st.get("notify_msg_id"),
-                                  reply_markup=_faillog_buttons())
+            _notify_cross_process(rb_msg)
 
     def _owned_worker():
         try:

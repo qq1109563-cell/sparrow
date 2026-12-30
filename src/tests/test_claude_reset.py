@@ -13,9 +13,9 @@ import pytest
 from src import config, oauth_manager as om, state_db
 from src.oauth import claude_reset as cr
 from src.management_control.oauth.control import OAuthControl
-from src.management_control.oauth.menu_bridge import telegram_context
 from src.management_control.errors import ManagementError
-from src.management_auth.principal import Capability
+from src.management_auth.principal import Capability, ManagementPrincipal, AuthMethod
+from src.management_control.context import ManagementContext
 
 
 @pytest.fixture
@@ -73,7 +73,7 @@ def env(monkeypatch):
     monkeypatch.setattr(cr.network, "get_sync", get)
     monkeypatch.setattr(cr.network, "post_sync", post)
     e.control = OAuthControl()
-    e.ctx = telegram_context(42)
+    e.ctx = ManagementContext("reset-request", ManagementPrincipal.administrator(subject_id="reset-admin", auth_method=AuthMethod.MANAGEMENT_KEY))
     e.get = get
     return e
 
@@ -240,7 +240,7 @@ def test_management_permissions_and_two_stage_gate(env):
     with pytest.raises(ManagementError):
         env.control.execute_claude_reset(env.ctx, env.key, plan["plan_token"])
     with pytest.raises(ManagementError):
-        env.control.confirm_claude_reset(telegram_context(43), env.key, plan["plan_token"])
+        env.control.confirm_claude_reset(ManagementContext("reset-request-2", ManagementPrincipal.administrator(subject_id="reset-admin-2", auth_method=AuthMethod.MANAGEMENT_KEY)), env.key, plan["plan_token"])
     assert not env.posts
 
 
@@ -337,35 +337,6 @@ def test_new_limit_in_flight_not_overwritten(env):
     out = execute(env)
     assert out["quota_action"]["action"] == "new_observation_keep_disabled"
     assert om.get_account(env.key)["disabled_reason"] == "quota"
-
-
-def test_tg_actual_confirm_and_execute_chain(env, monkeypatch):
-    from src.telegram.menus import oauth_menu as menu, claude_reset_menu as cm
-    from src.telegram import ui
-    monkeypatch.setattr(menu, "oauth_control", env.control)
-    monkeypatch.setattr(cm, "control", env.control)
-    edits, receipts, sent = [], [], []
-    monkeypatch.setattr(ui, "answer_cb", lambda *a, **k: None)
-    monkeypatch.setattr(ui, "edit", lambda *a, **k: edits.append((a, k)))
-    monkeypatch.setattr(ui, "send", lambda *a, **k: sent.append(a))
-    monkeypatch.setattr(menu, "_edit_cached_detail", lambda *a, **k: receipts.append((a, k)))
-    short = ui.register_code(env.key)
-    assert menu.handle_callback(42, 123, "ask", f"oa:claude_reset_ask:{short}")
-    assert not env.posts
-    assert "消耗周额度份额" in edits[-1][0][2] and "不改变每周自然重置日期" in edits[-1][0][2]
-    def buttons():
-        return [b for row in edits[-1][1]["reply_markup"]["inline_keyboard"] for b in row]
-    confirm = next(b["callback_data"] for b in buttons() if "周额度重置卡" in b["text"])
-    menu.handle_callback(42, 123, "confirm", confirm)
-    assert not env.posts and "最终确认" in edits[-1][0][2]
-    final = next(b["callback_data"] for b in buttons() if "最终确认" in b["text"])
-    menu.handle_callback(42, 123, "execute", final)
-    assert len(env.posts) == 1
-    assert "seven_day_oauth_apps" in receipts[-1][1]["prefix"]
-    menu.handle_callback(42, 123, "duplicate", final)
-    assert len(env.posts) == 1 and sent
-    rendered = cm.cached_block(state_db.quota_load(env.key))
-    assert "测试卡" in rendered and "5h重置" in rendered
 
 
 def test_anytime_card_can_reset_without_wall(env):
@@ -488,28 +459,6 @@ def test_cedar_pending_changed_allowance_reconciles_without_claiming_success(env
     assert out['result'] == 'unconfirmed' and len(env.posts) == 1
 
 
-def test_tg_claude_detail_keeps_local_reset_and_adds_official_entry(env, monkeypatch):
-    from src.telegram.menus import oauth_menu as menu
-    om.set_disabled_by_quota(env.key, '2030-01-07T00:00:00Z')
-    state_db.quota_save(env.key, om.flatten_usage(env.usage))
-    monkeypatch.setattr(menu, 'oauth_control', env.control)
-    text, markup = menu._detail_text_and_kb(env.key, refresh_quota=False, actor_chat_id=42)
-    labels = [button['text'] for row in markup['inline_keyboard'] for button in row]
-    assert any('清本地配额禁用' in label for label in labels)
-    assert any('官方额度重置/状态' in label for label in labels)
-    assert '测试卡' in text and '消耗周额度份额' in text
-
-
-@pytest.mark.parametrize("grant,expected_kind", [
-    ({"gives_back_weekly": True, "type": "weekly", "clears": ["seven_day_overage_included"]}, "fable"),
-    ({"gives_back_weekly": False, "type": "session", "clears": ["five_hour", "seven_day"]}, "session"),
-    ({"type": "weekly", "clears": ["five_hour"]}, "weekly"),
-    ({"type": "full", "clears": ["seven_day"]}, "full"),
-    ({"type": None, "clears": ["five_hour"]}, "session"),
-    ({"clears": ["seven_day_overage_included"]}, "weekly"),
-    ({"clears": ["five_hour", "seven_day"]}, "full"),
-    ({"clears": []}, "full"),
-])
 def test_grant_kind_matches_321_ye_rules(grant, expected_kind):
     assert cr.grant_kind(grant) == expected_kind
 
@@ -582,92 +531,6 @@ def test_multi_card_selection_fable_fallback_and_explicit_grant_id(env):
     out = env.control.execute_claude_reset(env.ctx, env.key, fable_final["plan_token"])
     assert out["result"] == "reset"
     assert len(env.posts) == 1 and env.posts[0][1]["json"]["grant_id"] == "g_fable"
-
-
-def test_tg_multi_card_buttons_fable_reasons_and_confirm_copy(env, monkeypatch):
-    from src.telegram.menus import oauth_menu as menu, claude_reset_menu as cm
-    from src.telegram import ui
-    monkeypatch.setattr(menu, "oauth_control", env.control)
-    monkeypatch.setattr(cm, "control", env.control)
-    edits, receipts = [], []
-    monkeypatch.setattr(ui, "answer_cb", lambda *a, **k: None)
-    monkeypatch.setattr(ui, "edit", lambda *a, **k: edits.append((a, k)))
-    monkeypatch.setattr(menu, "_edit_cached_detail", lambda *a, **k: receipts.append((a, k)))
-
-    base = copy.deepcopy(env.usage["cedar_ember"]["grants"][0])
-    fable_blocked = {
-        **base,
-        "id": "g_fable_blocked",
-        "label": "Fable一卡",
-        "type": "weekly",
-        "gives_back_weekly": True,
-        "usable_now": False,
-        "unavailable_reason": "blocked_seven_day",
-        "clears": ["seven_day_overage_included"],
-        "blocking": ["seven_day"],
-    }
-    fable_ready = {
-        **base,
-        "id": "g_fable_ready",
-        "label": "Fable二卡",
-        "type": "weekly",
-        "gives_back_weekly": True,
-        "usable_now": True,
-        "unavailable_reason": None,
-        "clears": ["seven_day_overage_included"],
-        "blocking": [],
-    }
-    weekly_ready = {
-        **base,
-        "id": "g_weekly_ready",
-        "label": "周卡",
-        "type": "weekly",
-        "gives_back_weekly": False,
-        "usable_now": True,
-        "unavailable_reason": None,
-        "clears": ["seven_day", "seven_day_cowork", "seven_day_omelette"],
-        "blocking": [],
-    }
-    env.usage["cedar_ember"].update(
-        next_grant_id="g_fable_blocked",
-        exhausted=["seven_day_overage_included"],
-        grants=[fable_blocked, fable_ready, weekly_ready],
-    )
-    env.response["cleared"] = ["seven_day_overage_included"]
-
-    short = ui.register_code(env.key)
-    gets_before = len(env.gets)
-    assert menu.handle_callback(42, 123, "ask", f"oa:claude_reset_ask:{short}")
-    # Only 2 status GETs (cedar_ember + juniper_tide); extra per-card plan hits 60s cache!
-    assert len(env.gets) == gets_before + 2
-    ask_text = edits[-1][0][2]
-    assert "Fable 重置卡 · 退回周额度" in ask_text
-    assert "清 Fable 用量并退回 7 天周池" in ask_text
-    assert "本周还没有可退回的 Fable 用量" in ask_text
-    assert "Cowork 7 天" in ask_text and "Omelette 7 天" in ask_text
-
-    buttons = [b for row in edits[-1][1]["reply_markup"]["inline_keyboard"] for b in row]
-    fable_btn = next(b for b in buttons if "Fable 重置卡·退回周额度（Fable二卡）" in b["text"])
-    weekly_btn = next(b for b in buttons if "周额度重置卡（周卡）" in b["text"])
-    assert not any("Fable一卡" in b["text"] for b in buttons)
-    assert fable_btn["callback_data"] != weekly_btn["callback_data"]
-
-    menu.handle_callback(42, 123, "confirm", fable_btn["callback_data"])
-    confirm_text = edits[-1][0][2]
-    assert "Fable 重置卡 · 退回周额度" in confirm_text
-    assert "g_fable_ready" in confirm_text
-    assert "退回 7 天周池" in confirm_text
-
-    final_cb = next(
-        b["callback_data"]
-        for row in edits[-1][1]["reply_markup"]["inline_keyboard"]
-        for b in row
-        if "最终确认" in b["text"]
-    )
-    menu.handle_callback(42, 123, "execute", final_cb)
-    assert len(env.posts) == 1
-    assert env.posts[0][1]["json"]["grant_id"] == "g_fable_ready"
-    assert "Fable / 周子限额 7 天" in receipts[-1][1]["prefix"]
 
 
 def test_webui_plan_select_and_execute_wire_parity_with_real_321_grants(env):
@@ -782,63 +645,6 @@ def test_execute_precheck_transport_timeout_falls_back_to_fresh_cache(env, monke
     assert len(status_calls) == 1
     assert out["result"] == "reset"
     assert len(env.posts) == 1
-
-
-def test_tg_execute_cooldown_reports_explicit_non_consumed_warning(env, monkeypatch):
-    from src.telegram.menus import oauth_menu as menu, claude_reset_menu as cm
-    from src.telegram import ui
-    monkeypatch.setattr(menu, "oauth_control", env.control)
-    monkeypatch.setattr(cm, "control", env.control)
-    edits, receipts, sent = [], [], []
-    monkeypatch.setattr(ui, "answer_cb", lambda *a, **k: None)
-    monkeypatch.setattr(ui, "edit", lambda *a, **k: edits.append((a, k)))
-    monkeypatch.setattr(ui, "send", lambda *a, **k: sent.append(a))
-    monkeypatch.setattr(menu, "_edit_cached_detail", lambda *a, **k: receipts.append((a, k)))
-
-    # Case 1: Fresh (<60s) panel cache exists when /api/oauth/usage hits 429 -> falls back to panel cache and succeeds!
-    short = ui.register_code(env.key)
-    assert menu.handle_callback(42, 123, "ask", f"oa:claude_reset_ask:{short}")
-    buttons = [b for row in edits[-1][1]["reply_markup"]["inline_keyboard"] for b in row]
-    confirm_cb = next(b["callback_data"] for b in buttons if "周额度重置卡" in b["text"])
-    menu.handle_callback(42, 123, "confirm", confirm_cb)
-    final_cb = next(
-        b["callback_data"]
-        for row in edits[-1][1]["reply_markup"]["inline_keyboard"]
-        for b in row
-        if "最终确认" in b["text"]
-    )
-    monkeypatch.setattr(
-        cr.network, "get_sync",
-        lambda url, **kw: httpx.Response(429, headers={"Retry-After": "60"}, request=httpx.Request("GET", url)),
-    )
-    menu.handle_callback(42, 123, "execute", final_cb)
-    assert len(env.posts) == 1
-    assert not sent
-
-    # Case 2: No fresh cache available and account is in CoolingDown -> sends explicit non-consumed cooldown message with formatted timestamp
-    monkeypatch.setattr(cr.network, "get_sync", env.get)
-    cr.queries._accounts.clear()
-    assert menu.handle_callback(42, 123, "ask", f"oa:claude_reset_ask:{short}")
-    buttons = [b for row in edits[-1][1]["reply_markup"]["inline_keyboard"] for b in row]
-    confirm_cb = next(b["callback_data"] for b in buttons if "周额度重置卡" in b["text"])
-    menu.handle_callback(42, 123, "confirm", confirm_cb)
-    final_cb = next(
-        b["callback_data"]
-        for row in edits[-1][1]["reply_markup"]["inline_keyboard"]
-        for b in row
-        if "最终确认" in b["text"]
-    )
-    state_key = om.account_state_key(om.get_account(env.key))
-    cr.queries.invalidate(state_key)
-    monkeypatch.setattr(
-        cr.network, "get_sync",
-        lambda url, **kw: httpx.Response(429, headers={"Retry-After": "60"}, request=httpx.Request("GET", url)),
-    )
-    # Trigger CoolingDown state and then execute without cache
-    env.control.refresh_claude_reset_status(env.ctx, env.key, "juniper_tide")
-    menu.handle_callback(42, 123, "execute", final_cb)
-    assert len(env.posts) == 1
-    assert sent and "限流冷却中（冷却至 20" in sent[-1][1] and "未向官方发送重置消耗请求" in sent[-1][1]
 
 
 def test_plain_usage_with_null_reset_keys_never_wipes_persisted_cards_and_redeem_decrements_db(env, monkeypatch):

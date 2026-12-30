@@ -7,7 +7,7 @@ import hashlib
 import hmac
 from typing import Iterable
 
-from src.management_auth.principal import AuthMethod, Capability
+from src.management_auth.principal import Capability
 from src.management_control.context import ManagementContext
 from src.management_control.errors import ErrorField, ManagementError, ManagementErrorCode
 from src.oauth import add_context
@@ -448,8 +448,8 @@ class OAuthAccountMutationControlMixin:
     def _complete_browser_relogin(self, context, completed) -> OAuthMutationResult:
         """Re-authenticate exactly the bound account; never add or upsert.
 
-        Same guard as Telegram's relogin: the logged-in identity must resolve
-        to the bound account and that account must be unchanged since start.
+        The logged-in identity must resolve to the bound account and that
+        account must be unchanged since start.
         """
         relogin = completed.relogin
         old = relogin["account"]
@@ -499,8 +499,8 @@ class OAuthAccountMutationControlMixin:
             )
             self._raise_conditional_status(outcome)
             if allow_credits is False:
-                # Same as Telegram: turning credits off applies the gate now.
-                # Turning them on lifts a pause only after a fresh usage read
+                # Turning credits off applies the gate now. Turning it on lifts
+                # a pause only after a fresh usage read
                 # (refreshOAuthUsage), never from a stale cached snapshot.
                 self.backend.evaluate_cached_quota(account_id)
             elif allow_credits is True and self.backend.provider_of(current) == "antigravity":
@@ -524,14 +524,6 @@ class OAuthAccountMutationControlMixin:
         expected_revision: str | None = None,
     ) -> None:
         self._require(context, Capability.DESTRUCTIVE)
-        if context.actor.auth_method is AuthMethod.TELEGRAM_ADMIN:
-            # Telegram's v0.31.13 adapter deliberately keeps the historical
-            # alias-resolving, unconditional delete path.  Management API
-            # requests continue through the atomic snapshot CAS below.
-            self._legacy_account(account_id)
-            self.backend.delete_account(account_id)
-            self._audit(context, "oauth.account.delete", account_id)
-            return
         try:
             account = copy.deepcopy(self._account(account_id))
             if expected_revision is not None and expected_revision != revision(account):
@@ -574,3 +566,4 @@ class OAuthAccountMutationControlMixin:
             raise
         self._audit(context, "oauth.account.reorder", "oauthAccounts")
         return revision(order)
+

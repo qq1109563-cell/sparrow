@@ -23,6 +23,8 @@ from src.management_api.routers.oauth_support import (  # noqa: E402
     get_oauth_control_dependency,
 )
 from src.management_control.errors import ManagementError, ManagementErrorCode  # noqa: E402
+from src.management_auth import AuthMethod, ManagementPrincipal  # noqa: E402
+from src.management_control import ManagementContext  # noqa: E402
 from src.management_control.oauth import OAuthBackend, OAuthControl  # noqa: E402
 from src.management_control.oauth.models import OAuthImportDecision  # noqa: E402
 from src.oauth import openai as openai_provider  # noqa: E402
@@ -474,9 +476,12 @@ def test_real_backend_second_item_failure_discards_whole_candidate(
     state_db.init()
     calls = _fake_only_supplier_edges(monkeypatch, identities)
     control = OAuthControl()
-    from src.management_control.oauth.menu_bridge import telegram_context
-
-    context = telegram_context(42)
+    context = ManagementContext(
+        request_id="webui-oauth-import",
+        actor=ManagementPrincipal.administrator(
+            subject_id="webui", auth_method=AuthMethod.MANAGEMENT_KEY,
+        ),
+    )
     preview = control.preview_import(
         context,
         format="openai",

@@ -43,9 +43,9 @@ class SlowStageUpdates(FakeUpdates):
         super().__init__(config)
         self._clock = clock
 
-    def stage(self, version, *, chat_id=None, notify_msg_id=None):
+    def stage(self, version):
         self._clock.advance(601)
-        return super().stage(version, chat_id=chat_id, notify_msg_id=notify_msg_id)
+        return super().stage(version)
 
 
 class RetryActivationUpdates(FakeUpdates):
@@ -108,7 +108,7 @@ class BlockingStageUpdates(FakeUpdates):
             self.callbacks.append(callback)
         self.progress = callback
 
-    def stage(self, version, *, chat_id=None, notify_msg_id=None):
+    def stage(self, version):
         self.stage_calls.append(version)
         if len(self.stage_calls) > 1:
             return False, "already staged"
@@ -137,7 +137,7 @@ def _context(idempotency_key: str, *, transport: str = "api") -> ManagementConte
     principal = ManagementPrincipal.administrator(
         subject_id=f"{transport}:administrator",
         auth_method=(
-            AuthMethod.MANAGEMENT_KEY if transport == "api" else AuthMethod.TELEGRAM_ADMIN
+            AuthMethod.MANAGEMENT_KEY
         ),
         issued_at=_START,
         session_id="session-update-owner" if transport == "api" else None,
@@ -301,37 +301,35 @@ def test_restart_acceptance_releases_worker_and_owner_close_interrupts_operation
         store.close()
 
 
-def test_api_and_telegram_stage_share_callback_lock_without_deadlock():
+def test_api_and_direct_stage_share_callback_lock_without_deadlock():
     clock = FakeClock()
     gateway = BlockingStageUpdates(_config())
     control, store = _bound_control(gateway, clock)
     api_context = _context("api-stage")
-    tg_context = _context("unused-for-tg", transport="telegram")
-    tg_done = threading.Event()
-    tg_result = {}
+    direct_context = _context("unused-for-direct", transport="direct")
+    direct_done = threading.Event()
+    direct_result = {}
     try:
         submission = control.stage_update(api_context, "0.32.0")
         assert gateway.api_entered.wait(timeout=2)
 
-        def run_tg_stage() -> None:
-            tg_result["value"] = control.stage_direct(
-                tg_context,
+        def run_direct_stage() -> None:
+            direct_result["value"] = control.stage_direct(
+                direct_context,
                 "0.33.0",
                 progress=lambda _stage, _message: None,
-                chat_id=42,
-                notify_msg_id=100,
             )
-            tg_done.set()
+            direct_done.set()
 
-        thread = threading.Thread(target=run_tg_stage, name="s7-tg-stage")
+        thread = threading.Thread(target=run_direct_stage, name="s7-direct-stage")
         thread.start()
-        assert not tg_done.wait(timeout=0.05)
+        assert not direct_done.wait(timeout=0.05)
         gateway.allow_api_finish.set()
         terminal = _terminal(store, api_context, submission.operation.id)
         thread.join(timeout=2)
 
         assert not thread.is_alive()
-        assert tg_done.is_set()
+        assert direct_done.is_set()
         assert terminal.status is OperationStatus.SUCCEEDED
         assert terminal.progress is not None
         assert (terminal.progress.current, terminal.progress.total) == (3, 3)
@@ -340,7 +338,7 @@ def test_api_and_telegram_stage_share_callback_lock_without_deadlock():
         assert gateway.progress is None
         assert len(gateway.callbacks) == 2
         assert gateway.callbacks[0] is not gateway.callbacks[1]
-        assert tg_result["value"] == (False, "already staged")
+        assert direct_result["value"] == (False, "already staged")
     finally:
         gateway.allow_api_finish.set()
         store.close()
@@ -368,18 +366,6 @@ def test_failure_log_api_masks_only_known_fields_and_url_userinfo(tmp_path):
             "health failed with secret prose unchanged"
         )
 
-        tg_session = runtime.sessions.issue_for_principal(
-            subject_id="telegram:update-admin",
-            auth_method=AuthMethod.TELEGRAM_ADMIN,
-            roles=(),
-            capabilities=tuple(ManagementPrincipal.administrator(
-                subject_id="capability-source",
-                auth_method=AuthMethod.TELEGRAM_ADMIN,
-                issued_at=_START,
-            ).capabilities),
-        )
-        tg_context = ManagementContext(request_id="tg-raw-log", actor=tg_session.principal)
-        assert fixture.controls.updates.failure_log_raw(tg_context) == raw
 
 
 def test_failure_log_api_masks_url_userinfo_with_original_uppercase_scheme(tmp_path):

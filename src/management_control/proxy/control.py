@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from ipaddress import ip_address
 from typing import Any, Mapping
 
-from src import config, log_db, oauth_manager
+from src import config, log_db
 from src.channel import registry
 from src.management_auth.principal import Capability
 from src.management_control.context import AuditSink, ManagementContext
@@ -24,12 +24,11 @@ from src.management_control.routing_account_ids import (
 )
 from src.proxy import manager as proxy_manager
 from src.proxy.connector import _mask_url, parse_proxy_url
-from src.proxy.ss2022 import ss_family_label
 from src.proxy.routing_types import PROVIDER_KEYS
 
 
 _NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,30}$")
-_FUNCTION_ROUTES = frozenset({"telegram", "oauth_anthropic", "oauth_openai"})
+_FUNCTION_ROUTES = frozenset({"oauth_anthropic", "oauth_openai"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,22 +63,6 @@ class ProxyRoutingRecord:
     channels: Mapping[str, str]
     models: Mapping[str, str]
     revision: str
-
-
-@dataclass(slots=True)
-class TelegramProxyView:
-    name: str
-    type: str
-    url: str
-    server: str | None
-    port: int | None
-    cipher: str | None
-    stats: Any
-
-    def display(self) -> str:
-        if self.type == "direct":
-            return "direct"
-        return self.url or f"{self.server}:{self.port}"
 
 
 class ProxyControl(DomainControl):
@@ -772,121 +755,6 @@ class ProxyControl(DomainControl):
         return self._start_probe(
             context, kind="proxy_group.test", target=group_id, group=True
         )
-
-    # Telegram compatibility façade; return only masked connector views.
-    def init(self) -> None:
-        self._read(None)
-        proxy_manager.init()
-
-    def all_connectors(self) -> dict[str, TelegramProxyView]:
-        self._read(None)
-        values = {}
-        for name, connector in proxy_manager.all_connectors().items():
-            values[name] = TelegramProxyView(
-                name=name,
-                type=connector.type,
-                url=_mask_url(str(getattr(connector, "url", "") or "")),
-                server=str(getattr(connector, "server", "") or "") or None,
-                port=getattr(connector, "port", None),
-                cipher=str(getattr(connector, "cipher", "") or "") or None,
-                stats=connector.stats,
-            )
-        return values
-
-    def all_groups(self):
-        self._read(None)
-        return proxy_manager.all_groups()
-
-    def get_group_members(self, name: str):
-        self._read(None)
-        groups = proxy_manager.all_groups()
-        return list(groups[name]) if name in groups else None
-
-    def get_routing_dict(self):
-        self._read(None)
-        return proxy_manager.get_routing()
-
-    def get_proxy_stats(self):
-        self._read(None)
-        return self._stats()
-
-    def parse_proxy_url(self, text: str):
-        self._write(None, Capability.SECRETS_WRITE)
-        return parse_proxy_url(text)
-
-    def mask_url(self, url: str):
-        self._read(None)
-        return _mask_url(url)
-
-    def ss_family_label(self, cipher: str):
-        self._read(None)
-        return ss_family_label(cipher)
-
-    def provider_of(self, account: str):
-        self._read(None)
-        return oauth_manager.provider_of(account)
-
-    def available_models(self):
-        self._read(None)
-        return registry.available_models()
-
-    def all_channels(self):
-        self._read(None)
-        return registry.all_channels()
-
-    def add_proxy(self, name: str, proxy_cfg: dict):
-        actual = self._write(None, Capability.SECRETS_WRITE)
-        result = proxy_manager.add_proxy(name, proxy_cfg)
-        self._audit(actual, "proxy.create", name, "succeeded")
-        return result
-
-    def remove_proxy(self, name: str):
-        actual = self._write(None, Capability.DESTRUCTIVE)
-        result = proxy_manager.remove_proxy(name)
-        self._audit(actual, "proxy.delete", name, "succeeded")
-        return result
-
-    def test_proxy(self, name: str, *, timeout: float = 8.0):
-        self._write(None)
-        return proxy_manager.test_proxy(name, timeout=timeout)
-
-    def add_group(self, name: str, members: list[str]):
-        actual = self._write(None)
-        result = proxy_manager.add_group(name, members)
-        self._audit(actual, "proxy_group.update", name, "succeeded")
-        return result
-
-    def remove_group(self, name: str):
-        actual = self._write(None, Capability.DESTRUCTIVE)
-        result = proxy_manager.remove_group(name)
-        self._audit(actual, "proxy_group.delete", name, "succeeded")
-        return result
-
-    def test_group(self, name: str, *, timeout: float = 8.0):
-        self._write(None)
-        return proxy_manager.test_group(name, timeout=timeout)
-
-    def direct_fallback_enabled(self):
-        self._read(None)
-        return proxy_manager.direct_fallback_enabled()
-
-    def set_direct_fallback(self, enabled: bool):
-        actual = self._write(None)
-        result = proxy_manager.set_direct_fallback(enabled)
-        self._audit(actual, "proxy_routing.update", "directFallback", "succeeded")
-        return result
-
-    def set_routing(self, key: str, value: str, *, section: str = ""):
-        actual = self._write(None)
-        result = proxy_manager.set_routing(key, value, section=section)
-        self._audit(actual, "proxy_routing.update", f"{section}:{key}", "succeeded")
-        return result
-
-    def remove_routing(self, key: str, *, section: str = ""):
-        actual = self._write(None)
-        result = proxy_manager.remove_routing(key, section=section)
-        self._audit(actual, "proxy_routing.update", f"{section}:{key}", "succeeded")
-        return result
 
 
 proxy_control = ProxyControl()

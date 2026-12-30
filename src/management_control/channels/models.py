@@ -48,7 +48,7 @@ class SortDirection(str, Enum):
 
 @dataclass(frozen=True, slots=True)
 class ChannelModel(Mapping[str, str]):
-    """Model pair; Mapping compatibility keeps the frozen Telegram renderer simple."""
+    """Model pair with mapping compatibility for existing consumers."""
 
     real: str
     alias: str

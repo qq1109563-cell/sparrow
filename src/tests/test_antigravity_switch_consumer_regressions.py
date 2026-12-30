@@ -14,7 +14,8 @@ import pytest
 from src import config, cooldown, oauth_manager as om, state_db
 from src.channel import registry
 from src.management_control import ManagementError, ManagementErrorCode
-from src.management_control.observability.common import telegram_context
+from src.management_control.context import ManagementContext
+from src.management_auth.principal import ManagementPrincipal, AuthMethod
 from src.management_control.oauth import OAuthControl
 from src.oauth import antigravity as ag, quota_reset_timer
 from src.tests.test_antigravity_channel_switch import _ag_account
@@ -146,7 +147,7 @@ def test_manual_token_presend_close_is_local_rejection(scene, monkeypatch, nativ
     attempted, sent = presend_close(monkeypatch, native=native)
     before = copy.deepcopy(om.get_account(scene))
     with pytest.raises(ManagementError) as caught:
-        OAuthControl().refresh_token(telegram_context("tg:42"), scene)
+        OAuthControl().refresh_token(ManagementContext("switch-consumer-request", ManagementPrincipal.administrator(subject_id="switch-consumer", auth_method=AuthMethod.MANAGEMENT_KEY)), scene)
     assert len(attempted) == 1 and sent == []
     assert caught.value.code is ManagementErrorCode.INVALID_OPERATION_STATE
     assert caught.value.retryable is False
@@ -172,7 +173,7 @@ def test_model_center_closed_sync_is_local_rejection(scene, monkeypatch, all_sou
     monkeypatch.setattr(ag, "request_sync", lambda *a, **kw: calls.append(a))
     close()
     before = copy.deepcopy(om.get_account(scene))
-    ctx = telegram_context("tg:42")
+    ctx = ManagementContext("switch-consumer-request", ManagementPrincipal.administrator(subject_id="switch-consumer", auth_method=AuthMethod.MANAGEMENT_KEY))
     store = OperationStore(max_workers=1)
     try:
         control = ModelCenterControl(operations=store, oauth=OAuthControl())
@@ -196,50 +197,11 @@ def test_notification_closed_sync_is_local_rejection(scene, monkeypatch, failure
     close()
     before = copy.deepcopy(om.get_account(scene))
     with pytest.raises(ManagementError) as caught:
-        OAuthControl().notification_operation(telegram_context("tg:42"), scene, before, "sync_models")
+        OAuthControl().notification_operation(ManagementContext("switch-consumer-request", ManagementPrincipal.administrator(subject_id="switch-consumer", auth_method=AuthMethod.MANAGEMENT_KEY)), scene, before, "sync_models")
     assert caught.value.code is ManagementErrorCode.INVALID_OPERATION_STATE
     assert not caught.value.retryable
     assert calls == [] and failure_notifications == [] and om.get_account(scene) == before
     print("NOTIFICATION_SYNC_CLOSED", caught.value.code.value, "sent=0")
-
-
-@pytest.mark.parametrize("state,expected_icon,expected_tag", [
-    ("healthy", "🔌", ""),
-    ("user", "🚫", "用户禁用"),
-    ("quota", "🔒", "配额禁用"),
-    ("auth_error", "⚠", "认证失败"),
-    ("account_pause", "⏸", "暂停中"),
-    ("model_frozen", "🔌", "永久冻结 1 个模型"),
-])
-def test_telegram_closed_list_renders_channel_and_retains_reasons(scene, state, expected_icon, expected_tag):
-    from src.telegram.menus import oauth_menu as menu
-    if state in {"user", "quota", "auth_error"}:
-        config.update(lambda c: c["oauthAccounts"][0].update(enabled=False, disabled_reason=state))
-    elif state == "account_pause":
-        cooldown.record_account_pause(f"oauth:{scene}", "retained rule pause", cooldown_until=state_db.now_ms() + 600000,
-                                      rule_id="switch-consumer-rule")
-    elif state == "model_frozen":
-        cooldown.record_error(f"oauth:{scene}", "gemini-3.1-pro-high", "retained failure", cooldown_until=-1)
-    before = copy.deepcopy(om.get_account(scene))
-    errors = copy.deepcopy(OAuthControl().cooldown_entries_snapshot())
-    close()
-    text, kb = menu._list_text_and_kb(stats_loading=True)
-    first_line = next(line for line in text.splitlines() if "<code>switch-consumer@example.test</code>" in line)
-    assert "正常 0" in text and "渠道关闭 1" in text
-    assert first_line.startswith("1. " + expected_icon)
-    assert "[渠道开关已关闭]" in first_line
-    assert expected_tag in text
-    assert om.get_account(scene) == before and OAuthControl().cooldown_entries_snapshot() == errors
-    assert menu._filter_account(om.get_account(scene), menu._FILTER_AVAILABLE) is False
-    # Actual rendering, not just status helpers; show the delivered HTML in logs.
-    print("TG_LIST", state, text, "\nTG_KEYBOARD", json.dumps(kb, ensure_ascii=False))
-
-
-def test_telegram_open_list_still_renders_normal(scene):
-    from src.telegram.menus import oauth_menu as menu
-    text, _ = menu._list_text_and_kb(stats_loading=True)
-    assert "正常 1" in text and "渠道关闭" not in text
-    assert "1. ✅ <code>switch-consumer@example.test</code>" in text
 
 
 def test_manual_real_upstream_failure_is_not_hidden(scene, monkeypatch):
@@ -248,7 +210,7 @@ def test_manual_real_upstream_failure_is_not_hidden(scene, monkeypatch):
     control = OAuthControl()
     monkeypatch.setattr(control.backend, "force_refresh", failed)
     with pytest.raises(ManagementError) as caught:
-        control.refresh_token(telegram_context("tg:42"), scene)
+        control.refresh_token(ManagementContext("switch-consumer-request", ManagementPrincipal.administrator(subject_id="switch-consumer", auth_method=AuthMethod.MANAGEMENT_KEY)), scene)
     assert caught.value.code is ManagementErrorCode.UPSTREAM_ERROR
     assert caught.value.retryable
 
@@ -260,7 +222,7 @@ def test_manual_usage_presend_close_is_local_or_skipped(scene, monkeypatch, nati
     attempted, sent = presend_close(monkeypatch, native=native)
     before = copy.deepcopy(om.get_account(scene))
     cache_before = state_db.quota_load(scene)
-    control, ctx = OAuthControl(), telegram_context("tg:42")
+    control, ctx = OAuthControl(), ManagementContext("switch-consumer-request", ManagementPrincipal.administrator(subject_id="switch-consumer", auth_method=AuthMethod.MANAGEMENT_KEY))
     store = OperationStore(max_workers=1)
     try:
         operation = (control.refresh_all_usage(ctx, store) if all_accounts
@@ -281,92 +243,9 @@ def test_manual_usage_presend_close_is_local_or_skipped(scene, monkeypatch, nati
 
 
 @pytest.mark.parametrize("native", [False, True], ids=["http", "native"])
-@pytest.mark.parametrize("action", ["sync_models", "refresh_token", "refresh_usage"])
-def test_notification_operation_preserves_local_rejection(scene, monkeypatch, native, action, failure_notifications):
-    from src.management_control.operations import OperationStore
-    from src.notifications import actions, subjects
-    from src.notifications.events import Effect, NotificationEvent
-    config.update(lambda c: c.setdefault("telegram", {}).update(adminIds=[42]))
-    attempted, sent = presend_close(monkeypatch, native=native)
-    before = copy.deepcopy(om.get_account(scene))
-    if action == "sync_models":
-        close()
-        sample = NotificationEvent("operation.attention", subjects.account(before), Effect("confirmed", "saved"),
-            {"operation": "同步", "result": "未完成", "stages": [{"name": "模型目录", "status": "failed"}]})
-    elif action == "refresh_token":
-        sample = NotificationEvent("account.auth.refresh_failed", subjects.account(before), Effect("confirmed", "not_disabled"),
-            {"error_code": "fixture", "retryable": True, "auth_error": False})
-    else:
-        sample = NotificationEvent("account.quota.blocked", subjects.account(before), Effect("confirmed", "account_paused"),
-            {"windows": ["five_hour"]})
-    store = OperationStore(max_workers=1)
-    monkeypatch.setattr(actions, "_control", OAuthControl())
-    monkeypatch.setattr(actions, "_operations", store)
-    monkeypatch.setattr(actions, "_active", {})
-    monkeypatch.setattr(actions, "_listeners", {})
-    ctx = actions._context(42)
-    try:
-        receipt = actions.execute(sample.record(), action, 42)
-        deadline = time.monotonic() + 5
-        while time.monotonic() < deadline:
-            current = store.get(ctx, receipt["id"])
-            if current.status.value not in {"queued", "running"}:
-                break
-            time.sleep(.005)
-        else:
-            pytest.fail("notification operation did not finish")
-        assert current.error.code is ManagementErrorCode.INVALID_OPERATION_STATE
-        assert not current.error.retryable
-        # OperationStore intentionally publishes stable codes, not raw messages.
-        assert current.error.message == "INVALID_OPERATION_STATE"
-        assert len(attempted) == (0 if action == "sync_models" else 1) and sent == []
-        assert failure_notifications == [] and om.get_account(scene) == before
-        print("NOTIFICATION_OPERATION", action, native, current.error.code.value, "sent=0 failed_notifications=0")
-    finally:
-        store.close()
-
-
-@pytest.mark.parametrize("native", [False, True], ids=["http", "native"])
 @pytest.mark.asyncio
 async def test_local_close_does_not_emit_upstream_failure_diagnostic(scene, monkeypatch, native, caplog):
     attempted, sent = presend_close(monkeypatch, native=native)
     await om.proactive_refresh_once()
     assert len(attempted) == 1 and sent == []
     assert not [r for r in caplog.records if r.name == "src.safe_diagnostics" and "management_failure" in r.message]
-
-
-@pytest.mark.parametrize("native", [False, True], ids=["http", "native"])
-@pytest.mark.parametrize("action", ["token", "usage"])
-def test_telegram_manual_presend_close_renders_local_refusal(scene, monkeypatch, native, action, caplog, failure_notifications):
-    from src import oauth_refresh_failure
-    from src.telegram.menus import oauth_menu as menu
-    attempted, sent = presend_close(monkeypatch, native=native)
-    before = copy.deepcopy(om.get_account(scene))
-    applied, rendered = [], []
-    apply = oauth_refresh_failure.apply
-
-    def observed(*args, **kwargs):
-        applied.append(args)
-        return apply(*args, **kwargs)
-
-    monkeypatch.setattr(oauth_refresh_failure, "apply", observed)
-    monkeypatch.setattr(menu.ui, "answer_cb", lambda *a, **kw: None)
-    monkeypatch.setattr(menu.ui, "send", lambda chat, text, **kw: rendered.append(text))
-    monkeypatch.setattr(menu.ui, "edit", lambda chat, mid, text, **kw: rendered.append(text))
-    def edit_detail(*args, **kwargs):
-        rendered.append(kwargs.get("prefix", ""))
-        return True
-    monkeypatch.setattr(menu, "_edit_cached_detail", edit_detail)
-    short = menu.ui.register_code(scene)
-    if action == "token":
-        menu.on_refresh_token(42, 10, "fixture-callback", short)
-    else:
-        menu.on_refresh_usage(42, 10, "fixture-callback", short)
-    assert len(attempted) == 1 and sent == []
-    assert applied == [] and failure_notifications == []
-    text = "\n".join(rendered)
-    assert "渠道开关已关闭" in text
-    assert "刷新失败" not in text and "远端操作结果未确认" not in text
-    assert not [r for r in caplog.records if r.name == "src.safe_diagnostics" and "management_failure" in r.message]
-    assert om.get_account(scene) == before
-    print("TG_MANUAL_CLOSE", action, native, text, "sent=0 failure_apply=0 failed_notifications=0")

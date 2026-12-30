@@ -91,8 +91,6 @@ read_tty() {
     local __target="$1" __default="${3:-}" __value=""
     case "$__target" in
         INSTALL_DIR) __value="$TEST_INSTALL_DIR" ;;
-        TG_TOKEN) __value="123456:TEST_TOKEN" ;;
-        TG_ADMIN) __value="123456789" ;;
         PORT) __value="49321" ;;
         *) __value="$__default" ;;
     esac
@@ -108,9 +106,6 @@ printf "MODE=%s\n" "$MODE"
     )
     assert result.returncode == 0, result.stdout + result.stderr
     saved = json.loads((tmp_path / "data/config.json").read_text())
-    assert saved["telegram"] == {
-        "botToken": "123456:TEST_TOKEN", "adminIds": [123456789],
-    }
     assert '"49321:22122"' in (tmp_path / "docker-compose.yml").read_text()
     assert "MODE=fresh" in result.stdout
 
@@ -128,7 +123,7 @@ def test_deploy_upgrade_preserves_existing_compose(tmp_path):
 
 def test_deploy_existing_install_defaults_to_upgrade_and_preserves_config(tmp_path):
     compose = "services:\n  parrot:\n    image: custom:latest\n"
-    config_text = '{"keep":true,"telegram":{"botToken":"existing"}}'
+    config_text = '{"keep":true,"unknown":{"value":1}}'
     (tmp_path / "docker-compose.yml").write_text(compose)
     (tmp_path / "data").mkdir()
     (tmp_path / "data/config.json").write_text(config_text)
@@ -153,29 +148,6 @@ printf "MODE=%s\n" "$MODE"
     assert "MODE=upgrade" in result.stdout
     assert (tmp_path / "docker-compose.yml").read_text() == compose
     assert (tmp_path / "data/config.json").read_text() == config_text
-
-
-def test_deploy_telegram_401_cannot_be_reported_as_polling_ready():
-    result = subprocess.run(["bash", "-c", _deploy_functions() + r'''
-docker() { printf "%s\n" "[tg] bot startup failed (deleteWebhook): Bot Token invalid (Telegram 401)"; }
-if verify_telegram_polling; then
-    echo "unexpected success"
-    exit 9
-fi
-'''], capture_output=True, text=True)
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "unexpected success" not in result.stdout
-    assert "TG Bot polling 已启动" not in result.stdout
-    assert "Telegram Bot 初始化失败，部署未完成" in result.stderr
-
-
-def test_deploy_accepts_only_exact_telegram_polling_ready_marker():
-    result = subprocess.run(["bash", "-c", _deploy_functions() + r'''
-docker() { printf "%s\n" "[tg] bot started (polling ready)"; }
-verify_telegram_polling
-'''], capture_output=True, text=True)
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "TG Bot polling 已启动" in result.stdout
 
 
 def test_deploy_health_cannot_be_satisfied_by_unrelated_host_service():

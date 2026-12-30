@@ -30,7 +30,7 @@ const themeOptions: { value: ThemePref; label: string }[] = [
 ]
 const authLabel = computed(() => {
   const m = session.summary?.authMethod
-  return m === 'telegramApproval' ? 'Telegram 批准登录' : m === 'managementKey' ? '管理密钥登录' : '已登录'
+  return m === 'managementKey' ? '管理密钥登录' : '已登录'
 })
 const linkTone = computed(() => (eventLink.state === 'open' ? 'green' : eventLink.state === 'retrying' ? 'orange' : 'gray'))
 

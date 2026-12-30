@@ -1,7 +1,6 @@
 """Unified model-center query and state use cases.
 
-This control is transport-neutral and owns no persistent cache. Management API
-and Telegram receive the same lifecycle instance from ``ManagementControls``.
+This control is transport-neutral and owns no persistent cache.
 Existing specialist controls remain authoritative for their domains.
 """
 

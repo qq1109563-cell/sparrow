@@ -1,16 +1,14 @@
-"""Approved notification acceptance matrix; isolated state, fake Telegram/control only."""
+"""Approved notification acceptance matrix for durable notifications."""
 import copy
 import json
 import os
-from pathlib import Path
 from dataclasses import replace
 import pytest
 from src import notifier, state_db, config
-from src.notifications import emit, subjects, store, delivery, actions, content, reporting, providers
+from src.notifications import subjects, store, content, delivery, reporting, providers
 from src.notifications.catalog import CATALOG, enabled, Spec, register
 from src.notifications.events import NotificationEvent, Effect, Subject
-from src.telegram.menus import notification_menu
-from src.tests.test_notifications import env, controlled, event, callback, saved_event
+from src.tests.test_notifications import env, event, publish
 
 
 SCENES = {
@@ -55,38 +53,6 @@ def scene(kind):
                              scope_ref='m' if scope == 'model' else '', occurred_at=1792108800)
 
 
-@pytest.mark.parametrize('kind', SCENES)
-def test_every_scene_has_typed_facts_safe_buttons_and_effect(env, controlled, kind):
-    record = scene(kind).record()
-    ids = store.record(record, env[0]['notifications'], [11], transactional=True)
-    keyboard = delivery.keyboard(ids[0], record)
-    buttons = [b for row in keyboard['inline_keyboard'] for b in row]
-    assert 2 <= len(buttons) <= 6
-    assert buttons[-1]['text'] == '✖ 关闭' and buttons[0]['text'] != '✖ 关闭'
-    assert all(len(b['callback_data'].encode()) <= 64 for b in buttons)
-    rendered = content.render(record)
-    assert content.effect_text(record['effect']) in rendered
-    assert 'oauth:' not in rendered and 'api:' not in rendered and '本地编号' not in rendered
-    assert not any(code in rendered for code in ('_disabled', 'background', 'responses_ws'))
-    assert len(rendered) < 3900
-    with pytest.raises(ValueError):
-        replace(scene(kind), facts={}).record()
-
-
-def test_all_scene_template_snapshots(env, controlled):
-    assert set(SCENES) == set(CATALOG)
-    snapshots = {}
-    for kind in SCENES:
-        record = scene(kind).record()
-        ids = store.record(record, env[0]['notifications'], [11], transactional=True)
-        snapshots[kind] = {'text': content.render(record), 'actions': [b['text'] for row in delivery.keyboard(ids[0], record)['inline_keyboard'] for b in row]}
-    path = Path(__file__).parent / 'fixtures' / 'notifications' / 'scenes.json'
-    if os.environ.get('PARROT_UPDATE_NOTIFICATION_SNAPSHOTS') == '1':
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(snapshots, ensure_ascii=False, indent=2) + '\n')
-    assert json.loads(path.read_text()) == snapshots
-
-
 @pytest.mark.parametrize('kind', ['account.quota.recovered', 'model.quota.recovered', 'account.auth.recovered', 'channel.model.recovered', 'model.entitlement.recovered'])
 @pytest.mark.parametrize('status', ['unknown', 'failed', 'unchanged'])
 def test_unverified_recovery_rejected(env, kind, status):
@@ -124,138 +90,19 @@ def test_future_event_registration_requires_contract(env, monkeypatch):
     register('virtual.typed', Spec('Virtual fact', 'virtual', None, ('result',), required=('result',), effects=('saved',)))
 
 
-def test_actual_disk_restart_dedup_receipts_refs_and_confirmation(env, controlled, monkeypatch):
-    from src.state_store import StateStore
-    cfg, db, queue, calls = env
-    emit(event(version=5))
-    first, second = queue
-    delivery.deliver(first)
-    store.update_delivery(second, state='sending')
-    row = store.get('deliveries', first)
-    ref = next('nt:v1:'+k for k,v in store.items('refs').items() if v['action']=='mute')
-    paths = dict(db._paths)
-    db.close()
-    restarted = StateStore(paths['runtime'], paths['durable']); restarted.start()
-    monkeypatch.setattr(state_db, '_store', restarted)
-    try:
-        queue.clear()
-        delivery.install(delivery.transport())
-        assert not queue and store.get('deliveries', second)['state'] == 'unknown'
-        assert store.get('deliveries', first)['message_id'] == row['message_id']
-        assert not emit(event(version=6)) and not queue
-        notification_menu.handle_callback(callback(row, ref))
-        assert store.get('deliveries', first)['panel_id']
-    finally:
-        restarted.close()
-
-
 def test_episodic_new_grants_not_suppressed_or_capacity_leak(env, monkeypatch):
     monkeypatch.setattr(store, 'MAX_INCIDENTS', 3)
     monkeypatch.setattr(store, 'MAX_EVENTS', 4)
     for i in range(9):
         value = replace(scene('account.benefit.granted'), correlation_ref=str(i))
-        assert emit(value)
+        assert publish(value)
         for key in env[2][-2:]:
             delivery.deliver(key)
             assert store.get('deliveries', key)['state'] == 'sent'
-        assert not emit(value)
+        assert not publish(value)
     assert len(store.items('incidents')) <= 3
     assert len(store.items('events')) <= 4
     assert not any(v['active'] for v in store.items('incidents').values())
-
-
-def test_old_success_switch_delete_180_and_registry_record_only_default(env, monkeypatch):
-    timers=[]
-    class Timer:
-        def __init__(self, delay, fn, args=()): timers.append((delay,fn,args))
-        def start(self): pass
-    monkeypatch.setattr(delivery.threading, 'Timer', Timer)
-    assert CATALOG['account.auth.refreshed'].push is False
-    assert enabled('account.auth.refreshed', {'events': {'oauth_refreshed': True}})
-    assert emit(scene('account.auth.refreshed'))
-    for key in env[2]: delivery.deliver(key)
-    assert [v[0] for v in timers] == [180, 180]
-    timers[0][1](*timers[0][2])
-    assert store.get('deliveries', env[2][0])['state']=='closed'
-    env[0]['notifications']['events']['oauth_refreshed']=False
-    assert not emit(replace(scene('account.auth.refreshed'), correlation_ref='next'))
-
-
-def test_diagnostics_explicit_resend_once_never_business(env, controlled):
-    emit(event())
-    delivery.install(lambda m,p:None, recover=False)
-    delivery.deliver(env[2][0])
-    failed=store.get('deliveries',env[2][0])
-    def tg(method,payload):
-        env[3].append((method,payload)); return {'ok':True,'result':{'message_id':301}}
-    delivery.install(tg,recover=False)
-    notification_menu.handle_callback({'id':'diag','data':'nt:diagnostics','from':{'id':11},'message':{'chat':{'id':11},'message_id':50}})
-    diagnostic=next(v for v in store.items('deliveries').values() if v.get('transactional'))
-    assert diagnostic['state']=='sent'
-    data=next('nt:v1:'+k for k,v in store.items('refs').items() if v['action']=='resend')
-    notification_menu.handle_callback(callback(diagnostic,data))
-    confirm=next('nt:v1:'+k for k,v in store.items('refs').items() if v['action']=='confirm_resend')
-    notification_menu.handle_callback(callback(diagnostic,confirm))
-    size=len(env[2])
-    notification_menu.handle_callback(callback(diagnostic,confirm))
-    assert len(env[2])==size and not controlled[3].jobs
-    assert len([v for v in store.items('deliveries').values() if v.get('resend_of')==failed['id']])==1
-
-
-def test_api_channel_exact_view_and_stale_generation(env, monkeypatch):
-    from src import channel_state
-    from src.telegram.menus import channel_menu
-    opened=[]
-    monkeypatch.setattr(channel_menu,'open_detail',lambda chat,mid,name: opened.append(name) or True)
-    cfg=env[0]
-    cfg['channels']=[{'name':'Exact API','generationId':'nt-api','models':[{'alias':'m','real':'upstream'}],'enabled':True}]
-    subject=subjects.channel('api:Exact API')
-    sample=replace(scene('channel.model.frozen'),subject=subject)
-    emit(sample);delivery.deliver(env[2][0])
-    row=store.get('deliveries',env[2][0])
-    send=next(p for m,p in env[3] if m=='sendMessage')
-    assert send['reply_markup']['inline_keyboard'][0][0]['text']=='🔌 渠道详情'
-    notification_menu.handle_callback(callback(row,send['reply_markup']['inline_keyboard'][0][0]['callback_data']))
-    assert opened==['Exact API']
-    cfg['channels'][0]['generationId']='nt-api-rebuilt'
-    assert subjects.current(subject) is None
-    assert subjects.channel(subject.generation).generation == subject.generation
-    assert subjects.current(subjects.channel(subject.generation)) is None
-
-
-def test_routing_buttons_open_log_model_and_key_below_notification(env, controlled, monkeypatch):
-    from src.telegram import states, ui
-    from src.telegram.menus import logs_menu, model_center_menu, apikey_menu
-    opened = []
-    monkeypatch.setattr(logs_menu, 'show_detail', lambda chat, mid, cb, short: opened.append(('log', mid, ui.resolve_code(short))))
-    monkeypatch.setattr(model_center_menu, 'open_model', lambda chat, mid, model: opened.append(('model', mid, model)) or True)
-    monkeypatch.setattr(apikey_menu, 'open_detail', lambda chat, mid, name: opened.append(('key', mid, name)) or name == 'msdev')
-    sample = scene('routing.unavailable')
-    sample = replace(sample, facts={**sample.facts, 'api_key_name': 'msdev', 'request_id': 'rid-1'})
-    emit(sample); delivery.deliver(env[2][0])
-    row = store.get('deliveries', env[2][0])
-    send = next(p for m, p in env[3] if m == 'sendMessage')
-    labels = [b['text'] for r in send['reply_markup']['inline_keyboard'] for b in r]
-    assert labels == ['📜 调用日志', '🧬 模型详情', '🔑 Key：msdev', '🔕 暂停提醒', '✖ 关闭']
-    refs = {b['text']: b['callback_data'] for r in send['reply_markup']['inline_keyboard'] for b in r}
-    states.set_state(11, 'unrelated', {'value': 'keep'})
-    try:
-        for label in labels[:3]:
-            notification_menu.handle_callback(callback(row, refs[label]))
-        # Buttons on notifications sent before the redesign reach the same pages.
-        for legacy in ('routes', 'request'):
-            notification_menu.handle_callback(callback(row, store.action_ref(row['id'], legacy)))
-        assert [(kind, value) for kind, mid, value in opened] == [
-            ('log', 'rid-1'), ('model', 'm'), ('key', 'msdev'), ('model', 'm'), ('log', 'rid-1')]
-        assert row['message_id'] not in {mid for _, mid, _ in opened} and len({mid for _, mid, _ in opened}) == 5
-        assert not any(m.startswith('edit') and p.get('message_id') == row['message_id'] for m, p in env[3])
-        assert states.get_state(11)['data'] == {'value': 'keep'}
-        env[0]['apiKeys'] = {}
-        monkeypatch.setattr(apikey_menu, 'open_detail', lambda chat, mid, name: False)
-        notification_menu.handle_callback(callback(row, refs['🔑 Key：msdev']))
-        assert '已被删除或改名' in [p for m, p in env[3] if m == 'editMessageText'][-1]['text']
-    finally:
-        states.clear_all()
 
 
 def test_routing_reasons_are_grouped_translated_and_advised(env):
@@ -277,64 +124,13 @@ def test_routing_reasons_are_grouped_translated_and_advised(env):
     assert '没有任何渠道提供此模型' in content.render(none.record())
 
 
-def test_more_operations_all_reachable_and_confirmation_cancel(env, controlled, monkeypatch):
-    choices=[('quota','额度'),('auth','授权'),('models','模型'),('records','操作记录'),('event','事件'),('refresh_usage','刷新'),('sync_models','同步')]
-    monkeypatch.setattr(actions,'available',lambda e: choices)
-    emit(event());delivery.deliver(env[2][0]); row=store.get('deliveries',env[2][0])
-    more=store.action_ref(row['id'],'more')
-    notification_menu.handle_callback(callback(row,more))
-    markup=[p for m,p in env[3] if m=='editMessageText'][-1]['reply_markup']
-    assert any(b['text']=='下一页' for r in markup['inline_keyboard'] for b in r)
-    next_data=next(b['callback_data'] for r in markup['inline_keyboard'] for b in r if b['text']=='下一页')
-    row['message_id']=store.get('deliveries',row['id'])['panel_id']
-    notification_menu.handle_callback(callback(row,next_data))
-    markup=[p for m,p in env[3] if m=='editMessageText'][-1]['reply_markup']
-    assert any(b['text']=='同步' for r in markup['inline_keyboard'] for b in r)
-
-
-def test_claude_two_stage_confirmation_and_no_plan_secret_persistence(env, controlled):
-    cfg=env[0];cfg['oauthAccounts']=[{'provider':'claude','email':'c@example.test','generationId':'nt-claude'}]
-    _,fake,calls,ops=controlled
-    fake.plan_claude_reset=lambda *a: {'available':True,'plan_token':'SECRET_EXPLAIN','program':'cedar_ember'}
-    def confirm(*args): calls.append('explain-confirmed');return {'plan_token':'SECRET_FINAL','program':'cedar_ember','grant_id':'safe-grant'}
-    def execute(*args): calls.append(('consume',args[-1]));return {'result':'unconfirmed'}
-    fake.confirm_claude_reset=confirm;fake.execute_claude_reset=execute
-    sample=replace(scene('account.quota.blocked'),subject=subjects.account(cfg['oauthAccounts'][0])).record();sample['incident_id']=''
-    results=[]
-    actions.execute(sample,'benefit_plan',11,payload={'kind':'claude_reset'},on_result=results.append);ops.jobs[-1]()
-    first=results[-1]['confirmation'];assert not calls
-    actions.execute(sample,'benefit_execute',11,token=first,on_result=results.append);ops.jobs[-1]()
-    final=results[-1]['confirmation'];assert calls==['explain-confirmed']
-    actions.execute(sample,'benefit_execute',11,token=final,on_result=results.append);ops.jobs[-1]()
-    assert calls[-1]==('consume','SECRET_FINAL') and results[-1]['status']=='unknown'
-    assert 'SECRET' not in json.dumps({d:store.items(d) for d in ('events','deliveries','policy','refs')})
-    with pytest.raises(Exception): actions.execute(sample,'benefit_execute',11,token=final)
-
-
-def test_reauthorize_preserves_existing_input_and_exact_service(env, controlled, monkeypatch):
-    from src.telegram import states
-    calls=[]
-    monkeypatch.setitem(providers.REGISTRY,'openai',replace(providers.REGISTRY['openai'],login=lambda *a:calls.append(a)))
-    sample=scene('account.auth.refresh_failed').record();sample['incident_id']=''
-    env[0]['oauthAccounts'][0].update(enabled=False, disabled_reason='auth_error')
-    states.set_state(11,'other',{'keep':1})
-    try:
-        with pytest.raises(ValueError): actions.reauthorize(sample,11,11,77,'cb')
-        assert not calls
-        states.clear_all()
-        actions.reauthorize(sample,11,11,77,'cb')
-        assert calls[0][-1]['workspace_id']=='w1'
-    finally: states.clear_all()
-
-
 def test_muted_recipient_upgrade_and_family_disabled_recovery(env):
-    emit(event());first=store.get('deliveries',env[2][0])
+    publish(event());first=store.get('deliveries',env[2][0])
     store.mutate('policy',lambda rows:rows.update({f"mute:11:{first['incident_id']}":{'until':9999999999}, f"recipient:22:{event().subject.generation}:quota":{'disabled':True}}))
     env[2].clear()
-    emit(replace(event(), facts={'windows':['5h','7d']}, severity='error'))
+    publish(replace(event(), facts={'windows':['5h','7d']}, severity='error'))
     assert len(env[2])==1
-    delivery.deliver(env[2][0]);assert store.get('deliveries',env[2][0])['state']=='sent'
-    emit(event('account.quota.recovered'))
+    publish(event('account.quota.recovered'))
     assert len(env[2])==2 and store.get('deliveries',env[2][-1])['recipient']==11
 
 
@@ -358,44 +154,11 @@ def test_refresh_failure_actual_committed_truth(env, monkeypatch):
 
 
 def test_auth_recovery_only_once_across_credential_and_background(env):
-    sample=scene('account.auth.refresh_failed');emit(sample)
+    sample=scene('account.auth.refresh_failed');publish(sample)
     reporting.refreshed('openai:same@example.test:w1',source='credential_commit',recovery_only=True)
     reporting.refreshed('openai:same@example.test:w1',source='background')
     assert len(env[2])==4
     assert [e['event_type'] for e in store.items('events').values()]==['account.auth.refresh_failed','account.auth.recovered']
-
-
-@pytest.mark.skipif(os.environ.get("PARROT_UPDATE_NOTIFICATION_MENU") != "1", reason="explicit scoped snapshot regeneration only")
-def test_regenerate_notification_settings_trace(monkeypatch):
-    from src.tests.test_tg_contract_system_settings import CASES, _notifications
-    from src.tests.test_tg_contract_system_helpers import SystemEnv, actual_case
-    case = next(c for c in CASES if c["caseId"] == "TG-SYS-04.001-notifications")
-    fixture = SystemEnv(case, monkeypatch)
-    _notifications(fixture)
-    actual = actual_case(case, fixture)
-    path = Path(__file__).parent / "fixtures" / "tg_contract" / "notification-2026-10-17" / "overrides" / "system.jsonl"
-    # The archive stays immutable. Only the approved notification-settings overlay changes.
-    path.write_text(json.dumps(actual, ensure_ascii=False, separators=(",", ":")) + "\n")
-
-
-def test_shared_task_returns_terminal_receipt_to_each_actor(env, controlled):
-    _,_,calls,ops=controlled
-    sample=saved_event('account.quota.blocked');one=[];two=[]
-    a=actions.execute(sample,'refresh_usage',11,on_result=one.append)
-    b=actions.execute(sample,'refresh_usage',22,on_result=two.append)
-    assert a['id']==b['id'] and len(ops.jobs)==1
-    ops.jobs[0]()
-    assert one[0]['status']==two[0]['status']=='succeeded' and len(calls)==1
-
-
-def test_panel_edit_unknown_not_reported_opened(env):
-    emit(event());delivery.deliver(env[2][0]);row=store.get('deliveries',env[2][0])
-    ref=store.action_ref(row['id'],'event')
-    delivery.install(lambda method,payload: {'ok':True,'result':{'message_id':700}} if method=='sendMessage' else None,recover=False)
-    notification_menu.handle_callback(callback(row,ref))
-    latest=store.get('deliveries',row['id'])
-    assert latest['state']=='sent' and latest['panel_state']=='unknown'
-    assert '未确认' in env[3][-1][1] and '已打开' not in env[3][-1][1]
 
 
 def test_all_four_store_routes_share_system_incident_not_provider(env):
@@ -412,7 +175,7 @@ def test_all_four_store_routes_share_system_incident_not_provider(env):
 def test_generation_rename_retains_incident_and_historical_name(env,monkeypatch):
     from src import channel_state
     original=event().subject
-    emit(event())
+    publish(event())
     account=env[0]['oauthAccounts'][0]
     old_key='oauth:openai:same@example.test:w1'
     account['email']='renamed@example.test';account['label']='New Name'
@@ -420,7 +183,7 @@ def test_generation_rename_retains_incident_and_historical_name(env,monkeypatch)
     channel_state._install_alias(old_key,'oauth:openai:renamed@example.test:w1')
     renamed=subjects.account(account)
     assert subjects.current(original)['account']['label']=='New Name'
-    assert not emit(replace(event(),subject=renamed))
+    assert not publish(replace(event(),subject=renamed))
     stored=next(iter(store.items('events').values()))
     assert stored['subject']['label']=='A<b>'
     assert store.incident_for('account.quota.blocked',original)==store.incident_for('account.quota.blocked',renamed)
@@ -436,86 +199,21 @@ def test_registered_units_unknown_never_zero(env):
     assert 'used' not in zh[-1] and 'total' not in zh[-1]
 
 
-def test_real_control_adapter_fetches_one_account_only_and_never_monitor(env,monkeypatch):
-    from types import SimpleNamespace
-    from src.management_control.oauth.account_mutations import OAuthAccountMutationControlMixin
-    from src import oauth_manager as om
-    cfg=env[0];target=copy.deepcopy(cfg['oauthAccounts'][0]);key='openai:same@example.test:w1'
-    calls=[]
-    async def fetch(account_id): calls.append(('fetch',account_id));return {'five_hour':{'utilization':3}}
-    async def models(account_id):calls.append(('models',account_id));return {'action':'updated'}
-    class Control(OAuthAccountMutationControlMixin):
-        backend=SimpleNamespace(fetch_usage_snapshot=fetch,refresh_account_models=models)
-        def _require(self,*a): pass
-        def _account(self,k):
-            assert k==key
-            return cfg['oauthAccounts'][0]
-        def _save_and_evaluate_usage(self,k,u):calls.append(('evaluate',k));return u,{'action':'noop'}
-    c=Control()
-    monkeypatch.setattr(om,'quota_monitor_once',lambda:pytest.fail('global monitor forbidden'))
-    assert c.notification_operation(actions._context(11),key,target,'refresh_usage')['status']=='succeeded'
-    assert c.notification_operation(actions._context(11),key,target,'sync_models')['status']=='succeeded'
-    assert calls==[('fetch',key),('evaluate',key),('models',key)]
-
-
-def test_no_capability_or_protection_never_synthesizes_write(env,controlled,monkeypatch):
-    monkeypatch.setenv('PARROT_NO_REFRESH','1')
-    sample=scene('account.auth.refresh_failed').record();sample['incident_id']=''
-    assert 'refresh_token' not in dict(actions.available(sample))
-    account=env[0]['oauthAccounts'][0]
-    account['provider']='never_registered'
-    unknown=replace(scene('account.quota.blocked'),subject=subjects.account(account)).record();unknown['incident_id']=''
-    assert not set(dict(actions.available(unknown))) & {'refresh_usage','sync_models','refresh_token','reauthorize','benefits'}
-
-
 def test_initialization_result_not_silenced_and_continuation_does_not_persist_secret(env):
     from src.notifications.operations import present
     env[0]['notifications']['enabled']=False
     result=present(11,None,event().subject,operation='导入结果',stages=[{'name':'账户保存','status':'succeeded'}],
         result_text='请发送账户名称',continuation=[[{'text':'跳过命名','callback_data':'oa:zh:name_skip:nonce'}]])
     rows=list(store.items('deliveries').values())
-    assert len(rows)==1 and rows[0]['transactional'] and rows[0]['state']=='sent'
-    assert any('请发送账户名称' in p['text'] for m,p in env[3] if m=='sendMessage')
+    assert len(rows)==1 and rows[0]['transactional'] and rows[0]['state']=='queued'
     assert 'nonce' not in json.dumps(store.items('events'))
 
 
 def test_legacy_migration_cannot_erase_new_durable_notification_domains(env):
-    emit(event())
+    publish(event())
     before={domain:store.items(domain) for domain in ('events','incidents','deliveries','policy')}
     env[1].install_migration({'performance_stats':{},'workbuddy_actions':{}})
     assert before=={domain:store.items(domain) for domain in before}
-
-
-def test_system_notification_shortcut_opens_page_below_and_rejects_others(env, monkeypatch):
-    from src.telegram import bot, ui
-    dispatched, answers = [], []
-    monkeypatch.setattr(bot, '_handle_callback', dispatched.append)
-    monkeypatch.setattr(ui, 'answer_cb', lambda *args, **kwargs: answers.append(args))
-    cb = {'id': 'cb', 'from': {'id': 11}, 'data': 'nt:open:translation', 'message': {'chat': {'id': 11}, 'message_id': 5}}
-    notification_menu.handle_callback(cb)
-    page = [i for i, (m, p) in enumerate(env[3]) if m == 'sendMessage']
-    assert env[3][page[-1]][1]['text'] == '正在打开…'
-    assert dispatched[0]['data'] == 'tl:show' and dispatched[0]['message']['message_id'] == page[-1] + 101
-    notification_menu.handle_callback({**cb, 'data': 'nt:open:anything'})
-    notification_menu.handle_callback({**cb, 'from': {'id': 99}, 'message': {'chat': {'id': 99}, 'message_id': 5}})
-    assert len(dispatched) == 1 and len(answers) == 2
-
-
-def test_status_alert_is_translated_with_event_page_and_mute_buttons(monkeypatch):
-    from src import status_monitor as sm
-    from src.telegram import ui
-    monkeypatch.setattr(ui, 'register_code', lambda payload: 'abcd1234')
-    inc = {'id': 'inc1', 'name': 'Elevated errors', 'impact': 'minor', 'status': 'investigating',
-           'created_at': '2026-10-21T14:05:00Z', 'shortlink': 'https://stspg.io/x'}
-    text = sm._format_new_incident('openai', inc)
-    assert '影响：轻微' in text and '调查中' in text and '开始：2026-10-21 22:05' in text
-    assert 'minor' not in text and 'investigating' not in text and 'stspg.io' not in text
-    row = sm._incident_buttons('openai', inc)['inline_keyboard'][0]
-    assert row[0] == {'text': '🔗 事件页', 'url': 'https://stspg.io/x'}
-    assert row[1]['callback_data'] == 'stat:mute:abcd1234'
-    assert sm._incident_buttons('openai', inc, mute=False)['inline_keyboard'] == [[row[0]]]
-    resolved = sm._format_resolved('openai', {**inc, 'resolved_at': '2026-10-21T15:00:00Z'})
-    assert '已恢复：Elevated errors' in resolved and '恢复：2026-10-21 23:00' in resolved
 
 
 def test_translation_failure_alert_uses_switch_and_links_settings(monkeypatch):
@@ -528,15 +226,3 @@ def test_translation_failure_alert_uses_switch_and_links_settings(monkeypatch):
     assert key == 'translation_failed' and 'tr-&lt;main&gt;' in text
     assert kw['reply_markup']['inline_keyboard'][0][0]['callback_data'] == 'nt:open:translation'
 
-
-def test_apikey_detail_opens_only_existing_key_for_admin(monkeypatch):
-    from src.telegram import ui
-    from src.telegram.menus import apikey_menu
-    opened = []
-    monkeypatch.setattr(ui, 'is_admin', lambda chat: chat == 11)
-    monkeypatch.setattr(apikey_menu, '_get_entry', lambda name: {'name': name} if name == 'msdev' else None)
-    monkeypatch.setattr(apikey_menu, '_edit_cached_detail', lambda *args, **kwargs: opened.append((args, kwargs)) or True)
-    assert apikey_menu.open_detail(11, 7, 'msdev') is True
-    assert opened == [((11, 7, 'msdev', 1), {'start_view': True})]
-    assert apikey_menu.open_detail(11, 8, 'gone') is False and apikey_menu.open_detail(99, 9, 'msdev') is False
-    assert len(opened) == 1

@@ -3,15 +3,11 @@ from __future__ import annotations
 import copy
 import json
 import os
-import threading
 
 import pytest
 
 from src import config
 from src.management_auth import (
-    ApprovalError,
-    ApprovalService,
-    ApprovalStatus,
     AuthMethod,
     AuthenticationRateLimited,
     ManagementStateStore,
@@ -76,23 +72,6 @@ def make_sessions(
     )
 
 
-def make_approvals(
-    store,
-    clock,
-    notifier,
-    *,
-    admins=(42,),
-    configured=True,
-    ttl=180,
-):
-    return ApprovalService(
-        store,
-        clock=clock,
-        ttl_seconds=ttl,
-        admin_ids_provider=lambda: tuple(admins),
-        telegram_configured_provider=lambda: configured,
-        notifier=notifier,
-    )
 
 
 def test_missing_management_key_has_documented_format_and_is_stable(monkeypatch):
@@ -111,7 +90,6 @@ def test_management_config_backfill_persists_private_key_without_printing_it(cap
         "apiKeys": {},
         "oauthAccounts": [],
         "channels": [],
-        "telegram": {"botToken": "", "adminIds": []},
     }
     try:
         with open(config.path(), "w", encoding="utf-8") as stream:
@@ -235,26 +213,18 @@ def test_revoke_all_and_key_rotation_change_generation(tmp_path):
 
 
 def test_reset_key_signs_out_only_key_sessions_and_survives_restart(tmp_path):
-    from src.management_auth.principal import ADMINISTRATOR_CAPABILITIES, Role
     clock = Clock()
     store = make_store(tmp_path, clock)
     sessions = make_sessions(store, clock)
     keyed = sessions.create_from_management_key(FAKE_KEY, source="key", request_id="r1")
-    approved = sessions.issue_for_principal(
-        subject_id="telegram:42", auth_method=AuthMethod.TELEGRAM_APPROVAL,
-        roles=(Role.ADMINISTRATOR,), capabilities=ADMINISTRATOR_CAPABILITIES,
-    )
     assert sessions.rotate_management_key(OTHER_FAKE_KEY) == 1
     with pytest.raises(SessionAuthenticationError):
         sessions.verify(keyed.credential)
-    assert sessions.verify(approved.credential)
     with pytest.raises(SessionAuthenticationError):
         sessions.create_from_management_key(FAKE_KEY, source="old", request_id="r2")
     assert sessions.create_from_management_key(OTHER_FAKE_KEY, source="new", request_id="r3")
-    # A restart with the reset key finds the same fingerprint and keeps every session.
     restarted = make_sessions(store, clock, key=OTHER_FAKE_KEY)
-    assert restarted.verify(approved.credential)
-
+    assert restarted.verify(sessions.create_from_management_key(OTHER_FAKE_KEY, source="newer", request_id="r4").credential)
 
 def test_management_key_attempts_are_rate_limited_without_reason_or_secret(tmp_path):
     clock = Clock()
@@ -270,145 +240,3 @@ def test_management_key_attempts_are_rate_limited_without_reason_or_secret(tmp_p
     assert sessions.create_from_management_key(
         FAKE_KEY, source="same", request_id="after-window",
     )
-
-
-def test_telegram_approval_fails_closed_and_never_notifies_with_secrets(tmp_path):
-    clock = Clock()
-    store = make_store(tmp_path, clock)
-    notifier = FakeNotifier()
-    for admins, configured in (((42,), False), ((), True)):
-        service = make_approvals(
-            store, clock, notifier, admins=admins, configured=configured,
-        )
-        with pytest.raises(ApprovalError) as unavailable:
-            service.create(
-                client_name="browser",
-                source_address="203.0.113.4",
-                device_summary="test-device",
-                request_id="closed",
-            )
-        assert unavailable.value.reason == "unavailable"
-    assert notifier.calls == []
-
-
-def test_telegram_approval_is_browser_bound_one_time_and_atomic(tmp_path):
-    clock = Clock()
-    store = make_store(tmp_path, clock)
-    notifier = FakeNotifier()
-    approvals = make_approvals(store, clock, notifier)
-    sessions = make_sessions(store, clock)
-    issued = approvals.create(
-        client_name="test-browser",
-        source_address="203.0.113.8",
-        device_summary="fake-device",
-        request_id="approval-create",
-    )
-    assert issued.expires_at.timestamp() - clock.value == 180
-    assert approvals.get(issued.approval_id, issued.exchange_secret).status is ApprovalStatus.PENDING
-    assert len(notifier.calls) == 1
-    admin_ids, notification = notifier.calls[0]
-    assert admin_ids == (42,)
-    assert notification.approve_callback.startswith("mauth:a:map_")
-    assert len(notification.approve_callback.encode()) <= 64
-    assert issued.exchange_secret not in repr(notification)
-    assert FAKE_KEY not in repr(notification)
-
-    with pytest.raises(ApprovalError) as wrong_admin:
-        approvals.decide(issued.approval_id, telegram_user_id=99, approved=True)
-    assert wrong_admin.value.reason == "forbidden"
-    assert approvals.decide(
-        issued.approval_id, telegram_user_id=42, approved=True,
-    ) is ApprovalStatus.APPROVED
-    with pytest.raises(ApprovalError) as repeated_decision:
-        approvals.decide(
-            issued.approval_id, telegram_user_id=42, approved=False,
-        )
-    assert repeated_decision.value.reason == "alreadyDecided"
-    assert approvals.get(
-        issued.approval_id, issued.exchange_secret,
-    ).status is ApprovalStatus.APPROVED
-
-    successes = []
-    failures = []
-
-    def exchange():
-        try:
-            successes.append(sessions.create_from_telegram_approval(
-                approval_id=issued.approval_id,
-                exchange_secret=issued.exchange_secret,
-                request_id="approval-exchange",
-            ))
-        except SessionAuthenticationError as exc:
-            failures.append(exc.reason)
-
-    threads = [threading.Thread(target=exchange) for _ in range(2)]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join()
-    assert len(successes) == 1 and failures == ["consumed"]
-    assert successes[0].principal.auth_method is AuthMethod.TELEGRAM_APPROVAL
-    assert approvals.get(
-        issued.approval_id, issued.exchange_secret,
-    ).status is ApprovalStatus.CONSUMED
-    assert sessions.verify(successes[0].credential).principal.session_id
-    audit = repr(store.audit_snapshot())
-    assert issued.exchange_secret not in audit
-    assert successes[0].credential not in audit
-
-
-def test_approval_denial_expiry_cross_challenge_and_secret_replay(tmp_path):
-    clock = Clock()
-    store = make_store(tmp_path, clock)
-    notifier = FakeNotifier()
-    approvals = make_approvals(store, clock, notifier, ttl=180)
-    sessions = make_sessions(store, clock)
-    denied = approvals.create(
-        client_name="denied",
-        source_address="source-a",
-        device_summary=None,
-        request_id="denied",
-    )
-    approvals.decide(denied.approval_id, telegram_user_id=42, approved=False)
-    with pytest.raises(ApprovalError) as repeated_denial:
-        approvals.decide(denied.approval_id, telegram_user_id=42, approved=False)
-    assert repeated_denial.value.reason == "alreadyDecided"
-    with pytest.raises(SessionAuthenticationError) as denied_exchange:
-        sessions.create_from_telegram_approval(
-            approval_id=denied.approval_id,
-            exchange_secret=denied.exchange_secret,
-            request_id="denied-exchange",
-        )
-    assert denied_exchange.value.reason == "denied"
-
-    pending = approvals.create(
-        client_name="expires",
-        source_address="source-b",
-        device_summary=None,
-        request_id="expires",
-    )
-    clock.advance(181)
-    assert approvals.get(pending.approval_id, pending.exchange_secret).status is ApprovalStatus.EXPIRED
-
-    first = approvals.create(
-        client_name="first",
-        source_address="source-c",
-        device_summary=None,
-        request_id="cross-1",
-    )
-    second = approvals.create(
-        client_name="second",
-        source_address="source-d",
-        device_summary=None,
-        request_id="cross-2",
-    )
-    approvals.decide(first.approval_id, telegram_user_id=42, approved=True)
-    with pytest.raises(SessionAuthenticationError) as cross:
-        sessions.create_from_telegram_approval(
-            approval_id=first.approval_id,
-            exchange_secret=second.exchange_secret,
-            request_id="cross",
-        )
-    assert cross.value.reason == "failed"
-    with pytest.raises(ApprovalError):
-        approvals.get(first.approval_id, "wrong-browser-secret")

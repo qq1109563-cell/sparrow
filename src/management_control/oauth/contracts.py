@@ -1,7 +1,7 @@
 """Management-only OAuth contract helpers.
 
-These helpers deliberately do not alter Telegram/raw domain values.  They are used
-when typed Management API DTOs, plans, operations, and audit records are built.
+These helpers are used when typed Management API DTOs, plans, operations, and
+audit records are built.
 """
 
 from __future__ import annotations
@@ -167,14 +167,16 @@ def audit_failures(action: str, *, target_arg: str | None = None, target: str = 
     return decorate
 
 
-# Providers whose identity is not an e-mail but still appear in TG's
-# 「移除失效账户」 list (src/telegram/menus/oauth_menu.py::_invalid_accounts).
+# Providers whose identity is not an e-mail but are still eligible for the
+# Management API's invalid-account view.
 INVALID_LISTED_PROVIDERS = frozenset({"workbuddy", "zhipu", "qoder"})
 
 
 def invalid_account(account: Mapping[str, Any], provider: str | None = None) -> bool:
-    """TG's 「失效账户」 predicate: an auth_error account with an e-mail, or a
-    WorkBuddy / Zhipu / Qoder account (identified without an e-mail).
+    """Return whether an account belongs in the invalid-account view.
+
+    This covers an auth_error account with an e-mail, or a WorkBuddy / Zhipu /
+    Qoder account identified without an e-mail.
 
     The single shared predicate for listInvalidOAuthAccounts, the summary
     ``invalid`` flag and planInvalidOAuthAccountDeletion.

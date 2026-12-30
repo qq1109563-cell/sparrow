@@ -15,15 +15,11 @@ from src.channel.workbuddy_oauth_channel import WorkBuddyOAuthChannel, CLIENT_ID
 from src.management_control import ManagementError, ManagementErrorCode
 from src.management_control.oauth import CompleteOAuthLoginCommand, OAuthProvider
 from src.oauth.workbuddy import actions, billing, catalog, common
-from src.telegram import menu_cache, states, ui
-from src.telegram.menus import workbuddy_oauth_menu as wb
 from src.tests.test_workbuddy_actions import action_env
 from src.tests.test_workbuddy_channel import env as channel_env, wire_json
 from src.tests.test_workbuddy_lifecycle import account, context, control
 from src.tests.test_workbuddy_provider import credential
-from src.tests.test_workbuddy_telegram import tg, click
 
-_REAL_LOGIN_START = wb._start_login_worker
 
 
 def ready_flow(ctl, key, monkeypatch, **changes):
@@ -128,88 +124,10 @@ def test_completed_flow_is_private_idempotent_after_ttl_and_cannot_resurrect_del
     assert saved.account_id == result.account_id and not om.list_accounts() and poll.call_count == 1
 
 
-@pytest.mark.parametrize("change_state", [False, True])
-def test_real_login_worker_does_not_block_or_overwrite_other_views(tg, monkeypatch, change_state):
-    key, ctl, _, output, *_ = tg
-    entered, release = threading.Event(), threading.Event()
-    threads = []
-    def start(worker):
-        thread = _REAL_LOGIN_START(worker)
-        threads.append(thread)
-        return thread
-    monkeypatch.setattr(wb, "_start_login_worker", start)
-    monkeypatch.setattr(ctl.backend, "workbuddy_start_login", lambda: {
-        "status": "pending", "realm": "cn", "auth_url": "https://www.codebuddy.cn/login", "state": "fixture"})
-    def poll(payload):
-        entered.set()
-        assert release.wait(3)
-        payload.update(status="ready", entry=dict(om.get_account(key), access_token="async-fixture-at"))
-    monkeypatch.setattr(ctl.backend, "workbuddy_poll_login", poll)
-    try:
-        wb.handle_callback(42, 900, "cb", "oa:wb:login")
-        assert entered.wait(2)  # Handler already returned while vendor is blocked.
-        menu_cache.begin_view(42, 900)
-        ui.edit(42, 900, "另一页", reply_markup=ui.inline_kb([]))
-        if change_state:
-            states.set_state(42, "another_input", {"keep": True})
-        release.set()
-        threads[0].join(timeout=3)
-        assert not threads[0].is_alive()
-        assert output[-1][0] == "另一页" and om.get_account(key)["access_token"] == "async-fixture-at"
-        if change_state:
-            assert states.get_state(42)["action"] == "another_input"
-        else:
-            assert states.get_state(42) is None
-        assert not wb._login_jobs
-    finally:
-        release.set()
-        for thread in threads:
-            thread.join(timeout=3)
 
 
-@pytest.mark.parametrize("outcome", ["cancel", "expired"])
-def test_login_worker_stops_without_saving_on_cancel_or_expiry(tg, monkeypatch, outcome):
-    key, ctl, ledger, output, _, _, clock = tg
-    monkeypatch.setattr(ctl.backend, "workbuddy_start_login", lambda: {
-        "status": "pending", "realm": "cn", "auth_url": "https://www.codebuddy.cn/login", "state": "fixture"})
-    poll = Mock(side_effect=AssertionError("expired/cancelled login must not poll vendor"))
-    monkeypatch.setattr(ctl.backend, "workbuddy_poll_login", poll)
-    wb.handle_callback(42, 900, "cb", "oa:wb:login")
-    if outcome == "cancel":
-        click(tg, "取消")
-    else:
-        clock[0] += timedelta(seconds=301)
-    ledger["login_workers"].pop(0)()
-    assert states.get_state(42) is None and not wb._login_jobs and poll.call_count == 0
-    assert om.get_account(key)["access_token"] == "fixture-at"
-    if outcome == "expired":
-        assert "过期" in output[-1][0]
 
 
-def test_login_continues_after_vendor_error_and_telegram_edit_error(tg, monkeypatch):
-    key, ctl, ledger, output, _, _, clock = tg
-    monkeypatch.setattr(ctl.backend, "workbuddy_start_login", lambda: {
-        "status": "pending", "realm": "cn", "auth_url": "https://www.codebuddy.cn/login", "state": "fixture"})
-    calls = []
-    def poll(payload):
-        calls.append(1)
-        if len(calls) == 1:
-            raise common.WorkBuddyError("request", status=503)
-        payload.update(status="ready", entry=dict(om.get_account(key), access_token="retry-fixture-at"))
-    monkeypatch.setattr(ctl.backend, "workbuddy_poll_login", poll)
-    wb.handle_callback(42, 900, "cb", "oa:wb:login")
-    job = wb._login_jobs[42]
-    monkeypatch.setattr(job["wake"], "wait", lambda timeout: clock.__setitem__(0, clock[0] + timedelta(seconds=5)))
-    edit, edits = ui.edit, []
-    def fail_edit_once(*args, **kwargs):
-        edits.append(1)
-        if len(edits) == 1:
-            raise OSError("fixture Telegram delivery failure")
-        return edit(*args, **kwargs)
-    monkeypatch.setattr(ui, "edit", fail_edit_once)
-    ledger["login_workers"].pop(0)()
-    assert len(calls) == 2 and "授权已更新" in output[-1][0]
-    assert om.get_account(key)["access_token"] == "retry-fixture-at" and not wb._login_jobs
 
 
 @pytest.mark.parametrize("realm,profile,domain", [

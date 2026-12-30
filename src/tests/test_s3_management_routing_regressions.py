@@ -13,7 +13,7 @@ from src.management_control.oauth import OAuthBackend, OAuthControl
 from src.management_control.proxy import ProxyControl
 from src.proxy import manager as proxy_manager
 from src.proxy.connector import SOCKS5Connector, connector_from_config, parse_proxy_url
-from src.tests.test_management_mapping_support import domain_client
+from src.tests.test_model_registry_admin import domain_client
 
 
 class _ModelChannel:

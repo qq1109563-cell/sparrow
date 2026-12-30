@@ -1,4 +1,4 @@
-"""Structured notification facade. Business callers supply facts, never Telegram HTML."""
+"""Structured notification facade. Business callers supply notification facts."""
 from .events import NotificationEvent, Effect
 from . import subjects
 
@@ -18,7 +18,8 @@ def emit(event, *, recipients=None, transactional=False):
         if record["version"] == 0:
             record["version"] = store.next_version(event.subject)
         cfg = config.get()
-        targets = recipients if recipients is not None else (cfg.get("telegram") or {}).get("adminIds", [])
+        # Recipients are explicit. No transport-specific default is applied.
+        targets = recipients or []
         targets = sorted({int(value) for value in targets})
         queued = store.record(record, cfg.get("notifications") or {}, targets, transactional=transactional)
         accepted = 0

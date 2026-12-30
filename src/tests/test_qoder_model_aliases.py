@@ -8,10 +8,7 @@ import pytest
 from src import config, model_state
 from src.channel import registry
 from src.channel.qoder_oauth_channel import QoderOAuthChannel
-from src.management_control.models import ModelCenterControl, ModelFilters, ModelSourceRef
 from src.oauth.qoder import catalog
-from src.telegram.menus import model_center_menu, oauth_account_models_menu
-from src.telegram.menus.model_center_catalog import _model_display_name, _qoder_rate_lines
 from src.tests import test_protocol_fake_upstreams as fake
 from src.tests.test_qoder_channel import env, call, frames, request_body
 
@@ -78,40 +75,6 @@ def test_legacy_global_disable_and_hide_apply_to_alias_discovery(env):
     assert not registry._model_discovery_visible(channel, "qoder-ultimate")
 
 
-def test_model_center_and_account_pages_show_only_downstream_names(env, monkeypatch):
-    _, channel = env
-    control = ModelCenterControl()
-    page = control.list_models(filters=ModelFilters(text="Ultimate"))
-    view = next(item for item in page.items if item.model_id == "ultimate")
-    assert view.aliases == ("qoder-ultimate",)
-    assert _model_display_name(view, None) == "qoder-ultimate"
-    assert view.sources[0].outbound_model == "ultimate"
-    assert _model_display_name(replace(view, sources=(replace(view.sources[0], provider="openai"),)), None) == "ultimate"
-    account_text, _ = oauth_account_models_menu.render(channel.account_key)
-    assert "<code>qoder-ultimate</code>" in account_text
-    assert "调用名" not in account_text
-    assert "<code>Ultimate</code>" not in account_text
-    assert "💳 积分倍率：×2" in account_text
-    assert _qoder_rate_lines(view, None) == ["💳 Qoder 积分倍率：×2"]
-    detail_text, _ = oauth_account_models_menu._detail_render(channel.account_key, "ultimate",
-        model_page=1, account_page=1, filter_key="all")
-    assert "完整 ID: <code>qoder-ultimate</code>" in detail_text
-    assert "显示名称" not in detail_text
-    assert "积分倍率: <code>×2</code>" in detail_text
-    monkeypatch.setattr(model_center_menu, "_CONTROL", control)
-    monkeypatch.setattr(model_center_menu, "_ctx", control.bind_telegram_actor)
-    monkeypatch.setitem(model_center_menu._sessions, 987654, model_center_menu._Session())
-    list_text, _ = model_center_menu._model_list_render(987654)
-    assert "<code>qoder-ultimate</code>" in list_text
-    assert "调用名" not in list_text
-    assert "<code>Ultimate</code>" not in list_text
-    center_detail, _ = model_center_menu._detail_render(987654, view.resource_key)
-    assert "<b>qoder-ultimate</b>" in center_detail
-    assert "别名：" not in center_detail
-    assert "上游名：<code>ultimate</code>" not in center_detail
-    assert "💳 Qoder 积分倍率：×2" in center_detail
-
-
 @pytest.mark.parametrize("record,label", [
     ({}, ""), ({"qoderRate": None, "qoderFree": False}, ""),
     ({"qoderRate": 2.0}, "×2"), ({"qoderRate": 0.5}, "×0.5"),
@@ -126,14 +89,5 @@ def test_credit_rate_labels_use_known_fees_and_free_flags(record, label):
     assert catalog.credit_label(missing) == ""
 
 
-def test_credit_rates_stay_account_scoped_when_rates_differ(env):
-    control = ModelCenterControl()
-    view = next(item for item in control.list_models().items if item.model_id == "ultimate")
-    first = view.sources[0]
-    second = replace(first, id="qoder:global:second", effective_metadata={"qoderRate": 8.0})
-    combined = replace(view, sources=(first, second))
-    assert _qoder_rate_lines(combined, ModelSourceRef(first.type, first.id)) == ["💳 Qoder 积分倍率：×2"]
-    assert _qoder_rate_lines(combined, ModelSourceRef(second.type, second.id)) == ["💳 Qoder 积分倍率：×8"]
-    assert _qoder_rate_lines(combined, None) == ["💳 Qoder 积分倍率：×2 / ×8（随账户不同，详见详情）"]
-    absent = replace(view, sources=(replace(first, effective_metadata={}),))
-    assert _qoder_rate_lines(absent, None) == []
+
+

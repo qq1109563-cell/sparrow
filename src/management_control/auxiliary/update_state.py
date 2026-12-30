@@ -1,12 +1,11 @@
 """Resumable update state for browser clients (WebUI round 2).
 
 A stage plan token is returned once by ``stageUpdate`` and lives only in the
-page that staged it. After a reload, another browser, a Telegram stage or an
-automatic stage there is no token, so :meth:`issue_activation_plan` mints a
-fresh actor-bound plan for the *currently staged* target. It requires the same
-``management.update`` capability as staging plus ``If-Match`` on the current
-state revision, and it retires any previously issued plan, so a leaked old
-token can never activate.
+page that staged it. After a reload or an automatic stage there is no token, so
+:meth:`issue_activation_plan` mints a fresh actor-bound plan for the
+*currently staged* target. It requires the same ``management.update``
+capability as staging plus ``If-Match`` on the current state revision, and it
+retires any previously issued plan, so a leaked old token can never activate.
 """
 
 from __future__ import annotations

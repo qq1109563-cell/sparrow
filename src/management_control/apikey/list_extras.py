@@ -1,23 +1,15 @@
-"""API-key list facts Telegram shows beyond ApiKeyView (round 3).
-
-* ``history_totals``: lifetime request count per key (TG 「闲置（历史 N 次）」),
-  read through the non-blocking statistics cache.
-* ``list_summary``: TG list header (共 / 活跃 / 停用 / 闲置 / 本月次数 / ↑↓).
-"""
+"""Additional API-key list facts for the management API."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from src import log_db
-from src.management_auth import AuthMethod
 
 
 def history_totals(context, statistics: Any = log_db) -> tuple[dict[str, int], bool]:
     from src.management_control.stats_cache import STATS_CACHE
 
-    if context is not None and context.actor.auth_method is AuthMethod.TELEGRAM_ADMIN:
-        return {}, False
     try:
         if statistics is not log_db:
             return dict(statistics.request_totals_by_apikey() or {}), False

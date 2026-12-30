@@ -1,4 +1,4 @@
-"""HTTP adapter for the same confirmed controls used by Telegram."""
+"""HTTP adapter for the confirmed Zhipu management controls."""
 from __future__ import annotations
 
 from typing import Annotated

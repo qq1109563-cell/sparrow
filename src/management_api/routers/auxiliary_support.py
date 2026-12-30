@@ -25,7 +25,7 @@ def get_bound_auxiliary_controls(
     current = getattr(request.app.state, "management_auxiliary_controls", None)
     owner = getattr(request.app.state, "management_auxiliary_controls_runtime", None)
     # Owner-less controls are an explicit composition/test seam. API-created
-    # controls are runtime-owned and must never reuse Telegram's unaudited singleton.
+    # controls are runtime-owned and must never reuse an unaudited singleton.
     if isinstance(current, AuxiliaryControls) and (owner is None or owner is runtime):
         current.bind_operations(runtime.operations, runtime.operation_registry)
         return current

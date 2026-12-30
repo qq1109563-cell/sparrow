@@ -6,9 +6,7 @@ import time
 
 import pytest
 
-from src.tests.test_openai_oauth_quota import (
-    _import_modules, _MockResp, _UiRecorder, _preheat_oauth_menu_windows,
-)
+from src.tests.test_openai_oauth_quota import _import_modules, _MockResp
 from src.tests.test_codex_quota_fragments import _account, _save_headers
 
 
@@ -56,28 +54,6 @@ def _cached(m, key, *, direct=False, threshold=95):
         usage = manager.usage_from_quota_row(m["state_db"].quota_load(key))
         return manager.evaluate_and_toggle_by_usage(key, usage, threshold=threshold, fresh=False)
     return manager.evaluate_and_toggle_by_cached_quota(key, threshold=threshold)
-
-
-def test_reopening_menu_does_not_redisable_recovered_account(m, monkeypatch):
-    key, channel = _account(m, "menu-gate")
-    _wham(m, key, int(time.time() * 1000) - 60000)
-    # Use the ordinary response sampler, not a hand-built menu snapshot.
-    m["failover"]._maybe_record_codex_snapshot(channel, _MockResp(_LOW_HEADERS))
-    _preheat_oauth_menu_windows(m)
-    recorder = _UiRecorder()
-    monkeypatch.setattr(m["ui"], "api", recorder)
-    for callback in ("open", "reopen", "reopen-again"):
-        m["oauth_menu"].show(42, 100, callback)
-        account = m["oauth_manager"].get_account(key)
-        assert account["enabled"] is True
-        assert account.get("disabled_reason") is None
-        text = recorder.last("editMessageText")["text"]
-        assert "配额禁用" not in text
-        assert "48%" in text and "8%" in text
-    # Preserve the original WHAM facts, rather than rewriting stored truth.
-    original = json.loads(m["state_db"].quota_load(key)["raw_data"])
-    assert original["openai"]["allowed"] is False
-    assert original["openai"]["limit_reached"] is True
 
 
 @pytest.mark.parametrize("direct", [False, True])

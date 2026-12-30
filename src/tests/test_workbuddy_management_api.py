@@ -206,13 +206,13 @@ def test_workbuddy_import_paths_rejected_without_writes_or_secret_echo(api, monk
 def test_shared_control_also_rejects_removed_workbuddy_import(api, monkeypatch, kind):
     from src.management_control import ManagementError, ManagementErrorCode
     from src.management_control.oauth import CreateOAuthAccountCommand, OAuthProvider
-    from src.management_control.oauth.menu_bridge import telegram_context
+    from src.tests.test_workbuddy_lifecycle import context as management_context
     from src.management_control.oauth.models import ManualCredential, JsonCredential, RefreshTokenCredential
     _, _, state, ctl, _, _ = api
     before = copy.deepcopy(config.get()["oauthAccounts"])
     parser = Mock(side_effect=AssertionError("removed import parser must not run"))
     monkeypatch.setattr(ctl.backend, "parse_import", parser)
-    context = telegram_context(42)
+    context = management_context()
     with pytest.raises(ManagementError) as caught:
         if kind == "batch":
             ctl.preview_import(context, format="workbuddy", payload="not-json")

@@ -9,14 +9,14 @@ import pytest
 
 from src.management_control import ManagementError, ManagementErrorCode
 from src.management_control.oauth import OAuthProvider
-from src.management_control.oauth.menu_bridge import telegram_context
+from src.tests.webui_support import webui_context
 from src.tests.management_oauth_fakes import build_control
 
 OPENAI_ID = "openai:admin@example.test:workspace-1"
 
 
 def _ctx():
-    return telegram_context(42)
+    return webui_context("round2-features")
 
 
 def _claude(backend, account_id="claude:ok@example.test"):
@@ -186,7 +186,7 @@ def test_item9_proxy_target_validation():
 
 
 # ── item 10: usage sections ────────────────────────────────────────────────
-def test_item10_usage_sections_cover_tg_details():
+def test_item10_usage_sections_cover_usage_details():
     from src.management_control.oauth.usage_sections import build_usage_sections
 
     class Backend:

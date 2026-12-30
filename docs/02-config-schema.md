@@ -102,14 +102,14 @@ OAuth 备用模型已退役。普通对话只使用账户 `models` 的成功同�
   // 该值仅作用于既有冻结的 Codex Responses installation carriers，
   // 不扩展到 session/full 或非 OpenAI OAuth 渠道。
 
-  // Cursor 账户由 TG「Cursor 登录」自动写入：provider/type=cursor；subject/sub
+  // Cursor 账户由 Web 管理界面登录写入：provider/type=cursor；subject/sub
   // 来自 Access Token JWT，并始终作为稳定内部主键。Parrot 会用同一 Token 合成
   // Cursor Web 会话并调用 /api/auth/me，同步真实 email、姓名、用户 ID 与邮箱验证状态；
   // Web 资料临时失败时只回退哈希展示名，不阻断登录或覆盖此前已验证资料。
   // models 是下游可见 canonical ids；cursor_model_catalog 保存该账号 AvailableModels
   // 的上下文、Max Context 和真实 legacy_slugs。这些账号专属元数据不写入
   // modelBindings，也不继承 models.dev。所有具备独立 Max Context 档位的模型
-  // 默认开启；cursor_max_context_disabled_models 仅保存用户在 TG 详情中关闭的
+  // 默认开启；cursor_max_context_disabled_models 仅保存用户在账户详情中关闭的
   // canonical id 例外列表，并按账号持久化。cursor_disabled_models 保存该账号在
   // Cursor 模型目录「批量禁用」中选定的 canonical ids；它们仍保留在原始目录供
   // 查看和恢复，但不会注册到该账号渠道、进入负载均衡候选或被调度使用。
@@ -246,48 +246,6 @@ OAuth 备用模型已退役。普通对话只使用账户 `models` 的成功同�
     "userMessage": "1+1=?"
   },
 
-  // ─── Telegram Bot ───
-  "telegram": {
-    "botToken": "",
-    "adminIds": []
-  },
-
-  // ─── Telegram UI 展示增强 ───
-  // providerCustomEmoji 用于消息正文 HTML（<tg-emoji>），也可传给 Telegram
-  // InlineKeyboardButton.icon_custom_emoji_id；providerBtnEmoji 用于 code block、
-  // 不设置按钮 icon 字段时及旧客户端的纯文本兜底。Anthropic/API 与
-  // Claude/OAuth 共用 claude 键，避免旧 claude 自定义覆盖被新增默认遮蔽。
-  "telegramUi": {
-    "providerCustomEmoji": {
-      "openai": "6141162084857031383",
-      "claude": "6140995813788099525",
-      "antigravity": "6077644693984779782",
-      "cursor": "6062261319426390107",
-      "ollama-cloud": "6138524734419116492",
-      "workbuddy": "6120617435214132136",
-      "xai": "6138882363460952713",
-      "kimi": "6140905172798284383",
-      "deepseek": "6138914554240836667",
-      "zhipu": "6140727700454645813",
-      "minimax": "6141114311935796161",
-      "alibaba-bailian": "6138926816372465673",
-      "tencent-cloud": "6140662000339918826",
-      "jd-cloud": "6138855790498291964",
-      "volcengine-ark": "6141018834812806707",
-      "baidu-qianfan": "6138964148228204290",
-      "xiaomi-mimo": "6138428226503975259",
-      "ctyun-xirang": "6138918874977936421",
-      "openrouter": "6140767025175209650"
-    },
-    "providerBtnEmoji": {
-      "openai": "🅾️",
-      "claude": "🅰️",
-      "xai": "𝕏",
-      "cursor": "🖱️",
-      "antigravity": "✨"
-    }
-  },
-
   // ─── OAuth 开发期开关 ───
   // mockMode=true 时，oauth_manager 不发真实 HTTP 到 api.anthropic.com / auth.openai.com / auth.x.ai
   // 用于开发期避免风控；生产部署时置为 false
@@ -400,7 +358,7 @@ OAuth 备用模型已退役。普通对话只使用账户 `models` 的成功同�
 
 > **Grok Imagine 升级兼容：**从不含 Imagine 配置的旧版本升级时无需手工修改 `config.json`。缺失的 `xaiOAuth.imageModels`、`videoModels`、`videoJobTtlSeconds`、`mediaRequestTimeoutSeconds` 会按默认值补齐；既有 xAI 文本配置、OAuth 账号及 token 原样保留。历史 API Key 保留原 `allowedModels` / `allowImages`，仅新增默认关闭的 `allowVideos: false`。启动时旧 `state.db` 中的 `xai_video_jobs` 会只读迁移到 `durable-state.json`；`image_logs.db` 的历史图片表只原地新增统一多媒体字段，旧行按 OpenAI 图片解释，不替换现有表或清空历史数据。
 
-`apiKeys.<name>.key` 是下游客户端作为 Bearer / x-api-key 使用的密钥字符串。配置层不要求 `ccp-` 前缀，任意字符串都可；TG bot 自动生成时仍使用 `ccp-<48 hex>`，也可以在菜单里输入自定义 key。
+`apiKeys.<name>.key` 是下游客户端作为 Bearer / x-api-key 使用的密钥字符串。配置层不要求 `ccp-` 前缀，任意字符串都可；调用方可使用任意符合要求的 key 字符串。
 
 `apiKeys.<name>.enabled` 控制该 Key 是否可用，缺失或 `null` 时按 `true` 处理。`apiKeyConcurrency` 是 API Key 级限流默认值；`apiKeys.<name>.limits.enabled/maxConcurrent/maxQueue/queueWaitSeconds` 是单 Key 覆盖，其中 `limits.enabled` 优先级高于全局 `apiKeyConcurrency.enabled`。默认单 Key 5 并发、50 队列、最长等待 1800 秒；队列满、等待超时或客户端断开时请求会从队列移除并返回/结束。
 
@@ -470,7 +428,7 @@ OAuth 备用模型已退役。普通对话只使用账户 `models` 的成功同�
 
 - `mode="forever"`：默认值，永久保留 `logs/YYYY-MM.db` 的业务请求日志。
 - `mode="days"`：仅保留从当前时刻向前回溯 `days` 天内的数据；`days` 必须为整数且 `>= 1`，无业务上限。模式与天数是独立字段，已处于该模式时可单独修改 `days`。
-- 在按天留存模式增大 `days`（如 3 → 5）只更新配置、不触发即时清理；首次启用或缩短 `days`（如 5 → 3）会扩大删除范围，TG Bot 必须先展示警告、扫描并逐月列出待清理项，第二次确认后才写入配置并执行删除。确认页的计划短期有效，执行前会重新验证，避免确认期间数据范围变化。
+- 在按天留存模式增大 `days`（如 3 → 5）只更新配置、不触发即时清理；首次启用或缩短 `days`（如 5 → 3）会扩大删除范围，管理接口必须先展示警告、扫描并逐月列出待清理项，第二次确认后才写入配置并执行删除。确认页的计划短期有效，执行前会重新验证，避免确认期间数据范围变化。
 - 仅影响月度业务日志：请求摘要、原始请求/响应、重试链、代理链与本地 Web 明细；**不影响**状态 JSON、只读旧 `state.db`、统一多媒体日志/图片缓存和翻译缓存。
 - 完整过期月份会删除整个 DB 文件（及其 WAL/SHM sidecar）；留存临界落在某个月中间时，会精确删除关联记录。删除不依赖压缩：当前写入月永远不压缩（空闲页由后续写入复用）；其它月份在删除后若可用空间 ≥ 存活数据（`page_count − freelist_count`）+ 10%（至少 512 MiB），用 `VACUUM INTO` + `integrity_check` + 原子替换压缩，否则如实报告“已删除、暂未压缩”及原因。
 - 已启用的策略由后台维护循环每天最多执行一次到期检查；不会在正常 API 请求的同步写入路径执行大型删除或压缩。
@@ -478,7 +436,7 @@ OAuth 备用模型已退役。普通对话只使用账户 `models` 的成功同�
 ### 完整正文保留 `logBodyRetention`
 
 - 只作用于大字段：`request_detail` 的 `request_headers` / `request_body` / `response_body` 与 `mcp_call_detail.result_body`；被清理行保留并写入 `purged_at`。`request_log`、`retry_chain`、`upstream_attempt_usage`、`proxy_chain`、`search_call_log`、`mcp_call_log` 等元数据永久保留，统计与成本不受影响。
-- 缺失或非法配置 fail-closed 为 `forever`。首次启用或缩短 `days` 必须经扫描预览与二次确认（TG 或管理接口 `scope="bodies"` 计划）；延长或切回 `forever` 直接保存。
+- 缺失或非法配置 fail-closed 为 `forever`。首次启用或缩短 `days` 必须经扫描预览与二次确认（管理接口 `scope="bodies"` 计划）；延长或切回 `forever` 直接保存。
 - 清理由单个后台线程按 `created_at` 游标分批执行（每批 ≤ 500 行且约 ≤ 16 MiB，批间释放日志写锁），跳过进行中的请求；每月库的 `parrot_retention_state` 表记录水位，重启后从水位继续。非当前月整月过期后按上一条规则压缩。
 
 ### 渠道 `disabled_reason` 状态机
@@ -515,7 +473,7 @@ OAuth 备用模型已退役。普通对话只使用账户 `models` 的成功同�
 
 ### 模型别名语法
 
-TG Bot 添加/编辑渠道时，"模型列表"输入格式：
+添加或编辑渠道时，"模型列表"输入格式：
 ```
 GLM-5:glm-5, GLM-5-Turbo:glm-5-turbo ; gpt-5.4 ， gpt-5.3-codex:codex
 ```
@@ -545,9 +503,9 @@ GLM-5:glm-5, GLM-5-Turbo:glm-5-turbo ; gpt-5.4 ， gpt-5.3-codex:codex
 
 - `disabledModels` 保存全局禁用的真实客户端模型 ID，阻止其全部来源候选。恢复全局启用不会清除来源或账户自身的禁用。
 - `hiddenModels` 只控制下游发现结果；别名随目标隐藏。隐藏不撤销 Key 权限，也不禁止合法显式调用；启停和隐藏是两个独立状态。
-- `apiSourceDisabledModels` 保存 API 渠道的可恢复模型禁用，键为内部稳定来源键 `api:<name>`，值为该来源禁用的客户端模型 ID 数组。不删除或重写原路由、出站模型名或元数据。Management API/TG 使用公开 channelId，由共享控制层转换，客户端不要拼接内部键。
+- `apiSourceDisabledModels` 保存 API 渠道的可恢复模型禁用，键为内部稳定来源键 `api:<name>`，值为该来源禁用的客户端模型 ID 数组。不删除或重写原路由、出站模型名或元数据。Management API 使用公开 channelId，由共享控制层转换，客户端不要拼接内部键。
 - OAuth 来源仍复用账户既有 `disabledModels` / Cursor 状态，不在此处存第二份。账户禁用、冷却和故障状态继续独立生效。
-- 新配置缺省为空，升级不自动禁用或隐藏任何模型。共享控制层通过 `config.update()` 原子保存；运行时读取同一配置，不以 TG 会话或内存缓存为持久真相。
+- 新配置缺省为空，升级不自动禁用或隐藏任何模型。共享控制层通过 `config.update()` 原子保存；运行时读取同一配置，不以内存会话或缓存为持久真相。
 - **回退注意**：旧版可能保留这些未知字段，但不会执行新启停/隐藏规则。字段未丢不等于回退后路由仍安全；回退必须同时验证目标代码行为并保留升级前、升级后两份独立配置备份。
 
 ### 稀疏手工元数据 `modelMetadataOverrides`
@@ -581,13 +539,13 @@ GLM-5:glm-5, GLM-5-Turbo:glm-5-turbo ; gpt-5.4 ， gpt-5.3-codex:codex
 - `defaults`：键为客户端可见模型名/渠道 alias，保存 models.dev `provider/model` identity 与绑定来源。自动同步 binding 可携带 `autoSnapshot.{catalogRevision,catalogSource,metadata,tariff}`，只冻结当前模型的基础元数据和价格，不保存整份候选目录、历史目录树或手工覆盖。
 - `scoped`：先按稳定 scope key（`api:<name>` / `oauth:<provider>:<identity>`），再按客户端可见模型名索引；API alias 同时保存当时的 `outboundModel`，alias 被改指后旧专属绑定不再误用。
 - 普通渠道先按 `scoped > default > none` 选择匹配基础，再叠加通用/来源稀疏手工字段，并受服务方原生硬限制约束。自动 binding 优先读自己的 `autoSnapshot`，显式 `tariff=null` 不回退活动目录旧价；旧 binding 缺快照仍读当前活动目录，不因加载而批量迁移。目录明确提供的 `limit.input` 投影为 `maxInputTokens`，与所选 context 约束输入；输出仅按有效 `maxOutputTokens` 独立判断，不从输入预算预扣客户端最大输出。缺少 maxInput 时才从 context 派生输入预算，不能因为显式值恰等于 normal context 就在 Max Context 下扩张。人工收紧 context 不联动降低输出上限；原生最大输出及人工输出收紧仍生效。容量、能力和价格使用同一来源有效解析；未知值保持未知，不按 provider 或模型前缀猜测。目录默认压缩阈值保留既有推导，但最终请求安全预算与触发阈值分开，不能把 Demo 的 80% 当作通用硬容量公式。
-- Cursor OAuth scope 是有意设计的例外，固定优先级为 `Cursor AvailableModels > scoped > default > none`。它按账号自动生成只读 `cursor/<canonical-id>` 匹配基础，使用 Cursor 返回的 normal/max context 与 legacy slugs；不允许手动改绑/删除，也不拿同名 models.dev 限制覆盖。稀疏手工层仍可合法收紧：normal/Max Context 分别与 operator context 上限求交，输出/能力子集不被 native 还原；显式 maxInputTokens 与 compactTriggerTokens 不因 Max Context 扩大。所有具备独立 Max Context 档位的模型默认开启，TG 单模型开关保存关闭例外；下游显式 true/false 仍优先于账号默认。Cursor 模型目录支持按账号批量禁用 canonical 模型，禁用后该账号的 Channel 不再暴露、排列或调度这些模型；目录刷新和重新登录保留该设置，取消选择即可恢复。压缩使用所选档位下的有效 `compactTriggerTokens`；手工阈值在该档位输入预算内按原值使用。启用 Max Context 且没有手工阈值覆盖，或存储阈值超过所选档位预算时，才按所选窗口减元数据最大输出的 80% 回退（下限 1），不根据客户端本次 requested maximum 重算。候选预算、直连压缩和 map-reduce 复用该解析结果；本地输入估算不作为入口硬拒依据。`[1m]`、`~1000000`、`-context-1m`、`long_context`、`context_window=1000000` 与 Anthropic context-1m beta 会在三种 HTTP 入口统一归一，映射、白名单和调度仍使用 canonical id。Cursor 请求只记录 AgentService 实时返回的 input/output/cache usage，不抓取或覆盖 Cursor Web usage event；上游未返回缓存拆分时按 0 如实记录，Parrot 日志金额仅为本地实时记录，准确计价以 Cursor 官方为准。账号总额度仍单独以 Cursor DashboardService 为准。Cursor 展开目录中的 `low/medium/high/xhigh/max` 都是 reasoning effort；`*-thinking-max` 必须作为真实模型 ID 原样发送。Max Context 是独立维度，通过 `RequestedModel.max_mode` 和 `long_context` 表达，不得从模型 ID 的 `-max` 后缀推断。
+- Cursor OAuth scope 是有意设计的例外，固定优先级为 `Cursor AvailableModels > scoped > default > none`。它按账号自动生成只读 `cursor/<canonical-id>` 匹配基础，使用 Cursor 返回的 normal/max context 与 legacy slugs；不允许手动改绑/删除，也不拿同名 models.dev 限制覆盖。稀疏手工层仍可合法收紧：normal/Max Context 分别与 operator context 上限求交，输出/能力子集不被 native 还原；显式 maxInputTokens 与 compactTriggerTokens 不因 Max Context 扩大。所有具备独立 Max Context 档位的模型默认开启，账户单模型开关保存关闭例外；下游显式 true/false 仍优先于账号默认。Cursor 模型目录支持按账号批量禁用 canonical 模型，禁用后该账号的 Channel 不再暴露、排列或调度这些模型；目录刷新和重新登录保留该设置，取消选择即可恢复。压缩使用所选档位下的有效 `compactTriggerTokens`；手工阈值在该档位输入预算内按原值使用。启用 Max Context 且没有手工阈值覆盖，或存储阈值超过所选档位预算时，才按所选窗口减元数据最大输出的 80% 回退（下限 1），不根据客户端本次 requested maximum 重算。候选预算、直连压缩和 map-reduce 复用该解析结果；本地输入估算不作为入口硬拒依据。`[1m]`、`~1000000`、`-context-1m`、`long_context`、`context_window=1000000` 与 Anthropic context-1m beta 会在三种 HTTP 入口统一归一，映射、白名单和调度仍使用 canonical id。Cursor 请求只记录 AgentService 实时返回的 input/output/cache usage，不抓取或覆盖 Cursor Web usage event；上游未返回缓存拆分时按 0 如实记录，Parrot 日志金额仅为本地实时记录，准确计价以 Cursor 官方为准。账号总额度仍单独以 Cursor DashboardService 为准。Cursor 展开目录中的 `low/medium/high/xhigh/max` 都是 reasoning effort；`*-thinking-max` 必须作为真实模型 ID 原样发送。Max Context 是独立维度，通过 `RequestedModel.max_mode` 和 `long_context` 表达，不得从模型 ID 的 `-max` 后缀推断。
 - 元数据同步的 `one/selected/source` 只下载解析临时候选，提交对应 binding 自动快照，不发布活动目录及其磁盘 LKG；未选模型/其他来源的有效元数据、价格及活动目录 revision 必须不变。`full` 和原有后台全量刷新才发布公共目录并协调自动快照；仍遵守 `pricing.autoUpdate/refreshHours`。下载失败保留 LKG；人工匹配、稀疏手工字段与原生硬能力均受保护。full/background 的快照提交对计算输入配置执行 CAS，拒绝覆盖并发保存的 manual。兼容 account/channel/provider 同步省略 If-Match 时仍冻结受理 revision，不暗中改成强制 header。手工匹配仍可按来源模型浏览或查询 exact 候选，不与字段覆盖混用。
 - `compressionModel` 是独立的客户端可见模型名。运行时按实际 compact 路由解析相同的有效绑定来取得 context、max output 和压缩阈值；普通请求的 compact 预检、直连压缩判断和 map-reduce 分段目标都会使用该阈值。旧 `modelMetadata[*].compressionModel=true` 会一次性迁移，旧手工元数据只有 exact canonical 命中时才迁成默认绑定。
 
 ### Token 金额统计 `pricing`
 
-- `enabled`：是否在 Telegram 的统计、日志和账户等页面计算金额；关闭后不读取响应正文做费用聚合。
+- `enabled`：是否在管理界面的统计、日志和账户等页面计算金额；关闭后不读取响应正文做费用聚合。
 - `autoUpdate`：是否后台同时刷新 models.dev 的供应商 API 目录与规范模型目录。启动时先读取 `$ANTHROPIC_PROXY_DATA_DIR/models_dev_catalog.json.gz`（Docker 默认 `/app/data/models_dev_catalog.json.gz`）缓存，缓存不存在或损坏时使用仓库内置 gzip 快照；任一远端失败都不会替换当前目录或影响代理请求。
 - `sourceUrl`：models.dev 供应商模型与价格目录，默认 `https://models.dev/api.json`，只接受 `https://`。金额只从这里读取，单位为 USD / 1M Token。
 - `modelsUrl`：规范模型身份目录，默认 `https://models.dev/models.json`，只接受 `https://`。该文件不提供价格，仅用于 canonical 官方 exact 同名匹配。
@@ -596,7 +554,7 @@ GLM-5:glm-5, GLM-5-Turbo:glm-5-turbo ; gpt-5.4 ， gpt-5.3-codex:codex
 
 新请求在每次上游尝试 dispatch 时按真实 scope、客户端可见 model 和出站真实 model 解析有效元数据绑定，并冻结其 models.dev provider/model、费率与目录版本；之后配置或目录更新不会重算该结算。没有有效绑定或绑定记录没有可用 Token 价格时保持 `unpriced`。只有没有尝试账本的历史请求才会按当前有效绑定做兼容估算。xAI OAuth 响应包含 `usage.cost_in_usd_ticks` 时优先采用该次尝试的真实上游金额。长上下文阶梯按**单次请求**的 `input + cache creation + cache read` 判断；当前结算结构只支持一档 context tier，目录若为同一模型提供多档阈值则该模型 fail-closed 为未计价。`experimental.modes.fast.cost` 是完整替换价，不与标准长上下文价叠加；没有响应/真实出站 fast 事实时不会从下游 intent 臆测加速价，实际为 priority/fast 但目录没有对应 tariff、或上游返回 `flex` 等未知计费档位时同样保持未计价。Anthropic 缓存写入计价需要实际 usage 中的 5 分钟 / 1 小时 TTL 分桶；新请求账本及搜索结算使用已观测分桶，历史记录或上游响应缺失所需拆分时保持“未计价”，不按总量猜分布。目录若要求单独计费 reasoning/audio Token、但价格与聚合 input/output 不同，也会保持未计价，避免用缺失的 Token 维度生成假精确金额。
 
-Telegram 界面只显示合并后的 USD 金额，不展示金额来源分类或未计价次数；统计页面保留两位小数，最近日志紧凑列表保留三位小数，均不加约等号。models.dev 计价结果与 xAI 上游金额会直接合并到同一个总额，内部仍保留各自结算来源及无法计价记录，以保证账本和聚合口径不变。Parrot 不做实时汇率换算。旧版 OpenAI 日志曾把缓存读取 Token 同时包含在 `input_tokens` 中；若历史行缺少明确的 usage 口径且无法确认新旧语义，内部不会把它作为已知金额计入总额。
+管理界面只显示合并后的 USD 金额，不展示金额来源分类或未计价次数；统计页面保留两位小数，最近日志紧凑列表保留三位小数，均不加约等号。models.dev 计价结果与 xAI 上游金额会直接合并到同一个总额，内部仍保留各自结算来源及无法计价记录，以保证账本和聚合口径不变。Parrot 不做实时汇率换算。旧版 OpenAI 日志曾把缓存读取 Token 同时包含在 `input_tokens` 中；若历史行缺少明确的 usage 口径且无法确认新旧语义，内部不会把它作为已知金额计入总额。
 
 ### 媒体模型与独立缓存
 
@@ -628,7 +586,7 @@ MCP 端点有独立的请求体上限 `maxRequestBodyBytes`（默认 32 MiB）�
 
 `mcp_call_log` 是独立的 MCP 调用事实表，记录**每次工具调用**（包括没有产生任何上游调用的拒绝，例如工具被全局关闭、Key 无权限、参数非法）。真实上游调用仍分别由 `search_call_log`（`origin="mcp"`）与多媒体日志记录，两者通过 `call_id` 关联。
 
-工具返回的内容存在与摘要分表的 `mcp_call_detail`（键为 `call_id`），理由与 `request_detail` 相同：列表与统计只扫摘要表，不把工具返回的正文一起读出来。写入同样受 `logStoreBodies` 控制——关闭后不再保存新内容，已存在的记录不受影响，与实时日志正文完全同一口径。只有调用成功且确有结果时才写（被拒或失败的调用没有内容可存）。TG 的「MCP 服务 → 调用日志 → 查看结果」读取该表；记录已被留存策略清理或当时未开启正文保存时，页面会明确说明原因而不是显示空白。
+工具返回的内容存在与摘要分表的 `mcp_call_detail`（键为 `call_id`），理由与 `request_detail` 相同：列表与统计只扫摘要表，不把工具返回的正文一起读出来。写入同样受 `logStoreBodies` 控制——关闭后不再保存新内容，已存在的记录不受影响，与实时日志正文完全同一口径。只有调用成功且确有结果时才写（被拒或失败的调用没有内容可存）。管理界面的「MCP 服务 → 调用日志 → 查看结果」读取该表；记录已被留存策略清理或当时未开启正文保存时，页面会明确说明原因而不是显示空白。
 
 ### 上游错误处理规则 `errorRules`
 
@@ -697,11 +655,10 @@ MCP 端点有独立的请求体上限 `maxRequestBodyBytes`（默认 32 MiB）�
 - **不热加载**：
   - `listen.host` / `listen.port`（需重启）
   - `stateDbPath` / `runtimeStatePath` / `durableStatePath` / `logDir` / `openai.store.dbPath`（需重启）
-  - `telegram.botToken` / `telegram.adminIds`（需重启）
 
-## 2.4 TG Bot 对 config.json 的写入
+## 2.4 管理接口对 config.json 的写入
 
-TG Bot 修改的所有操作都走 `config.save()`，采用 `tmp + os.replace` 原子写：
+管理接口修改的所有操作都走 `config.save()`，采用 `tmp + os.replace` 原子写：
 - 添加/编辑/删除渠道
 - 添加/编辑/删除 OAuth 账户
 - 添加/删除 API Key
@@ -720,7 +677,7 @@ TG Bot 修改的所有操作都走 `config.save()`，采用 `tmp + os.replace` �
   "channels": [],
   "timeouts": {"connect": 10, "firstByte": 30, "idle": 30, "total": 600},
   "errorWindows": [1, 3, 5, 10, 15, 0],
-  "telegram": {"botToken": "", "adminIds": []},
+
   "logDir": "logs",
   "stateDbPath": "state.db",          // 仅旧版只读迁移源
   "runtimeStatePath": "runtime-cache.json",

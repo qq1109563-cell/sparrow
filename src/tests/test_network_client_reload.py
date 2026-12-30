@@ -16,7 +16,6 @@ from src.tests._isolation import isolate
 isolate()
 
 from src import config, drain, network, upstream
-from src.telegram import ui
 from src.tests import test_protocol_fake_upstreams as fake
 
 
@@ -42,8 +41,6 @@ async def reload_env(monkeypatch, tmp_path):
     config.reload()
     monkeypatch.setattr(network, "_LAST_SIGNATURE", network._signature())
     config.on_reload(network.on_config_reload)
-    # Stub only Telegram I/O, not config.update, network reset or HTTP lifecycle.
-    monkeypatch.setattr(ui, "rebuild_session", lambda: None)
     monkeypatch.setattr(upstream, "_client_pool", upstream.SharedClientPool(upstream._new_client))
     drain.reset_for_tests()
     yield

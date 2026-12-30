@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { KeyRound, Laptop, LogOut, Send, Smartphone, TriangleAlert } from '@lucide/vue'
+import { KeyRound, Laptop, LogOut, Smartphone, TriangleAlert } from '@lucide/vue'
 import { api, ApiError, enc } from '@/api/client'
 import type { LoginSession } from '@/api/types'
 import { logout } from '@/stores/session'
@@ -102,8 +102,8 @@ async function revokeOthers(): Promise<void> {
           </p>
           <p class="meta">
             <span class="method">
-              <component :is="s.authMethod === 'telegramApproval' ? Send : KeyRound" />
-              {{ s.authMethod === 'telegramApproval' ? 'Telegram 批准' : s.authMethod === 'managementKey' ? '管理密钥' : s.authMethod }}
+              <KeyRound />
+              管理密钥
             </span>
             <span v-if="s.sourceAddress" class="mono">{{ s.sourceAddress }}</span>
             <span>最近活动 {{ relative(s.lastSeenAt) }}</span>

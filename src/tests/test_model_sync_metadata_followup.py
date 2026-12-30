@@ -11,7 +11,6 @@ import pytest
 from src import config, model_metadata, model_pricing, oauth_manager
 from src.oauth.workbuddy import common as workbuddy_common
 from src.model_pricing import refresh_metadata_after_model_sync as real_metadata_followup
-from src.telegram.menus import model_center_sync
 from src.tests.test_oauth_model_sync_loop import sync_config, _account, _iso
 from src.tests.test_model_center_upstream_sync import env, _api, _oauth, _install, _payload, _start, _wait
 
@@ -228,15 +227,3 @@ def test_model_batch_reconciles_actual_new_binding_without_changing_manual_value
     assert saved["modelMetadataOverrides"] == overrides
 
 
-def test_progress_shows_metadata_phase_until_it_finishes(monkeypatch):
-    monkeypatch.setattr(model_center_sync, "_paint", lambda *args: None)
-    monkeypatch.setattr(model_center_sync, "_schedule_cleanup", lambda *args: None)
-    monkeypatch.setattr(model_center_sync, "_EVENTS", {})
-    sink = model_center_sync.make_sink(1, "mc:list")
-    sink("op", {"phase": "done", "total": 1, "index": 0, "status": "succeeded", "models": ["m"]})
-    sink("op", {"phase": "metadata_start", "total": 1})
-    assert "正在统一更新元数据" in model_center_sync._progress_text("op")
-    sink("op", {"phase": "metadata_done", "total": 1, "status": "partial_failed"})
-    text = model_center_sync._progress_text("op")
-    assert "正在统一更新元数据" not in text
-    assert "拉取失败，已使用本地目录匹配" in text

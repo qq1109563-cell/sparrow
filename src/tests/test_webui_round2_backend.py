@@ -201,7 +201,6 @@ def test_item0_stats_cache_errors_disabled_and_keys():
 
 def test_item0_api_key_reads_are_cached_for_api_actors_only(monkeypatch):
     from src import log_db
-    from src.management_auth import AuthMethod
     from src.management_control.apikey.control import ApiKeyControl
 
     cache = _cache()
@@ -223,9 +222,7 @@ def test_item0_api_key_reads_are_cached_for_api_actors_only(monkeypatch):
     assert proxy.tokens_for_apikey("a", 1.0) == {"total": 3}
     assert calls == [("tokens", "a")]
     control = ApiKeyControl(statistics=source)
-    tg = SimpleNamespace(actor=SimpleNamespace(auth_method=AuthMethod.TELEGRAM_ADMIN))
-    api = SimpleNamespace(actor=SimpleNamespace(auth_method=AuthMethod.MANAGEMENT_KEY))
-    assert control._stats_source(tg) is source
+    api = SimpleNamespace(actor=SimpleNamespace())
     assert isinstance(control._stats_source(api), CachingStatsSource)
 
 
@@ -251,8 +248,8 @@ def test_item0_stats_period_snapshot_is_cached_and_shared(monkeypatch):
 
 # ── item 1: oflow_ poll / cancel ────────────────────────────────────────────
 def _admin():
-    from src.management_control.oauth.menu_bridge import telegram_context
-    return telegram_context(42)
+    from src.tests.webui_support import webui_context
+    return webui_context("round2-admin")
 
 
 @pytest.mark.parametrize("provider", ["claude", "openai", "xai", "cursor", "antigravity"])
@@ -399,9 +396,9 @@ def test_item5_manual_update_check_fetches_when_auto_check_disabled(monkeypatch)
     assert len(fetched) == 1
 
 
-def test_item5_api_gateway_and_tg_button_use_manual_check():
+def test_item5_api_gateway_uses_manual_check():
     source = Path(update_checker_path()).read_text(encoding="utf-8")
-    assert "_check_once(push=True, manual=True)" in source  # TG 「立即检查」
+    assert "_check_once(push=True, manual=True)" in source
     gateway = (Path(__file__).resolve().parents[1] / "management_control/auxiliary/updates.py").read_text()
     assert "_check_once(push=False, raise_on_error=True, manual=True)" in gateway
 
@@ -426,7 +423,7 @@ def test_item6_manual_monitor_run_checks_without_saving(monkeypatch):
     assert [item.key for item in results] == ["dns"] and saved == []
 
 
-def test_item6_gateway_and_tg_use_manual_run():
+def test_item6_gateway_uses_manual_run():
     gateway = (Path(__file__).resolve().parents[1] / "management_control/network/gateway.py").read_text()
     assert "run_once(save=True, manual=True)" in gateway
 

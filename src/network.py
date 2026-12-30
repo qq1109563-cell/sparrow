@@ -45,7 +45,6 @@ except Exception:  # pragma: no cover - exercised in environments without dnspyt
 _DEFAULT_TEST_URLS: tuple[tuple[str, str], ...] = (
     ("ChatGPT", "https://chatgpt.com/"),
     ("Claude/Anthropic", "https://api.anthropic.com/"),
-    ("Telegram", "https://api.telegram.org/"),
     ("GitHub", "https://api.github.com/"),
 )
 
@@ -296,12 +295,6 @@ def on_config_reload(_cfg: dict | None = None) -> None:
     if not changed:
         return
     # Rebuild long-lived clients lazily/best-effort. Import lazily to avoid cycles.
-    try:
-        from .telegram import ui as tg_ui
-        tg_ui.rebuild_session()
-    except Exception as exc:
-        from .safe_diagnostics import report
-        report(exc, provider="telegram", operation="session_rebuild", stage="client_build")
     try:
         from . import upstream
         upstream.reset_client_sync()
@@ -1199,7 +1192,7 @@ def _status_line(ok: bool, label: str, detail: str = "") -> str:
 def test_dns_servers(servers: list[str], *, timeout: float | None = None) -> dict:
     """Test DNS resolve and direct HTTPS reachability with candidate DNS.
 
-    Returns a JSON-serializable dict for storing in TG state.
+    Returns a JSON-serializable dict for storing in state.
     """
     servers = normalize_dns_servers(servers)
     timeout = dns_timeout() if timeout is None else timeout
@@ -1323,5 +1316,5 @@ def failure_warning(kind: str, test: dict) -> str:
 
 
 def dumps_state(obj: dict) -> dict:
-    """Keep TG state compact and JSON-safe."""
+    """Keep state compact and JSON-safe."""
     return json.loads(json.dumps(obj, ensure_ascii=False))

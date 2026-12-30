@@ -258,8 +258,8 @@ def test_cancel_success_skips_unavailable_post_state_and_retires_plan(tmp_path):
 
         fixture.update_gateway.cancel = successful_cancel_then_break_state_read
         direct_session = runtime.sessions.issue_for_principal(
-            subject_id="telegram:update-admin",
-            auth_method=AuthMethod.TELEGRAM_APPROVAL,
+            subject_id="management:update-admin",
+            auth_method=AuthMethod.MANAGEMENT_KEY,
             roles=(),
             capabilities=(Capability.READ, Capability.UPDATE),
         )
@@ -307,8 +307,8 @@ def test_failed_direct_cancel_preserves_contract_when_post_state_read_fails(tmp_
 
         fixture.update_gateway.cancel = failed_cancel_then_break_state_read
         direct_session = runtime.sessions.issue_for_principal(
-            subject_id="telegram:update-admin",
-            auth_method=AuthMethod.TELEGRAM_APPROVAL,
+            subject_id="management:update-admin",
+            auth_method=AuthMethod.MANAGEMENT_KEY,
             roles=(),
             capabilities=(Capability.READ, Capability.UPDATE),
         )
@@ -349,8 +349,8 @@ def test_reaudit4_failed_cancel_that_clears_stage_retires_plan_before_direct_res
 
         fixture.update_gateway.cancel = fail_cancel_after_reset
         direct_session = runtime.sessions.issue_for_principal(
-            subject_id="telegram:update-admin",
-            auth_method=AuthMethod.TELEGRAM_APPROVAL,
+            subject_id="management:update-admin",
+            auth_method=AuthMethod.MANAGEMENT_KEY,
             roles=(),
             capabilities=(Capability.READ, Capability.UPDATE),
         )
@@ -407,8 +407,8 @@ def test_failed_cancel_serializes_direct_restage_before_post_state_read(tmp_path
         assert old_digest is not None
 
         direct_session = runtime.sessions.issue_for_principal(
-            subject_id="telegram:update-admin",
-            auth_method=AuthMethod.TELEGRAM_APPROVAL,
+            subject_id="management:update-admin",
+            auth_method=AuthMethod.MANAGEMENT_KEY,
             roles=(),
             capabilities=(Capability.READ, Capability.UPDATE),
         )

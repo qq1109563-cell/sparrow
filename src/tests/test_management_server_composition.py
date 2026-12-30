@@ -15,7 +15,14 @@ EXPECTED_OPERATIONS = frozenset(
     (Path(__file__).parent / "fixtures/management_api/production-operation-ids.txt")
     .read_text(encoding="utf-8")
     .splitlines()
-)
+) - frozenset({
+    "createTelegramApproval",
+    "getTelegramApproval",
+    "getTelegramOAuthPreferences",
+    "getTelegramStatsPreferences",
+    "updateTelegramOAuthPreferences",
+    "updateTelegramStatsPreferences",
+})
 
 
 def settings(tmp_path):
@@ -26,7 +33,6 @@ def settings(tmp_path):
         "sessionIdleTimeoutSeconds": 3 * 24 * 60 * 60,
         "sessionAbsoluteTimeoutSeconds": 30 * 24 * 60 * 60,
         "sessionTouchIntervalSeconds": 300,
-        "telegramApprovalTtlSeconds": 180,
         "authRateLimitWindowSeconds": 60,
         "authRateLimitPerSource": 5,
         "authRateLimitGlobal": 30,
@@ -72,8 +78,8 @@ def test_management_routes_are_cloned_directly_into_the_application(monkeypatch)
         for method, operation in path_item.items()
         if method in {"get", "post", "delete", "put", "patch"}
     ]
-    assert len(operations) == 305
-    assert len({(method, path) for method, path, _operation in operations}) == 305
+    assert len(operations) == 299
+    assert len({(method, path) for method, path, _operation in operations}) == 299
     assert {operation for _method, _path, operation in operations} == EXPECTED_OPERATIONS
 
     source = Path("server.py").read_text()
@@ -92,10 +98,10 @@ def test_server_mounts_all_domain_routers_and_preserves_lifecycle_order():
     ]
     operation_ids = [operation_id for _method, _path, operation_id in operations]
     method_paths = [(method, path) for method, path, _operation_id in operations]
-    assert len(operations) == 305
-    assert len(set(operation_ids)) == 305
-    assert len(set(method_paths)) == 305
-    assert len({path for _method, path in method_paths}) == 235  # Includes the four AG reset paths, channel switches and API Key guard.
+    assert len(operations) == 299
+    assert len(set(operation_ids)) == 299
+    assert len(set(method_paths)) == 299
+    assert len({path for _method, path in method_paths}) == 231  # Includes the four AG reset paths, channel switches and API Key guard.
     assert set(operation_ids) == EXPECTED_OPERATIONS
 
     source = Path("server.py").read_text()
@@ -104,12 +110,9 @@ def test_server_mounts_all_domain_routers_and_preserves_lifecycle_order():
     assert source.index("log_db.init()") < source.index("image_db.init()")
     assert source.index("image_db.init()") < source.index("translation.init()")
     assert source.index("translation.init()") < source.index("_initialize_management_runtime(app)")
-    assert source.index("provider_usage.schedule_startup_refresh()") < source.index("tgbot.start()")
-    stop = source.index("await tgbot.stop_async()")
-    assert stop < source.index("await _close_management_runtime(app)", stop)
-    assert source.index("await _close_management_runtime(app)", stop) < source.index(
-        "await provider_usage.stop()", stop,
-    )
+    assert source.index("provider_usage.schedule_startup_refresh()") < source.index("await _close_management_runtime(app)")
+    close = source.index("await _close_management_runtime(app)")
+    assert close < source.index("await provider_usage.stop()", close)
 
 
 def test_management_initialization_and_shutdown_are_isolated(tmp_path, monkeypatch, capsys):
@@ -122,24 +125,16 @@ def test_management_initialization_and_shutdown_are_isolated(tmp_path, monkeypat
     assert app.state.management_runtime is runtime
     assert app.state.management_controls is owner
     assert app.state.management_controls_runtime is runtime
-    assert server.tgbot.model_center_menu._CONTROL is owner.models
     assert owner.models.mapping is owner.mapping
     assert owner.models.images is owner.auxiliary.images
     assert owner.models.xai_media is owner.auxiliary.xai_media
     assert owner.models.antigravity_media is owner.auxiliary.antigravity_media
-    assert server.tgbot.mapping_menu.mapping_control is owner.mapping
-    assert server.tgbot.system_menu._settings_control is owner.system.settings
-    assert server.tgbot.system_menu._runtime_control is owner.system_runtime
     assert (tmp_path / "management-composition.db").exists()
     output = capsys.readouterr().out
     assert values["managementKey"] not in output
     asyncio.run(server._close_management_runtime(app))
     assert app.state.management_runtime is None
     assert app.state.management_controls is None
-    assert server.tgbot.model_center_menu._CONTROL is not owner.models
-    assert server.tgbot.mapping_menu.mapping_control is not owner.mapping
-    assert server.tgbot.system_menu._settings_control is not owner.system.settings
-    assert server.tgbot._management_approval_handler is None
 
 
 def test_server_metadata_links_to_served_fastapi_documentation(
@@ -202,7 +197,6 @@ def test_runtime_close_orders_operations_before_store_and_is_idempotent():
         events = []
         runtime = ManagementRuntime(
             sessions=None,
-            approvals=None,
             operations=Operations(events),
             operation_registry=None,
             audit_sink=None,

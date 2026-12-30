@@ -28,7 +28,7 @@ import {
 } from './logView'
 
 // One request in the live / history list, laid out like a monitoring table row: every fact of the
-// Telegram list card (`ui.fmt_log_entry_headline/body`) is on the row; the rest is in the detail.
+// The list summary is on the row; the rest is in the detail.
 const props = defineProps<{
   row: LogRow
   /** Read once: a row that arrived live is highlighted on first render only, never again on later updates. */

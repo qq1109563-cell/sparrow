@@ -11,20 +11,8 @@ _isolation.isolate()
 import pytest
 
 from src import config, log_db, oauth_manager
-from src.telegram import states
-from src.telegram.menus import oauth_menu
 
 
-@pytest.fixture(autouse=True)
-def reset_accounts():
-    config.update(lambda c: c.update({
-        "oauthAccounts": [],
-        "loadBalancing": {
-            "priorityOrders": {"anthropic": [], "openai": []},
-            "modelPriorityOrders": {},
-        },
-    }))
-    states.clear_all()
 
 
 _OPENAI_INSTALLATION = str(uuid.uuid4())
@@ -124,33 +112,6 @@ def test_exact_replace_recovers_previous_auth_error_disable():
     assert saved["disabled_until"] is None
 
 
-def test_stage_cancel_double_click_expiry_and_conflict_are_noop(monkeypatch):
-    old = _entry("xai")
-    config.update(lambda c: c["oauthAccounts"].append(copy.deepcopy(old)))
-    incoming = copy.deepcopy(old) | {"access_token": "access-new", "refresh_token": "refresh-new"}
-    baseline = copy.deepcopy(config.get())
-    sent = []
-    monkeypatch.setattr(oauth_menu.ui, "send_result", lambda *a, **kw: sent.append((a, kw)))
-    monkeypatch.setattr(oauth_menu.ui, "edit", lambda *a, **kw: sent.append((a, kw)))
-    monkeypatch.setattr(oauth_menu.ui, "answer_cb", lambda *a, **kw: None)
-
-    assert oauth_menu._persist_new_or_stage_overwrite(42, incoming, source="test") == "staged"
-    state = states.get_state(42); nonce = state["data"]["nonce"]
-    callback_text = repr(sent)
-    assert "access-new" not in callback_text and "refresh-new" not in callback_text
-    assert config.get() == baseline
-    oauth_menu.on_oauth_overwrite_cancel(42, 1, "cb", nonce)
-    assert config.get() == baseline
-    oauth_menu.on_oauth_overwrite_cancel(42, 1, "cb", nonce)  # old button
-    assert config.get() == baseline
-
-    assert oauth_menu._persist_new_or_stage_overwrite(42, incoming, source="test") == "staged"
-    nonce = states.get_state(42)["data"]["nonce"]
-    config.update(lambda c: c["oauthAccounts"].clear())
-    oauth_menu.on_oauth_overwrite_confirm(42, 1, "cb", nonce)
-    assert oauth_manager.list_accounts() == []  # stale target must not become add
-    oauth_menu.on_oauth_overwrite_confirm(42, 1, "cb", nonce)  # double click
-    assert oauth_manager.list_accounts() == []
 
 
 def test_replace_keeps_oauth_historical_stats_dimension():

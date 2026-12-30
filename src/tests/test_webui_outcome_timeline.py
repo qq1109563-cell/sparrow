@@ -8,11 +8,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src import log_db
-from src.management_control.observability.common import telegram_context
+from src.tests.webui_support import webui_context
 from src.management_control.observability.stats import StatsControl
 from src.tests.webui_support import API, MonthlyLogStore, bearer, build_app, insert_request, key_session
 
-CTX = telegram_context("timeline-test")
+CTX = webui_context("timeline-test")
 
 
 @pytest.fixture

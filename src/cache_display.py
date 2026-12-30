@@ -5,7 +5,7 @@
   cache_rate   = cache_read / prompt_total
 
 只展示读缓存；写缓存通常为 0，UI 层默认不展示，避免噪音。
-本模块不依赖 telegram，供菜单与 oauth_manager 共用。
+供菜单与 oauth_manager 共用。
 """
 
 from __future__ import annotations

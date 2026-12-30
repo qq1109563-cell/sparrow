@@ -59,20 +59,6 @@ def _plain(value: Any) -> Any:
     return str(value)
 
 
-def _telegram_configured(cfg: Any) -> bool:
-    """Bot token present and at least one numeric administrator id."""
-    telegram = cfg.get("telegram") if isinstance(cfg, dict) else None
-    if not isinstance(telegram, dict) or not telegram.get("botToken"):
-        return False
-    for value in telegram.get("adminIds") or ():
-        try:
-            int(value)
-            return True
-        except (TypeError, ValueError):
-            continue
-    return False
-
-
 class StatusControl:
     def __init__(
         self,
@@ -224,7 +210,7 @@ class StatusControl:
         return str(value) if value else None
 
     def _cached_public_ip(self) -> str | None:
-        """The same cached egress IP the TG main menu shows; never fetches."""
+        """Return the cached egress IP without fetching."""
         try:
             value = self.public_ip_service.get()
         except Exception:
@@ -234,8 +220,7 @@ class StatusControl:
     def _cached_update(self) -> dict[str, Any]:
         """Last background check result only; never triggers a network check.
 
-        ``available`` follows the TG main-menu banner rule exactly (newer than
-        the running version and not ignored by the operator).
+        ``available`` is true when a newer version is available and not ignored.
         """
         latest = None
         available = False
@@ -270,9 +255,8 @@ class StatusControl:
     ) -> dict[str, dict[str, Any]]:
         """Index stored quota rows by their actual key for Management views.
 
-        ``quota_load()`` intentionally retains a legacy email fallback used by
-        Telegram.  Public Management projections must instead bind only the
-        canonical live account key to an exact stored row.
+        Public Management projections bind only the canonical live account key
+        to an exact stored row.
         """
         require(context)
         rows: dict[str, dict[str, Any]] = {}
@@ -283,11 +267,6 @@ class StatusControl:
             if stored_key:
                 rows[stored_key] = copy.deepcopy(row)
         return rows
-
-    def refresh_telegram_quota(self, context: ManagementContext, account_keys: list[str]) -> None:
-        """Preserve the frozen TG status refresh; API snapshots never call this."""
-        require(context)
-        self.oauth_manager.ensure_quota_fresh_sync(list(account_keys))
 
     def overview(self, context: ManagementContext) -> dict[str, Any]:
         require(context)
@@ -355,7 +334,6 @@ class StatusControl:
             "lifetime": camelize(sanitize_credentials(_plain(lifetime or {}))),
             "activeAlerts": camelize(sanitize_credentials(_plain(self.status_monitor.snapshot_active()))),
             "publicIp": self._cached_public_ip(),
-            "telegramBot": {"configured": _telegram_configured(cfg)},
             "update": self._cached_update(),
         }
         # Uptime is a clock-derived display value, not a resource mutation.

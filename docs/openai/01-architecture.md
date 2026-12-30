@@ -96,9 +96,6 @@ src/
 ├── channel/
 │   ├── base.py           ← Channel 基类加 protocol 字段（默认 "anthropic"）
 │   └── registry.py       ← 追加 factory 扩展点
-├── telegram/menus/
-│   ├── channel_menu.py   ← 添加"协议"向导步骤 + 编辑入口
-│   └── apikey_menu.py    ← 添加"允许协议"按钮
 │
 └── openai/               ← 新建子树，见 08
     ├── handler.py         # /v1/chat/completions + /v1/responses 主流程

@@ -12,7 +12,6 @@ from src.management_auth.principal import Capability
 from src.management_control.context import AuditSink, ManagementContext
 from src.management_control.errors import ErrorField, ManagementError, ManagementErrorCode
 from src.management_control.models.common import DomainControl, stable_revision
-from src.oauth_ids import provider_from_channel_key
 
 
 @dataclass(frozen=True, slots=True)
@@ -303,38 +302,17 @@ class LoadBalancingControl(DomainControl):
         self._audit(actual, "affinity.clear_family", family, "succeeded")
         return result
 
-    # Telegram compatibility façade.
     def all_channels(self):
         self._read(None)
         return self._all_channels()
-
-    def get_channel(self, key: str):
-        self._read(None)
-        return registry.get_channel(key)
-
-    def provider_from_channel_key(self, key: str):
-        self._read(None)
-        return provider_from_channel_key(key)
 
     def get_mode(self) -> str:
         self._read(None)
         return str(config.get().get("channelSelection") or "smart").lower()
 
-    def mode_description(self, mode: str) -> str:
-        self._read(None)
-        return self.backend.mode_description(mode)
-
     def display_mode(self, mode: str) -> str:
         self._read(None)
         return self.backend.display_mode(mode)
-
-    def family_for_channel(self, channel) -> str:
-        self._read(None)
-        return self.backend.family_for_channel(channel)
-
-    def client_models(self) -> list[str]:
-        self._read(None)
-        return self._client_models()
 
     def channels_for_model(self, model: str):
         self._read(None)
@@ -347,53 +325,5 @@ class LoadBalancingControl(DomainControl):
     def has_model_priority(self, model: str) -> bool:
         self._read(None)
         return load_balancing.has_model_priority(model)
-
-    def normalize_channel_order(self) -> list[str]:
-        self._read(None)
-        return load_balancing.normalize_channel_order()
-
-    def set_mode(self, mode: str) -> None:
-        actual = self._write(None)
-        self.backend.set_mode(mode)
-        self._audit(actual, "load_balancing.mode.update", "load-balancing", "succeeded")
-
-    def save_channel_order(self, order: list[str]) -> None:
-        actual = self._write(None)
-        load_balancing.save_channel_order(order)
-        self._audit(actual, "load_balancing.channel_order.replace", "channel-order", "succeeded")
-
-    def save_model_orders(self, orders: dict[str, list[str]]) -> None:
-        actual = self._write(None)
-        load_balancing.save_model_orders(orders)
-        self._audit(actual, "load_balancing.model_orders.bulk_replace", ",".join(orders), "succeeded")
-
-    def clear_model_orders(self, models: Iterable[str]) -> int:
-        actual = self._write(None, Capability.DESTRUCTIVE)
-        values = list(models)
-        result = load_balancing.clear_model_orders(values)
-        self._audit(actual, "load_balancing.model_order.delete", ",".join(values), "succeeded" if result else "unchanged")
-        return result
-
-    def affinity_counts(self) -> tuple[int, int]:
-        self._read(None)
-        return affinity.count(), affinity.client_count()
-
-    def clear_all_affinity_telegram(self) -> tuple[int, int]:
-        actual = self._write(None, Capability.DESTRUCTIVE)
-        counts = (affinity.count(), affinity.client_count())
-        affinity.delete_all()
-        affinity.client_delete_all()
-        self._audit(actual, "affinity.clear_all", "affinity", "succeeded")
-        return counts
-
-    def clear_family_affinity_telegram(self, family: str) -> tuple[int, int]:
-        actual = self._write(None, Capability.DESTRUCTIVE)
-        result = (
-            affinity.delete_by_protocol(family),
-            affinity.client_delete_by_protocol(family),
-        )
-        self._audit(actual, "affinity.clear_family", family, "succeeded")
-        return result
-
 
 load_balancing_control = LoadBalancingControl()

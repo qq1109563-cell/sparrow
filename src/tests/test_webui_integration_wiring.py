@@ -8,14 +8,14 @@ from src.management_control.apikey import ApiKeyProvenance, ApiKeySource
 from src.management_control.observability import LogsControl, StatsControl
 from src.tests.management_observability_support import build_client, fake_controls
 from src.tests.test_management_apikey_control import FakeConfig, FakeLimiter, FakeModels, FakeStats
-from src.tests.test_management_apikey_provenance_s6 import read_context, telegram_context
+from src.tests.test_management_apikey_provenance_s6 import admin_context, read_context
 from src.tests.test_management_logs import FakeLogDb
 from src.tests.test_s4_management_logs_cross_month import (
     _create_month, monthly_log_store,
 )
 
 
-def test_runtime_owner_injects_its_store_for_tg_key_provenance(tmp_path):
+def test_runtime_owner_injects_its_store_for_key_provenance(tmp_path):
     client, runtime, _, _ = build_client(tmp_path, inject_controls=False)
     try:
         control = runtime.control_owner().api_keys
@@ -25,11 +25,11 @@ def test_runtime_owner_injects_its_store_for_tg_key_provenance(tmp_path):
         control._models = FakeModels()
         control._stats = FakeStats()
         result = control.create_api_key(
-            telegram_context(), name="tg-integrated", mode=ApiKeySource.CUSTOM,
+            admin_context(), name="integrated", mode=ApiKeySource.CUSTOM,
             custom_secret="integration-custom-key",
         )
-        assert control.get_api_key(read_context(), "tg-integrated").source is ApiKeyProvenance.CUSTOM
-        assert "source" not in control._config.get()["apiKeys"]["tg-integrated"]
+        assert control.get_api_key(read_context(), "integrated").source is ApiKeyProvenance.CUSTOM
+        assert "source" not in control._config.get()["apiKeys"]["integrated"]
         assert result is not None
     finally:
         client.close()
@@ -68,7 +68,7 @@ def test_log_body_revision_wiring_uses_same_snapshot_for_list_and_item(tmp_path)
         runtime.close()
 
 
-def test_stats_recent_calls_uses_management_history_without_changing_tg(monthly_log_store, tmp_path):
+def test_stats_recent_calls_uses_management_history_without_side_effects(monthly_log_store, tmp_path):
     month = monthly_log_store["older"]
     _create_month(monthly_log_store, month, [{
         "id": "historic-recent-call", "created_at": (month + timedelta(days=3)).timestamp(),

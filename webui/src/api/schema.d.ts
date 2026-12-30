@@ -40,40 +40,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/management/v1/auth/telegram-approvals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Telegram Approval */
-        post: operations["createTelegramApproval"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/management/v1/auth/telegram-approvals/{approvalId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Telegram Approval */
-        get: operations["getTelegramApproval"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/management/v1/meta": {
         parameters: {
             query?: never;
@@ -537,24 +503,6 @@ export interface paths {
         head?: never;
         /** Update Oauth Settings */
         patch: operations["updateOAuthSettings"];
-        trace?: never;
-    };
-    "/api/management/v1/preferences/telegram/oauth": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Telegram Oauth Preferences */
-        get: operations["getTelegramOAuthPreferences"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Telegram Oauth Preferences */
-        patch: operations["updateTelegramOAuthPreferences"];
         trace?: never;
     };
     "/api/management/v1/oauth/accounts/{accountId}/workbuddy": {
@@ -1599,7 +1547,6 @@ export interface paths {
         };
         /**
          * List Cache Miss Samples
-         * @description TG「最近未命中样本」: up to 3 latest successful requests without cache read.
          */
         get: operations["listCacheMissSamples"];
         put?: never;
@@ -1625,24 +1572,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/management/v1/preferences/telegram/stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Telegram Stats Preferences */
-        get: operations["getTelegramStatsPreferences"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Telegram Stats Preferences */
-        patch: operations["updateTelegramStatsPreferences"];
         trace?: never;
     };
     "/api/management/v1/logs/retention": {
@@ -4583,7 +4512,6 @@ export interface components {
         };
         /**
          * ApiKeyListSummaryData
-         * @description TG list header: 共 / 活跃 / 停用 / 闲置 | 本月 N 次 · ↑ · ↓ (all keys).
          */
         ApiKeyListSummaryData: {
             /** Total */
@@ -4819,7 +4747,7 @@ export interface components {
          * AuthMethod
          * @enum {string}
          */
-        AuthMethod: "managementKey" | "telegramApproval" | "telegramAdmin";
+        AuthMethod: "managementKey";
         /**
          * BackgroundJobData
          * @example {
@@ -4878,7 +4806,6 @@ export interface components {
         };
         /**
          * CacheMissSampleData
-         * @description One TG「最近未命中样本」 row: a successful request without cache read.
          */
         CacheMissSampleData: {
             /** Id */
@@ -6305,27 +6232,6 @@ export interface components {
             data: components["schemas"]["StatusIncidentData"];
             meta: components["schemas"]["ResponseMeta"];
         };
-        /** DataEnvelope[TelegramApprovalCreatedData] */
-        DataEnvelope_TelegramApprovalCreatedData_: {
-            data: components["schemas"]["TelegramApprovalCreatedData"];
-            meta: components["schemas"]["ResponseMeta"];
-        };
-        /** DataEnvelope[TelegramApprovalStatusData] */
-        DataEnvelope_TelegramApprovalStatusData_: {
-            data: components["schemas"]["TelegramApprovalStatusData"];
-            meta: components["schemas"]["ResponseMeta"];
-        };
-        /** DataEnvelope[TelegramOAuthPreferencesData] */
-        DataEnvelope_TelegramOAuthPreferencesData_: {
-            data: components["schemas"]["TelegramOAuthPreferencesData"];
-            meta: components["schemas"]["ResponseMeta"];
-        };
-        /** DataEnvelope[TelegramStatsPreferencesData] */
-        DataEnvelope_TelegramStatsPreferencesData_: {
-            data: components["schemas"]["TelegramStatsPreferencesData"];
-            meta: components["schemas"]["ResponseMeta"];
-        };
-        /** DataEnvelope[TimeoutSettingsData] */
         DataEnvelope_TimeoutSettingsData_: {
             data: components["schemas"]["TimeoutSettingsData"];
             meta: components["schemas"]["ResponseMeta"];
@@ -7551,7 +7457,6 @@ export interface components {
         LoginOptionsData: {
             /** Webuienabled */
             webUiEnabled: boolean;
-            telegramApproval: components["schemas"]["TelegramApprovalLoginOption"];
             managementKey: components["schemas"]["ManagementKeyLoginOption"];
         };
         /** ManagementActionDescriptor */
@@ -7873,7 +7778,6 @@ export interface components {
         };
         /**
          * McpCallResultData
-         * @description Stored result body of one MCP call (TG「📨 查看结果」).
          */
         McpCallResultData: {
             /** Callid */
@@ -8213,7 +8117,6 @@ export interface components {
         };
         /**
          * MediaLogSummaryData
-         * @description TG 多媒体日志汇总: GPT / Grok images, videos, outcomes, cost, OAuth top 3.
          */
         MediaLogSummaryData: {
             /** Total */
@@ -8326,7 +8229,6 @@ export interface components {
         };
         /**
          * MediaStatisticsData
-         * @description TG 模型中心 · 图片/视频: 当前缓存占用 + 各模型已生成数量.
          */
         MediaStatisticsData: {
             cache: components["schemas"]["MediaCacheOccupancyData"];
@@ -8743,7 +8645,6 @@ export interface components {
         };
         /**
          * ModelScheduleData
-         * @description TG 「调度」: priority / order / smart; ``order`` = channel keys in scheduling order.
          */
         ModelScheduleData: {
             /** Mode */
@@ -8909,7 +8810,6 @@ export interface components {
         ModelStatus: "enabled" | "disabled" | "visible" | "hidden";
         /**
          * ModelUsageData
-         * @description TG model_center_usage: lifetime 累计用量 / 请求 / 成功率 / TPS.
          */
         ModelUsageData: {
             /** Requestcount */
@@ -9601,7 +9501,6 @@ export interface components {
         };
         /**
          * OAuthLocalPeriodData
-         * @description TG 「💎 本地自然月 / 套餐本期 / 本周 / 账单本期」 local statistics.
          */
         OAuthLocalPeriodData: {
             /** Source */
@@ -9845,7 +9744,6 @@ export interface components {
         };
         /**
          * OAuthPlanFactsData
-         * @description Provider-specific plan line facts (TG 🏷️ 套餐 / 订阅 / 到期 …); others null.
          */
         OAuthPlanFactsData: {
             /** Label */
@@ -10132,7 +10030,6 @@ export interface components {
         };
         /**
          * OAuthWindowStatsData
-         * @description Local usage inside the current upstream 5h / 7d window (TG detail lines).
          */
         OAuthWindowStatsData: {
             /**
@@ -10302,7 +10199,6 @@ export interface components {
          *       },
          *       "publicIp": "203.0.113.10",
          *       "revision": "rev_example",
-         *       "telegramBot": {
          *         "configured": true
          *       },
          *       "today": {
@@ -10341,7 +10237,6 @@ export interface components {
              *       "configured": false
              *     }
              */
-            telegramBot: components["schemas"]["OverviewTelegramBot"];
             /**
              * @default {
              *       "available": false
@@ -10351,8 +10246,6 @@ export interface components {
             /** Revision */
             revision: string;
         };
-        /** OverviewTelegramBot */
-        OverviewTelegramBot: {
             /** Configured */
             configured: boolean;
         };
@@ -13208,136 +13101,6 @@ export interface components {
             data: components["schemas"]["StatusIncidentListData"];
             meta: components["schemas"]["PageResponseMeta"];
         };
-        /** TelegramApprovalCreateRequest */
-        TelegramApprovalCreateRequest: {
-            /** Clientname */
-            clientName: string;
-            /** Devicesummary */
-            deviceSummary?: string | null;
-        };
-        /** TelegramApprovalCreatedData */
-        TelegramApprovalCreatedData: {
-            /** Approvalid */
-            approvalId: string;
-            /**
-             * Exchangesecret
-             * @description One-time challenge secret returned only by the create response
-             * @example <one-time-exchange-secret>
-             */
-            exchangeSecret: string;
-            /**
-             * Expiresat
-             * Format: date-time
-             */
-            expiresAt: string;
-            /** Pollafterseconds */
-            pollAfterSeconds: number;
-            /**
-             * Confirmcode
-             * @description 4-character code also shown in the Telegram approval message
-             * @example 7KQ2
-             */
-            confirmCode: string;
-        };
-        /** TelegramApprovalGrant */
-        TelegramApprovalGrant: {
-            /**
-             * Granttype
-             * @constant
-             */
-            grantType: "telegramApproval";
-            /** Approvalid */
-            approvalId: string;
-            /**
-             * Exchangesecret
-             * Format: password
-             * @example <write-only>
-             */
-            exchangeSecret: string;
-            /**
-             * Sessiontransport
-             * @description bearer (default) returns the credential once in the response; cookie sets the HttpOnly parrot_management_session cookie and returns credential=null
-             * @default bearer
-             * @enum {string}
-             */
-            sessionTransport: "bearer" | "cookie";
-        };
-        /** TelegramApprovalLoginOption */
-        TelegramApprovalLoginOption: {
-            /** Available */
-            available: boolean;
-            /** Ttlseconds */
-            ttlSeconds: number;
-        };
-        /** TelegramApprovalStatusData */
-        TelegramApprovalStatusData: {
-            /** Approvalid */
-            approvalId: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "pending" | "approved" | "denied" | "expired" | "consumed";
-            /**
-             * Expiresat
-             * Format: date-time
-             */
-            expiresAt: string;
-            /** Pollafterseconds */
-            pollAfterSeconds: number;
-        };
-        /** TelegramOAuthPreferencesData */
-        TelegramOAuthPreferencesData: {
-            usageDisplayMode: components["schemas"]["OAuthUsageDisplayMode"];
-            /** Quotaprogressbar */
-            quotaProgressBar: boolean;
-            /** Revision */
-            revision: string;
-        };
-        /**
-         * TelegramStatsPreferencesData
-         * @example {
-         *       "byApiKey": true,
-         *       "byChannel": true,
-         *       "byModel": true,
-         *       "cacheMisses": true,
-         *       "recentCalls": true,
-         *       "revision": "rev_example"
-         *     }
-         */
-        TelegramStatsPreferencesData: {
-            /** Bychannel */
-            byChannel: boolean;
-            /** Bymodel */
-            byModel: boolean;
-            /** Byapikey */
-            byApiKey: boolean;
-            /** Cachemisses */
-            cacheMisses: boolean;
-            /** Recentcalls */
-            recentCalls: boolean;
-            /** Revision */
-            revision: string;
-        };
-        /**
-         * TelegramStatsPreferencesPatch
-         * @example {
-         *       "byChannel": false
-         *     }
-         */
-        TelegramStatsPreferencesPatch: {
-            /** Bychannel */
-            byChannel?: boolean | null;
-            /** Bymodel */
-            byModel?: boolean | null;
-            /** Byapikey */
-            byApiKey?: boolean | null;
-            /** Cachemisses */
-            cacheMisses?: boolean | null;
-            /** Recentcalls */
-            recentCalls?: boolean | null;
-        };
-        /** TimeoutSettingsData */
         TimeoutSettingsData: {
             /** Connect */
             connect: number;
@@ -13863,13 +13626,6 @@ export interface components {
             /** Revision */
             revision: string;
         };
-        /** UpdateTelegramOAuthPreferencesRequest */
-        UpdateTelegramOAuthPreferencesRequest: {
-            usageDisplayMode?: components["schemas"]["OAuthUsageDisplayMode"] | null;
-            /** Quotaprogressbar */
-            quotaProgressBar?: boolean | null;
-        };
-        /** VideoSettingsPatch */
         VideoSettingsPatch: {
             /**
              * Enabled
@@ -14249,7 +14005,7 @@ export interface operations {
                      *       "data": [
                      *         {
                      *           "sessionId": "ms_example",
-                     *           "authMethod": "telegramApproval",
+                     *           "authMethod": "managementKey",
                      *           "clientName": "Parrot WebUI",
                      *           "deviceSummary": "Chrome on macOS",
                      *           "sourceAddress": "203.0.113.7",
@@ -14315,7 +14071,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ManagementKeyGrant"] | components["schemas"]["TelegramApprovalGrant"];
+                "application/json": components["schemas"]["ManagementKeyGrant"];
             };
         };
         responses: {
@@ -14537,153 +14293,6 @@ export interface operations {
             };
         };
     };
-    createTelegramApproval: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TelegramApprovalCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "data": {
-                     *         "approvalId": "approval-example",
-                     *         "exchangeSecret": "<one-time-exchange-secret>",
-                     *         "expiresAt": "2026-01-02T03:07:05Z",
-                     *         "pollAfterSeconds": 2,
-                     *         "confirmCode": "7KQ2"
-                     *       },
-                     *       "meta": {
-                     *         "requestId": "request-example"
-                     *       }
-                     *     }
-                     */
-                    "application/json": components["schemas"]["DataEnvelope_TelegramApprovalCreatedData_"];
-                };
-            };
-            /** @description Management API error: ORIGIN_DENIED */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: VALIDATION_FAILED */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: RATE_LIMITED */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: SERVICE_NOT_READY, DEPENDENCY_UNAVAILABLE */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    getTelegramApproval: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                approvalId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "data": {
-                     *         "approvalId": "approval-example",
-                     *         "status": "pending",
-                     *         "expiresAt": "2026-01-02T03:07:05Z",
-                     *         "pollAfterSeconds": 2
-                     *       },
-                     *       "meta": {
-                     *         "requestId": "request-example"
-                     *       }
-                     *     }
-                     */
-                    "application/json": components["schemas"]["DataEnvelope_TelegramApprovalStatusData_"];
-                };
-            };
-            /** @description Management API error: AUTHENTICATION_FAILED */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: ORIGIN_DENIED */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: VALIDATION_FAILED */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: SERVICE_NOT_READY */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     getManagementMetadata: {
         parameters: {
             query?: never;
@@ -14723,16 +14332,12 @@ export interface operations {
                      *             "name": "AuthMethod",
                      *             "values": [
                      *               "managementKey",
-                     *               "telegramApproval",
-                     *               "telegramAdmin"
                      *             ]
                      *           },
                      *           {
                      *             "name": "authMethod",
                      *             "values": [
                      *               "managementKey",
-                     *               "telegramApproval",
-                     *               "telegramAdmin"
                      *             ]
                      *           }
                      *         ],
@@ -17511,157 +17116,6 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["DataEnvelope_OAuthSettingsData_"];
-                };
-            };
-            /** @description Management API error: SESSION_REQUIRED, SESSION_EXPIRED */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: ORIGIN_DENIED, CAPABILITY_DENIED */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: REVISION_CONFLICT */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: VALIDATION_FAILED */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: SERVICE_NOT_READY */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    getTelegramOAuthPreferences: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "data": {
-                     *         "usageDisplayMode": "used",
-                     *         "quotaProgressBar": true,
-                     *         "revision": "revision-example"
-                     *       },
-                     *       "meta": {
-                     *         "requestId": "request-example"
-                     *       }
-                     *     }
-                     */
-                    "application/json": components["schemas"]["DataEnvelope_TelegramOAuthPreferencesData_"];
-                };
-            };
-            /** @description Management API error: SESSION_REQUIRED, SESSION_EXPIRED */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: ORIGIN_DENIED, CAPABILITY_DENIED */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: VALIDATION_FAILED */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: SERVICE_NOT_READY */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    updateTelegramOAuthPreferences: {
-        parameters: {
-            query?: never;
-            header?: {
-                "If-Match"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateTelegramOAuthPreferencesRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "data": {
-                     *         "usageDisplayMode": "remaining",
-                     *         "quotaProgressBar": false,
-                     *         "revision": "revision-example"
-                     *       },
-                     *       "meta": {
-                     *         "requestId": "request-example"
-                     *       }
-                     *     }
-                     */
-                    "application/json": components["schemas"]["DataEnvelope_TelegramOAuthPreferencesData_"];
                 };
             };
             /** @description Management API error: SESSION_REQUIRED, SESSION_EXPIRED */
@@ -24234,142 +23688,6 @@ export interface operations {
             };
         };
     };
-    getTelegramStatsPreferences: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DataEnvelope_TelegramStatsPreferencesData_"];
-                };
-            };
-            /** @description Management API error: SESSION_REQUIRED, SESSION_EXPIRED */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: CAPABILITY_DENIED */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: RESOURCE_NOT_FOUND */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: VALIDATION_FAILED */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: DEPENDENCY_UNAVAILABLE */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    updateTelegramStatsPreferences: {
-        parameters: {
-            query?: never;
-            header?: {
-                "If-Match"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TelegramStatsPreferencesPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DataEnvelope_TelegramStatsPreferencesData_"];
-                };
-            };
-            /** @description Management API error: SESSION_REQUIRED, SESSION_EXPIRED */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: CAPABILITY_DENIED */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: REVISION_CONFLICT */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: VALIDATION_FAILED */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Management API error: DEPENDENCY_UNAVAILABLE */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     getLogRetentionSettings: {
         parameters: {
             query?: never;
@@ -30279,7 +29597,6 @@ export interface operations {
                      *         "default": "primary",
                      *         "directFallback": false,
                      *         "functions": {
-                     *           "telegram": "direct"
                      *         },
                      *         "providers": {
                      *           "workbuddy": "direct",
@@ -30363,7 +29680,6 @@ export interface operations {
                      *         "default": "primary",
                      *         "directFallback": false,
                      *         "functions": {
-                     *           "telegram": "direct"
                      *         },
                      *         "providers": {
                      *           "workbuddy": "direct",
@@ -43665,7 +42981,6 @@ export interface operations {
                      * @example {
                      *       "data": {
                      *         "webUiEnabled": true,
-                     *         "telegramApproval": {
                      *           "available": true,
                      *           "ttlSeconds": 180
                      *         },

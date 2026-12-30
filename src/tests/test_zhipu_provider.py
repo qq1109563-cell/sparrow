@@ -23,10 +23,6 @@ def credential(mode="api_key", site="bigmodel", **values):
 
 @pytest.fixture
 def account_env(monkeypatch):
-    from src.telegram.menus import zhipu_oauth_menu as zh
-    # Most tests execute business work deterministically; dedicated dispatch
-    # tests restore the real executor and assert non-blocking behavior.
-    monkeypatch.setattr(zh, "_submit_remote", lambda run: run())
     state_db.init()
     before = copy.deepcopy(config.get())
     config.update(lambda c: c.update(oauthAccounts=[], channels=[]))

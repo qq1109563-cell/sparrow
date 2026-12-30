@@ -1,6 +1,6 @@
 """上游服务状态监控（Atlassian Statuspage 兼容）。
 
-目标：在 Claude / OpenAI / Cloudflare 等关键上游出问题或恢复的第一时间通过 TG 推送提醒。
+目标：在 Claude / OpenAI / Cloudflare 等关键上游出问题或恢复时推送提醒。
 
 实现要点：
 - 三家都用 Atlassian Statuspage，`/api/v2/incidents.json` 接口字段一致；
@@ -8,12 +8,12 @@
 - 用 StateStore snapshots 一张 `status_seen_updates` 表按 `incident_update_id` 去重。
 - 启动时**不补推历史**：把当前所有现存 update 直接标记为 seen，避免重启时刷屏。
   但仍把"当前 unresolved incident"记录在内存，恢复时给老大补一条恢复通知。
-- 推送复用 notifier.notify_event("status_alert", ...) 走现有总开关 + 事件开关 + TG 通道。
+- 推送复用 notifier.notify_event("status_alert", ...) 走现有总开关和事件开关。
 - 按 impact 分级 + 节流：同一 (provider, incident, status) 已发就不重发。
 
 集成位置：
 - 后台 loop 由 server.py 启动 `monitor_loop()`
-- TG banner / 菜单读 `get_active_summary()` / `snapshot_incidents()`
+- 管理界面读取 `get_active_summary()` / `snapshot_active()`
 """
 
 from __future__ import annotations
@@ -81,12 +81,6 @@ def _provider_label(provider: str) -> str:
 
 def _provider_icon(provider: str) -> str:
     """Plain-text icon for buttons and compact non-rich text."""
-    try:
-        table = ((config.get().get("telegramUi") or {}).get("providerBtnEmoji") or {})
-        if isinstance(table, dict) and provider in table:
-            return str(table.get(provider) or TARGETS.get(provider, {}).get("icon", "📡"))
-    except Exception:
-        pass
     return TARGETS.get(provider, {}).get("icon", "📡")
 
 
@@ -246,7 +240,7 @@ def _set_active(provider: str, incidents: list[dict]) -> tuple[list[dict], list[
 
 
 def snapshot_active() -> dict[str, list[dict]]:
-    """供 TG banner / 菜单查询当前活跃 incident。"""
+    """供管理界面查询当前活跃 incident。"""
     with _active_lock:
         return {p: list(v.values()) for p, v in _active.items()}
 
@@ -254,7 +248,7 @@ def snapshot_active() -> dict[str, list[dict]]:
 def forget_provider(provider: str) -> None:
     """清空内存里某 provider 的活跃 incident 表，并允许下次重新进入 silent prime。
 
-    场景：TG 把某 provider 从 targets 列表移除时，banner 不应该还显示它的旧故障。
+    场景：某 provider 从 targets 列表移除时，界面不应该还显示它的旧故障。
     """
     with _active_lock:
         _active[provider] = {}
@@ -335,28 +329,6 @@ def _when(value) -> str:
 def _incident_link(provider: str, incident: dict) -> str:
     link = incident.get("shortlink") or f"{_statuspage_base(provider)}/incidents/{incident.get('id', '')}"
     return link if str(link).startswith(("https://", "http://")) else ""
-
-
-def _incident_buttons(provider: str, incident: dict, *, mute: bool = True) -> dict | None:
-    row = []
-    link = _incident_link(provider, incident)
-    if link:
-        row.append({"text": "🔗 事件页", "url": link})
-    iid = incident.get("id") or ""
-    if mute and iid:
-        name = (incident.get("name") or "").strip()[:40]
-        short = _ui_code(f"stat_mute:{provider}:{iid}|{name}")
-        if short:
-            row.append({"text": "🔕 不再提醒此事件", "callback_data": "stat:mute:" + short})
-    return {"inline_keyboard": [row]} if row else None
-
-
-def _ui_code(payload: str) -> str:
-    try:
-        from .telegram import ui
-        return ui.register_code(payload)
-    except Exception:
-        return ""
 
 
 def _format_new_incident(provider: str, incident: dict) -> str:
@@ -453,8 +425,7 @@ def _process_provider(provider: str, *, push: bool, raise_on_error: bool = False
                 continue
             try:
                 text = _format_update(provider, inc, upd)
-                notifier.notify_event("status_alert", text, reply_markup=_incident_buttons(
-                    provider, inc, mute=(upd.get("status") or "").lower() != "resolved"))
+                notifier.notify_event("status_alert", text)
             except Exception as exc:
                 print(f"[status_monitor] notify update failed: {exc}")
 
@@ -466,8 +437,7 @@ def _process_provider(provider: str, *, push: bool, raise_on_error: bool = False
             if _impact_rank(impact) < min_rank:
                 continue
             try:
-                notifier.notify_event("status_alert", _format_new_incident(provider, inc),
-                                      reply_markup=_incident_buttons(provider, inc))
+                notifier.notify_event("status_alert", _format_new_incident(provider, inc))
             except Exception as exc:
                 print(f"[status_monitor] notify headline failed: {exc}")
 
@@ -478,8 +448,7 @@ def _process_provider(provider: str, *, push: bool, raise_on_error: bool = False
             if iid and is_muted(provider, iid):
                 continue
             try:
-                notifier.notify_event("status_alert", _format_resolved(provider, inc),
-                                      reply_markup=_incident_buttons(provider, inc, mute=False))
+                notifier.notify_event("status_alert", _format_resolved(provider, inc))
             except Exception as exc:
                 print(f"[status_monitor] notify resolved failed: {exc}")
     return incidents
@@ -533,11 +502,11 @@ async def monitor_loop() -> None:
             await asyncio.sleep(30)
 
 
-# ─── TG 菜单辅助 ─────────────────────────────────────────────────
+# ─── 历史查询辅助 ─────────────────────────────────────────────────
 
 
 def list_recent_incidents(provider: str, limit: int = 5, *, raise_on_error: bool = False) -> list[dict]:
-    """同步拉取；保留 TG 空列表降级，API 可显式区分失败与真实空列表。"""
+    """同步拉取；API 可显式区分失败与真实空列表。"""
     incidents = _fetch_incidents(provider)
     if incidents is None and raise_on_error:
         raise RuntimeError("Status history fetch failed")

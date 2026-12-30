@@ -11,7 +11,6 @@ from pathlib import Path
 import pytest
 
 from src import config, model_pricing, oauth_manager
-from src.telegram.menus import oauth_menu
 
 
 def _iso(delta_seconds: int = 0) -> str:
@@ -208,7 +207,7 @@ async def test_background_notification_matrix_and_failure_isolated(monkeypatch, 
     assert sent == []
 
     monkeypatch.setattr(oauth_manager, "refresh_account_models", changed)
-    capture(monkeypatch, lambda *a: (_ for _ in ()).throw(RuntimeError("tg down")))
+    capture(monkeypatch, lambda *a: (_ for _ in ()).throw(RuntimeError("notification transport down")))
     out = await oauth_manager.oauth_model_sync_once(force=True, trigger="background")
     assert out[0]["action"] == "updated"
 
@@ -408,62 +407,4 @@ async def test_slow_uncancellable_worker_has_no_late_catalog_write(monkeypatch, 
     assert oauth_manager.get_account("openai:openai1@x:ws1")["models"] == ["lkg"]
 
 
-def test_foreground_timeout_does_not_cancel_and_uses_accurate_source(monkeypatch, sync_config):
-    account = _account("openai", 1, models=["lkg"], disabledModels=[])
-    config.update(lambda cfg: cfg.update(oauthAccounts=[account]))
-    future = concurrent.futures.Future()
-    monkeypatch.setattr(oauth_manager, "start_account_model_refresh", lambda key: future)
-    monkeypatch.setattr(oauth_manager, "OAUTH_MODEL_SYNC_FOREGROUND_TIMEOUT_SECONDS", 0.001)
-    calls = []
-    finished = __import__("threading").Event()
-    monkeypatch.setattr(oauth_menu.ui, "send", lambda *a, **k: {"result": {"message_id": 9}})
-    def edit(*args, **kwargs):
-        calls.append(args[2])
-        if "模型目录：仍在后台进行" in args[2]: finished.set()
-    monkeypatch.setattr(oauth_menu.ui, "edit", edit)
-    result = oauth_menu._foreground_account_model_sync(
-        1, "openai:openai1@x:ws1", provider="openai", label="user",
-    )
-    assert result["action"] == "started"
-    assert finished.wait(1)
-    assert not future.cancelled() and not future.done()
-    assert "模型目录：仍在后台进行" in calls[-1] and oauth_manager.get_account("openai:openai1@x:ws1")["models"] == ["lkg"]
-
-
-def test_foreground_success_and_failure_copy(monkeypatch, sync_config):
-    account = _account("openai", 1, models=[])
-    config.update(lambda cfg: cfg.update(oauthAccounts=[account]))
-    edits = []
-    finished = __import__("threading").Event()
-    monkeypatch.setattr(oauth_menu.ui, "send", lambda *a, **k: {"result": {"message_id": 8}})
-    def edit(*args, **kwargs):
-        edits.append(args[2])
-        if "模型目录：已完成" in args[2] or "模型目录：未完成" in args[2]: finished.set()
-    monkeypatch.setattr(oauth_menu.ui, "edit", edit)
-    success = concurrent.futures.Future(); success.set_result({"action": "updated", "models": 2})
-    monkeypatch.setattr(oauth_manager, "start_account_model_refresh", lambda key: success)
-    oauth_menu._foreground_account_model_sync(1, "openai:openai1@x:ws1", provider="openai", label="u")
-    assert finished.wait(1)
-    assert "模型目录：已完成" in edits[-1]
-    finished.clear()
-    failure = concurrent.futures.Future(); failure.set_result({"action": "error", "error": "safe failure"})
-    monkeypatch.setattr(oauth_manager, "start_account_model_refresh", lambda key: failure)
-    oauth_menu._foreground_account_model_sync(1, "openai:openai1@x:ws1", provider="openai", label="u")
-    assert finished.wait(1)
-    # 默认模型回退已退役：账户没有已持久化的目录时，失败后必须如实说明
-    # 「无可路由模型」，而不是宣称仍在用一个已不存在的内置默认模型。
-    assert "模型目录：未完成" in edits[-1]
-    assert oauth_manager.account_model_selection("openai:openai1@x:ws1")["effective_models"] == []
-
 from src.tests.notification_helpers import capture
-
-
-@pytest.fixture(autouse=True)
-def structured_operation_wire(monkeypatch):
-    from src.tests.notification_helpers import ui_operation_transport
-    ui_operation_transport(monkeypatch)
-    yield
-    import threading
-    for worker in threading.enumerate():
-        if worker.name == "oauth-model-sync-ui":
-            worker.join(25)

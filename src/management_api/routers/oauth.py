@@ -66,9 +66,7 @@ from ..schemas.oauth_models import (
 from ..schemas.oauth_settings import (
     OAuthSettingsData,
     QuotaMonitorData,
-    TelegramOAuthPreferencesData,
     UpdateOAuthSettingsRequest,
-    UpdateTelegramOAuthPreferencesRequest,
 )
 from .oauth_support import (
     ACCOUNT_EXAMPLE,
@@ -753,58 +751,6 @@ def update_oauth_settings(
         ),
         meta=meta(request),
     )
-
-
-@router.get(
-    "/preferences/telegram/oauth",
-    operation_id="getTelegramOAuthPreferences",
-    response_model=DataEnvelope[TelegramOAuthPreferencesData],
-    responses=responses(200, {"usageDisplayMode": "used", "quotaProgressBar": True, "revision": "revision-example"}),
-)
-def get_telegram_oauth_preferences(
-    request: Request,
-    context: ReadContext,
-    control: Control,
-) -> DataEnvelope[TelegramOAuthPreferencesData]:
-    result = control.get_telegram_preferences(context)
-    return DataEnvelope(
-        data=TelegramOAuthPreferencesData(
-            usageDisplayMode=result.usage_display_mode,
-            quotaProgressBar=result.quota_progress_bar,
-            revision=result.revision,
-        ),
-        meta=meta(request),
-    )
-
-
-@router.patch(
-    "/preferences/telegram/oauth",
-    operation_id="updateTelegramOAuthPreferences",
-    response_model=DataEnvelope[TelegramOAuthPreferencesData],
-    responses=responses(200, {"usageDisplayMode": "remaining", "quotaProgressBar": False, "revision": "revision-example"}, ManagementErrorCode.REVISION_CONFLICT),
-)
-def update_telegram_oauth_preferences(
-    body: Annotated[UpdateTelegramOAuthPreferencesRequest, Body()],
-    request: Request,
-    context: WriteContext,
-    control: Control,
-    if_match: Annotated[str | None, Header(alias="If-Match")] = None,
-) -> DataEnvelope[TelegramOAuthPreferencesData]:
-    result = control.update_telegram_preferences(
-        context,
-        usage_display_mode=body.usageDisplayMode,
-        quota_progress_bar=body.quotaProgressBar,
-        expected_revision=if_match,
-    )
-    return DataEnvelope(
-        data=TelegramOAuthPreferencesData(
-            usageDisplayMode=result.usage_display_mode,
-            quotaProgressBar=result.quota_progress_bar,
-            revision=result.revision,
-        ),
-        meta=meta(request),
-    )
-
 
 from .oauth_workbuddy import router as workbuddy_router
 router.include_router(workbuddy_router)

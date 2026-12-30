@@ -23,7 +23,6 @@ from src.management_api.routers.model_metadata import router as model_metadata_r
 from src.management_api.routers.models import router as models_router
 from src.management_api.routers.proxy import router as proxy_router
 from src.management_auth import (
-    ApprovalService,
     AuthMethod,
     Capability,
     ManagementStateStore,
@@ -79,19 +78,10 @@ def domain_client(tmp_path):
         ),
         clock=time.time,
     )
-    approvals = ApprovalService(
-        store,
-        clock=time.time,
-        ttl_seconds=180,
-        admin_ids_provider=lambda: (42,),
-        telegram_configured_provider=lambda: True,
-        notifier=FakeNotifier(),
-    )
     audit = StoreAuditSink(store)
     operations = OperationStore(audit_sink=audit)
     runtime = ManagementRuntime(
         sessions=sessions,
-        approvals=approvals,
         operations=operations,
         operation_registry=OperationRegistry(operations),
         audit_sink=audit,

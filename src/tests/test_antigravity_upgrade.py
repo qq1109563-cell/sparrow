@@ -383,7 +383,6 @@ def test_malformed_antigravity_and_tls_fingerprint_config_never_silently_downgra
     from src import config
     from src.channel import antigravity_oauth_channel as ag_channel
     from src.management_control.oauth.backend import OAuthBackend
-    from src.telegram.menus import oauth_menu
     from src.transports import go_tls
 
     path = tmp_path / "malformed.json"
@@ -411,7 +410,7 @@ def test_malformed_antigravity_and_tls_fingerprint_config_never_silently_downgra
     assert config.reload() == loaded
     assert path.read_bytes() == serialized
 
-    # Channel, control plane, Web settings, and TG menu all agree with each other.
+    # Channel and control plane agree with the migrated settings.
     monkeypatch.setattr(ag_channel.oauth_manager, "account_state_key", lambda _acc: "state-key")
     ch = ag_channel.AntigravityOAuthChannel({"email": "u@example.invalid", "project_id": "p"})
     assert ch.tls_fingerprint == (ag.DEFAULT_TLS_PROFILE if expected_enabled else None)
@@ -419,8 +418,6 @@ def test_malformed_antigravity_and_tls_fingerprint_config_never_silently_downgra
     backend = OAuthBackend()
     assert backend._settings_from(raw_payload)[4] is expected_enabled
     assert backend._settings_from(loaded)[4] is expected_enabled
-    monkeypatch.setattr(oauth_menu.oauth_control, "config_snapshot", lambda: raw_payload)
-    assert oauth_menu._antigravity_tls_fingerprint_enabled() is expected_enabled
 
     calls = []
     monkeypatch.setattr(ag, "is_oauth_enabled", lambda cfg=None: True)
@@ -435,7 +432,6 @@ def test_toggle_switch_rejects_unknown_profile_and_converges_legacy_profile(tmp_
     from src import config
     from src.management_control.errors import ManagementErrorCode
     from src.management_control.oauth.backend import OAuthBackend
-    from src.telegram.menus import oauth_menu
 
     path = tmp_path / "toggle.json"
     path.write_text(
@@ -466,16 +462,6 @@ def test_toggle_switch_rejects_unknown_profile_and_converges_legacy_profile(tmp_
     with pytest.raises(ManagementError) as caught2:
         backend.update_settings(antigravity_tls_fingerprint_enabled=True)
     assert caught2.value.code is ManagementErrorCode.VALIDATION_FAILED
-    assert config.get()["antigravityOAuth"]["tlsFingerprint"]["enabled"] is False
-
-    # TG toggle surfaces an alert instead of falsely reporting success.
-    alerts = []
-    edits = []
-    monkeypatch.setattr(oauth_menu.ui, "answer_cb", lambda cb_id, text="", show_alert=False: alerts.append((text, show_alert)))
-    monkeypatch.setattr(oauth_menu.ui, "edit", lambda *a, **kw: edits.append(a))
-    oauth_menu.on_toggle_antigravity_tls_fingerprint(123, 456, "cb-1")
-    assert len(alerts) == 1 and alerts[0][1] is True and "无法更新" in alerts[0][0]
-    assert edits == []
     assert config.get()["antigravityOAuth"]["tlsFingerprint"]["enabled"] is False
 
     # Legacy chrome131 while disabled converges cleanly to 2.36.0 when re-enabled.

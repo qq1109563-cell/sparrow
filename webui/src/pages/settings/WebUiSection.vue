@@ -41,7 +41,7 @@ async function save(): Promise<void> {
       title: '关闭网页控制台？',
       detail:
         '保存后 /ui 网页会立即无法访问，包括你正在看的这个页面。\n\n' +
-        '之后只能通过 Telegram Bot「系统设置 → WebUI」，或修改配置文件中的 management.webUi.enabled 重新开启。',
+        '之后只能修改配置文件中的 management.webUi.enabled 重新开启。',
       confirmText: '确认关闭',
       danger: true,
       requireText: '关闭网页控制台',
@@ -55,7 +55,7 @@ async function save(): Promise<void> {
 <template>
   <SettingsSection
     title="网页控制台"
-    description="控制本网页（/ui）是否可以访问。登录需要在 Telegram 中批准或使用管理密钥。"
+    description="控制本网页（/ui）是否可以访问。登录使用管理密钥。"
     :dirty="dirty"
     :saving="saving"
     :loading="loading && !draft"
@@ -64,13 +64,13 @@ async function save(): Promise<void> {
     @reset="res.reset()"
   >
     <template v-if="draft">
-      <Field label="启用网页控制台" hint="关闭后网页将无法访问，只能通过 Telegram 或配置文件重新打开。" inline>
+      <Field label="启用网页控制台" hint="关闭后网页将无法访问，只能通过配置文件重新打开。" inline>
         <Switch v-model="draft.enabled" label="启用网页控制台" />
       </Field>
       <p v-if="data?.enabled && !draft.enabled" class="warn">
         <TriangleAlert /> 保存后当前网页会立即断开，且无法从网页重新开启。
       </p>
-      <Field label="访问地址" hint="Telegram 主菜单和「系统设置 → WebUI」里显示的控制台链接。留空时按公网 IP 和端口推算；经域名或反向代理访问时，填写实际打开的地址。">
+      <Field label="访问地址" hint="控制台对外显示的访问链接。留空时按公网 IP 和端口推算；经域名或反向代理访问时，填写实际打开的地址。">
         <div class="url-row">
           <TextInput :model-value="draft?.publicUrl ?? ''" type="url" mono clearable :invalid="urlInvalid" placeholder="例如 https://example.com/ui/" @update:model-value="setUrl" />
           <Btn @click="useCurrent()"><MapPin /> 使用当前地址</Btn>

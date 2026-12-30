@@ -86,16 +86,9 @@ async def oauth_proactive_refresh_loop():
                 if remaining < 600:
                     try:
                         await oauth_manager.force_refresh(acc["email"])
-                        # 成功后拉一次 usage 一并通知 TG
-                        usage = await oauth_manager.fetch_usage(acc["email"])
-                        tgbot.notify_admins(
-                            f"✅ Token refreshed: {acc['email']}\n"
-                            f"New expired: {acc['expired']}\n\n"
-                            f"{tgbot.format_usage(usage)}"
-                        )
+
                     except Exception as e:
                         oauth_manager.set_enabled(acc["email"], False, reason="auth_error")
-                        tgbot.notify_admins(f"⚠ OAuth refresh failed: {acc['email']}: {e}")
         except Exception as e:
             print(f"[oauth proactive] loop error: {e}")
         await asyncio.sleep(60)
@@ -136,10 +129,6 @@ async def oauth_quota_monitor_loop():
                     latest_reset = _latest_reset_iso(usage)
                     if acc.get("disabled_reason") != "quota":
                         oauth_manager.set_disabled_by_quota(acc["email"], latest_reset)
-                        tgbot.notify_admins(
-                            f"⚠ OAuth quota disabled: {acc['email']}\n"
-                            f"resets_at: {latest_reset}"
-                        )
                 else:
                     if acc.get("disabled_reason") == "quota":
                         du = acc.get("disabled_until")
@@ -149,7 +138,6 @@ async def oauth_quota_monitor_loop():
                                 # 还没到 resets_at，保持禁用
                                 continue
                         oauth_manager.set_enabled(acc["email"], True)
-                        tgbot.notify_admins(f"✅ OAuth quota resumed: {acc['email']}")
         except Exception as e:
             print(f"[quota monitor] loop error: {e}")
         await asyncio.sleep(cfg["quotaMonitor"]["intervalSeconds"])
@@ -226,7 +214,7 @@ OAuth 的"可用性恢复"路径完全依赖：
 
 ## 11.8 添加渠道时的测试
 
-也使用 `probe.probe_channel_model`，但超时用 `config.probe.timeoutSeconds`（默认 60s），结果用于 TG Bot 的测试面板展示。
+也使用 `probe.probe_channel_model`，但超时用 `config.probe.timeoutSeconds`（默认 60s），结果用于管理界面展示。
 
 进度与错误：
 ```python
@@ -252,7 +240,7 @@ async def _progress_tick(t0, cb):
         seconds += 10
 ```
 
-`progress_callback` 通过 TG editMessage 编辑原消息追加文本。注意 TG 有 editMessage 的频率限制，多个消息时相差 ≥ 1s 避免被限流。
+进度回调将信息追加到管理界面当前任务。调用方应限制更新频率，避免过于频繁地刷新界面。
 
 ## 11.9 任务启动代码
 
@@ -298,6 +286,6 @@ async def lifespan(app: FastAPI):
 
 ## API Provider usage refresh
 
-API Provider usage 使用独立 daemon worker、每账户 single-flight 与全局 3 并发限制，不进入 Telegram 本地 SQL stats coordinator。固定 endpoint 请求有超时、TTL/手动最小间隔与 429/5xx 退避；智谱三个 endpoint 每轮各请求至多一次，partial success 保存成功分项，同时刷新 deadline 与持久 `retry_after` 服从失败分项的有效上游退避。渠道删除或 Key/Provider/Preset 变化后，仅当旧 HMAC account identity 已无其他存活渠道共享时删除其缓存和 runtime；该清理与 worker 写入由同一生命周期锁串行化，迟到成功或失败都不能重建孤儿缓存。该功能仅展示，不自动禁用渠道，也不改变 scorer/cooldown/generation/statistics。
+API Provider usage 使用独立 daemon worker、每账户 single-flight 与全局 3 并发限制，不进入本地 SQL stats coordinator。固定 endpoint 请求有超时、TTL/手动最小间隔与 429/5xx 退避；智谱三个 endpoint 每轮各请求至多一次，partial success 保存成功分项，同时刷新 deadline 与持久 `retry_after` 服从失败分项的有效上游退避。渠道删除或 Key/Provider/Preset 变化后，仅当旧 HMAC account identity 已无其他存活渠道共享时删除其缓存和 runtime；该清理与 worker 写入由同一生命周期锁串行化，迟到成功或失败都不能重建孤儿缓存。该功能仅展示，不自动禁用渠道，也不改变 scorer/cooldown/generation/statistics。
 
-服务启动时，`server.py` 会在渠道 registry 构建完成、Telegram Bot 启动之前调用 `provider_usage.schedule_startup_refresh()`，按上游账户去重并将所有受支持渠道排入后台刷新。该调用只排队、不等待 Provider 网络，因此不会阻塞 FastAPI/TG 启动；`PARROT_NO_REFRESH=1` 时与 OAuth 主动刷新一起跳过。列表和详情仍保留访问触发刷新，作为 TTL 到期及启动预热失败后的补充路径。
+服务启动时，`server.py` 会在渠道 registry 构建完成调用 `provider_usage.schedule_startup_refresh()`，按上游账户去重并将所有受支持渠道排入后台刷新。该调用只排队、不等待 Provider 网络，因此不会阻塞 FastAPI 启动。；`PARROT_NO_REFRESH=1` 时与 OAuth 主动刷新一起跳过。列表和详情仍保留访问触发刷新，作为 TTL 到期及启动预热失败后的补充路径。

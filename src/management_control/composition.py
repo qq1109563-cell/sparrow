@@ -40,7 +40,6 @@ from .system import (
     NotificationInboxControl,
     PromptRulesControl,
     SettingsControl,
-    TelegramRetentionAdapter,
 )
 from .system.runtime import SystemRuntimeControl
 
@@ -81,7 +80,6 @@ class ManagementControls:
     observability: ObservabilityControls
     system: SystemNetworkControls
     system_runtime: SystemRuntimeControl
-    telegram_retention: TelegramRetentionAdapter
     auxiliary: AuxiliaryControls
 
 
@@ -163,6 +161,5 @@ def build_management_controls(
             error_rules=ErrorRulesControl(audit_sink=audit_sink),
         ),
         system_runtime=SystemRuntimeControl(audit_sink=audit_sink),
-        telegram_retention=TelegramRetentionAdapter(retention),
         auxiliary=auxiliary,
     )

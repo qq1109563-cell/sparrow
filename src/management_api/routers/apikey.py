@@ -256,8 +256,8 @@ def _camel(name: str) -> str:
 
 
 def _secret_readable(context: ManagementContext) -> bool:
-    """Round 3: authenticated sessions that may manage secrets see the saved
-    key in list/detail (Telegram parity). Only these two reads request it."""
+    """Authenticated sessions that may manage secrets see the saved key in
+    list/detail. Only these two reads request it."""
     return has_capability(context.actor, Capability.SECRETS_WRITE)
 
 

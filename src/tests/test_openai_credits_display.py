@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from src.tests.test_openai_oauth_quota import (
-    _import_modules, _setup, _UiRecorder, _preheat_oauth_menu_windows,
+    _import_modules, _setup, _UiRecorder,
 )
 from src.tests.test_codex_quota_fragments import _account, _save_headers
 
@@ -186,37 +186,6 @@ def test_old_failure_does_not_mark_new_success_as_stale(m):
     expected_key = m["oauth_manager"].account_state_key(m["oauth_manager"].get_account(key))
     m["state_db"].quota_record_openai_usage_failure(key, started_at=base + 1000, expected_state_key=expected_key)
     assert m["state_db"].quota_load(key).get("codex_usage_failed_at") is None
-
-
-@pytest.mark.parametrize("credits,visible", [
-    ({"has_credits": True, "balance": "25000"}, True),
-    ({"has_credits": False, "balance": "0"}, False),
-    (None, False),
-])
-def test_manual_refresh_failure_immediately_redraws_cached_credit_status(m, monkeypatch, credits, visible):
-    key, _ = _account(m, "manual-failure")
-    old = _save(m, key, credits)
-    monkeypatch.setattr(m["state_db"], "now_ms", lambda: old["fetched_at"] + 1000)
-    _preheat_oauth_menu_windows(m)
-    menu = m["oauth_menu"]
-    _, original_keyboard = menu._detail_text_and_kb(key)
-    recorder = _UiRecorder()
-    monkeypatch.setattr(m["ui"], "api", recorder)
-    calls = []
-
-    async def failure(*args, **kwargs):
-        calls.append("wham")
-        raise RuntimeError("synthetic refresh failure")
-
-    monkeypatch.setattr(m["openai_provider"], "fetch_wham_usage", failure)
-    menu.on_refresh_usage(42, 100, "cb", m["ui"].register_code(key))
-    message = recorder.last("editMessageText")
-    assert message and "用量刷新失败" in message["text"]
-    assert ("Credits:" in message["text"]) is visible
-    if visible:
-        assert "25,000 credits" in message["text"] and "刷新失败，旧数据" in message["text"]
-    assert message["reply_markup"] == original_keyboard
-    assert calls == ["wham"]
 
 
 def test_later_card_save_cannot_retimestamp_credits_or_override_newer_sampling(m, monkeypatch):

@@ -35,14 +35,6 @@ def _management_context() -> ManagementContext:
         ),
     )
 
-def _telegram_context() -> ManagementContext:
-    return ManagementContext(
-        request_id="telegram:boundary",
-        actor=ManagementPrincipal.administrator(
-            subject_id="telegram:42",
-            auth_method=AuthMethod.TELEGRAM_ADMIN,
-        ),
-    )
 
 def _assert_safe_dependency(exc: ManagementError) -> None:
     assert exc.code is ManagementErrorCode.DEPENDENCY_UNAVAILABLE
@@ -110,43 +102,7 @@ def test_settings_get_config_and_reader_failures_are_stable_http_and_direct(tmp_
         control.get(_management_context(), "not-a-resource")
     assert missing.value.code is ManagementErrorCode.RESOURCE_NOT_FOUND
 
-def test_settings_telegram_approval_actor_uses_safe_management_boundary():
-    config = _StagedConfig("update")
-    audit = BoundedAuditSink()
-    control = SettingsControl(config=config, audit_sink=audit)
-    context = ManagementContext(
-        request_id="approval-boundary",
-        actor=ManagementPrincipal.administrator(
-            subject_id="approval-admin",
-            auth_method=AuthMethod.TELEGRAM_APPROVAL,
-            session_id="approval-session",
-        ),
-    )
-    with pytest.raises(ManagementError) as caught:
-        control.update_timeouts(context, {"connect": 11})
-    _assert_safe_dependency(caught.value)
-    _assert_failed_audit(audit, action="settings.timeouts.update")
 
-def test_settings_telegram_write_preserves_raw_exception_identity_and_no_audit():
-    config = FakeConfig()
-    audit = BoundedAuditSink()
-    control = SettingsControl(config=config, audit_sink=audit)
-    raw = RuntimeError(f"telegram settings raw {MARKER}")
-    config.update = lambda _mutator: (_ for _ in ()).throw(raw)
-
-    with pytest.raises(RuntimeError) as caught:
-        control.update_timeouts(_telegram_context(), {"connect": 11})
-    assert caught.value is raw
-    assert str(caught.value) == f"telegram settings raw {MARKER}"
-    assert audit.snapshot() == ()
-
-_BLACKLIST_TG_CALLS = (
-    lambda control: control.telegram_add_default(_telegram_context(), "new-term"),
-    lambda control: control.telegram_delete_default(_telegram_context(), "old-term"),
-    lambda control: control.add_telegram_channel(
-        _telegram_context(), "display/name", "channel-term",
-    ),
-)
 
 @pytest.mark.parametrize(
     ("case", "path"),
@@ -251,54 +207,3 @@ def test_network_worker_terminal_failures_are_stable_operations_and_single_audit
     assert len(records) == 1
     assert records[0].result == "failed"
     assert MARKER not in repr(records[0])
-
-@pytest.mark.parametrize(
-    ("method", "gateway_method", "args", "kwargs"),
-    (
-        ("telegram_parse_dns", "parse_dns_text", ("1.1.1.1",), {}),
-        ("telegram_test_dns", "test_dns", (_telegram_context(), ["1.1.1.1"]), {}),
-        ("telegram_normalize_socks5", "normalize_socks5", ("proxy:1080",), {}),
-        ("telegram_save_dns", "save_dns", (_telegram_context(), ["1.1.1.1"], {"ok": True}), {"force": False}),
-        ("telegram_save_socks5", "save_socks5", (_telegram_context(), "socks5://proxy:1080", {"ok": True}), {"force": False}),
-        ("telegram_sync_dns", "sync_system_dns", (_telegram_context(),), {}),
-        ("telegram_clear_dns_cache", "clear_dns_cache", (_telegram_context(),), {}),
-        ("telegram_set_socks5_enabled", "set_socks5_enabled", (_telegram_context(), False), {}),
-        ("telegram_update_monitor", "update_monitor", (_telegram_context(), lambda _cfg: None), {}),
-        ("telegram_set_monitor_channel", "set_monitor_channel", (_telegram_context(), "api:example", True), {}),
-    ),
-)
-def test_network_synchronous_telegram_compatibility_preserves_raw_exceptions(
-    tmp_path, method, gateway_method, args, kwargs,
-):
-    _app, _runtime, fixture = build_p6_app(tmp_path)
-    raw = RuntimeError(f"telegram network raw {MARKER}")
-    setattr(
-        fixture.gateway, gateway_method,
-        lambda *_args, **_kwargs: (_ for _ in ()).throw(raw),
-    )
-    with pytest.raises(RuntimeError) as caught:
-        getattr(fixture.controls.network, method)(*args, **kwargs)
-    assert caught.value is raw
-
-def test_network_async_telegram_compatibility_preserves_raw_exceptions(tmp_path):
-    _app, _runtime, fixture = build_p6_app(tmp_path)
-    raw = RuntimeError(f"telegram async network raw {MARKER}")
-
-    async def fail(*_args, **_kwargs):
-        raise raw
-
-    fixture.gateway.test_socks5 = fail
-    with pytest.raises(RuntimeError) as socks:
-        asyncio.run(
-            fixture.controls.network.telegram_test_socks5(
-                _telegram_context(), "socks5://proxy:1080",
-            ),
-        )
-    assert socks.value is raw
-
-    fixture.gateway.run_monitor = fail
-    with pytest.raises(RuntimeError) as monitor:
-        asyncio.run(
-            fixture.controls.network.telegram_run_monitor(_telegram_context()),
-        )
-    assert monitor.value is raw

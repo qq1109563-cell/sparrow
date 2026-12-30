@@ -8608,9 +8608,9 @@ def _management_historical_log_detail(
 def management_log_detail(request_id: str) -> dict[str, Any]:
     """Find one exact Management log ID across strict retained month DBs.
 
-    ``log_detail`` intentionally remains current-month-only for the frozen
-    Telegram adapter.  This separate entry point gives Management detail/body
-    routes historical reach without changing TG navigation semantics.
+    ``log_detail`` intentionally remains current-month-only for the legacy
+    adapter.  This separate entry point gives Management detail/body routes
+    historical reach without changing existing navigation semantics.
     """
 
     for source in reversed(_management_log_sources()):

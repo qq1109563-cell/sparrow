@@ -285,40 +285,6 @@ class SessionService:
         self._store.insert_session(values)
         return self._issued(credential, values)
 
-    def create_from_telegram_approval(
-        self,
-        *,
-        approval_id: str,
-        exchange_secret: str,
-        request_id: str,
-    ) -> IssuedSession:
-        credential, values = self._new_session_values(
-            subject_id="administrator",
-            auth_method=AuthMethod.TELEGRAM_APPROVAL,
-            roles=(Role.ADMINISTRATOR,),
-            capabilities=ADMINISTRATOR_CAPABILITIES,
-        )
-        state, approval = self._store.consume_approval_and_insert_session(
-            approval_id,
-            secret_verifier=self._verifier(exchange_secret),
-            session_values=values,
-        )
-        if state == "authenticationFailed" or state == "notFound":
-            raise SessionAuthenticationError("failed")
-        if state == "alreadyConsumed":
-            raise SessionAuthenticationError("consumed")
-        if state != "consumed":
-            raise SessionAuthenticationError(state)
-        issued = self._issued(credential, values)
-        self._store.record_audit(
-            actor=f"telegram:{approval.get('decided_by') or 'administrator'}",
-            action="session.create.telegram-approval",
-            target=issued.principal.session_id or "management-session",
-            result="succeeded",
-            request_id=request_id,
-        )
-        return issued
-
     @staticmethod
     def _parse(credential: str) -> tuple[str, bytes]:
         if not credential.startswith("pms_") or len(credential) > 512:

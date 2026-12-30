@@ -1,5 +1,5 @@
 // Request-log view helpers shared by the live list, history list and request detail.
-// `RequestLogData` carries every fact the Telegram list card (`ui.fmt_log_entry_*`) and detail page
+// `RequestLogData` carries every fact the live list and detail page
 // (`logs_menu._render_detail`) shows (docs/15-webui.md R3-2); these helpers turn them into display text.
 import { effortLabel } from '@/utils/effort'
 import type { Schemas } from '@/api/client'
@@ -25,18 +25,18 @@ export function rowProvider(r: LogRow): string {
   return channelProvider(r.channelId, r.channelProvider)
 }
 
-/** TG `_log_model_display`: requested → final when they differ. */
+/** Model display: requested → final when they differ. */
 export function modelChanged(r: Pick<LogRow, 'requestedModel' | 'finalModel'>): boolean {
   return Boolean(r.finalModel && r.requestedModel && r.finalModel !== r.requestedModel)
 }
 
-/** TG `_INGRESS_TAG`: anthropic is the default and gets no tag. */
+/** Ingress protocol tag. Anthropic is the default and gets no tag. */
 export function ingressTag(r: Pick<LogRow, 'protocol' | 'ingressProtocol'>): string {
   const p = r.ingressProtocol || r.protocol || ''
   return ({ chat: 'chat', responses: 'response', responses_ws: 'response' } as Record<string, string>)[p] || ''
 }
 
-/** TG `_log_transport_tag`: WS (ingress websocket) / ↑WS (upstream websocket only). */
+/** Transport tag. WS for ingress websocket and ↑WS for upstream websocket only. */
 export function wsTag(r: LogRow): string {
   if (r.websocket === 'ingress' || r.ingressProtocol === 'responses_ws' || r.protocol === 'responses_ws') return 'WS'
   if (r.websocket === 'upstream') return '↑WS'
@@ -47,7 +47,7 @@ export function effortText(v: string | null | undefined): string {
   return v ? effortLabel(v) : ''
 }
 
-/** TG `log_fast_mode_badge`. */
+/** Speed mode badge. */
 export function speedBadge(r: Pick<LogRow, 'speedMode' | 'serviceTier'>): string {
   if (r.speedMode === 'ultrafast') return 'Ultrafast'
   if (r.speedMode === 'fast') return 'Fast'
@@ -57,7 +57,7 @@ export function speedBadge(r: Pick<LogRow, 'speedMode' | 'serviceTier'>): string
 
 // ---------- numbers ----------
 
-/** Full prompt (non-cached input + cache write + cache read), TG `prompt_total_from_row`. */
+/** Full prompt (non-cached input + cache write + cache read). */
 export function promptTokens(r: LogRow): number {
   return r.promptTokens || (r.inputTokens || 0) + (r.cacheCreationTokens || 0) + (r.cacheReadTokens || 0)
 }
@@ -75,7 +75,7 @@ export function cacheRatio(r: LogRow): number | null {
   return p > 0 && r.cacheReadTokens ? r.cacheReadTokens / p : null
 }
 
-/** TG `calc_row_tps`. */
+/** Row tokens-per-second calculation. */
 export function rowTps(r: LogRow): number | null {
   if (r.tokensPerSecond != null) return r.tokensPerSecond
   if (r.status !== 'success' || !r.outputTokens) return null
@@ -95,7 +95,7 @@ export function tok(n: number | null | undefined): string {
   return compact(n ?? 0)
 }
 
-/** Whether a failed/cancelled row still carries a billed amount (TG shows「计费」then). */
+/** Whether a failed/cancelled row still carries a billed amount. */
 export function hasBilling(r: LogRow): boolean {
   if (r.status === 'success') return true
   const b = r.billing
@@ -104,7 +104,7 @@ export function hasBilling(r: LogRow): boolean {
 
 // ---------- errors ----------
 
-/** TG `_extract_error_summary`: unwrap `HTTP nnn: {json error}`. */
+/** Unwrap `HTTP nnn: {json error}` into a concise summary. */
 export function errorSummary(raw: string | null | undefined): string {
   if (!raw) return '未知错误'
   let prefix = ''
@@ -136,7 +136,7 @@ export function rowError(r: LogRow): string {
   return r.errorSummary || errorSummary(r.error)
 }
 
-// ---------- upstream observation (TG `log_upstream_observation_lines`) ----------
+// ---------- upstream observation ----------
 
 export function rerouteLabel(channelType: string | null | undefined): string {
   return channelType === 'oauth' ? '上游模型变更' : '与调用模型不一致'
@@ -153,7 +153,7 @@ export function conflictLines(c: ModelConflict | null | undefined): string[] {
   return out
 }
 
-// ---------- execution chain (TG `_render_detail`) ----------
+// ---------- execution chain ----------
 
 export function chainMark(outcome: string | null | undefined): 'ok' | 'search' | 'budget' | 'guard' | 'wait' | 'fail' {
   if (outcome === 'success') return 'ok'
@@ -184,7 +184,7 @@ export function chainLabel(outcome: string | null | undefined): string {
   return (outcome && CHAIN_LABEL[outcome]) || outcome || '?'
 }
 
-/** TG `_attempt_outbound_model`: dispatch.outbound_model_id from the binding JSON. */
+/** Extract dispatch.outbound_model_id from the binding JSON. */
 export function outboundModel(attempt: Json): string {
   const raw = attempt.bindingJson
   if (typeof raw !== 'string' || !raw) return ''
@@ -202,7 +202,7 @@ export interface Metric {
   value: number
 }
 
-/** TG `_detail_metric_line`: 连接 · 首字 · 空闲 · 总计. */
+/** Detail metric line: 连接 · 首字 · 空闲 · 总计. */
 export function timingMetrics(
   row: Json,
   keys: { connect: string; first: string; idle: string; total: string },
@@ -225,7 +225,7 @@ export function timingMetrics(
 
 export const ATTEMPT_KEYS = { connect: 'connectMs', first: 'firstByteMs', idle: 'idleMs', total: 'totalMs' }
 
-/** TG `_detail_stage_line` on camelCase attempt/round rows (one reliable TLS phase only). */
+/** Detail stage line on camelCase attempt/round rows (one reliable TLS phase only). */
 export function stageMetrics(row: Json): Metric[] {
   const keys: [string, string][] = [
     ['DNS', 'dnsMs'],
@@ -266,7 +266,7 @@ export function requestStageMetrics(stages: Record<string, number | null> | null
   return out
 }
 
-// ---------- billing (TG `_billing_detail_lines`) ----------
+// ---------- billing detail lines ----------
 
 const BILLING = [
   ['inputTokens', 'input_per_token', '输入'],

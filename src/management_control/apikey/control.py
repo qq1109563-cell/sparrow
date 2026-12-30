@@ -16,7 +16,6 @@ from typing import Any, Mapping
 from src import apikey_guard, apikey_limiter, config, log_db
 from src.channel import registry
 from src.management_auth import (
-    AuthMethod,
     Capability,
     CapabilityDenied,
     ManagementStateStore,
@@ -64,7 +63,7 @@ class _Plan:
 
 
 class ApiKeyControl:
-    """One business implementation shared by Management API and Telegram.
+    """One business implementation shared by the Management API.
 
     Dependencies are injectable only at business/dynamic boundaries.  Defaults
     are the application's existing atomic config, limiter, statistics and model
@@ -270,17 +269,6 @@ class ApiKeyControl:
             return (), ()
         return self._configured_image_models(self._config.get()), self._configured_video_models(self._config.get())
 
-    def existing_secret_values(
-        self, context: ManagementContext, *, exclude_key_id: str | None = None,
-    ) -> tuple[str, ...]:
-        """Privileged compatibility query needed by frozen Telegram validation."""
-        self._require(context, Capability.SECRETS_WRITE)
-        return tuple(
-            str(entry.get("key") or "")
-            for name, entry in self._raw_keys().items()
-            if name != exclude_key_id and entry.get("key")
-        )
-
     def load_model_stats(
         self, context: ManagementContext, key_id: str, since_ts: float,
     ) -> list[dict]:
@@ -325,11 +313,7 @@ class ApiKeyControl:
                     raise ManagementError(ManagementErrorCode.RESOURCE_CONFLICT, "API key secret is already in use")
             keys[name] = {
                 "key": secret,
-                **(
-                    {"source": mode.value}
-                    if context.actor.auth_method is not AuthMethod.TELEGRAM_ADMIN
-                    else {}
-                ),
+                "source": mode.value,
                 "enabled": True,
                 "allowedModels": [],
                 "allowImages": False,
@@ -525,7 +509,7 @@ class ApiKeyControl:
             secret,
             expected_revision=plan.revision if plan else None,
             source=ApiKeyProvenance.GENERATED,
-            record_source=context.actor.auth_method is not AuthMethod.TELEGRAM_ADMIN,
+            record_source=True,
         )
         if plan is not None:
             with self._plan_lock:
@@ -555,7 +539,7 @@ class ApiKeyControl:
             custom_secret,
             expected_revision=if_match,
             source=ApiKeyProvenance.CUSTOM,
-            record_source=context.actor.auth_method is not AuthMethod.TELEGRAM_ADMIN,
+            record_source=True,
         )
         if reset_runtime:
             self._limiter.forget_key(key_id)
@@ -631,7 +615,7 @@ class ApiKeyControl:
         self._record(context, "apikey.protection.clear", key_id)
         return self._current_view(key_id)
 
-    # ----- validators exposed for the Telegram adapter -------------------
+    # ----- validators -----------------------------------------------------
 
     @staticmethod
     def validate_name(name: str) -> None:
@@ -703,9 +687,8 @@ class ApiKeyControl:
         while len(self._plans) >= 512:
             self._plans.pop(next(iter(self._plans)))
 
-    def _stats_source(self, context: ManagementContext) -> Any:  # API reads: shared cache; TG: exact path
-        tg = context.actor.auth_method is AuthMethod.TELEGRAM_ADMIN
-        return self._stats if tg else CachingStatsSource(self._stats)
+    def _stats_source(self, context: ManagementContext) -> Any:
+        return CachingStatsSource(self._stats)
 
     def _period_stats(self, key_id: str | None = None, stats: Any = None) -> dict[str, Mapping[str, Any]]:
         stats = stats or self._stats

@@ -1,4 +1,4 @@
-"""Statistics queries and Telegram statistics preferences."""
+"""Statistics queries and management statistics preferences."""
 
 from __future__ import annotations
 
@@ -31,9 +31,6 @@ from .timeseries import TimeseriesBucket, TimeseriesGroup, TimeseriesRange, buil
 
 
 _BJT = timezone(timedelta(hours=8))
-_PREF_KEYS = ("byChannel", "byModel", "byApiKey", "cacheMisses", "recentCalls")
-
-
 class StatsPeriod(str, Enum):
     TODAY = "today"
     THREE_DAYS = "3d"
@@ -66,7 +63,7 @@ class StatsBreakdownQuery:
     descending: bool = True
     page: int = 1
     page_size: int = 50
-    # Round 3: TG family Top blocks / one account's model breakdown.
+    # Family Top blocks and one account's model breakdown.
     family: str | None = None
     channel: str | None = None
 
@@ -96,12 +93,6 @@ class StatsControl:
         self._now = now
         self._compare_hours = HourCache()
 
-    def _audit(self, context: ManagementContext, action: str, result: str) -> None:
-        if self.audit_sink is not None:
-            self.audit_sink.record(audit_record(
-                context, action=action, target="preferences.telegram.stats", result=result,
-            ))
-
     def period_since(self, period: StatsPeriod | str) -> float:
         period = StatsPeriod(period)
         now = datetime.fromtimestamp(self._now(), tz=_BJT)
@@ -115,20 +106,10 @@ class StatsControl:
             return self._now() - 7 * 86400
         return 0.0
 
-    @staticmethod
-    def telegram_period(period: str) -> StatsPeriod:
-        return {
-            "0": StatsPeriod.TODAY,
-            "3": StatsPeriod.THREE_DAYS,
-            "7": StatsPeriod.SEVEN_DAYS,
-            "month": StatsPeriod.MONTH,
-        }.get(str(period), StatsPeriod.THREE_DAYS)
-
     def period_snapshot(self, context: ManagementContext, period: StatsPeriod | str) -> dict[str, Any]:
         require(context)
         normalized = StatsPeriod(period)
-        # API lifetime breakdown needs the same complete dimensional snapshot;
-        # the lighter stats_lifetime() remains available to the TG cache worker.
+        # API lifetime breakdown needs the same complete dimensional snapshot.
         # Cached per period (stale-while-revalidate, see stats_cache); the
         # aggregation itself and therefore every statistic is unchanged.
         since = self.period_since(normalized)
@@ -160,24 +141,6 @@ class StatsControl:
         except Exception as exc:
             print(f"[management] statistics warm-up skipped ({type(exc).__name__})")
 
-    def period_snapshot_since(self, context: ManagementContext, since_ts: float) -> dict[str, Any]:
-        """Compatibility query for TG's exact BJT cache keys.
-
-        Today and this month share the statistics pages' snapshot entry: TG
-        takes it while it is fresh and otherwise recomputes it for both.
-        """
-        require(context)
-        since = float(since_ts)
-        if self.log_db is log_db_module:
-            from src.management_control.stats_cache import STATS_CACHE
-            for period in (StatsPeriod.MONTH, StatsPeriod.TODAY):
-                if since == self.period_since(period):
-                    return STATS_CACHE.fresh(
-                        snapshot_key(period.value, since),
-                        lambda: self.log_db.stats_period_snapshot(since),
-                    ) or {}
-        return copy.deepcopy(self.log_db.stats_period_snapshot(since) or {})
-
     def lifetime_snapshot(self, context: ManagementContext) -> dict[str, Any]:
         require(context)
         return copy.deepcopy(self.log_db.stats_lifetime() or {})
@@ -197,7 +160,7 @@ class StatsControl:
             "families": {
                 name: self._normalize_metrics(metrics) for name, metrics in families.items()
             },
-            # Round 3: TG 汇总 Top blocks (per family channel/model Top 3 with
+            # Summary Top blocks (per family channel/model Top 3 with
             # "所属" channels, cross-family Key Top 3 with family split).
             **summary_tops(snapshot, raw_families, self._normalize_metrics),
         }
@@ -507,10 +470,7 @@ class StatsControl:
         return data
 
     def cache_misses(self, context: ManagementContext, period: StatsPeriod | str) -> list[dict[str, Any]]:
-        """TG「最近未命中样本」: the latest successful requests without a cache read.
-
-        Read from the (cached) period snapshot; the same 3 rows TG shows.
-        """
+        """Latest successful requests without a cache read."""
         snapshot = self.period_snapshot(context, period)
         rows = (snapshot.get("summary") or {}).get("recent_cache_misses") or []
         return [{key: value for key, value in row.items() if key != "response_body"}
@@ -521,46 +481,6 @@ class StatsControl:
         with map_historical_log_errors():
             rows, total = self.log_db.management_logs_page(page=page, page_size=page_size)
         return PageResult(tuple(copy.deepcopy(row) for row in rows), page, page_size, total)
-
-    def get_preferences(self, context: ManagementContext) -> dict[str, Any]:
-        require(context)
-        raw = ((self.config.get().get("telegram") or {}).get("statsVisibility") or {})
-        values = {key: bool(raw.get(key, True)) for key in _PREF_KEYS}
-        values["revision"] = revision_for(values)
-        return values
-
-    def _write_preferences(self, context: ManagementContext, patch: dict[str, bool]) -> None:
-        unknown = set(patch) - set(_PREF_KEYS)
-        if unknown:
-            raise ManagementError(ManagementErrorCode.VALIDATION_FAILED)
-
-        def mutate(cfg: dict) -> None:
-            telegram = cfg.setdefault("telegram", {})
-            visibility = telegram.setdefault("statsVisibility", {})
-            for key, value in patch.items():
-                visibility[key] = bool(value)
-
-        self.config.update(mutate)
-        self._audit(context, "stats.preferences.update", "succeeded")
-
-    def update_preferences(
-        self,
-        context: ManagementContext,
-        patch: dict[str, bool],
-        *,
-        expected_revision: str | None = None,
-    ) -> dict[str, Any]:
-        require(context, Capability.WRITE)
-        current = self.get_preferences(context)
-        if expected_revision is not None and expected_revision != current["revision"]:
-            raise ManagementError(ManagementErrorCode.REVISION_CONFLICT)
-        self._write_preferences(context, patch)
-        return self.get_preferences(context)
-
-    def update_preferences_direct(self, context: ManagementContext, patch: dict[str, bool]) -> None:
-        """TG compatibility write without a post-commit DTO read-back."""
-        require(context, Capability.WRITE)
-        self._write_preferences(context, patch)
 
     def concurrency_enabled(self, context: ManagementContext) -> bool:
         require(context)
@@ -604,7 +524,7 @@ class StatsControl:
         return copy.deepcopy(self.log_db.request_totals_by_apikey())
 
     def model_center_usage_snapshot(self, context: ManagementContext) -> dict:
-        """Internal TG snapshot; raw weights, no API DTO or alias-history guesses."""
+        """Internal model-center snapshot with raw weights."""
         require(context)
         return self._model_center_usage_raw()
 

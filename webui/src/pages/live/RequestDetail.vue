@@ -20,7 +20,7 @@ import BodyViewer from './BodyViewer.vue'
 import { handOffError, refreshRuleNames, ruleNames } from '@/pages/errorRules/ruleNames'
 import type { Phase, TestResult } from '@/pages/errorRules/model'
 
-// Request detail — everything Telegram's single-log page shows (`logs_menu._render_detail`):
+// Request detail with identity, upstream observations, token usage, billing, timing, and execution details:
 // identity, upstream observations, Tokens, billing (with per-attempt formulas), request timing and
 // reliable stages, the execution chain with nested upstream rounds, local search log, final error,
 // then the request / response bodies.

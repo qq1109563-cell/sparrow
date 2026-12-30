@@ -25,7 +25,7 @@ def validated_preset(
 
 
 def validate_base_url(value: str | None) -> None:
-    """Apply the existing Telegram HTTP(S) scheme rule at the shared boundary."""
+    """Apply the shared HTTP(S) scheme rule at the validation boundary."""
     if not value or not value.strip():
         raise ManagementError(
             ManagementErrorCode.VALIDATION_FAILED,

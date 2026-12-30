@@ -110,7 +110,7 @@ def test_proxy_crud_list_filter_pagination_secret_and_reference_conflict(domain_
     assert group.status_code == 201
     route = client.patch(
         "/api/management/v1/proxy-routing", headers=admin,
-        json={"default": "primary", "functions": {"telegram": "edge-a"}},
+        json={"default": "primary", "functions": {"oauth_anthropic": "edge-a"}},
     )
     assert route.status_code == 200
     revision = client.get(
@@ -127,7 +127,7 @@ def test_proxy_crud_list_filter_pagination_secret_and_reference_conflict(domain_
     ).json()["data"]["members"] == ["edge-renamed", "direct"]
     assert client.get(
         "/api/management/v1/proxy-routing", headers=admin
-    ).json()["data"]["functions"]["telegram"] == "edge-renamed"
+    ).json()["data"]["functions"]["oauth_anthropic"] == "edge-renamed"
 
     stale = client.delete(
         "/api/management/v1/proxies/edge-renamed",
@@ -143,7 +143,7 @@ def test_proxy_crud_list_filter_pagination_secret_and_reference_conflict(domain_
     assert referenced.status_code == 409
     assert referenced.json()["error"]["code"] == "RESOURCE_CONFLICT"
     assert {item["path"] for item in referenced.json()["error"]["fields"]} == {
-        "groups.primary[0]", "routing.telegram",
+        "groups.primary[0]", "routing.oauth_anthropic",
     }
     assert config.get()["network"] == before_conflict
 
@@ -157,7 +157,7 @@ def test_proxy_crud_list_filter_pagination_secret_and_reference_conflict(domain_
     ).status_code == 200
     assert client.patch(
         "/api/management/v1/proxy-routing", headers=admin,
-        json={"functions": {"telegram": None}},
+        json={"functions": {"oauth_anthropic": None}},
     ).status_code == 200
     current_revision = client.get(
         "/api/management/v1/proxies/edge-renamed", headers=admin
@@ -171,7 +171,7 @@ def test_proxy_crud_list_filter_pagination_secret_and_reference_conflict(domain_
         "/api/management/v1/proxy-groups/primary", headers=admin
     ).json()["data"]["members"] == ["direct"]
     routing = client.get("/api/management/v1/proxy-routing", headers=admin).json()["data"]
-    assert "telegram" not in routing["functions"]
+    assert "oauth_anthropic" not in routing["functions"]
     assert "private-password" not in repr(runtime.state_store.audit_snapshot())
     assert "private-password" not in repr(config.get().get("network", {}).get("routing", {}))
 
@@ -431,8 +431,8 @@ def test_invalid_write_only_proxy_url_is_generic_and_has_no_side_effects(
         assert all(secret not in surface for surface in public_surfaces)
 
 
-def test_telegram_proxy_url_parser_facade_preserves_underlying_error_message():
-    marker = "telegram-original-error-marker"
+def test_proxy_url_parser_facade_preserves_underlying_error_message():
+    marker = "proxy-original-error-marker"
     url = f"http://user:{marker}@proxy.invalid:8080"
 
     with pytest.raises(ValueError) as caught:

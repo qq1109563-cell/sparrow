@@ -59,7 +59,7 @@ _ZHIPU_ACCOUNT_BLOCKS = {
     "1314": ("plan_expired", re.compile(r"企业套餐已失效|enterprise package has expired", re.IGNORECASE)),
     "1315": ("key_not_allowed", re.compile(r"仅限企业编程套餐|limited to enterprise coding package", re.IGNORECASE)),
 }
-# Operator-facing text for these disabled reasons (Web console and Telegram).
+# Operator-facing text for these disabled reasons (Web console).
 ACCOUNT_BLOCK_LABELS = {
     "arrears": "账户已欠费，充值后手动启用",
     "plan_expired": "套餐已到期或失效，续订后手动启用",

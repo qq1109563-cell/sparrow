@@ -28,7 +28,14 @@ import pytest
 from fastapi import FastAPI, Request
 
 from src import auth, config, image_artifacts, log_db
+from src.management_auth import AuthMethod, ManagementPrincipal
+from src.management_control.context import ManagementContext
 from src.mcp import catalog, policy
+
+def management_context(request_id):
+    return ManagementContext(str(request_id), ManagementPrincipal.administrator(
+        subject_id="test-admin", auth_method=AuthMethod.MANAGEMENT_KEY,
+    ))
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -451,12 +458,11 @@ def test_status_counts_keep_denied_and_timeout_separate_from_failure():
 
 
 def test_control_summary_reports_every_status_bucket():
-    from src.management_control.auxiliary.common import telegram_context
     from src.management_control.mcp import DEFAULT_MCP_CONTROL
 
     _record(tool="web_search", status="success", result_count=2)
     _record(tool="web_search", status="denied", error_code="tool_not_allowed")
-    summary = DEFAULT_MCP_CONTROL.summary(telegram_context(1), period="month")
+    summary = DEFAULT_MCP_CONTROL.summary(management_context(1), period="month")
     assert summary["calls"] == (
         summary["success"] + summary["failed"] + summary["denied"]
         + summary["timeout"] + summary["running"]
@@ -469,116 +475,24 @@ def test_control_summary_reports_every_status_bucket():
 # ── TG 菜单渲染 ──────────────────────────────────────────────────────────
 
 
-def _menu():
-    from src.telegram.menus import mcp_menu
-
-    return mcp_menu
 
 
-def test_menu_main_page_shows_status_install_help_and_today_stats():
-    menu = _menu()
-    from src.management_control.auxiliary.common import telegram_context
-
-    _record(tool="web_search", status="success")
-    text, kb = menu._main_text_and_kb(1)
-    assert "MCP 服务" in text
-    assert "端点：" in text
-    assert "接入方式" in text          # 安装说明
-    assert "mcpServers" in text        # 可直接复制的配置
-    assert "今日调用" in text          # 简单统计
-    rows = kb["inline_keyboard"]
-    # 状态与日志同排；两个返回按钮同排。
-    assert [b["callback_data"] for b in rows[0]] == ["mcp:toggle", "mcp:logs:1"]
-    assert [b["callback_data"] for b in rows[1]] == ["menu:settings", "menu:main"]
 
 
-def test_menu_list_puts_the_query_source_and_status_on_the_row():
-    """列表必须直接显示"搜了什么、用的什么引擎"，而不是只给编号。"""
-    menu = _menu()
-
-    _record(tool="web_search", status="success", params={"query": "今天 AI 新闻"},
-            result_count=10, result_bytes=2048, source_id="xai", elapsed_ms=14830)
-    rows, summary = menu._log_page(1, 1)
-    text = menu._render_list(rows, page=1, pages=1, summary=summary)
-    assert "今天 AI 新闻" in text      # 查询词
-    assert "xai" in text               # 引擎
-    assert "网络搜索" in text          # 工具中文名
-    assert "今日" in text
 
 
-def test_menu_list_localizes_tool_names_in_the_summary():
-    menu = _menu()
-
-    _record(tool="image_generate", status="success", params={"prompt": "猫"})
-    rows, summary = menu._log_page(1, 1)
-    text = menu._render_list(rows, page=1, pages=1, summary=summary)
-    # 汇总行不得出现英文工具 id
-    assert "image_generate" not in text
-    assert "图片生成" in text
 
 
-def test_menu_detail_renders_params_for_a_denied_call():
-    menu = _menu()
-
-    _, call_id = _record(tool="image_generate", status="denied",
-                         params={"prompt": "一只猫"},
-                         error_code="tool_not_allowed",
-                         error_message="未授权使用 image_generate。")
-    row = next(r for r in menu._CONTROL.logs(
-        __import__("src.management_control.auxiliary.common", fromlist=["telegram_context"])
-        .telegram_context(1), period="month", page_size=200)["items"]
-        if r["callId"] == call_id)
-    text = menu._render_detail(row)
-    assert "图片生成" in text
-    assert "tool_not_allowed" in text
-    assert "一只猫" in text            # 参数要被看见
 
 
-def test_menu_result_page_expands_search_results_readably():
-    """搜索结果要以人可读的条目展开，而不是把原始 JSON 挤成一行。"""
-    menu = _menu()
-
-    body = json.dumps({
-        "query": "今天 AI 新闻",
-        "results": [
-            {"title": "OpenAI 发布新模型", "url": "https://a.com/1", "snippet": "多模态提升"},
-            {"title": "AI 监管新规", "url": "https://b.com/2", "snippet": "欧盟通过"},
-        ],
-    }, ensure_ascii=False)
-    pretty = menu._pretty_result(body)
-    assert "查询：今天 AI 新闻" in pretty
-    assert "结果 2 条" in pretty
-    assert "1. OpenAI 发布新模型" in pretty
-    assert "https://a.com/1" in pretty
-    assert "多模态提升" in pretty
 
 
-def test_menu_result_page_falls_back_to_content_and_raw_text():
-    menu = _menu()
-    # 抓取工具返回长正文：直接显示，不做 JSON 展开。
-    assert menu._pretty_result(json.dumps({"url": "https://x", "content": "正文" * 5},
-                                          ensure_ascii=False)).startswith("正文")
-    # 无法解析时原样返回，绝不因排版丢内容。
-    assert menu._pretty_result("not json at all") == "not json at all"
 
 
-def test_menu_result_is_paged_for_long_content():
-    menu = _menu()
-    long_body = json.dumps({"content": "字" * 9000}, ensure_ascii=False)
-    pages = menu._chunk_pages(menu._pretty_result(long_body))
-    assert len(pages) > 1
-    # 分页不丢字符
-    assert "".join(pages) == menu._pretty_result(long_body)
 
 
-def test_menu_handles_the_result_callback_action():
-    menu = _menu()
-    assert menu.handle_callback(1, 1, "cb", "mcp:result:shortcode:1:1") is True
 
 
-def test_menu_ignores_foreign_callbacks():
-    menu = _menu()
-    assert menu.handle_callback(1, 1, "cb", "srch:show") is False
 
 
 def test_omitting_source_resolves_to_a_concrete_model():

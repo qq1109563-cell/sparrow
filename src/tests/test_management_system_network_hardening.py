@@ -11,7 +11,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.management_control import ManagementError, ManagementErrorCode
-from src.management_control.observability.common import telegram_context
+from src.management_auth import AuthMethod, ManagementPrincipal
+from src.management_control.context import ManagementContext
 from src.management_control.operations import OperationStatus
 from src.management_control.system import ContentBlacklistControl
 from src.tests.management_system_network_support import (
@@ -23,6 +24,11 @@ from src.tests.management_system_network_support import (
 
 
 PREFIX = "/api/management/v1"
+
+def management_context(request_id):
+    return ManagementContext(request_id, ManagementPrincipal.administrator(
+        subject_id="test-admin", auth_method=AuthMethod.MANAGEMENT_KEY,
+    ))
 
 
 def test_blacklist_revision_tracks_order_visibility_and_only_public_projection(tmp_path):
@@ -148,7 +154,7 @@ def test_blacklist_and_channel_writer_interleaving_has_one_config_to_registry_or
     config = _InterleavingConfig()
     registry = _LockedRegistry()
     control = ContentBlacklistControl(config=config, registry=registry)
-    context = telegram_context("lock-order")
+    context = management_context("lock-order")
     config_held = threading.Event()
     channel_done = threading.Event()
     errors: list[BaseException] = []
@@ -309,7 +315,7 @@ def test_invalid_stored_monitor_category_is_stable_422(tmp_path):
 
 def test_network_worker_launch_errors_are_stable_and_audited(tmp_path):
     _app, runtime, fixture = build_p6_app(tmp_path)
-    context = telegram_context("network-boundary")
+    context = management_context("network-boundary")
     fixture.controls.network._start_worker = lambda _worker: (
         _ for _ in ()
     ).throw(RuntimeError("worker launch failed"))

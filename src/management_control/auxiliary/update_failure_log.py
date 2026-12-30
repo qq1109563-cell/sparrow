@@ -1,8 +1,7 @@
 """Narrow API-only masking for update failure logs.
 
-The Telegram adapter deliberately reads the gateway's raw log instead.  This
-module handles only explicit key/value fields and URL userinfo; it is not a
-free-text credential classifier.
+This module handles only explicit key/value fields and URL userinfo. It is not
+a free-text credential classifier.
 """
 
 from __future__ import annotations

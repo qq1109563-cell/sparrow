@@ -6,7 +6,7 @@
 - 与本地 `__version__` 比对：latest > local 才算"有新版"。
 - 持久化：StateStore snapshots 单行 `app_update_state` 记录最新一次结果；
   `notified_for` 字段记录"已经推过通知的版本号"，避免重复推。
-- 忽略列表：`config.updateChecker.ignoredVersions`（TG 操作时写入），
+- 忽略列表：`config.updateChecker.ignoredVersions`（操作时写入），
   存在该版本时不 banner / 不推。
 - 推送：notifier.notify_event("app_update", text)；走总通知开关。
 - Banner：A 方案——只要 latest > local 且未被忽略，主菜单底部一直显示。
@@ -297,9 +297,9 @@ def _check_once(*, push: bool = True, raise_on_error: bool = False, manual: bool
 
 
 def _check_once_impl(*, push: bool = True, raise_on_error: bool = False, manual: bool = False) -> None:
-    """单次检查；API 可选择不推送并显式报告抓取失败，TG/后台默认不变。
+    """单次检查；API 可选择不推送并显式报告抓取失败，后台默认不变。
 
-    ``manual``（TG「立即检查」/ API checkForUpdates）不受自动检查开关影响：
+    ``manual``（API checkForUpdates）不受自动检查开关影响：
     关闭自动检查只停后台轮询，手动检查照常联网。自动检查关闭时手动检查
     不推送通知、不触发自动更新（结果直接显示在发起检查的页面上）。
     """
@@ -371,14 +371,13 @@ def _check_once_impl(*, push: bool = True, raise_on_error: bool = False, manual:
 
     if should_push:
         try:
-            reply_markup = _build_update_buttons(tag)
             text = _format_release(tag, latest)
             if silent_mode and breaking:
                 text = (
                     f"⚠️ <b>升级安全检查未通过（{notifier.escape_html(breaking_reason)}），已跳过静默更新，请人工确认</b>\n\n"
                     + text
                 )
-            notifier.notify_event("app_update", text, reply_markup=reply_markup)
+            notifier.notify_event("app_update", text)
             notified_for = tag
         except Exception as exc:
             print(f"[update_checker] notify failed: {exc}")
@@ -387,14 +386,7 @@ def _check_once_impl(*, push: bool = True, raise_on_error: bool = False, manual:
             if not _stopping and not silent_mode and _cfg_auto_update() and tag not in ignored:
                 from . import updater
                 if not updater.is_busy():
-                    admin_chat = None
-                    try:
-                        admins = (config.get().get("telegram") or {}).get("adminIds") or []
-                        if admins:
-                            admin_chat = int(admins[0])
-                    except Exception:
-                        admin_chat = None
-                    updater.stage_update(tag, chat_id=admin_chat)
+                    updater.stage_update(tag)
         except Exception as exc:
             print(f"[update_checker] auto-update trigger failed: {exc}")
 
@@ -506,7 +498,7 @@ def _format_release(tag: str, release: dict) -> str:
 
 
 def force_refresh_sync() -> None:
-    """供 TG「立即检查」按钮调用，同步阻塞拉一次（不受自动检查开关影响）。"""
+    """同步阻塞拉取一次（不受自动检查开关影响）。"""
     try:
         _ensure_schema()
     except Exception:

@@ -33,12 +33,9 @@ def _import_modules():
         sys.path.insert(0, root)
     from src import config, oauth_manager, state_db
     from src.oauth import openai as openai_provider
-    from src.telegram import states, ui
-    from src.telegram.menus import oauth_menu
     return {
         "config": config, "oauth_manager": oauth_manager, "state_db": state_db,
         "openai_provider": openai_provider,
-        "states": states, "ui": ui, "oauth_menu": oauth_menu,
     }
 
 
@@ -69,13 +66,8 @@ def _setup(m):
     m["config"].update(_reset)
     for row in m["state_db"].quota_load_all():
         m["state_db"].quota_delete(row.get("account_key") or row["email"])
-    m["states"].clear_all()
 
 
-def _install_recorder(m):
-    rec = ApiRecorder()
-    m["ui"].api = rec
-    return rec
 
 
 # ─── Pure function tests ─────────────────────────────────────────
@@ -950,147 +942,16 @@ def test_oauth_manager_fetches_openai_reset_credit_details_with_account_id(m):
 
 # ─── TG bot: OpenAI add via PKCE ─────────────────────────────────
 
-def test_tg_openai_add_via_pkce(m):
-    _setup(m)
-    rec = _install_recorder(m)
-    cm = m["oauth_menu"]
-    # Step 1: 打开添加面板 → 选 OpenAI
-    cm.on_add_menu(42, 100, "cb")
-    assert rec.last("editMessageText")
-    rec.clear()
-    cm.on_add_openai(42, 100, "cb")
-    last = rec.last("editMessageText")
-    assert last and "OpenAI" in last["text"]
-    # Step 2: 开始登录
-    rec.clear()
-    cm.on_login_openai_start(42, 100, "cb")
-    last = rec.last("editMessageText")
-    assert last and "auth.openai.com" in last["text"]
-    st = m["states"].get_state(42)
-    assert st and st["action"] == "oa_openai_code"
-    verifier = st["data"]["code_verifier"]
-    state = st["data"]["state"]
-    # Step 3: 粘贴回调 URL（mock 下 exchange_code_sync 返回合法 token）
-    callback_url = f"http://localhost:1455/auth/callback?code=mock_auth_code&state={state}"
-    rec.clear()
-    cm.on_login_openai_code_input(42, callback_url)
-    # 应看到成功消息
-    sent = rec.last("sendMessage")
-    assert sent and "已添加" in sent["text"]
-    # 配置里应该多了一条 openai 账户
-    accounts = m["config"].get()["oauthAccounts"]
-    openai_accs = [a for a in accounts if a.get("provider") == "openai"]
-    assert len(openai_accs) == 1
-    acc = openai_accs[0]
-    assert acc["email"].startswith("mock-openai-") and acc["email"].endswith("@local")
-    assert acc["chatgpt_account_id"]
-    assert acc["plan_type"] == "plus"
-    import uuid
-    assert uuid.UUID(acc["codexDeviceInstallationId"]).version == 4
-    # state 已消费
-    assert m["states"].get_state(42) is None
-    print("  [PASS] tg openai add via PKCE (mock) → account saved with provider=openai")
 
 
-def test_tg_openai_add_state_mismatch(m):
-    _setup(m)
-    rec = _install_recorder(m)
-    cm = m["oauth_menu"]
-    cm.on_login_openai_start(42, 100, "cb")
-    # 故意错 state
-    bad_url = "http://localhost:1455/auth/callback?code=abc&state=WRONG"
-    rec.clear()
-    cm.on_login_openai_code_input(42, bad_url)
-    sent = rec.last("sendMessage")
-    assert sent and "state 不匹配" in sent["text"]
-    # 没写入账户
-    accounts = m["config"].get()["oauthAccounts"]
-    assert not any(a.get("provider") == "openai" for a in accounts)
-    print("  [PASS] tg openai add: state mismatch rejected, no account saved")
 
 
-def test_tg_openai_callback_url_requires_state(m):
-    _setup(m)
-    rec = _install_recorder(m)
-    cm = m["oauth_menu"]
-
-    cm.on_login_openai_start(42, 100, "cb")
-    rec.clear()
-    cm.on_login_openai_code_input(
-        42, "http://localhost:1455/auth/callback?code=mock_auth_code",
-    )
-    sent = rec.last("sendMessage")
-    assert sent and "缺少 state" in sent["text"]
-    assert not any(
-        account.get("provider") == "openai"
-        for account in m["config"].get()["oauthAccounts"]
-    )
 
 
-def test_tg_openai_callback_rejects_wrong_redirect_but_keeps_bare_code_compat(m):
-    _setup(m)
-    rec = _install_recorder(m)
-    cm = m["oauth_menu"]
-
-    cm.on_login_openai_start(42, 100, "cb")
-    state = m["states"].get_state(42)["data"]["state"]
-    rec.clear()
-    cm.on_login_openai_code_input(
-        42, f"https://attacker.example/auth/callback?code=abc&state={state}",
-    )
-    sent = rec.last("sendMessage")
-    assert sent and "回调地址不是本次" in sent["text"]
-    assert not any(
-        account.get("provider") == "openai"
-        for account in m["config"].get()["oauthAccounts"]
-    )
-
-    # The rejected callback consumes the pending state. Start a fresh flow and
-    # verify existing bare-code compatibility; PKCE still binds it to this chat.
-    rec.clear()
-    cm.on_login_openai_start(42, 100, "cb")
-    rec.clear()
-    cm.on_login_openai_code_input(42, "mock-bare-code")
-    sent = rec.last("sendMessage")
-    assert sent and "已添加" in sent["text"]
 
 
-def test_tg_openai_add_via_rt(m):
-    _setup(m)
-    rec = _install_recorder(m)
-    cm = m["oauth_menu"]
-    cm.on_add_openai(42, 100, "cb")
-    rec.clear()
-    cm.on_set_rt_openai_start(42, 100, "cb")
-    assert m["states"].get_state(42)["action"] == "oa_openai_rt"
-    # 粘 refresh_token（mockMode 下 refresh_sync 返回合法结构）
-    rec.clear()
-    cm.on_set_rt_openai_input(42, "abcdefghijklmnopqrstuvwxyz1234567890")
-    sent = rec.last("sendMessage")
-    assert sent and "已添加" in sent["text"]
-    openai_accs = [a for a in m["config"].get()["oauthAccounts"]
-                   if a.get("provider") == "openai"]
-    assert len(openai_accs) == 1
-    acc = openai_accs[0]
-    # source=rt 分支
-    assert "rt" in sent["text"]
-    # id_token 与默认开启的 workspace-scoped device identity 一并落库
-    assert acc.get("id_token")
-    import uuid
-    assert uuid.UUID(acc["codexDeviceInstallationId"]).version == 4
-    print("  [PASS] tg openai add via refresh_token (mock) → account saved")
 
 
-def test_tg_openai_add_rt_too_short(m):
-    _setup(m)
-    rec = _install_recorder(m)
-    cm = m["oauth_menu"]
-    cm.on_set_rt_openai_start(42, 100, "cb")
-    rec.clear()
-    cm.on_set_rt_openai_input(42, "short")
-    sent = rec.last("sendMessage")
-    assert sent and "过短" in sent["text"]
-    print("  [PASS] tg openai add via RT rejects too-short input")
 
 
 # ─── main ────────────────────────────────────────────────────────

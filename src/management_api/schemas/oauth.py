@@ -51,7 +51,7 @@ class OAuthLocalUsageStatsData(StrictSchema):
 
 
 class OAuthLocalPeriodData(StrictSchema):
-    """TG 「💎 本地自然月 / 套餐本期 / 本周 / 账单本期」 local statistics."""
+    """Local natural-month, plan-period, weekly, and billing-period statistics."""
     source: str
     label: str
     moneyLabel: str
@@ -61,7 +61,7 @@ class OAuthLocalPeriodData(StrictSchema):
 
 
 class OAuthWindowStatsData(StrictSchema):
-    """Local usage inside the current upstream 5h / 7d window (TG detail lines)."""
+    """Local usage inside the current upstream 5h / 7d window."""
     since: datetime
     stats: OAuthLocalUsageStatsData | None = None
     statsLoading: bool = False
@@ -95,7 +95,7 @@ class OAuthCreditObservationData(StrictSchema):
 
 
 class OAuthPlanFactsData(StrictSchema):
-    """Provider-specific plan line facts (TG 🏷️ 套餐 / 订阅 / 到期 …); others null."""
+    """Provider-specific plan, subscription, and expiry facts. Others are null."""
     label: str | None = None
     status: str | None = None
     billingType: str | None = None
@@ -150,7 +150,7 @@ class OAuthAccountSummaryData(StrictSchema):
     disabledModelCount: int
     credentialConfigured: bool = True
     revision: str
-    # Round 3: TG list-card facts (null for Telegram-internal reads only).
+    # Optional provider and usage facts for the list card.
     card: OAuthAccountCardData | None = None
     restrictions: list[OAuthRestrictionData] = Field(default_factory=list)
 
@@ -177,8 +177,7 @@ class OAuthLocalStatsData(StrictSchema):
     inputTokens: int
     outputTokens: int
     costUsd: float | None = None
-    # Round 3: TG honest period (套餐本期 / 账单本期 / 本周 / 本地自然月) and the
-    # full StatsMetricData-named figures; requestCount/inputTokens/... now use it.
+    # Period labels and the full StatsMetricData-named figures.
     periodLabel: str | None = None
     periodSource: str | None = None
     moneyLabel: str | None = None
@@ -255,7 +254,7 @@ class OAuthAccountDetailData(StrictSchema):
     usageSections: list[OAuthUsageSectionData] = Field(default_factory=list)
     usageFetchedAt: datetime | None = None
     allowCredits: bool | None = None
-    # Round 3: TG detail facts (null for Telegram-internal reads).
+    # Optional provider and usage facts for the detail view.
     plan: OAuthPlanFactsData | None = None
     weeklyProjection: "OAuthWeeklyProjectionData | None" = None
     windowStats: "dict[str, OAuthWindowStatsData] | None" = None

@@ -1,4 +1,4 @@
-// Provider icons are the Telegram custom emoji the bot uses, exported to static images.
+// Provider icons are exported to static images.
 import manifest from '@/assets/provider-icons/manifest.json'
 
 interface Tile {

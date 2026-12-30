@@ -1,16 +1,15 @@
-"""Model-center facts Telegram shows that ModelView does not carry (round 3).
+"""Model-center facts that ModelView does not carry.
 
-Mirrors ``telegram/menus/model_center_catalog.py`` / ``model_center_sources``
-/ ``model_center_usage`` as structured data:
+Provides structured model-center presentation data:
 
 * list: effective state text code, WorkBuddy / Qoder credit rates, lifetime
-  usage (累计用量 / 请求 / 成功率 / TPS) and the shared capacity/price values;
+  usage and shared capacity/price values;
 * detail: scheduling mode and order, per-source rank / scheduled flag /
-  not-scheduled reason, sources sorted like TG (scheduled first in order,
-  then the rest), and the source account's quota facts.
+  not-scheduled reason, sources sorted with scheduled sources first in order,
+  then the rest, and the source account's quota facts.
 
-Everything is read from cached state; lifetime usage uses the shared
-non-blocking statistics cache (``usageLoading`` = TG 「累计统计加载中」).
+Everything is read from cached state. Lifetime usage uses the shared
+non-blocking statistics cache.
 """
 
 from __future__ import annotations
@@ -45,7 +44,7 @@ def _path(metadata: Mapping[str, Any], path: tuple[str, ...]) -> Any:
 
 
 def display_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
-    """The TG 容量 / 能力 / 价格 fields with known values only (TG ``_fields``)."""
+    """Return known capacity, capability and price fields."""
     metadata = metadata if isinstance(metadata, Mapping) else {}
     result: dict[str, Any] = {}
     for key in META_KEYS:
@@ -73,7 +72,7 @@ def display_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def shared_metadata(sources) -> dict[str, Any]:
-    """TG: values identical across scheduled sources (else all sources)."""
+    """Return values identical across live sources, or all sources."""
     entries = [(item, display_metadata(item.effective_metadata)) for item in sources]
     live = [entry for entry in entries if entry[0].effective_routable]
     basis = [entry for entry in live or entries if entry[1]] or live or entries
@@ -90,7 +89,7 @@ def shared_metadata(sources) -> dict[str, Any]:
 
 
 def list_state(view) -> str | None:
-    """TG ``_list_model_state`` (no source filter) as a code; None = available."""
+    """Return the model availability state code."""
     if view.identity.kind not in (ModelKind.CHAT, ModelKind.IMAGE):
         return "configured"
     if view.available_in(None):
@@ -109,7 +108,7 @@ def list_state(view) -> str | None:
 
 
 def not_scheduled_reason(view, item) -> str | None:
-    """TG ``_not_scheduled_reason`` as a code."""
+    """Return the reason a source is not scheduled."""
     if item.effective_routable:
         return None
     if item.unavailable_reason == "account_restricted":
@@ -126,7 +125,7 @@ def not_scheduled_reason(view, item) -> str | None:
 
 
 def credit_rates(view) -> dict[str, list[str]]:
-    """TG 💳 WorkBuddy 倍率 / Qoder 积分倍率 lines (distinct values)."""
+    """Return distinct WorkBuddy and Qoder credit rates."""
     from src.oauth.qoder.catalog import credit_label
     from src.oauth.workbuddy.catalog import credit_multiplier
 
@@ -155,7 +154,7 @@ def source_key(item) -> str:
 
 
 def schedule(view, lb) -> dict[str, Any]:
-    """TG ``_schedule``: mode, whether this model has its own order, the order."""
+    """Return scheduling mode, priority ownership and effective order."""
     mode = lb.get_mode()
     keys = {source_key(item) for item in view.sources}
     if mode == "priority":
@@ -186,7 +185,7 @@ def ordered_sources(view, order: list[str]) -> list[tuple[Any, int | None, int]]
 
 
 def lifetime_usage(views, stats_control, context, source=None) -> tuple[dict[str, dict], bool]:
-    """TG model_center_usage: lifetime 累计用量 per model (non-blocking)."""
+    """Return non-blocking lifetime usage per model."""
     from src.management_control.stats_cache import STATS_CACHE
 
     selections: dict[str, tuple] = {}
@@ -254,7 +253,7 @@ def oauth_source_facts(oauth_control, account_ids: set[str]) -> dict[str, dict]:
 
 
 def primary_balance(usage) -> dict | None:
-    """TG ``_usage_summary``: 可用余额, else 总余额, else the first balance."""
+    """Return the preferred balance, falling back to the first balance."""
     snap = dict(usage.snapshot or {}) if usage is not None else {}
     balances = [item for item in snap.get("balances") or [] if isinstance(item, dict)]
     if not balances:
@@ -288,7 +287,7 @@ def api_source_facts(channel_control, context, channel_ids: set[str]) -> dict[st
 
 
 def present(control, context, views, *, detail: bool, source=None) -> dict[str, dict]:
-    """Per resource key: the extra TG facts for listModels / getModel."""
+    """Return extra presentation facts for listModels and getModel."""
     from src.management_control.load_balancing import load_balancing_control
     from src.management_control.observability.stats import DEFAULT_STATS_CONTROL
 

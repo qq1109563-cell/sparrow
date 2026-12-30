@@ -1,6 +1,6 @@
-"""Public P4 observability control surface shared by API and Telegram."""
+"""Public P4 observability control surface shared by the management API."""
 
-from .common import PageResult, normalize_utc_range, telegram_context
+from .common import PageResult, normalize_utc_range
 from .logs import (
     BodySort,
     DEFAULT_LOGS_CONTROL,
@@ -64,7 +64,6 @@ __all__ = [
     "StatsPeriod",
     "StatsSort",
     "StatusControl",
-    "telegram_context",
     "TimeseriesBucket",
     "TimeseriesGroup",
     "TimeseriesRange",

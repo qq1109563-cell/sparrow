@@ -253,20 +253,8 @@ class MediaControl:
             query.page, query.page_size, matched,
         )
 
-    def telegram_page(self, context: ManagementContext, *, page: int, page_size: int) -> tuple[list[dict], dict, int, int]:
-        require(context)
-        total = int(self.media_db.count())
-        pages = max(1, (max(0, total) + page_size - 1) // page_size)
-        try:
-            normalized = int(page or 1)
-        except (TypeError, ValueError):
-            normalized = 1
-        normalized = max(1, min(normalized, pages))
-        rows = self.media_db.recent(page_size, offset=(normalized - 1) * page_size)
-        return copy.deepcopy(rows), copy.deepcopy(self.media_db.summary()), normalized, pages
-
     def summary(self, context: ManagementContext) -> dict[str, Any]:
-        """TG 多媒体日志「📊 汇总」 + 「👤 OAuth Top 3」 in one read."""
+        """Multimedia log summary with the top OAuth accounts."""
         require(context)
         raw = self.media_db.summary() or {}
         top = self.account_top(context, limit=3)
@@ -306,11 +294,6 @@ class MediaControl:
                 if len(current) >= limit:
                     break
         return current
-
-    def raw_log_for_telegram(self, context: ManagementContext, log_id: int) -> dict | None:
-        require(context)
-        row = self.media_db.get_log(int(log_id))
-        return copy.deepcopy(row) if row else None
 
     def detail(self, context: ManagementContext, media_log_id: str) -> dict[str, Any]:
         require(context)
@@ -399,19 +382,6 @@ class MediaControl:
                 range=byte_range,
             )
         raise ManagementError(ManagementErrorCode.RESOURCE_NOT_FOUND)
-
-    def existing_paths(self, context: ManagementContext, row: dict[str, Any]) -> list[str]:
-        require(context)
-        # Telegram's established viewer must remain able to serve legacy cache
-        # rows after an administrator changes cachePath.  Management artifact
-        # endpoints above enforce the current root for every download.
-        return self._paths(row, enforce_root=False)
-
-    def fmt_bjt(self, value: Any) -> str:
-        return self.media_db.fmt_bjt(value)
-
-    def seconds_since(self, value: Any) -> int:
-        return int(self.media_db.seconds_since(value))
 
 
 DEFAULT_MEDIA_CONTROL = MediaControl()

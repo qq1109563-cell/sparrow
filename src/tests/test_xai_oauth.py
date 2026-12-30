@@ -31,8 +31,6 @@ def _import_modules():
     from src.oauth import xai as xai_provider
     from src.providers import registry as provider_registry
     from src.protocols.matrix import capabilities_for_channel
-    from src.telegram import states, ui
-    from src.telegram.menus import oauth_menu
     return {
         "config": config,
         "oauth_manager": oauth_manager,
@@ -43,9 +41,6 @@ def _import_modules():
         "xai_provider": xai_provider,
         "provider_registry": provider_registry,
         "capabilities_for_channel": capabilities_for_channel,
-        "states": states,
-        "ui": ui,
-        "oauth_menu": oauth_menu,
     }
 
 
@@ -75,12 +70,10 @@ def _setup(m):
         xai_cfg["defaultModels"] = ["grok-4", "grok-code-fast-1"]
         c["xaiOAuth"] = xai_cfg
     m["config"].update(_reset)
-    m["states"].clear_all()
 
 
 def _install_recorder(m):
     rec = ApiRecorder()
-    m["ui"].api = rec
     return rec
 
 
@@ -436,127 +429,12 @@ def test_xai_missing_credit_percent_does_not_fall_back_to_legacy_monthly(m, monk
     assert billing["auto_top_up"] == {"monthly_limit": 0, "used": 0}
 
 
-def test_xai_list_plan_omits_code_badge_but_detail_keeps_access(m):
-    _setup(m)
-    account_key = "xai:plan-copy"
-    raw = {"xai": {
-        "source": "cli-chat-proxy",
-        "user": {
-            "subscription_tier": "SuperGrokPro",
-            "has_grok_code_access": True,
-        },
-        "settings": {
-            "subscription_tier_display": "SuperGrok Heavy",
-            "allow_access": True,
-        },
-    }}
-    m["state_db"].quota_save(account_key, {
-        "fetched_at": m["state_db"].now_ms(),
-        "raw_data": json.dumps(raw),
-    }, email="plan@example.test")
-
-    summary = m["oauth_menu"]._format_xai_provider_line(account_key, detail=False)
-    detail = m["oauth_menu"]._format_xai_provider_line(account_key, detail=True)
-    assert summary == "🏷 套餐: SuperGrokPro / SuperGrok Heavy"
-    assert "Grok Code 可用" not in summary
-    assert "🏷 套餐: <code>SuperGrokPro / SuperGrok Heavy</code>" in detail
-    assert "Grok Code 可用" in detail
 
 
-def test_xai_weekly_official_block_and_local_week_label(m):
-    _setup(m)
-    account_key = "xai:render-sub"
-    raw = {
-        "xai": {
-            "source": "cli-chat-proxy",
-            "quota_supported": True,
-            "billing": {
-                "period_type": "USAGE_PERIOD_TYPE_WEEKLY",
-                "used_percent": 70,
-                "remaining_percent": 30,
-                "period_start": "2026-08-06T06:54:28+00:00",
-                "period_end": "2026-08-13T06:54:28+00:00",
-            },
-            "settings": {},
-        }
-    }
-    m["state_db"].quota_save(account_key, {
-        "fetched_at": m["state_db"].now_ms(),
-        "seven_day_util": 70,
-        "seven_day_reset": "2026-08-13T06:54:28+00:00",
-        "raw_data": json.dumps(raw),
-    }, email="render@example.test")
-
-    summary = m["oauth_menu"]._format_xai_official_block(account_key, detail=False)
-    detail = m["oauth_menu"]._format_xai_official_block(account_key, detail=True)
-    local = m["oauth_menu"]._format_xai_spend_block(
-        account_key, detail=False,
-        month_stats={"input": 10, "output": 2, "cache_creation": 0, "cache_read": 0},
-    )
-    assert "周额度: 已用 <code>███████░░░</code> <b>70.00%</b>" in summary
-    assert "剩余" not in summary and "· 已用" not in summary and "· 重置" not in summary
-    assert "（" in summary and "2026-08-13" not in summary
-    assert "周额度: 剩余 <code>30.00%</code> · 已用 <code>70.00%</code>" in detail
-    assert "2026-08-13" in detail
-    assert "0 / 0" not in summary + detail
-    assert "月额度" not in summary + detail
-    assert "💎 本周:" in local
-    assert "💵 本周 $0.00" in local
-    assert "月度" not in local
 
 
-def test_xai_missing_weekly_percent_means_unused(m):
-    _setup(m)
-    account_key = "xai:unknown-sub"
-    raw = {"xai": {"source": "cli-chat-proxy", "billing": {
-        "period_type": "USAGE_PERIOD_TYPE_WEEKLY",
-        "used_percent": None,
-        "remaining_percent": None,
-        "period_start": "2026-08-06T06:54:28+00:00",
-        "period_end": "2026-08-13T06:54:28+00:00",
-    }, "settings": {}}}
-    m["state_db"].quota_save(account_key, {
-        "fetched_at": m["state_db"].now_ms(),
-        "raw_data": json.dumps(raw),
-    }, email="unknown@example.test")
-    summary = m["oauth_menu"]._format_xai_official_block(account_key, detail=False)
-    text = m["oauth_menu"]._format_xai_official_block(account_key, detail=True)
-    assert "周额度: 已用 <code>░░░░░░░░░░</code> <b>0.00%</b>" in summary
-    assert "剩余" not in summary and "· 已用" not in summary
-    assert "周额度: 剩余 <code>100.00%</code> · 已用 <code>0.00%</code>" in text
-    assert "上游未返回额度百分比" not in summary + text
-    assert "0 / 0" not in text
-    assert "月额度" not in text
 
 
-def test_xai_credits_fetch_error_stays_unknown(m, monkeypatch):
-    _setup(m)
-    p = m["xai_provider"]
-    monkeypatch.setattr(p, "_mock_mode_enabled", lambda: False)
-
-    def fake_json(_token, path, timeout=None):
-        if "format=auto-topup" in path:
-            return {"config": {"monthlyLimit": {"val": 0}, "used": {"val": 0}}}
-        if "format=credits" in path:
-            raise RuntimeError("credits down")
-        return {}
-
-    monkeypatch.setattr(p, "_cli_get_json_sync", fake_json)
-    usage = p.fetch_cli_billing_usage_sync("at-xai")
-    billing = usage["xai"]["billing"]
-    assert billing["used_percent"] is None
-    assert billing["remaining_percent"] is None
-    assert usage["seven_day"] == {}
-    assert "credits" in (usage["xai"].get("errors") or {})
-
-    account_key = "xai:credits-error"
-    m["state_db"].quota_save(account_key, {
-        "fetched_at": m["state_db"].now_ms(),
-        "raw_data": json.dumps(usage),
-    }, email="error@example.test")
-    text = m["oauth_menu"]._format_xai_official_block(account_key, detail=True)
-    assert "上游未返回额度百分比" in text
-    assert "已用 0.00%" not in text
 
 
 def test_xai_channel_request_shape_and_provider_capabilities(m):
@@ -755,103 +633,8 @@ def test_xai_channel_keeps_native_x_search_parameters(m):
     assert search_tool_policy.needs_loop(body) is False
 
 
-def test_xai_cost_aggregation_from_sse_usage(m):
-    _setup(m)
-    log_db = m["log_db"]
-    log_db.init()
-    channel = "oauth:xai:cost-sub"
-    request_id = "xai-cost-test-1"
-    body = (
-        'event: response.completed\n'
-        'data: {"type":"response.completed","response":{"service_tier":"priority","usage":'
-        '{"input_tokens":226,"input_tokens_details":{"cached_tokens":128},'
-        '"output_tokens":49,"cost_in_usd_ticks":5540000}}}\n\n'
-    )
-    conn = log_db._get_conn()
-    conn.execute(
-        """INSERT INTO request_log
-           (request_id, created_at, final_channel_key, final_channel_type,
-            requested_model, final_model, status, http_status, is_stream,
-            input_tokens, output_tokens, cache_read_tokens, total_time_ms)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-        (request_id, datetime.now(timezone.utc).timestamp(), channel, "oauth", "grok-4.5", "grok-4.5",
-         "success", 200, 1, 98, 49, 128, 1573),
-    )
-    conn.execute(
-        "INSERT INTO request_detail (request_id, response_body) VALUES (?,?)",
-        (request_id, body),
-    )
-    conn.commit()
-
-    s = log_db.xai_cost_for_channel(channel, since_ts=0)
-    assert s["cost_ticks"] == 5540000
-    assert s["cost_usd"] == pytest.approx(0.000554)
-    assert s["input"] == 98
-    assert s["cache_read"] == 128
-    assert s["output"] == 49
-    assert s["service_tier_counts"] == {"priority": 1}
-
-    text = m["oauth_menu"]._format_xai_spend_block(
-        "xai:cost-sub", detail=True, month_stats=s,
-    )
-    assert "💵 自然月: $0.00" in text
-    assert "实际" not in text and "估算" not in text and "未计价" not in text
-    assert "缓存 128 (56.6%)" in text
-    assert "≈" not in text
 
 
-def test_xai_cost_disabled_does_not_read_response_body(m):
-    _setup(m)
-    log_db = m["log_db"]
-    log_db.init()
-    channel = "oauth:xai:cost-disabled"
-    conn = log_db._get_conn()
-    conn.execute(
-        """INSERT INTO request_log
-           (request_id, created_at, final_channel_key, final_channel_type,
-            requested_model, final_model, status, input_tokens, output_tokens)
-           VALUES (?,?,?,?,?,?,?,?,?)""",
-        (
-            "xai-cost-disabled",
-            datetime.now(timezone.utc).timestamp(),
-            channel,
-            "oauth",
-            "grok-4.5",
-            "grok-4.5",
-            "success",
-            10,
-            2,
-        ),
-    )
-    conn.execute(
-        "INSERT INTO request_detail (request_id, response_body) VALUES (?,?)",
-        ("xai-cost-disabled", '{"usage":{"cost_in_usd_ticks":123}}'),
-    )
-    conn.commit()
-    original_enabled = bool(
-        (m["config"].get().get("pricing") or {}).get("enabled", True)
-    )
-    statements = []
-    try:
-        m["config"].update(
-            lambda c: c.setdefault("pricing", {}).__setitem__("enabled", False)
-        )
-        conn.set_trace_callback(statements.append)
-        stats = log_db.xai_cost_for_channel(channel, since_ts=0)
-        conn.set_trace_callback(None)
-        assert stats["cost_rows"] == 0
-        assert not any("request_detail" in sql.lower() for sql in statements)
-        text = m["oauth_menu"]._format_xai_spend_block(
-            "xai:cost-disabled", detail=True
-        )
-        assert "自然月: 已关闭" in text
-    finally:
-        conn.set_trace_callback(None)
-        m["config"].update(
-            lambda c: c.setdefault("pricing", {}).__setitem__(
-                "enabled", original_enabled
-            )
-        )
 
 
 def asyncio_run(coro):
@@ -878,33 +661,6 @@ def test_xai_channel_rejects_previous_response_id(m):
     assert "previous_response_id is not supported" in str(exc.value)
 
 
-def test_xai_tg_login_and_refresh_token_entries(m):
-    _setup(m)
-    rec = _install_recorder(m)
-    menu = m["oauth_menu"]
-    states = m["states"]
-    om = m["oauth_manager"]
-
-    menu.on_add_menu(1, 10, "cb")
-    rendered = rec.last("editMessageText") or {}
-    assert "Grok 登录获取 Token" in rendered.get("text", "") or "Grok" in json.dumps(rendered, ensure_ascii=False)
-
-    menu.on_login_xai_start(1, 10, "cb")
-    st = states.get_state(1)
-    assert st and st["action"] == "oa_xai_code"
-    url_text = (rec.last("editMessageText") or {}).get("text", "")
-    assert "auth.x.ai" in url_text
-    state = (st.get("data") or {}).get("state")
-    menu.on_login_xai_code_input(1, f"http://127.0.0.1:56121/callback?code=abc&state={state}")
-    assert any(om.provider_of(acc) == "xai" for acc in om.list_accounts())
-    assert "Grok OAuth 账户已" in (rec.last("sendMessage") or {}).get("text", "")
-
-    rec.calls.clear()
-    menu.on_set_rt_xai_start(1, 10, "cb")
-    assert (states.get_state(1) or {}).get("action") == "oa_xai_rt"
-    menu.on_set_rt_xai_input(1, "refresh_token: rt_xai_abcdefghijklmnopqrstuvwxyz")
-    assert any(om.provider_of(acc) == "xai" for acc in om.list_accounts())
-    assert "Grok OAuth 账户已" in (rec.last("sendMessage") or {}).get("text", "")
 
 
 # Login now has a structured async result; no UI worker may outlive its fake wire.
@@ -917,3 +673,5 @@ def _finish_notification_ui_workers():
     for worker in threading.enumerate():
         if worker.name == "oauth-model-sync-ui":
             worker.join(25)
+
+

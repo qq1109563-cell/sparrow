@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from src import log_db
 from src.management_control.errors import ManagementError
-from src.management_control.observability.common import telegram_context
+from src.tests.webui_support import webui_context
 from src.management_control.observability.stats import StatsControl
 from src.management_control.observability.timeseries import window, TimeseriesBucket, TimeseriesRange
 from src.tests.webui_support import (
@@ -18,7 +18,7 @@ from src.tests.webui_support import (
 )
 
 
-CTX = telegram_context("timeseries-test")
+CTX = webui_context("timeseries-test")
 
 
 @pytest.fixture

@@ -1,13 +1,5 @@
 """Transport-neutral identity and authentication primitives for management."""
 
-from .approvals import (
-    ApprovalError,
-    ApprovalNotification,
-    ApprovalService,
-    ApprovalStatus,
-    ApprovalView,
-    IssuedApproval,
-)
 from .policy import CapabilityDenied, authorize, has_capability
 from .principal import (
     ADMINISTRATOR_CAPABILITIES,
@@ -29,16 +21,10 @@ from .store import ManagementStateStore
 
 __all__ = [
     "ADMINISTRATOR_CAPABILITIES",
-    "ApprovalError",
-    "ApprovalNotification",
-    "ApprovalService",
-    "ApprovalStatus",
-    "ApprovalView",
     "AuthMethod",
     "AuthenticationRateLimited",
     "Capability",
     "CapabilityDenied",
-    "IssuedApproval",
     "IssuedSession",
     "ManagementPrincipal",
     "ManagementStateStore",

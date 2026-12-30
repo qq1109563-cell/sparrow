@@ -34,14 +34,13 @@ def actual_management(tmp_path):
                 "managementKey": management_key,
                 "stateDbPath": str(tmp_path / "management.db"),
             },
-            "telegram": {"botToken": "", "adminIds": []},
         })
 
     config.update(setup)
     _reset_channels()
     runtime = server._initialize_management_runtime(server.app)
     assert runtime is not None
-    # No lifespan: do not start external refresh, Telegram, or update workers.
+    # No lifespan: do not start external refresh or update workers.
     client = TestClient(server.app, raise_server_exceptions=False)
     try:
         session = client.post(PREFIX + "/auth/sessions", json={
@@ -152,7 +151,7 @@ def test_oauth_local_cost_uses_real_billing_ticks(actual_management, ticks):
 
 
 @pytest.mark.parametrize("hour_bjt", [12, 3], ids=["month-start-eight-hours", "utc-still-previous-year"])
-def test_oauth_local_stats_use_telegram_bjt_month(actual_management, isolated_log_db, monkeypatch, hour_bjt):
+def test_oauth_local_stats_use_bjt_month(actual_management, isolated_log_db, monkeypatch, hour_bjt):
     client, runtime = actual_management
     bjt = timezone(timedelta(hours=8))
     month_start = datetime(2026, 1, 1, tzinfo=bjt)
@@ -184,10 +183,10 @@ def test_oauth_local_stats_use_telegram_bjt_month(actual_management, isolated_lo
             expected["inputTokens"] += 10 + index
             expected["outputTokens"] += 3 + index
     # The frozen TG rule is the first day at 00:00 UTC+8, not UTC midnight.
-    telegram_stats = log_db.tokens_for_channel(channel_key, month_start.timestamp())
-    assert telegram_stats["total"] == expected["requestCount"]
-    assert telegram_stats["input"] == expected["inputTokens"]
-    assert telegram_stats["output"] == expected["outputTokens"]
+    local_stats = log_db.tokens_for_channel(channel_key, month_start.timestamp())
+    assert local_stats["total"] == expected["requestCount"]
+    assert local_stats["input"] == expected["inputTokens"]
+    assert local_stats["output"] == expected["outputTokens"]
     response = client.get(PREFIX + "/oauth/accounts/" + quote(account_id, safe=""))
     assert response.status_code == 200, response.text
     local = response.json()["data"]["localStats"]

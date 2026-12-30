@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { ArrowUpRight, BellOff, BellRing, ExternalLink, RefreshCw, TriangleAlert } from '@lucide/vue'
+import { BellOff, BellRing, ExternalLink, RefreshCw, TriangleAlert } from '@lucide/vue'
 import { api, enc, type Schemas } from '@/api/client'
 import type { Operation } from '@/api/operations'
 import { runAction, useResource } from '@/composables/useResource'
-import { goPage } from '@/links'
 import { toast } from '@/stores/ui'
 import { errorTitle } from '@/utils/errors'
 import { dateTime, humanSeconds, relative } from '@/utils/format'
@@ -122,7 +121,7 @@ const emptyText = computed(() =>
 </script>
 
 <template>
-  <Page title="状态告警" subtitle="订阅 Claude、OpenAI、Cloudflare 官方状态页，发生故障时通过 Telegram 通知你。" width="normal">
+  <Page title="状态告警" subtitle="订阅 Claude、OpenAI、Cloudflare 官方状态页，发生故障时发送通知。" width="normal">
     <SettingsSection
       title="订阅设置"
       description="Parrot 会定时读取各官方状态页；新事件或事件更新达到推送门槛时发送通知。"
@@ -143,7 +142,7 @@ const emptyText = computed(() =>
               v-for="p in PROVIDERS"
               :key="p.value"
               type="button"
-              class="tg"
+              class="target"
               :class="{ on: hasTarget(p.value) }"
               :aria-pressed="hasTarget(p.value)"
               @click="setTarget(p.value, !hasTarget(p.value))"
@@ -157,12 +156,6 @@ const emptyText = computed(() =>
         </Field>
         <Field label="最小影响级别" hint="低于该级别的事件不主动推送，但仍会记录并显示在下方列表中。" inline>
           <Select v-model="draft.minImpact" :options="[...MIN_IMPACT_OPTIONS]" width="190px" />
-        </Field>
-        <Field label="Telegram 通知" hint="是否推送由「系统设置 → 通知 → 上游官网状态」控制。" inline>
-          <div class="notif">
-            <Badge :tone="draft.notificationEnabled ? 'green' : 'neutral'" dot>{{ draft.notificationEnabled ? '已开启' : '已关闭' }}</Badge>
-            <button type="button" class="jump" @click="goPage('/settings', { section: 'notifications' })">去设置 <ArrowUpRight /></button>
-          </div>
         </Field>
       </template>
     </SettingsSection>
@@ -218,7 +211,7 @@ const emptyText = computed(() =>
   gap: 6px;
   justify-content: flex-end;
 }
-.tg {
+.target {
   height: 30px;
   padding: 0 12px;
   border-radius: 999px;
@@ -228,28 +221,12 @@ const emptyText = computed(() =>
   box-shadow: inset 0 0 0 0.5px var(--border);
   transition: background 0.15s, color 0.15s;
 }
-.tg.on {
+.target.on {
   color: #fff;
   background: var(--accent);
   box-shadow: none;
 }
-.notif {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.jump {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 28px;
-  font-size: 12px;
-  color: var(--accent);
-}
-.jump svg {
-  width: 13px;
-  height: 13px;
-}
+
 .bar {
   display: flex;
   flex-wrap: wrap;

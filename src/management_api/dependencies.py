@@ -13,7 +13,6 @@ from fastapi import Depends, Request, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from src.management_auth import (
-    ApprovalService,
     Capability,
     CapabilityDenied,
     ManagementStateStore,
@@ -45,7 +44,6 @@ _SAFE_METHODS = frozenset({"GET", "HEAD"})
 @dataclass(slots=True)
 class ManagementRuntime:
     sessions: SessionService
-    approvals: ApprovalService
     operations: OperationStore
     operation_registry: OperationRegistry
     audit_sink: StoreAuditSink

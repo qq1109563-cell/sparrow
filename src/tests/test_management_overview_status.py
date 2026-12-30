@@ -20,8 +20,6 @@ P4_OPERATIONS = {
     "getStatsBreakdown": ("GET", "/api/management/v1/stats/breakdown?dimension=channel", {}),
     "getModelStats": ("GET", "/api/management/v1/stats/models/example-model", {}),
     "listRecentCalls": ("GET", "/api/management/v1/stats/recent-calls", {}),
-    "getTelegramStatsPreferences": ("GET", "/api/management/v1/preferences/telegram/stats", {}),
-    "updateTelegramStatsPreferences": ("PATCH", "/api/management/v1/preferences/telegram/stats", {"json": {"byChannel": False}}),
     "listRequestLogs": ("GET", "/api/management/v1/logs", {}),
     "getRequestLogFilterOptions": ("GET", "/api/management/v1/logs/filter-options", {}),
     "getRequestLog": ("GET", "/api/management/v1/logs/req-1", {}),

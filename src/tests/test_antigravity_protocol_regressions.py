@@ -191,23 +191,3 @@ async def test_real_google_errors_still_fail_on_both_channels(channels, kind, st
     response = await _response(channel, request, [{"error": {"code": 403, "status": "PERMISSION_DENIED", "message": "denied"}}],
                                stream=stream, antigravity=kind != "native")
     assert response["status"] == "failed" and response["error"]["code"] == "PERMISSION_DENIED"
-
-
-@pytest.mark.parametrize("detail", [False, True])
-@pytest.mark.parametrize("weekly,disabled,show_five", [(0, False, False), (0.8, True, False), (0.8, False, True)])
-def test_telegram_and_web_share_active_quota_buckets(monkeypatch, detail, weekly, disabled, show_five):
-    from src.management_control.oauth import usage_sections
-    from src.telegram.menus import oauth_menu
-    usage = ag.empty_usage()
-    ag.apply_quota_groups(usage, ag.parse_quota_summary({"groups": [{"displayName": "Gemini Models", "buckets": [
-        {"bucketId": "week", "window": "weekly", "remainingFraction": weekly},
-        {"bucketId": "five", "window": "5h", "remainingFraction": 1, "disabled": disabled},
-    ]}]}))
-    before = copy.deepcopy(usage)
-    monkeypatch.setattr(oauth_menu, "_antigravity_raw", lambda key: usage["antigravity"])
-    tg = "\n".join(oauth_menu._format_antigravity_quota_groups("probe", detail=detail))
-    sections = [section for section in usage_sections._antigravity(usage) if section]
-    windows = {item["label"] for section in sections for item in section["items"]}
-    assert "每周" in tg and "7 天" in windows
-    assert ("5小时" in tg) == ("5 小时" in windows) == show_five
-    assert usage == before  # Display filtering must not alter raw quota/routing evidence.

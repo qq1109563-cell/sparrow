@@ -11,10 +11,8 @@ from enum import Enum
 from typing import Any, Generic, Iterable, TypeVar
 
 from src.management_auth import (
-    AuthMethod,
     Capability,
     CapabilityDenied,
-    ManagementPrincipal,
     authorize,
 )
 from src.management_control.context import ManagementContext
@@ -48,18 +46,6 @@ def require(context: ManagementContext, capability: Capability = Capability.READ
         authorize(context.actor, capability)
     except CapabilityDenied as exc:
         raise ManagementError(ManagementErrorCode.CAPABILITY_DENIED) from exc
-
-
-def telegram_context(subject: str = "telegram-admin") -> ManagementContext:
-    """Build the transport-neutral actor used by an already-authorized TG adapter."""
-    return ManagementContext(
-        request_id=f"tg:{subject}",
-        actor=ManagementPrincipal.administrator(
-            subject_id=subject,
-            auth_method=AuthMethod.TELEGRAM_ADMIN,
-            session_id=None,
-        ),
-    )
 
 
 def revision_for(value: Any) -> str:

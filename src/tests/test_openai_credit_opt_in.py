@@ -1,4 +1,4 @@
-"""Account-local Codex credit consent: TG toggle, quota gates and recovery."""
+"""Account-local Codex credit consent, quota gates and recovery."""
 from __future__ import annotations
 
 import asyncio
@@ -8,9 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.tests.test_openai_oauth_quota import (
-    _import_modules, _UiRecorder, _MockResp, _preheat_oauth_menu_windows,
-)
+from src.tests.test_openai_oauth_quota import _import_modules, _MockResp
 from src.tests.test_codex_quota_fragments import _account, _save_headers
 
 
@@ -195,43 +193,6 @@ def test_actual_upstream_refusal_is_not_overridden_by_credit_balance(m, code, ki
     decision = m["oauth_manager"].evaluate_and_toggle_by_usage(key, usage)
     assert decision["action"] == "still_over_quota"
     assert m["oauth_manager"].get_account(key)["disabled_reason"] == "quota"
-
-
-def test_tg_toggle_placement_persistence_recovery_and_off(m, monkeypatch):
-    key, _ = _account(m, "menu")
-    menu = m["oauth_menu"]
-    manager = m["oauth_manager"]
-    usage = _usage(m, key)
-    manager.evaluate_and_toggle_by_usage(key, usage)
-    _preheat_oauth_menu_windows(m)
-    recorder = _UiRecorder()
-    monkeypatch.setattr(m["ui"], "api", recorder)
-    monkeypatch.setattr(m["openai_provider"], "_mock_wham_payload", _payload)
-    _, keyboard = menu._detail_text_and_kb(key, page=2, filter_key="openai")
-    row = next(row for row in keyboard["inline_keyboard"] if "重置额度" in row[0]["text"])
-    assert len(row) == 2 and row[1]["text"] == "⬜ 允许使用积分"
-    callback = row[1]["callback_data"]
-    assert len(callback.encode()) <= 64
-    assert menu.handle_callback(42, 100, "cb", callback)
-    account = manager.get_account(key)
-    assert account["allowCredits"] is True and account["enabled"]
-    # Same email in another workspace must retain its own default-off policy.
-    manager.add_account({"email": account["email"], "provider": "openai",
-                         "access_token": "at-other", "refresh_token": "rt-other",
-                         "chatgpt_account_id": "other-workspace"})
-    other = next(a for a in manager.list_accounts() if a.get("chatgpt_account_id") == "other-workspace")
-    assert other.get("allowCredits", False) is False
-    other_key = manager._account_key(other)
-    _, other_kb = menu._detail_text_and_kb(other_key)
-    assert any(b["text"] == "⬜ 允许使用积分" for row in other_kb["inline_keyboard"] for b in row)
-    edited = recorder.last("editMessageText")
-    assert any(b["text"] == "✅ 允许使用积分" for row in edited["reply_markup"]["inline_keyboard"] for b in row)
-    # Persisted account setting; no global opt-in and no subscription mutation.
-    on_disk = json.loads(m["config"].CONFIG_PATH.read_text()) if hasattr(m["config"].CONFIG_PATH, "read_text") else json.load(open(m["config"].CONFIG_PATH))
-    assert on_disk["oauthAccounts"][0]["allowCredits"] is True
-    assert menu.handle_callback(42, 100, "cb2", callback)
-    account = manager.get_account(key)
-    assert account["allowCredits"] is False and account["disabled_reason"] == "quota"
 
 
 def test_toggle_saves_consent_but_refresh_failure_does_not_restore(m, monkeypatch):

@@ -353,11 +353,10 @@ async def test_chat_member_fallback_and_reload_share_physical_identity(env, monk
     assert sent == [('two', 'ticket-two')]
 
 
-def test_refresh_state_is_projected_through_strict_api_and_tg(isolated):
+def test_refresh_state_is_projected_through_strict_api(isolated):
     from src.management_api.schemas.oauth_qoder import QoderViewData
     from src.management_control.oauth.contracts import public_value
     from src.oauth.qoder import runtime
-    from src.telegram.menus.qoder_oauth_menu import usage_block
     a = account()
     config.update(lambda c: c.update(oauthAccounts=[a]))
     key = om.get_account_key(a)
@@ -365,7 +364,6 @@ def test_refresh_state_is_projected_through_strict_api_and_tg(isolated):
     snapshot = isolated.backend.qoder_snapshot(key)
     view = QoderViewData(**public_value(snapshot, camel_case_keys=True))
     assert view.refreshStatus['job'] == 'unknown'
-    assert '禁止重放' in usage_block(key, detail=True, snapshot=snapshot)
 
 
 def test_qoder_ss2022_sync_client_retains_connector_owned_trust_env(isolated):

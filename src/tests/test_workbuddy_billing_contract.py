@@ -12,7 +12,6 @@ import pytest
 from src import config, oauth_manager as om, state_db
 from src.management_control.oauth import OAuthControl
 from src.oauth.workbuddy import actions, billing, common
-from src.telegram.menus import workbuddy_oauth_menu as wb
 from src.tests.test_workbuddy_actions import action_env
 from src.tests.test_workbuddy_lifecycle import account, context, observation
 from src.tests.test_workbuddy_provider import _package, _page, credential
@@ -113,7 +112,7 @@ def test_business_results_persist_and_block_manual_and_evening_replay(action_env
     config.update(lambda c: c["oauthAccounts"][0].update(workbuddy_auto_checkin=True))
     result = actions.execute(key, "checkin", actor="fixture")
     assert result["status"] == status and result["code"] == code
-    assert "awarded_credits" not in result and label in wb.result_text(result)
+    assert "awarded_credits" not in result
     assert actions.execute(key, "checkin", actor="fixture", retry_failed=True)["status"] == status
     clock[0] = clock[0].replace(hour=21, minute=5)
     assert actions.auto_checkin_once()[key]["status"] == status
@@ -149,19 +148,6 @@ def test_wire_checkin_concurrent_callers_share_one_award(action_env, billing_wir
         results = list(pool.map(lambda _: actions.execute(key, "checkin", actor="fixture"), range(4)))
     assert len(requests) == 1 and len({r["id"] for r in results}) == 1
     assert all(r["status"] == "succeeded" and r["awarded_credits"] == 0 for r in results)
-
-
-@pytest.mark.parametrize("status", ["not_eligible", "activity_inactive"])
-def test_activity_ui_does_not_offer_retry_for_terminal_result(monkeypatch, status):
-    snap = {"realm": "cn"}
-    record = {"action": "checkin", "status": status, "business_date": actions.business_date()}
-    monkeypatch.setattr(wb.oauth_control, "workbuddy_snapshot", lambda key: snap)
-    monkeypatch.setattr(wb.oauth_control, "get_workbuddy", lambda *a: {"snapshot": snap, "actions": [record]})
-    monkeypatch.setattr(wb.oauth_control, "account_snapshot", lambda key: {"provider": "workbuddy", "realm": "cn"})
-    monkeypatch.setattr(wb.oauth_control, "config_snapshot", lambda: {})
-    text, keyboard = wb.render_activity("fixture", ("short", 1, "all"))
-    assert "本日不再提交" in text
-    assert "立即签到" not in repr(keyboard)
 
 
 def test_checkin_state_endpoint_order_and_404_only_fallback(monkeypatch):
@@ -311,3 +297,4 @@ def test_global_trial_existing_path_null_success_and_business_code_unchanged(bil
     assert billing.execute_action_sync(entry, "claim_trial") == {"status": "already_done", "code": 14051}
     assert all(str(r.url) == "https://www.workbuddy.ai/billing/ide/trial" for r in requests)
     assert all(r.headers["user-agent"] == common.LEGACY_USER_AGENT for r in requests)
+

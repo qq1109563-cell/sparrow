@@ -1,4 +1,4 @@
-"""Management identity types shared by API and Telegram adapters."""
+"""Management identity types shared by the management API."""
 
 from __future__ import annotations
 
@@ -10,8 +10,6 @@ from typing import Iterable
 
 class AuthMethod(str, Enum):
     MANAGEMENT_KEY = "managementKey"
-    TELEGRAM_APPROVAL = "telegramApproval"
-    TELEGRAM_ADMIN = "telegramAdmin"
 
 
 class Role(str, Enum):

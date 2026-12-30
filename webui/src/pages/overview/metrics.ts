@@ -1,7 +1,5 @@
-// Aggregate-metric helpers for the overview, same formulas as Telegram's statistics summary
-// (`stats_menu._section_overall` / `_section_overall_compact` / `_summary_dim_block`).
-// The backend now ships the derived values (docs/15-webui.md R3-5); these read them and only fall
-// back to computing when a value is absent.
+// Aggregate-metric helpers for the overview.
+// The backend ships derived values. These helpers fall back to computing when a value is absent.
 import type { StatsMetricData } from '@/api/types'
 import { hitOf } from '@/utils/compare'
 import { pct as pctText, tps as tpsText } from '@/utils/format'
@@ -9,13 +7,13 @@ export { pctText, tpsText }
 
 export type Metrics = StatsMetricData
 
-/** ↑ total prompt = non-cached input + cache write + cache read (TG `total_prompt_tokens`). */
+/** Total prompt = non-cached input + cache write + cache read. */
 export function promptOf(m: Metrics | null | undefined): number {
   if (!m) return 0
   return m.promptTokens || (m.inputTokens || 0) + (m.cacheCreationTokens || 0) + (m.cacheReadTokens || 0)
 }
 
-/** TG `fmt_cache_phrase(cache_read, prompt)`: cache read share of the full prompt. */
+/** Cache read share of the full prompt. */
 export function cacheShare(m: Metrics | null | undefined): number | null {
   if (!m) return null
   if (m.cacheReadRatio != null) return m.cacheReadRatio

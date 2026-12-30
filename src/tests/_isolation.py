@@ -32,7 +32,6 @@ def minimal_config() -> dict:
         "runtimeStatePath": str(Path(os.environ["ANTHROPIC_PROXY_DATA_DIR"]) / "runtime-cache.json"),
         "durableStatePath": str(Path(os.environ["ANTHROPIC_PROXY_DATA_DIR"]) / "durable-state.json"),
         "logDir":      os.environ["PARROT_TEST_LOG_DIR"],
-        "telegram": {"botToken": "", "adminIds": []},
         # 确保测试里 mock 模式开（OAuth 不触网）
         "oauth": {"mockMode": True},
         # 不固定会过期的版本/profile；首次 config.get() 必须走生产归一化，

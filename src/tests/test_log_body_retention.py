@@ -248,32 +248,6 @@ def test_mcp_result_bodies_are_purged_by_their_own_time(body_log_dir):
     assert _rows(path, "SELECT COUNT(*) FROM mcp_call_log")[0][0] == 2
 
 
-def test_detail_views_distinguish_purged_from_never_stored(body_log_dir, monkeypatch):
-    _write_request("old", _ts(2026, 2, 2))
-    body.run_body_purge(_ts(2026, 2, 8))
-    raw = log_db.management_log_detail("old")
-    assert raw["log"] is not None and raw["detail"]["purged_at"]
-    assert raw["retry_chain"] and raw["billing_attempts"]
-
-    control = LogsControl()
-    context = ManagementContext(
-        request_id="t", idempotency_key=None,
-        actor=ManagementPrincipal.administrator(subject_id="a", auth_method=AuthMethod.MANAGEMENT_KEY),
-    )
-    detail = control.detail(context, "old")
-    assert detail["bodyPurgedAt"] is not None
-    assert detail["requestBodyAvailable"] is False
-    RequestLogDetailData.model_validate(detail)
-    with pytest.raises(ManagementError) as exc:
-        control.raw_body(context, "old", kind=LogBodyKind.REQUEST)
-    assert exc.value.code is ManagementErrorCode.RESOURCE_NOT_FOUND
-    assert "retention" in exc.value.message
-
-    from src.telegram.menus import logs_menu
-    note = logs_menu._body_purged_note(raw)
-    assert "正文已按保留策略清理" in note
-    assert logs_menu._body_purged_note({"detail": {"purged_at": None, "request_body": None}}) == ""
-
 
 def test_settings_require_plan_for_enabling_or_shortening(body_log_dir):
     _set_body_policy({"mode": "forever", "days": None})

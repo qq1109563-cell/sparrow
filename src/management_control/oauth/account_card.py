@@ -1,4 +1,4 @@
-"""Structured OAuth list card: everything Telegram's account block shows.
+"""Structured OAuth list card: all account details.
 
 Round 3. ``oauth_menu._format_account_block`` renders, per account: status
 tag, plan line (provider specific), usage windows / credits, local period
@@ -6,7 +6,7 @@ usage (tokens, cache, TPS, amount, weekly projection) and cooldown counts.
 This module returns the same facts as fields so the Web list never has to
 call the detail endpoint per card. Everything reads cached state only; the
 local-statistics aggregates use the shared non-blocking statistics cache
-(``statsLoading`` mirrors TG's 「统计初始化中」).
+(``statsLoading`` mirrors the statistics cache).
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def _shift_month(value: datetime, months: int) -> datetime:
 
 
 def local_period(provider: str, account: dict, row: dict | None, now: datetime | None = None) -> dict:
-    """TG ``_oauth_local_period``: provider period when known, else natural month."""
+    """Provider period when known, else natural month."""
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     start, source = None, ""
     if provider == "openai":
@@ -93,7 +93,7 @@ def local_period(provider: str, account: dict, row: dict | None, now: datetime |
 
 
 def window_since(reset_iso: Any, window_seconds: int, now_ts: float) -> float:
-    """TG ``_quota_window_since_ts``."""
+    """Quota window start timestamp."""
     fallback = now_ts - window_seconds
     reset = _parse(reset_iso)
     if reset is None:
@@ -187,7 +187,7 @@ def weekly_projection(
     sections: tuple | list = (),
     windows: dict | None = None,
 ) -> dict | None:
-    """TG ``_weekly_quota_projection``: one full weekly quota from this week's usage."""
+    """One full weekly quota projection from this week's usage."""
     if provider == "antigravity":
         best_rank: tuple[float, int] | None = None
         best_projection: dict | None = None
@@ -263,7 +263,7 @@ def _antigravity_group_models(account: dict, group_title: str, all_titles: list[
 
 
 def _with_window_local(sections, windows: dict) -> tuple:
-    """TG prints the local Parrot usage under each 5h / 7d bar: attach it as ``local``."""
+    """Attach local Parrot usage under each usage window."""
     out = []
     for section in sections:
         sec_id = str(section.get("id") or "")
@@ -286,7 +286,7 @@ def _with_window_local(sections, windows: dict) -> tuple:
 
 
 def runtime_errors(provider: str, account_id: str, account: dict, entries: list, backend) -> list[dict]:
-    """TG 冷却中的模型 / 配额暂停 / 供应商限制, with kind, pool and error count."""
+    """Return cooldown, quota pause, and provider restriction facts."""
     key = f"oauth:{account_id}"
     selected = {str(model) for model in account.get("models") or []}
     disabled = set(backend.cursor_disabled_models(account)) if provider == "cursor" else set()
@@ -311,7 +311,7 @@ def runtime_errors(provider: str, account_id: str, account: dict, entries: list,
                 pool = None
             pool = pool if pool in ("cursor_models", "other_models") else "unknown"
             if entry.get("model") not in selected or entry.get("model") in disabled:
-                kind = "quotaPauseHidden"  # TG omits hidden/disabled models from the group
+                kind = "quotaPauseHidden"
         out.append({"model": entry.get("model"), "kind": kind, "pool": pool,
                     "error_count": int(entry.get("error_count") or 0),
                     "rule_id": rule_id, "rule_name": rule_name, "category": category})
@@ -322,9 +322,6 @@ class OAuthAccountCardMixin:
     """Adds ``card`` to summaries (list page items and the detail's account)."""
 
     def _with_cards(self, summaries, context=None, *, blocking: bool = False, cooldowns=None):
-        from src.management_auth import AuthMethod
-        if context is not None and context.actor.auth_method is AuthMethod.TELEGRAM_ADMIN:
-            return list(summaries)  # Telegram renders from its own caches
         if cooldowns is None:
             try:
                 cooldowns = list(self.backend.cooldown_entries())
@@ -393,7 +390,7 @@ class OAuthAccountCardMixin:
     def _local_stats(self, account_id: str, since: float, blocking: bool = False, *,
                      rolling_seconds: int | None = None, models: tuple[str, ...] | None = None,
                      scope: str | None = None) -> tuple[dict | None, bool]:
-        """``models`` limits the figure to those models (TG's Fable 7d line); ``scope`` names it in the key."""
+        """Limit the figure to selected models and include scope in the cache key."""
         from src.management_control.stats_cache import STATS_CACHE, cached
         from .backend import OAuthBackend
 
@@ -414,7 +411,7 @@ class OAuthAccountCardMixin:
         return stats_view(value), loading
 
     def _fable_window(self, account_id: str, account: dict, row: dict, now_ts: float, blocking: bool) -> dict:
-        """Local usage of the account's Fable models inside the Fable 7d window (TG ``fable-7d``)."""
+        """Local usage of the account's Fable models inside the Fable 7d window."""
         try:
             util, reset = self.backend.fable_display_from_quota_row(row)
             models = tuple(self.backend.claude_fable_models(account))
@@ -534,7 +531,7 @@ class OAuthAccountCardMixin:
             tier = antigravity.credits_tier_label(block) or None
             facts.update(label=tier, tier=tier,
                          text_model_count=len([m for m in account.get("models") or [] if str(m).strip()]),
-                         image_model_count=0)  # TG _antigravity_catalog_counts: images not counted
+                         image_model_count=0)  # Images are not counted
         elif provider == "zhipu":
             from src.model_state import state_snapshot
             selection = self.backend.account_model_selection(account)
@@ -564,7 +561,7 @@ class OAuthAccountCardMixin:
         return facts
 
     def _openai_credit_facts(self, row: dict) -> dict | None:
-        """TG ``_format_openai_credits`` observation facts (observedAt / source / stale)."""
+        """OpenAI credits observation facts (observedAt, source, and stale)."""
         codex = (_raw(row).get("openai") or {})
         credits = codex.get("credits") if isinstance(codex.get("credits"), dict) else {}
         if not credits:
@@ -676,7 +673,7 @@ class OAuthAccountCardMixin:
 
 
     def _enrich_detail(self, detail, account: dict):
-        """Round 3: detail = the TG detail facts (plan, honest-period stats,
+        """Detail facts include (plan, honest-period stats,
         window local usage, weekly projection, typed runtime errors)."""
         from .models import OAuthLocalStats
         card = detail.account.card or {}
@@ -697,3 +694,5 @@ class OAuthAccountCardMixin:
             plan=card.get("plan"), weekly_projection=card.get("weekly_projection"),
             window_stats=card.get("window_stats"), last_refresh_at=_time(account.get("last_refresh")),
         )
+
+

@@ -30,7 +30,6 @@ from src.management_control import (
     OperationRegistry,
     OperationStore,
 )
-from src.telegram import bot as tgbot
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -130,46 +129,6 @@ def test_control_graph_is_bound_to_the_runtime_audit_and_operation_owner():
         runtime.close()
 
 
-def test_production_telegram_bindings_are_the_same_instances_as_api_dependencies():
-    runtime = _runtime()
-    owner = runtime.control_owner()
-    request = _request(runtime)
-    server._bind_telegram_management_controls(owner)
-    try:
-        assert tgbot.main_menu._CONTROL is owner.observability.status
-        assert tgbot.status_menu._CONTROL is owner.observability.status
-        assert tgbot.stats_menu._CONTROL is owner.observability.stats
-        assert tgbot.menu_cache._STATS_CONTROL is owner.observability.stats
-        assert tgbot.logs_menu._CONTROL is owner.observability.logs
-        assert tgbot.media_logs_menu._CONTROL is owner.observability.media
-        assert tgbot.mapping_menu.mapping_control is mapping.get_mapping_control(runtime)
-        assert tgbot.mapping_menu.compact_rescue is owner.mapping
-        assert tgbot.load_balancing_menu.load_balancing_control is load_balancing.get_load_balancing_control(runtime)
-        assert tgbot.proxy_menu.proxy_control is proxy.get_proxy_control(runtime)
-        assert tgbot.channel_menu._CONTROL is channels.get_channel_control(request, runtime)
-        assert tgbot.apikey_menu._CONTROL is apikey.get_api_key_control(request, runtime)
-        assert tgbot.oauth_menu.oauth_control is oauth_support.get_oauth_control_dependency(runtime)
-        assert tgbot.oauth_account_models_menu.oauth_control is owner.oauth
-        assert not hasattr(tgbot, "oauth_defaults_menu")
-        assert tgbot.translation_menu._CONTROL is owner.auxiliary.translation
-        assert tgbot.status_alert_menu._CONTROL is owner.auxiliary.status_alerts
-        assert tgbot.update_menu._CONTROL is owner.auxiliary.updates
-        assert tgbot.image_menu._CONTROL is owner.auxiliary.images
-        assert tgbot.xai_imagine_menu._CONTROL is owner.auxiliary.xai_media
-        assert tgbot.system_menu._settings_control is owner.system.settings
-        assert tgbot.system_menu._blacklist_control is owner.system.blacklist
-        assert tgbot.system_menu._network_control is owner.system.network
-        assert tgbot.system_menu._runtime_control is owner.system_runtime
-        assert tgbot.system_menu._load_balancing_control is owner.load_balancing
-        assert tgbot.system_menu._retention_control is owner.telegram_retention
-        assert owner.telegram_retention.control is owner.observability.retention
-        assert tgbot.system_menu._retention_control.control is owner.observability.retention
-        assert system_support.get_bound_system_network_controls(request) is owner.system
-    finally:
-        server._unbind_telegram_management_controls(owner)
-        runtime.close()
-
-
 def test_closed_runtime_owner_is_not_reused_by_a_rebuilt_runtime():
     first = _runtime()
     first_owner = first.control_owner()
@@ -188,33 +147,6 @@ def test_closed_runtime_owner_is_not_reused_by_a_rebuilt_runtime():
         assert second_owner.audit_sink is not first_owner.audit_sink
     finally:
         second.close()
-
-
-def test_system_menu_has_no_management_business_module_calls():
-    path = ROOT / "src/telegram/menus/system_menu.py"
-    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    banned_roots = {
-        "apikey_limiter",
-        "concurrency",
-        "config",
-        "log_db",
-        "network",
-        "network_monitor",
-        "registry",
-        "state_db",
-    }
-    calls = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
-            continue
-        if isinstance(node.func.value, ast.Name) and node.func.value.id in banned_roots:
-            calls.append((node.func.value.id, node.func.attr, node.lineno))
-    assert calls == []
-
-    source = path.read_text(encoding="utf-8")
-    assert 'f"sys:chsel_set:{m}"' in source
-    assert "_load_balancing_control.set_mode(mode)" in source
-    assert "load_balancing.set_mode(mode)" not in source
 
 
 def test_contract_points_to_the_complete_production_operation_manifest():

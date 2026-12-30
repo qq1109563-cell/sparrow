@@ -11,7 +11,6 @@ from fastapi.testclient import TestClient
 from src import affinity, config, cooldown, image_catalog, media_config, oauth_manager as om, state_db
 from src.channel import registry
 from src.management_control import ManagementError, ManagementErrorCode
-from src.management_control.observability.common import telegram_context
 from src.management_control.oauth import OAuthControl
 from src.management_control.oauth.models import (
     CreateOAuthAccountCommand,
@@ -22,11 +21,6 @@ from src.management_control.oauth.models import (
 from src.management_control.system import DEFAULT_SETTINGS_CONTROL
 from src.model_registry import offers as model_offers
 from src.oauth import antigravity as ag_provider
-from src.telegram.menus import oauth_menu, system_menu
-
-
-def _admin_ctx():
-    return telegram_context("tg:42")
 
 
 def _ag_account(email: str = "ag-switch@example.test") -> dict:
@@ -253,41 +247,6 @@ def test_management_api_channel_switches_confirmation_and_roundtrip(tmp_path):
         config.update(lambda cfg: (cfg.clear(), cfg.update(copy.deepcopy(before))))
 
 
-def test_telegram_channel_switch_requires_confirmation_and_blocks_login_when_off(monkeypatch):
-    before = copy.deepcopy(config.get())
-    try:
-        config.update(lambda cfg: cfg["antigravityOAuth"].update({"enabled": False}))
-        answers = []
-        edits = []
-        monkeypatch.setattr(system_menu.ui, "answer_cb", lambda cb, text="", show_alert=False: answers.append((text, show_alert)))
-        monkeypatch.setattr(system_menu.ui, "edit", lambda cid, mid, text, reply_markup=None: edits.append((text, reply_markup)))
-        monkeypatch.setattr(oauth_menu.ui, "answer_cb", lambda cb, text="", show_alert=False: answers.append((text, show_alert)))
-
-        # Login callback blocked with alert when switch is off.
-        oauth_menu.on_login_antigravity_start(42, 100, "cb-login")
-        assert answers[-1][1] is True and "渠道开关已关闭" in answers[-1][0]
-
-        # Open channel switches menu -> shows disabled and confirm button.
-        assert system_menu.handle_callback(42, 100, "cb-show", "sys:show:channel_switches") is True
-        assert "已关闭" in edits[-1][0]
-
-        # Click enable -> shows risk confirmation page without enabling yet!
-        assert system_menu.handle_callback(42, 100, "cb-ask", "sys:chsw:ag_confirm") is True
-        assert "疑似会被" in edits[-1][0]
-        assert ag_provider.is_oauth_enabled() is False
-
-        # Confirm enable -> actually enables.
-        assert system_menu.handle_callback(42, 100, "cb-yes", "sys:chsw:ag_enable") is True
-        assert ag_provider.is_oauth_enabled() is True
-        assert "已启用" in edits[-1][0]
-
-        # Disable -> turns off immediately.
-        assert system_menu.handle_callback(42, 100, "cb-off", "sys:chsw:ag_disable") is True
-        assert ag_provider.is_oauth_enabled() is False
-    finally:
-        config.update(lambda cfg: (cfg.clear(), cfg.update(copy.deepcopy(before))))
-
-
 @pytest.mark.asyncio
 async def test_p1_midflight_close_blocks_dispatch_images_and_reset_without_cache_pollution(monkeypatch):
     from src import oauth_manager
@@ -356,8 +315,6 @@ def test_p1_bypass_write_paths_blocked_when_switch_closed(monkeypatch):
     from src.management_control.context import ManagementContext
     from src.management_control.errors import ManagementError, ManagementErrorCode
     from src.management_control.oauth import OAuthControl
-    from src.telegram import states
-    from src.telegram.menus import oauth_menu
 
     state_db.init()
     before = copy.deepcopy(config.get())
@@ -408,19 +365,6 @@ def test_p1_bypass_write_paths_blocked_when_switch_closed(monkeypatch):
             ctrl.add_account_entry(ctx, dict(ag_acc, email="new-bypass@example.invalid"))
         assert add_err.value.code is ManagementErrorCode.INVALID_OPERATION_STATE
 
-        # TG toggle enable and clear-quota-disabled must reject without mutating enabled.
-        answers = []
-        monkeypatch.setattr(oauth_menu.ui, "answer_cb", lambda cb, text="", show_alert=False: answers.append((text, show_alert)))
-        short = oauth_menu.ui.register_code(ag_key)
-        oauth_menu.on_toggle(42, 100, "cb-tog", short)
-        assert answers[-1][1] is True and "渠道开关已关闭" in answers[-1][0]
-        assert oauth_manager.get_account(ag_key)["enabled"] is False
-
-        oauth_menu.handle_callback(42, 100, "cb-clr", f"oa:clear_err:{short}")
-        assert answers[-1][1] is True and "渠道开关已关闭" in answers[-1][0]
-        assert oauth_manager.get_account(ag_key)["enabled"] is False
-        assert oauth_manager.get_account(ag_key)["disabled_reason"] == "quota"
-        states.clear_all()
     finally:
         config.update(lambda cfg: (cfg.clear(), cfg.update(copy.deepcopy(before))))
 

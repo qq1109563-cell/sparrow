@@ -75,7 +75,7 @@ async function runNow(): Promise<void> {
 <template>
   <SettingsSection
     title="网络监控"
-    description="按间隔自动检测 DNS、代理、官方上游和所选 API 渠道的连通性；发现异常时通过 Telegram 通知（需在系统设置 → 通知中开启「网络健康」）。只做连接测试，不消耗 Token。"
+    description="按间隔自动检测 DNS、代理、官方上游和所选 API 渠道的连通性；发现异常时发送通知（需在系统设置 → 通知中开启「网络健康」）。只做连接测试，不消耗 Token。"
     :dirty="dirty"
     :saving="saving"
     :loading="loading && !draft"

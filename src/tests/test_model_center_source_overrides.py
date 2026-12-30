@@ -1,4 +1,4 @@
-"""Explicit source enablement over global defaults; Control/API/TG persistence."""
+"""Explicit source enablement over global defaults; Control/API persistence."""
 from __future__ import annotations
 
 import copy
@@ -10,9 +10,7 @@ from src import config, model_state, oauth_manager as om, state_db
 from src.channel import registry
 from src.management_control.models import ModelSourceRef, ModelSourceType, ModelStateField
 from src.oauth_ids import account_key
-from src.telegram import ui
-from src.telegram.menus import model_center_menu as menu, model_center_catalog as views
-from src.tests.test_management_mapping_support import domain_client
+from src.tests.test_model_registry_admin import domain_client
 from src.tests.test_workbuddy_lifecycle import account
 
 
@@ -33,15 +31,7 @@ def center(domain_client, monkeypatch, request):
     ))
     registry.rebuild_from_config()
     owner = runtime.control_owner()
-    monkeypatch.setattr(menu, "_CONTROL", owner.models)
-    monkeypatch.setattr(ui, "is_admin", lambda chat: chat == 42)
-    monkeypatch.setattr(views.usage, "peek", lambda *a, **k: SimpleNamespace(value={}, error=None))
-    edits = []
-    monkeypatch.setattr(ui, "edit", lambda _chat, _msg, text, reply_markup=None, **k: edits.append((text, reply_markup)))
-    monkeypatch.setattr(ui, "answer_cb", lambda *a, **k: None)
-    menu.reset_for_tests()
-    request.addfinalizer(menu.reset_for_tests)
-    return client, admin, owner, entries, edits
+    return client, admin, owner, entries, []
 
 
 def query(center, source=None, status=None):
@@ -111,31 +101,6 @@ def test_source_disable_clears_override_and_hiding_does_not(center):
     assert "hy3" in config.get()["oauthAccounts"][1]["disabledModels"]
     assert "hy3" not in config.get()["oauthAccounts"][0]["disabledModels"]
 
-
-def test_real_telegram_button_enables_only_source_and_exposes_global_reset(center):
-    _, _, _, entries, edits = center
-    source = ModelSourceRef(ModelSourceType.OAUTH, account_key(entries[1]))
-    session = menu._session(42)
-    session.source, session.source_label, session.source_provider = source, "global", "workbuddy"
-    resource = query(center)["data"][0]["resourceKey"]
-    text, kb = menu._detail_render(42, resource)
-    assert "继承全局停用" in text and "全局默认：<code>停用</code>" in text
-    enable = next(b for row in kb["inline_keyboard"] for b in row if b["text"] == "仅启用此来源（覆盖全局停用）")
-    assert menu.handle_callback(42, 100, "enable", enable["callback_data"])
-    text, kb = edits[-1]
-    assert "本来源启用（覆盖全局停用）" in text
-    assert "显式启用" in text and "当前可用：<code>是</code>" in text
-    assert not model_state.is_global_enabled("hy3")
-    listing, _ = menu._model_list_render(42)
-    assert "✅ <code>hy3</code> · 覆盖全局停用" in listing
-    session.source = ModelSourceRef(ModelSourceType.OAUTH, account_key(entries[0]))
-    listing, _ = menu._model_list_render(42)
-    assert "🚫 <code>hy3</code> · 全局停用" in listing
-    session.source = source
-    reset = next(b for row in kb["inline_keyboard"] for b in row if "清除所有来源例外" in b["text"])
-    assert menu.handle_callback(42, 100, "reset", reset["callback_data"])
-    assert not model_state.state_snapshot()["sourceEnabledModels"]
-    assert "继承全局停用" in edits[-1][0]
 
 
 def test_global_batch_disable_clears_source_exceptions(center):

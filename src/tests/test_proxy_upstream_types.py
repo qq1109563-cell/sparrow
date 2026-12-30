@@ -68,26 +68,6 @@ def test_types_exist_before_accounts(routing_env, purpose, provider):
     assert pm.resolve_proxy_target(purpose=purpose) == "us-group"
 
 
-def test_precedence_explicit_direct_and_telegram_independence(routing_env):
-    cfg, reload = routing_env
-    r = cfg["network"]["routing"]
-    r.update(telegram="asia", accounts={"workbuddy:user": "account"},
-             channels={"oauth:workbuddy:user": "channel"}, models={"claude-x": "model"})
-    r["providers"]["workbuddy"] = "direct"
-    reload()
-    kw = policy.proxy_route_kwargs(channel("workbuddy"), "claude-x")
-    assert pm.resolve_proxy_target(**kw) == "account"
-    del r["accounts"]["workbuddy:user"]; reload()
-    assert pm.resolve_proxy_target(**kw) == "channel"
-    r["channels"].clear(); reload()
-    assert pm.resolve_proxy_target(**kw) == "model"
-    r["models"].clear(); reload()
-    assert pm.resolve_proxy_target(**kw) == "direct"
-    del r["providers"]["workbuddy"]; reload()
-    assert pm.resolve_proxy_target(**kw) == "legacy"
-    del r["oauth_openai"]; reload()
-    assert pm.resolve_proxy_target(**kw) == "asia"
-    assert pm.resolve_proxy_target(purpose="telegram", provider="openai") == "asia"
 
 
 @pytest.mark.parametrize("purpose,legacy", [
@@ -287,38 +267,6 @@ async def test_model_discovery_management_propagates_known_type_and_channel(exis
     assert seen[0]["channel_key"] == ("api:known" if existing else "")
 
 
-def test_network_summary_filters_deleted_before_top_five(monkeypatch):
-    from src.telegram.menus import system_menu as menu
-    stats = [{"proxy_name": "native-sg", "requests": 999}] + [
-        {"proxy_name": f"p{i}", "requests": 10 - i} for i in range(5)] + [{"proxy_name": "direct"}]
-    before = copy.deepcopy(stats)
-    monkeypatch.setattr(menu._runtime_control, "config_snapshot", lambda: {"network": {"proxies": {f"p{i}": {} for i in range(5)}}})
-    monkeypatch.setattr(menu._runtime_control, "proxy_stats", lambda **kw: stats)
-    text = "\n".join(menu._network_summary()[0])
-    assert "native-sg" not in text and "p4" in text
-    assert stats == before
-    stats[:] = [{"proxy_name": "native-sg"}, {"proxy_name": "direct"}]
-    assert "<code>direct</code>" in "\n".join(menu._network_summary()[0])
 
 
-def test_menu_lists_all_types_without_accounts_and_saves_clears(routing_env, monkeypatch):
-    from src.telegram.menus import proxy_menu as menu
-    from src.telegram import states
-    captured = []
-    monkeypatch.setattr(menu.ui, "answer_cb", lambda *_: None)
-    monkeypatch.setattr(menu.ui, "edit", lambda *args, **kw: captured.append((args, kw)))
-    monkeypatch.setattr(states, "_states", {})
-    menu._show_func_routing(42, 1, "")
-    buttons = [b for row in captured[-1][1]["reply_markup"]["inline_keyboard"] for b in row]
-    for key, label in PROVIDER_ROUTES:
-        assert any(b["callback_data"] == f"px:rt_pick:providers:{key}" for b in buttons)
-    assert menu.handle_callback(42, 1, "", "px:rt_pick:providers:workbuddy")
-    assert "WorkBuddy" in captured[-1][0][2]
-    assert menu.handle_callback(42, 1, "", "px:rt_do:providers:workbuddy:direct")
-    assert pm.resolve_proxy_target(purpose="oauth_workbuddy") == "direct"
-    assert menu.handle_callback(42, 1, "", "px:rt_do:providers:workbuddy:__del__")
-    assert pm.resolve_proxy_target(purpose="oauth_workbuddy") == "legacy"
-    states.set_state(42, "px_rt_pending", {"context": "providers:workbuddy"})
-    assert menu.handle_callback(42, 1, "", "px:rt_s:us-group")
-    assert pm.resolve_proxy_chain(purpose="oauth_workbuddy") == ["us", "asia"]
-    assert all(len(b["callback_data"].encode()) <= 64 for b in buttons)
+

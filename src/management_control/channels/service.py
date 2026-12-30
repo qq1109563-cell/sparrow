@@ -86,7 +86,7 @@ from .operation_workers import ChannelOperationWorkers
 
 
 class ChannelControl(ChannelOperationWorkers):
-    """One business implementation shared by Telegram and Management API."""
+    """Business implementation for the Management API channel controls."""
 
     def __init__(
         self,
@@ -389,15 +389,6 @@ class ChannelControl(ChannelOperationWorkers):
         self._authorize(context, Capability.READ)
         return self._entry(name) is not None
 
-    def get_channel_secret_for_edit(self, context: ManagementContext, channel_id: str) -> str:
-        """Preserve the frozen TG edit draft; Management API never calls this method."""
-        self._authorize(context, Capability.SECRETS_WRITE)
-        return str(getattr(self._domain_channel(channel_id), "api_key", "") or "")
-
-    @staticmethod
-    def parse_models_input(raw: str) -> tuple[ChannelModel, ...]:
-        return tuple(ChannelModel(**item) for item in api_channel.parse_models_input(raw))
-
     @staticmethod
     def parse_url(raw: str) -> ParsedChannelUrl:
         base, path = split_base_url((raw or "").strip().rstrip("/"))
@@ -600,7 +591,6 @@ class ChannelControl(ChannelOperationWorkers):
         command: ChannelUpdateCommand,
         *,
         expected_revision: str | None = None,
-        telegram_compatibility: bool = False,
     ) -> ChannelMutationResult:
         self._authorize(context, Capability.WRITE)
         if command.api_key is not None:
@@ -613,12 +603,11 @@ class ChannelControl(ChannelOperationWorkers):
                 raise ManagementError(ManagementErrorCode.RESOURCE_NOT_FOUND)
             if expected_revision is not None and expected_revision != self._revision(current):
                 raise ManagementError(ManagementErrorCode.REVISION_CONFLICT)
-            if not telegram_compatibility:
-                validated_preset(
-                    patch.get("providerId", current.get("providerId")),
-                    patch.get("providerPresetId", current.get("providerPresetId")),
-                    patch.get("protocol", current.get("protocol") or "anthropic"),
-                )
+            validated_preset(
+                patch.get("providerId", current.get("providerId")),
+                patch.get("providerPresetId", current.get("providerPresetId")),
+                patch.get("protocol", current.get("protocol") or "anthropic"),
+            )
             try:
                 registry.update_api_channel(name, patch)
             except (KeyError, ValueError) as exc:
@@ -672,17 +661,12 @@ class ChannelControl(ChannelOperationWorkers):
         return revision
 
     def clear_channel_errors(
-        self, context: ManagementContext, channel_id: str, *, telegram_compatibility: bool = False,
+        self, context: ManagementContext, channel_id: str,
     ) -> ActionResult:
         self._authorize(context, Capability.WRITE)
-        live = registry.get_channel(channel_id)
-        if not telegram_compatibility or live is not None:
-            self._domain_channel(channel_id)
+        self._domain_channel(channel_id)
         before = sum(1 for row in cooldown.active_entries() if row.get("channel_key") == channel_id)
-        cooldown.clear(
-            channel_id, model=None,
-            resolve_alias=not telegram_compatibility or live is not None,
-        )
+        cooldown.clear(channel_id, model=None, resolve_alias=True)
         self._audit(context, "channel.errors.clear", channel_id, "succeeded")
         return ActionResult(affected=before)
 
@@ -716,41 +700,27 @@ class ChannelControl(ChannelOperationWorkers):
         return ActionResult(affected=before)
 
     def clear_channel_affinity(
-        self, context: ManagementContext, channel_id: str, *, telegram_compatibility: bool = False,
+        self, context: ManagementContext, channel_id: str,
     ) -> ActionResult:
         self._authorize(context, Capability.WRITE)
-        if not telegram_compatibility or registry.get_channel(channel_id) is not None:
-            self._domain_channel(channel_id)
+        self._domain_channel(channel_id)
         before = sum(1 for row in affinity.snapshot().values() if row.get("channel_key") == channel_id)
-        if not telegram_compatibility:
-            before += sum(1 for row in affinity.client_snapshot().values() if row.get("channel_key") == channel_id)
+        before += sum(1 for row in affinity.client_snapshot().values() if row.get("channel_key") == channel_id)
         affinity.delete_by_channel(channel_id)
-        if not telegram_compatibility:
-            affinity.client_delete_by_channel(channel_id)
+        affinity.client_delete_by_channel(channel_id)
         self._audit(context, "channel.affinity.clear", channel_id, "succeeded")
         return ActionResult(affected=before)
 
     def clear_all_affinity(
-        self, context: ManagementContext, *, telegram_compatibility: bool = False,
+        self, context: ManagementContext,
     ) -> ActionResult:
         self._authorize(context, Capability.WRITE)
         before = len(affinity.snapshot())
-        if not telegram_compatibility:
-            before += len(affinity.client_snapshot())
+        before += len(affinity.client_snapshot())
         affinity.delete_all()
-        if not telegram_compatibility:
-            affinity.client_delete_all()
+        affinity.client_delete_all()
         self._audit(context, "channel.affinity.clear-all", "channels", "succeeded")
         return ActionResult(affected=before)
-
-    def schedule_provider_usage_hint(
-        self, context: ManagementContext, channel_id: str, *, force: bool | None = None,
-    ) -> bool:
-        """Preserve TG's cache warm-up calls, including unsupported channels."""
-        self._authorize(context, Capability.READ)
-        channel = self._domain_channel(channel_id)
-        return (provider_usage.schedule_refresh(channel) if force is None else
-                provider_usage.schedule_refresh(channel, force=force))
 
     def schedule_provider_usage(
         self, context: ManagementContext, channel_id: str, *, force: bool = False
@@ -861,15 +831,14 @@ class ChannelControl(ChannelOperationWorkers):
         command: DraftProbeCommand,
         *,
         progress_cb: ProgressCallback | None = None,
-        telegram_compatibility: bool = False,
     ) -> ProbeResult:
         self._authorize(context, Capability.WRITE)
         self._authorize(context, Capability.SECRETS_WRITE)
         channel = self._draft_channel(command)
-        # A draft has no channel yet: never record a cooldown for the
+        # A draft has no channel yet, so never record a cooldown for the
         # temporary ``api:<name>__wiz`` key. Failed models are carried into
         # createChannel (initialProbeResults) and cooled down on the real
-        # channel there, exactly like the Telegram wizard's save.
+        # channel there.
         return await self._probe(
             channel, command.model, progress_cb=progress_cb, pre_save=False,
         )

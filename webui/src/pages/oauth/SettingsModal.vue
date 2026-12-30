@@ -11,31 +11,26 @@ import Switch from '@/components/ui/Switch.vue'
 import { errorTitle } from '@/utils/errors'
 
 type OAuthSettings = Schemas['OAuthSettingsData']
-type TgPrefs = Schemas['TelegramOAuthPreferencesData']
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
 const settings = useResource<OAuthSettings>('/oauth/settings', { immediate: false, successText: 'OAuth 设置已保存' })
-const prefs = useResource<TgPrefs>('/preferences/telegram/oauth', { immediate: false, successText: 'Telegram 显示偏好已保存' })
 
 watch(
   () => props.open,
   (o) => {
     if (o) {
       settings.load()
-      prefs.load()
     }
   },
   { immediate: true },
 )
 
 const s = computed(() => settings.draft.value)
-const p = computed(() => prefs.draft.value)
 
 function close(): void {
   if (settings.dirty.value) settings.reset()
-  if (prefs.dirty.value) prefs.reset()
   emit('close')
 }
 </script>
@@ -79,32 +74,6 @@ function close(): void {
         </template>
       </SettingsSection>
 
-      <SettingsSection
-        title="Telegram 显示偏好"
-        description="只影响 Telegram 机器人里账号列表的显示，不影响网页和调度。"
-        :dirty="prefs.dirty.value"
-        :saving="prefs.saving.value"
-        :loading="prefs.loading.value && !p"
-        :error="prefs.error.value ? errorTitle(prefs.error.value) : ''"
-        @save="prefs.save()"
-        @reset="prefs.reset()"
-      >
-        <template v-if="p">
-          <Field label="用量显示口径" hint="额度窗口显示已经用掉多少，还是还剩多少。" inline>
-            <Segmented
-              v-model="p.usageDisplayMode"
-              :options="[
-                { value: 'used', label: '已用量' },
-                { value: 'remaining', label: '剩余量' },
-              ]"
-              size="sm"
-            />
-          </Field>
-          <Field label="黑白进度条" hint="在额度百分比后面附加 █░ 字符进度条。" inline>
-            <Switch v-model="p.quotaProgressBar" label="黑白进度条" />
-          </Field>
-        </template>
-      </SettingsSection>
     </div>
   </Modal>
 </template>

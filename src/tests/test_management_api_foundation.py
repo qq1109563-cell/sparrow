@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import re
-import threading
 import time
 from pathlib import Path
 
@@ -20,7 +19,6 @@ from src.management_api import (
 )
 from src.management_api.routers import foundation as foundation_router
 from src.management_auth import (
-    ApprovalService,
     AuthMethod,
     ManagementStateStore,
     SessionPolicy,
@@ -40,8 +38,6 @@ EXPECTED_OPERATIONS = {
     "createManagementSession",
     "getCurrentManagementSession",
     "revokeCurrentManagementSession",
-    "createTelegramApproval",
-    "getTelegramApproval",
     "getManagementMetadata",
     "getManagementCapabilities",
     "getManagementOperation",
@@ -63,18 +59,6 @@ EXPECTED_ERROR_CODES = {
     },
     "revokeCurrentManagementSession": {
         401: {"SESSION_REQUIRED", "SESSION_EXPIRED"},
-        403: {"ORIGIN_DENIED"},
-        422: {"VALIDATION_FAILED"},
-        503: {"SERVICE_NOT_READY"},
-    },
-    "createTelegramApproval": {
-        403: {"ORIGIN_DENIED"},
-        422: {"VALIDATION_FAILED"},
-        429: {"RATE_LIMITED"},
-        503: {"SERVICE_NOT_READY", "DEPENDENCY_UNAVAILABLE"},
-    },
-    "getTelegramApproval": {
-        401: {"AUTHENTICATION_FAILED"},
         403: {"ORIGIN_DENIED"},
         422: {"VALIDATION_FAILED"},
         503: {"SERVICE_NOT_READY"},
@@ -114,22 +98,12 @@ SUCCESS_STATUS = {
     "createManagementSession": 201,
     "getCurrentManagementSession": 200,
     "revokeCurrentManagementSession": 204,
-    "createTelegramApproval": 201,
-    "getTelegramApproval": 200,
     "getManagementMetadata": 200,
     "getManagementCapabilities": 200,
     "getManagementOperation": 200,
     "cancelManagementOperation": 204,
 }
 
-
-class FakeNotifier:
-    def __init__(self) -> None:
-        self.notifications = []
-
-    def send(self, admin_ids, notification):
-        self.notifications.append((admin_ids, notification))
-        return True
 
 
 def build_app(tmp_path, *, allowed_origins=("https://admin.example.test",)):
@@ -148,20 +122,10 @@ def build_app(tmp_path, *, allowed_origins=("https://admin.example.test",)):
         ),
         clock=clock,
     )
-    notifier = FakeNotifier()
-    approvals = ApprovalService(
-        store,
-        clock=clock,
-        ttl_seconds=180,
-        admin_ids_provider=lambda: (42,),
-        telegram_configured_provider=lambda: True,
-        notifier=notifier,
-    )
     audit_sink = StoreAuditSink(store)
     operations = OperationStore(audit_sink=audit_sink)
     runtime = ManagementRuntime(
         sessions=sessions,
-        approvals=approvals,
         operations=operations,
         operation_registry=OperationRegistry(operations),
         audit_sink=audit_sink,
@@ -183,7 +147,7 @@ def build_app(tmp_path, *, allowed_origins=("https://admin.example.test",)):
         allow_headers=["*"],
     )
     app.add_middleware(ManagementOriginMiddleware)
-    return app, runtime, notifier
+    return app, runtime, None
 
 
 def create_session(client: TestClient, *, key: str = FAKE_KEY) -> str:
@@ -249,20 +213,18 @@ def test_openapi_has_exact_p0_operation_ids_typed_schemas_and_security(tmp_path)
     manifested = {line for line in manifest.read_text().splitlines() if line}
     assert manifested == EXPECTED_OPERATIONS
     assert set(operations) == manifested
-    assert len(operations) == 9
+    assert len(operations) == 7
     for operation_id, (_, _, operation) in operations.items():
         assert operation["tags"]
         assert "responses" in operation
-        if operation_id not in {"createManagementSession", "createTelegramApproval", "getTelegramApproval"}:
+        if operation_id != "createManagementSession":
             assert operation.get("security") == [{"ManagementSession": []}]
 
     schemas = document["components"]["schemas"]
     serialized = repr(schemas)
     assert "SessionCredentialData" in schemas
     assert schemas["ManagementKeyGrant"]["properties"]["managementKey"]["writeOnly"] is True
-    assert schemas["TelegramApprovalGrant"]["properties"]["exchangeSecret"]["writeOnly"] is True
     assert "writeOnly" not in schemas["SessionCredentialData"]["properties"]["credential"]
-    assert "writeOnly" not in schemas["TelegramApprovalCreatedData"]["properties"]["exchangeSecret"]
     assert "additionalProperties': False" in serialized
     assert "pms_" not in serialized and "pmk_" not in serialized and "max_" not in serialized
 
@@ -283,7 +245,7 @@ def test_openapi_examples_enum_and_route_specific_error_contract(tmp_path):
         ) is None
 
         success_status = SUCCESS_STATUS[operation_id]
-        if operation_id in {"createManagementSession", "createTelegramApproval"}:
+        if operation_id == "createManagementSession":
             media = operation["requestBody"]["content"]["application/json"]
             assert media["examples"]
         if success_status == 204:
@@ -389,95 +351,8 @@ def test_auth_failure_validation_envelope_unknown_fields_and_capability(tmp_path
         assert denied.json()["error"]["code"] == "CAPABILITY_DENIED"
 
 
-def test_telegram_approval_create_runs_sync_notifier_off_event_loop(
-    tmp_path, monkeypatch,
-):
-    app, runtime, notifier = build_app(tmp_path)
-    calls = []
-
-    async def tracked_run_in_threadpool(function, /, *args, **kwargs):
-        loop_thread = threading.get_ident()
-        worker_threads = []
-        results = []
-
-        def invoke():
-            worker_threads.append(threading.get_ident())
-            results.append(function(*args, **kwargs))
-
-        worker = threading.Thread(target=invoke)
-        worker.start()
-        worker.join()
-        calls.append((function, loop_thread, worker_threads[0]))
-        return results[0]
-
-    # Management routes offload with Starlette's threadpool (anyio workers),
-    # never the asyncio default executor shared with inference logging.
-    monkeypatch.setattr(foundation_router, "run_in_threadpool", tracked_run_in_threadpool)
-    with TestClient(app) as client:
-        created = client.post(
-            "/api/management/v1/auth/telegram-approvals",
-            json={"clientName": "thread-boundary", "deviceSummary": "test-device"},
-        )
-    assert created.status_code == 201
-    assert len(calls) == 1
-    function, loop_thread, worker_thread = calls[0]
-    assert function.__self__ is runtime.approvals
-    assert function.__name__ == "create"
-    assert worker_thread != loop_thread
-    assert notifier.notifications
 
 
-def test_telegram_grant_polling_binding_consumption_and_no_store(tmp_path):
-    app, runtime, notifier = build_app(tmp_path)
-    with TestClient(app) as client:
-        created = client.post(
-            "/api/management/v1/auth/telegram-approvals",
-            json={"clientName": "test-browser", "deviceSummary": "fake-device"},
-        )
-        assert created.status_code == 201
-        assert created.headers["cache-control"] == "no-store"
-        challenge = created.json()["data"]
-        assert challenge["pollAfterSeconds"] >= 1
-        assert notifier.notifications
-        notification = notifier.notifications[-1][1]
-        assert challenge["exchangeSecret"] not in repr(notification)
-
-        wrong = client.get(
-            f"/api/management/v1/auth/telegram-approvals/{challenge['approvalId']}",
-            headers={"Authorization": "Approval wrong-browser"},
-        )
-        assert wrong.status_code == 401
-        runtime.approvals.decide(
-            challenge["approvalId"], telegram_user_id=42, approved=True,
-        )
-        polled = client.get(
-            f"/api/management/v1/auth/telegram-approvals/{challenge['approvalId']}",
-            headers={"Authorization": f"Approval {challenge['exchangeSecret']}"},
-        )
-        assert polled.status_code == 200
-        assert polled.json()["data"]["status"] == "approved"
-        assert "credential" not in polled.text
-
-        exchanged = client.post(
-            "/api/management/v1/auth/sessions",
-            json={
-                "grantType": "telegramApproval",
-                "approvalId": challenge["approvalId"],
-                "exchangeSecret": challenge["exchangeSecret"],
-            },
-        )
-        assert exchanged.status_code == 201
-        assert exchanged.json()["data"]["session"]["authMethod"] == "telegramApproval"
-        replay = client.post(
-            "/api/management/v1/auth/sessions",
-            json={
-                "grantType": "telegramApproval",
-                "approvalId": challenge["approvalId"],
-                "exchangeSecret": challenge["exchangeSecret"],
-            },
-        )
-        assert replay.status_code == 401
-        assert replay.json()["error"]["code"] == "AUTHENTICATION_FAILED"
 
 
 def test_operation_auth_session_visibility_and_cancel(tmp_path):

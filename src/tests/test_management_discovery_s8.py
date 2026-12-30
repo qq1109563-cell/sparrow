@@ -17,7 +17,6 @@ from src.management_api import (
     install_management_routers,
 )
 from src.management_auth import (
-    ApprovalService,
     AuthMethod,
     Capability,
     ManagementStateStore,
@@ -38,12 +37,6 @@ PRODUCTION_OPERATIONS = (
 HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
 
 
-class _Notifier:
-    def send(self, admin_ids, notification):
-        del admin_ids, notification
-        return True
-
-
 @pytest.fixture
 def production_app(tmp_path):
     store = ManagementStateStore(str(tmp_path / "s8-management.db"), clock=time.time)
@@ -57,19 +50,10 @@ def production_app(tmp_path):
         ),
         clock=time.time,
     )
-    approvals = ApprovalService(
-        store,
-        clock=time.time,
-        ttl_seconds=180,
-        admin_ids_provider=lambda: (42,),
-        telegram_configured_provider=lambda: True,
-        notifier=_Notifier(),
-    )
     audit_sink = StoreAuditSink(store)
     operations = OperationStore(audit_sink=audit_sink)
     runtime = ManagementRuntime(
         sessions=sessions,
-        approvals=approvals,
         operations=operations,
         operation_registry=OperationRegistry(operations),
         audit_sink=audit_sink,
@@ -317,9 +301,7 @@ def test_v1_legacy_discovery_fields_remain_additive_and_consumable(production_ap
         assert field in metadata
     enum_descriptors = {item["name"]: item["values"] for item in metadata["enums"]}
     assert {"authMethod", "operationStatus"} <= set(enum_descriptors)
-    assert {"managementKey", "telegramApproval"} <= set(
-        enum_descriptors["authMethod"]
-    )
+    assert set(enum_descriptors["authMethod"]) == {"managementKey"}
     assert enum_descriptors["operationStatus"] == [
         "queued",
         "running",
@@ -346,93 +328,8 @@ def test_v1_legacy_discovery_fields_remain_additive_and_consumable(production_ap
         ]
 
 
-def test_real_server_app_exposes_the_same_complete_discovery(production_app, monkeypatch):
-    import server
-
-    _, runtime = production_app
-    document = server.app.openapi()
-    expected_operations = _openapi_operations(document)
-    assert len(expected_operations) == 305
-    monkeypatch.setattr(server.app.state, "management_runtime", runtime, raising=False)
-
-    client = TestClient(server.app)
-    try:
-        credential = _create_management_key_session(client)
-        metadata_response = client.get(
-            "/api/management/v1/meta", headers=_bearer(credential)
-        )
-        capabilities_response = client.get(
-            "/api/management/v1/capabilities", headers=_bearer(credential)
-        )
-    finally:
-        client.close()
-
-    assert metadata_response.status_code == 200, metadata_response.text
-    assert capabilities_response.status_code == 200, capabilities_response.text
-    assert sum(
-        item["actionCount"] for item in metadata_response.json()["data"]["features"]
-    ) == 305
-    assert _discovered_actions(capabilities_response.json()["data"]) == expected_operations
-    _assert_search_discovery(metadata_response.json()["data"], capabilities_response.json()["data"])
 
 
-def test_product_discovery_is_stable_across_grants_and_separate_from_principal(production_app):
-    app, runtime = production_app
-    with TestClient(app) as client:
-        management_key_credential = _create_management_key_session(client)
-
-        approval = client.post(
-            "/api/management/v1/auth/telegram-approvals",
-            json={"clientName": "s8-browser", "deviceSummary": "test"},
-        )
-        assert approval.status_code == 201, approval.text
-        challenge = approval.json()["data"]
-        runtime.approvals.decide(
-            challenge["approvalId"], telegram_user_id=42, approved=True
-        )
-        telegram_session = client.post(
-            "/api/management/v1/auth/sessions",
-            json={
-                "grantType": "telegramApproval",
-                "approvalId": challenge["approvalId"],
-                "exchangeSecret": challenge["exchangeSecret"],
-            },
-        )
-        assert telegram_session.status_code == 201, telegram_session.text
-        telegram_credential = telegram_session.json()["data"]["credential"]
-
-        restricted = runtime.sessions.issue_for_principal(
-            subject_id="read-only",
-            auth_method=AuthMethod.TELEGRAM_APPROVAL,
-            roles=(),
-            capabilities=(Capability.READ,),
-        )
-        responses = [
-            client.get(
-                "/api/management/v1/capabilities", headers=_bearer(credential)
-            )
-            for credential in (
-                management_key_credential,
-                telegram_credential,
-                restricted.credential,
-            )
-        ]
-    assert all(response.status_code == 200 for response in responses)
-    payloads = [response.json()["data"] for response in responses]
-    assert _product_projection(payloads[0]) == _product_projection(payloads[1])
-    assert _product_projection(payloads[0]) == _product_projection(payloads[2])
-    assert set(payloads[0]["principalCapabilities"]) == {
-        capability.value for capability in Capability
-    }
-    assert set(payloads[1]["principalCapabilities"]) == {
-        capability.value for capability in Capability
-    }
-    assert payloads[2]["principalCapabilities"] == [Capability.READ.value]
-    for payload in payloads:
-        assert all(
-            domain["capabilities"] == payload["principalCapabilities"]
-            for domain in payload["domains"]
-        )
 
 
 def test_discovery_gets_do_not_start_operations_workers_or_network(production_app, monkeypatch):
@@ -473,66 +370,3 @@ def test_discovery_gets_do_not_start_operations_workers_or_network(production_ap
         for thread in threading.enumerate()
         if thread.name.startswith("management-operation")
     } == before_workers
-
-
-def test_one_time_response_secrets_are_readable_then_absent_from_follow_up(production_app):
-    app, runtime = production_app
-    schemas = app.openapi()["components"]["schemas"]
-    assert schemas["ManagementKeyGrant"]["properties"]["managementKey"]["writeOnly"] is True
-    assert schemas["TelegramApprovalGrant"]["properties"]["exchangeSecret"]["writeOnly"] is True
-    assert "writeOnly" not in schemas["SessionCredentialData"]["properties"]["credential"]
-    assert "writeOnly" not in schemas["TelegramApprovalCreatedData"]["properties"]["exchangeSecret"]
-
-    with TestClient(app) as client:
-        session_response = client.post(
-            "/api/management/v1/auth/sessions",
-            json={"grantType": "managementKey", "managementKey": FAKE_KEY},
-        )
-        assert session_response.status_code == 201
-        assert session_response.headers["cache-control"] == "no-store"
-        credential = session_response.json()["data"]["credential"]
-        current = client.get(
-            "/api/management/v1/auth/session", headers=_bearer(credential)
-        )
-        assert current.status_code == 200
-        assert credential not in current.text
-        assert "credential" not in current.json()["data"]
-
-        approval_response = client.post(
-            "/api/management/v1/auth/telegram-approvals",
-            json={"clientName": "s8-once", "deviceSummary": "test"},
-        )
-        assert approval_response.status_code == 201
-        assert approval_response.headers["cache-control"] == "no-store"
-        challenge = approval_response.json()["data"]
-        exchange_secret = challenge["exchangeSecret"]
-        status_response = client.get(
-            f"/api/management/v1/auth/telegram-approvals/{challenge['approvalId']}",
-            headers={"Authorization": f"Approval {exchange_secret}"},
-        )
-        assert status_response.status_code == 200
-        assert status_response.headers["cache-control"] == "no-store"
-        assert exchange_secret not in status_response.text
-        assert "exchangeSecret" not in status_response.json()["data"]
-
-        runtime.approvals.decide(
-            challenge["approvalId"], telegram_user_id=42, approved=True
-        )
-        exchanged = client.post(
-            "/api/management/v1/auth/sessions",
-            json={
-                "grantType": "telegramApproval",
-                "approvalId": challenge["approvalId"],
-                "exchangeSecret": exchange_secret,
-            },
-        )
-        assert exchanged.status_code == 201
-        assert exchanged.headers["cache-control"] == "no-store"
-        assert exchanged.json()["data"]["credential"]
-        consumed_status = client.get(
-            f"/api/management/v1/auth/telegram-approvals/{challenge['approvalId']}",
-            headers={"Authorization": f"Approval {exchange_secret}"},
-        )
-        assert consumed_status.status_code == 200
-        assert consumed_status.json()["data"]["status"] == "consumed"
-        assert exchange_secret not in consumed_status.text

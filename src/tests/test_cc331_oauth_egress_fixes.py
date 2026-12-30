@@ -260,38 +260,6 @@ def replace_account():
     om.add_account(fresh)
 
 
-def test_tg_relogin_keeps_route_through_start_resume_and_confirmation(env, monkeypatch):
-    from unittest.mock import Mock
-    from src.telegram import states, ui
-    from src.telegram.menus import oauth_menu as menu
-    om.add_account(entry())
-    config.update(lambda c: c['oauthAccounts'][0].update(enabled=False, disabled_reason='auth_error'))
-    old_generation = om.account_state_key(om.get_account(KEY))
-    set_routes({'default': 'direct', 'providers': {'claude': 'tw-hinet'}, 'accounts': {CH: 'verizon'}})
-    ctl = OAuthControl()
-    monkeypatch.setattr(menu, 'oauth_control', ctl)
-    monkeypatch.setattr(ctl, '_post_save_account_effects', lambda *a, **kw: {})
-    monkeypatch.setattr(menu, '_foreground_account_model_sync', lambda *a, **kw: {'post_save': {}})
-    for name in ['answer_cb', 'edit', 'send', 'send_result']:
-        monkeypatch.setattr(ui, name, Mock())
-    states.clear_all()
-    try:
-        with add_context.bind(add_context.AddAttempt(target='alias', provider='claude')):
-            menu.on_relogin(42, 1, 'cb', ui.register_code(KEY))
-            assert states.get_state(42)['data']['relogin']['target_key'] == KEY
-            menu.on_login_code_input(42, 'synthetic-code')
-        confirmation = states.get_state(42)
-        assert confirmation['action'] == 'oa_oauth_overwrite_confirm'
-        assert [c['route'] for c in env.calls] == [['verizon'], ['verizon']]
-        assert [c['context']['proxy_channel'] for c in env.calls] == [CH, CH]
-        menu.on_oauth_overwrite_confirm(42, 1, 'cb', confirmation['data']['nonce'])
-        assert om.get_account(KEY)['access_token'] == NEW
-        assert om.account_state_key(om.get_account(KEY)) == old_generation
-        assert messages_route() == ['verizon']
-    finally:
-        states.clear_all()
-
-
 @contextmanager
 def http_control(tmp_path, ctl):
     from fastapi.testclient import TestClient

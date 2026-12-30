@@ -6,8 +6,8 @@ import Meter from '@/components/ui/Meter.vue'
 import { tokens } from './meta'
 import { windowName } from '@/pages/oauth/meta'
 
-// Upstream account quota of an API channel, laid out like the Telegram channel list (summary)
-// and channel detail (full): Zhipu Coding windows + 24h model/tool usage, OpenRouter key credit,
+// Upstream account quota of an API channel, including summary and full detail views.
+// It covers Zhipu Coding windows + 24h model/tool usage, OpenRouter key credit,
 // balances, generic quota windows.
 
 type Usage = Schemas['ProviderUsageData']

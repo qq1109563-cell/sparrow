@@ -36,11 +36,11 @@ def test_management_api_imports_only_auth_control_schemas_and_transport():
     assert violations == []
 
 
-def test_management_control_has_no_fastapi_http_or_telegram_imports():
+def test_management_control_has_no_fastapi_http_imports():
     violations = []
     for path in python_files("src/management_control"):
         for module in imported_modules(path):
-            if module.startswith(("fastapi", "starlette", "src.telegram")):
+            if module.startswith(("fastapi", "starlette")):
                 violations.append((path.relative_to(ROOT).as_posix(), module))
     assert violations == []
 
@@ -49,7 +49,7 @@ def test_business_modules_do_not_reverse_import_management():
     violations = []
     for path in python_files("src"):
         relative = path.relative_to(ROOT).as_posix()
-        if relative.startswith(("src/management_", "src/tests/", "src/telegram/")):
+        if relative.startswith(("src/management_", "src/tests/")):
             continue
         for module in imported_modules(path):
             if module.startswith("src.management_"):
@@ -84,7 +84,10 @@ def test_every_python_file_added_since_p0_baseline_is_at_most_1000_lines():
     assert added, "the P0 gate expects added Python files"
     too_large = []
     for relative in added:
-        line_count = len((ROOT / relative).read_text(encoding="utf-8").splitlines())
+        path = ROOT / relative
+        if not path.is_file():
+            continue
+        line_count = len(path.read_text(encoding="utf-8").splitlines())
         if line_count > 1000:
             too_large.append((relative, line_count))
     assert too_large == []

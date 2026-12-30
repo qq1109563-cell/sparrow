@@ -12,10 +12,8 @@ from src.proxy import manager as pm
 from src.tests import test_network_client_reload as reload_tests
 from src.tests import test_protocol_fake_upstreams as fake
 from src.transports import http_runtime
-from src.telegram import ui
 
 reload_env = reload_tests.reload_env
-_tg_rebuild_session = ui.rebuild_session
 
 
 class MarkerConnector:
@@ -255,46 +253,3 @@ async def test_real_tcp_direct_override_never_contacts_default_socks_proxy(reloa
             await http_runtime.close_response_context(opened.ctx)
             await http_runtime.close_proxy_client(opened.proxy_client)
     assert http_contacts == [1] and proxy_contacts == []
-
-
-@pytest.mark.parametrize("kind,expected", [
-    ("telegram_route", "socks5://127.0.0.1:11002"),
-    ("group", "socks5://127.0.0.1:11002"),
-    ("proxy_url", "socks5://127.0.0.1:11003"),
-    ("direct", "direct"),
-])
-async def test_modern_proxy_save_changes_next_telegram_request(proxy_env, monkeypatch, kind, expected):
-    # Integration: retain config.update -> network callback -> TG invalidation
-    # -> network.sync_client -> proxy manager. Only the socket wire is replaced.
-    real_client = httpx.Client
-    monkeypatch.setattr(ui, "rebuild_session", _tg_rebuild_session)
-    sent = []
-
-    def client_factory(**kwargs):
-        via = kwargs.pop("proxy", None) or "direct"
-
-        def wire(request):
-            sent.append((request.url.path, via))
-            return httpx.Response(200, json={"ok": True, "result": via})
-
-        return real_client(transport=httpx.MockTransport(wire), **kwargs)
-
-    monkeypatch.setattr(network.httpx, "Client", client_factory)
-    ui.configure("fixture-token", [1])
-    try:
-        assert ui.api("getMe")["result"] == "socks5://127.0.0.1:11001"
-        old = ui._session
-        if kind == "telegram_route":
-            pm.set_routing("telegram", "p2")
-        elif kind == "group":
-            pm.update_group_members("pool", ["p2", "p1"])
-        elif kind == "proxy_url":
-            pm.add_proxy("p1", {"type": "socks5", "url": expected})
-        else:
-            pm.set_routing("telegram", "direct")
-        assert ui.api("getMe")["result"] == expected
-        assert ui._session is not old
-        assert [via for _, via in sent] == ["socks5://127.0.0.1:11001", expected]
-    finally:
-        ui.close_session()
-        assert ui.wait_session_idle(2)

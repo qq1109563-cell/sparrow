@@ -4,11 +4,9 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, Header, Path, Request, Response, status
-from starlette.concurrency import run_in_threadpool
+from fastapi import APIRouter, Body, Depends, Path, Request, Response, status
 
 from src.management_auth import (
-    ApprovalError,
     AuthenticationRateLimited,
     Capability,
     SessionAuthenticationError,
@@ -33,15 +31,11 @@ from ..session_cookie import clear_session_cookie, has_session_cookie, set_sessi
 from ..schemas import (
     DataEnvelope,
     ManagementCapabilitiesData,
-    ManagementKeyGrant,
     ManagementMetadataData,
     ManagementOperationData,
     SessionCredentialData,
     SessionGrant,
     SessionSummary,
-    TelegramApprovalCreateRequest,
-    TelegramApprovalCreatedData,
-    TelegramApprovalStatusData,
 )
 
 
@@ -62,20 +56,6 @@ _SESSION_GRANT_EXAMPLES = {
             "deviceSummary": "Chrome on macOS",
         },
     },
-    "telegramApproval": {
-        "summary": "Exchange an approved Telegram challenge",
-        "value": {
-            "grantType": "telegramApproval",
-            "approvalId": "approval-example",
-            "exchangeSecret": "<write-only>",
-        },
-    },
-}
-_APPROVAL_CREATE_EXAMPLES = {
-    "browser": {
-        "summary": "Request browser login approval",
-        "value": {"clientName": "admin-console", "deviceSummary": "desktop-browser"},
-    }
 }
 _SESSION_EXAMPLE = {
     "data": {
@@ -97,25 +77,6 @@ _SESSION_CREATED_EXAMPLE = {
     },
     "meta": {"requestId": "request-example"},
 }
-_APPROVAL_CREATED_EXAMPLE = {
-    "data": {
-        "approvalId": "approval-example",
-        "exchangeSecret": "<one-time-exchange-secret>",
-        "expiresAt": "2026-01-02T03:07:05Z",
-        "pollAfterSeconds": 2,
-        "confirmCode": "7KQ2",
-    },
-    "meta": {"requestId": "request-example"},
-}
-_APPROVAL_STATUS_EXAMPLE = {
-    "data": {
-        "approvalId": "approval-example",
-        "status": "pending",
-        "expiresAt": "2026-01-02T03:07:05Z",
-        "pollAfterSeconds": 2,
-    },
-    "meta": {"requestId": "request-example"},
-}
 _METADATA_EXAMPLE = {
     "data": {
         "apiVersion": "v1",
@@ -126,11 +87,11 @@ _METADATA_EXAMPLE = {
         "enums": [
             {
                 "name": "AuthMethod",
-                "values": ["managementKey", "telegramApproval", "telegramAdmin"],
+                "values": ["managementKey"],
             },
             {
                 "name": "authMethod",
-                "values": ["managementKey", "telegramApproval", "telegramAdmin"],
+                "values": ["managementKey"],
             },
         ],
         "documentationUrl": "/docs",
@@ -244,28 +205,21 @@ def create_management_session(
     reject_unknown_query_parameters(request)
     request_id = management_request_id(request)
     try:
-        if isinstance(grant, ManagementKeyGrant):
-            source = request.client.host if request.client else "unknown"
-            device = {
-                key: value
-                for key, value in (
-                    ("client_name", grant.clientName),
-                    ("device_summary", grant.deviceSummary),
-                )
-                if value is not None
-            }
-            issued = runtime.sessions.create_from_management_key(
-                grant.managementKey.get_secret_value(),
-                source=source,
-                request_id=request_id,
-                **device,
+        source = request.client.host if request.client else "unknown"
+        device = {
+            key: value
+            for key, value in (
+                ("client_name", grant.clientName),
+                ("device_summary", grant.deviceSummary),
             )
-        else:
-            issued = runtime.sessions.create_from_telegram_approval(
-                approval_id=grant.approvalId,
-                exchange_secret=grant.exchangeSecret.get_secret_value(),
-                request_id=request_id,
-            )
+            if value is not None
+        }
+        issued = runtime.sessions.create_from_management_key(
+            grant.managementKey.get_secret_value(),
+            source=source,
+            request_id=request_id,
+            **device,
+        )
     except AuthenticationRateLimited as exc:
         raise ManagementError(
             ManagementErrorCode.RATE_LIMITED,
@@ -344,106 +298,6 @@ def revoke_current_management_session(
     if has_session_cookie(request):
         clear_session_cookie(request, response)
     return response
-
-
-@router.post(
-    "/auth/telegram-approvals",
-    operation_id="createTelegramApproval",
-    tags=["management-auth"],
-    status_code=status.HTTP_201_CREATED,
-    response_model=DataEnvelope[TelegramApprovalCreatedData],
-    responses={
-        **_success_response(201, _APPROVAL_CREATED_EXAMPLE),
-        **management_error_responses(
-            ManagementErrorCode.ORIGIN_DENIED,
-            ManagementErrorCode.VALIDATION_FAILED,
-            ManagementErrorCode.RATE_LIMITED,
-            ManagementErrorCode.SERVICE_NOT_READY,
-            ManagementErrorCode.DEPENDENCY_UNAVAILABLE,
-        ),
-    },
-)
-async def create_telegram_approval(
-    body: Annotated[
-        TelegramApprovalCreateRequest,
-        Body(openapi_examples=_APPROVAL_CREATE_EXAMPLES),
-    ],
-    request: Request,
-    response: Response,
-    runtime: Annotated[ManagementRuntime, Depends(get_management_runtime)],
-) -> DataEnvelope[TelegramApprovalCreatedData]:
-    reject_unknown_query_parameters(request)
-    request_id = management_request_id(request)
-    try:
-        issued = await run_in_threadpool(
-            runtime.approvals.create,
-            client_name=body.clientName,
-            source_address=request.client.host if request.client else "unknown",
-            device_summary=body.deviceSummary,
-            request_id=request_id,
-        )
-    except AuthenticationRateLimited as exc:
-        raise ManagementError(ManagementErrorCode.RATE_LIMITED, retryable=True) from exc
-    except ApprovalError as exc:
-        code = (
-            ManagementErrorCode.RATE_LIMITED
-            if exc.reason == "capacity"
-            else ManagementErrorCode.DEPENDENCY_UNAVAILABLE
-        )
-        raise ManagementError(code, retryable=True) from exc
-    response.headers["Cache-Control"] = "no-store"
-    return DataEnvelope(
-        data=TelegramApprovalCreatedData(
-            approvalId=issued.approval_id,
-            exchangeSecret=issued.exchange_secret,
-            expiresAt=issued.expires_at,
-            pollAfterSeconds=issued.poll_after_seconds,
-            confirmCode=issued.confirm_code,
-        ),
-        meta=_meta(request),
-    )
-
-
-@router.get(
-    "/auth/telegram-approvals/{approvalId}",
-    operation_id="getTelegramApproval",
-    tags=["management-auth"],
-    response_model=DataEnvelope[TelegramApprovalStatusData],
-    responses={
-        **_success_response(200, _APPROVAL_STATUS_EXAMPLE),
-        **management_error_responses(
-            ManagementErrorCode.AUTHENTICATION_FAILED,
-            ManagementErrorCode.ORIGIN_DENIED,
-            ManagementErrorCode.VALIDATION_FAILED,
-            ManagementErrorCode.SERVICE_NOT_READY,
-        ),
-    },
-)
-def get_telegram_approval(
-    approvalId: Annotated[str, Path(min_length=8, max_length=128)],
-    request: Request,
-    response: Response,
-    runtime: Annotated[ManagementRuntime, Depends(get_management_runtime)],
-    authorization: Annotated[str | None, Header()] = None,
-) -> DataEnvelope[TelegramApprovalStatusData]:
-    reject_unknown_query_parameters(request)
-    if authorization is None or not authorization.startswith("Approval "):
-        raise ManagementError(ManagementErrorCode.AUTHENTICATION_FAILED)
-    exchange_secret = authorization[len("Approval ") :]
-    try:
-        view = runtime.approvals.get(approvalId, exchange_secret)
-    except ApprovalError as exc:
-        raise ManagementError(ManagementErrorCode.AUTHENTICATION_FAILED) from exc
-    response.headers["Cache-Control"] = "no-store"
-    return DataEnvelope(
-        data=TelegramApprovalStatusData(
-            approvalId=view.approval_id,
-            status=view.status.value,
-            expiresAt=view.expires_at,
-            pollAfterSeconds=view.poll_after_seconds,
-        ),
-        meta=_meta(request),
-    )
 
 
 @router.get(

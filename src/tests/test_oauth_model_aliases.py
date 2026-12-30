@@ -20,8 +20,6 @@ from src.management_control.oauth import OAuthControl
 from src.management_control.oauth.models import PageSpec
 from src.oauth.workbuddy import auth as wb_auth
 from src.protocols.model_alias import ChatModelAliasStream, chat_response
-from src.telegram import ui
-from src.telegram.menus import oauth_account_models_menu as models_menu, oauth_menu
 from src.tests import test_protocol_fake_upstreams as fake
 from src.tests.test_workbuddy_channel import ev, frames, request_body
 from src.tests.test_workbuddy_lifecycle import context
@@ -182,48 +180,6 @@ async def test_public_directory_routing_and_legacy_permissions_are_provider_scop
         assert config.get()["apiKeys"]["k"]["allowedModels"] == [grant]
 
 
-@pytest.mark.parametrize("provider", ["workbuddy", "cursor"])
-def test_management_and_tg_use_public_names_but_store_original_ids(env, monkeypatch, provider):
-    entry = account(provider)
-    ch, = install(env, entry)
-    ctl = OAuthControl()
-    ctx = context()
-    monkeypatch.setattr(models_menu, "oauth_control", ctl)
-    monkeypatch.setattr(oauth_menu, "oauth_control", ctl)
-    page = ctl.list_models(ctx, ch.account_key, page=PageSpec())
-    assert [item.model_id for item in page.items] == [f"{provider}-auto", f"{provider}-default", "shared-fixture"]
-    assert page.items[0].name == f"{provider}-auto"
-    ctl.update_models(ctx, ch.account_key, model_ids=[f"{provider}-auto"], disabled=True)
-    saved = om.get_account(ch.account_key)
-    field = "cursor_disabled_models" if provider == "cursor" else "disabledModels"
-    assert saved[field] == ["auto"] and saved["models"] == entry["models"]
-    fresh = channel(saved)
-    assert fresh.supports_model("auto") is None and fresh.supports_model(f"{provider}-auto") is None
-    ctl.update_models(ctx, ch.account_key, model_ids=["auto"], disabled=False)
-    if provider == "cursor":
-        ctl.update_model_settings(ctx, ch.account_key, model_id="cursor-default", max_context_default=True)
-        assert om.cursor_max_context_default(om.get_account(ch.account_key), "default")
-    text, _ = models_menu.render(ch.account_key)
-    assert f"<code>{provider}-auto</code>" in text and "<code>auto</code>" not in text
-    text, _ = models_menu._detail_render(ch.account_key, "auto", model_page=1, account_page=1, filter_key="all")
-    assert f"<code>{provider}-auto</code>" in text and "<code>auto</code>" not in text
-    stats = dict(total=1, success_count=1, error_count=0, input=12, output=4, cache_creation=0, cache_read=0,
-        cost_ticks=0, costed_success=0, unpriced_success=1, final_model="auto")
-    monkeypatch.setattr(oauth_menu, "_account_period_stats", lambda *a, **k: stats)
-    text = oauth_menu._format_month_stats_block(ch.account_key, by_model=[stats])
-    assert f"<code>{provider}-auto</code>" in text and stats["final_model"] == "auto"
-    if provider == "cursor":
-        rendered = []
-        monkeypatch.setattr(ui, "edit", lambda chat, message, text, **kw: rendered.append(text))
-        monkeypatch.setattr(ui, "answer_cb", lambda *a, **kw: None)
-        short = ui.register_code(ch.account_key)
-        oauth_menu.on_cursor_models(42, 900, "cb", f"{short}:1")
-        ref = oauth_menu._cursor_model_ref(ch.account_key, "auto")
-        oauth_menu.on_cursor_model_detail(42, 900, "cb", f"{ref}:1")
-        bulk, _ = oauth_menu._cursor_disable_text_and_kb({"account_key": ch.account_key,
-            "models": ["auto", "default"], "selected": []})
-        for text in [*rendered, bulk]:
-            assert "<code>cursor-auto</code>" in text and "<code>auto</code>" not in text
 
 
 @pytest.mark.parametrize("provider", ["workbuddy", "cursor"])

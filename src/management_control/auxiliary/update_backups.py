@@ -1,4 +1,4 @@
-"""Backup deletion controls shared by Web and Telegram update management."""
+"""Backup deletion controls for update management."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

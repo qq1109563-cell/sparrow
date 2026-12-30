@@ -121,27 +121,6 @@ def test_http_reset_exposes_quota_recovery_status(ready_reset_env, tmp_path):
         assert response.json()["data"]["quotaStatus"] == "resumed"
 
 
-def test_tg_distinguishes_consumption_from_failed_quota_refresh(reset_env, monkeypatch):
-    from src.telegram.menus import zhipu_oauth_menu as menu
-    from src.telegram import ui, states
-    control, key, state, _ = reset_env
-    original = common.request
-    def wire(url, **kw):
-        if "/quota/limit" in url:
-            raise common.ZhipuError("quota", "network")
-        return original(url, **kw)
-    monkeypatch.setattr(common, "request", wire)
-    monkeypatch.setattr(menu, "control", control)
-    rendered = []
-    monkeypatch.setattr(ui, "answer_cb", lambda *a, **k: None)
-    monkeypatch.setattr(ui, "edit", lambda *a, **k: rendered.append(a[2]))
-    short = ui.register_code(key)
-    assert menu.handle_callback(1, 2, "cb", "oa:zh:plan:" + short + ":use:FIVE_HOUR:0")
-    nonce = states.get_state(1)["data"]["nonce"]
-    assert menu.handle_callback(1, 2, "cb", "oa:zh:confirm:" + nonce)
-    assert state["used"] and "重置卡已使用" in rendered[-1]
-    assert "恢复尚未确认" in rendered[-1] and "不要再次消费" in rendered[-1]
-    states.pop_state(1)
 
 
 def test_pre_creation_read_failure_allows_new_confirmation(reset_env, monkeypatch):

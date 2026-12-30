@@ -1,12 +1,10 @@
 """管理员通知抽象。
 
-提供统一的"发给管理员"接口。默认实现只 print 到 stdout，
-M6（TG Bot）实现后由 tgbot 注册真实 handler 替换。
+提供统一的通知接口。默认实现输出到 stdout。
 
 **关键设计：notify() 永远不阻塞调用方**。
-- handler 通常会做同步 HTTP（TG Bot API），最长可达 30-50s
-- 调用方（async handler / 后台 loop）若被阻塞会卡住整个 event loop
-- 因此 notify() 把 (text) 推入队列，由独立 daemon 线程消费 → handler
+- 通知调用方不应被慢速外部操作阻塞
+- 因此 notify() 把文本推入队列，由独立 daemon 线程消费
 
 使用：
   - 服务内部任何需要告知运维的事件都调 `notifier.notify(text)`
@@ -17,12 +15,11 @@ from __future__ import annotations
 
 import queue
 import threading
-from typing import Callable, Optional
+from typing import Optional
 
 _lock = threading.Lock()
-_handler: Optional[Callable] = None
 
-# 异步发送队列：notify() 入队 (text, auto_delete_seconds, reply_markup, meta)，worker 出队 → handler
+# 异步发送队列：notify() 入队，worker 出队并输出
 _queue: "queue.Queue[tuple]" = queue.Queue(maxsize=1000)
 _worker_thread: Optional[threading.Thread] = None
 _worker_started = False
@@ -40,30 +37,6 @@ def escape_html(s) -> str:
 
 
 _PROVIDER_BTN_EMOJI = {"claude": "🅰️", "anthropic": "🅰️", "openai": "🅾️", "xai": "𝕏", "cursor": "🖱️", "antigravity": "✨", "qoder": "🧩"}
-_PROVIDER_CUSTOM_EMOJI = {
-    "openai": "6141162084857031383",
-    "claude": "6140995813788099525",
-    "anthropic": "6140995813788099525",
-    "antigravity": "6077644693984779782",
-    "cursor": "6062261319426390107",
-    "ollama-cloud": "6138524734419116492",
-    "workbuddy": "6120617435214132136",
-    "qoder": "6251484272679462431",
-    "xai": "6138882363460952713",
-    "kimi": "6140905172798284383",
-    "deepseek": "6138914554240836667",
-    "zhipu": "6140727700454645813",
-    "minimax": "6141114311935796161",
-    "alibaba-bailian": "6138926816372465673",
-    "tencent-cloud": "6140662000339918826",
-    "jd-cloud": "6138855790498291964",
-    "volcengine-ark": "6141018834812806707",
-    "baidu-qianfan": "6138964148228204290",
-    "xiaomi-mimo": "6138428226503975259",
-    "ctyun-xirang": "6138918874977936421",
-    "openrouter": "6140767025175209650",
-}
-_PROVIDER_CUSTOM_FALLBACK = {"claude": "🤖", "anthropic": "🤖", "openai": "🤖", "xai": "🐦", "cursor": "🖱️", "antigravity": "✨"}
 _PROVIDER_LABEL = {"claude": "Claude", "anthropic": "Claude", "openai": "OpenAI", "xai": "Grok", "cursor": "Cursor", "antigravity": "Antigravity", "workbuddy": "WorkBuddy", "zhipu": "智谱 / Z.ai", "qoder": "Qoder"}
 
 
@@ -72,35 +45,17 @@ def _provider_key(provider: str | None) -> str:
     return "claude" if p == "anthropic" else p
 
 
-def _telegram_ui_provider_table(name: str) -> dict:
-    try:
-        from . import config
-        cfg = config.get().get("telegramUi") or {}
-        table = cfg.get(name) or {}
-        return table if isinstance(table, dict) else {}
-    except Exception:
-        return {}
-
-
 def provider_btn_emoji(provider: str | None) -> str:
     """Plain-text/provider button emoji for notifications that cannot use rich entities."""
     p = _provider_key(provider)
-    table = _telegram_ui_provider_table("providerBtnEmoji")
-    return str(table.get(p) or _PROVIDER_BTN_EMOJI.get(p) or "✉")
+    return str(_PROVIDER_BTN_EMOJI.get(p) or "✉")
 
 
 def provider_custom_emoji_html(provider: str | None) -> str:
     """HTML custom emoji for notification/message body provider badges."""
     raw = str(provider or "").strip().lower()
     p = _provider_key(raw)
-    table = _telegram_ui_provider_table("providerCustomEmoji")
-    custom_id = str(
-        table.get(raw) or table.get(p)
-        or _PROVIDER_CUSTOM_EMOJI.get(raw) or _PROVIDER_CUSTOM_EMOJI.get(p) or ""
-    ).strip()
-    if custom_id:
-        fallback = _PROVIDER_CUSTOM_FALLBACK.get(p) or provider_btn_emoji(p) or "•"
-        return f'<tg-emoji emoji-id="{escape_html(custom_id)}">{escape_html(fallback)}</tg-emoji>'
+    # Rich custom emoji belonged to the removed chat transport.
     return escape_html(provider_btn_emoji(p))
 
 
@@ -122,35 +77,7 @@ def _worker_loop() -> None:
             item = _queue.get()
         except Exception:
             continue
-        if isinstance(item, dict) and "notification_delivery" in item:
-            try:
-                from .notifications.delivery import deliver
-                deliver(item["notification_delivery"])
-            except Exception as exc:
-                print(f"[notification] delivery interrupted error={type(exc).__name__}")
-                try:
-                    from .notifications.delivery import interrupted
-                    interrupted(item["notification_delivery"])
-                except Exception:
-                    # Durable storage may still be unavailable. Reconcile this
-                    # known queue orphan after the transient outage, not by send.
-                    import threading
-                    def reconcile(key=item["notification_delivery"]):
-                        try:
-                            interrupted(key)
-                        except Exception:
-                            # No transport retry here: only reconcile the already
-                            # consumed item once durable writes become available.
-                            timer = threading.Timer(5, reconcile)
-                            timer.daemon = True
-                            timer.start()
-                    timer = threading.Timer(5, reconcile)
-                    timer.daemon = True
-                    timer.start()
-            finally:
-                _queue.task_done()
-            continue
-        # 兼容多种入队格式：str / (text, auto_delete) / (text, auto_delete, reply_markup, meta)
+        # 兼容字符串或带附加参数的旧入队格式。
         text = None
         auto_delete = None
         reply_markup = None
@@ -165,35 +92,7 @@ def _worker_loop() -> None:
         else:
             text = item
         try:
-            with _lock:
-                fn = _handler
-            if fn is None:
-                print(f"[notify] {text}")
-            else:
-                try:
-                    # 按 handler 实际签名传参（用内省判断支持哪些 kwargs），
-                    # 避免用 TypeError 兜底时把 handler 内部的 TypeError 误判为签名不匹配。
-                    kwargs = {}
-                    try:
-                        import inspect
-                        params = inspect.signature(fn).parameters
-                        accepts_any_kw = any(
-                            p.kind == inspect.Parameter.VAR_KEYWORD
-                            for p in params.values()
-                        )
-                        if accepts_any_kw or "auto_delete_seconds" in params:
-                            kwargs["auto_delete_seconds"] = auto_delete
-                        if accepts_any_kw or "reply_markup" in params:
-                            kwargs["reply_markup"] = reply_markup
-                        if accepts_any_kw or "meta" in params:
-                            kwargs["meta"] = meta
-                    except (ValueError, TypeError):
-                        # 拿不到签名（极少数 callable）→ 退化为只传文本
-                        kwargs = {}
-                    fn(text, **kwargs)
-                except Exception as exc:
-                    print(f"[notify] handler failed: {exc}")
-                    print(f"[notify] (original message): {text}")
+            print(f"[notify] {text}")
         finally:
             _queue.task_done()
 
@@ -212,32 +111,12 @@ def _ensure_worker() -> None:
         _worker_started = True
 
 
-def set_handler(fn: Optional[Callable[[str], None]]) -> None:
-    """由 tgbot 在启动时注册实际的通知函数。fn 可以是阻塞的——它在 worker 线程跑。"""
-    global _handler
-    with _lock:
-        _handler = fn
-    _ensure_worker()
-
-
-def enqueue_delivery(delivery_id: str) -> bool:
-    """Queue a durable structured delivery reference, never a business operation."""
-    _ensure_worker()
-    try:
-        _queue.put_nowait({"notification_delivery": delivery_id})
-        return True
-    except queue.Full:
-        return False
-
-
 def notify(text: str, auto_delete_seconds: Optional[int] = None,
            reply_markup: Optional[dict] = None, meta: Optional[dict] = None) -> bool:
     """发送一条通知消息。**不阻塞**：把 text 推入队列，由 worker 线程异步发出。
 
-    auto_delete_seconds: 若设置，handler 会在发送后 N 秒删除该消息（仅 TG handler 支持）。
-    reply_markup: 可选 inline 键盘（仅 TG handler 支持），用于带按钮的交互通知。
-    meta: 可选元信息，handler 可据此回填 message_id（如自更新流程需记住通知消息）。
-    返回是否成功入队，不代表 Telegram 已送达。队列满时返回 False，不阻塞调用方。
+    附加参数仅为兼容旧调用方，不参与本地通知处理。
+    返回是否成功入队。
     """
     _ensure_worker()
     try:
@@ -313,8 +192,7 @@ def throttled_notify_event_sync(event_key: str, alert_key: str, text: str,
     返回是否实际进入发送队列，供同步调用方避免重复日志。
     """
     # Keep the check/enqueue/commit atomic across synchronous and asynchronous
-    # callers. notify_event only checks configuration and enqueues; Telegram I/O
-    # stays on the notifier worker and never runs while this lock is held.
+    # callers. notify_event only checks configuration and enqueues.
     with _throttle_lock_sync:
         now = _t.time()
         last = _throttle_last_sent.get(alert_key)

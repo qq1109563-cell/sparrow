@@ -154,31 +154,6 @@ class LogsControl:
             for row in rows
         ]
 
-    def list_telegram(
-        self,
-        context: ManagementContext,
-        *,
-        limit: int,
-        offset: int,
-        api_keys: list[str] | None = None,
-        models: list[str] | None = None,
-        channel_keys: list[str] | None = None,
-    ) -> tuple[list[dict], int]:
-        """Exact current-store query used by the frozen TG paging adapter."""
-        require(context)
-        filters = {"api_keys": api_keys, "models": models, "channel_keys": channel_keys}
-        total = int(self.log_db.recent_logs_count(**filters))
-        rows = self.log_db.recent_logs(limit, offset=offset, **filters)
-        return copy.deepcopy(rows), total
-
-    def telegram_count(self, context: ManagementContext, **filters) -> int:
-        require(context)
-        return int(self.log_db.recent_logs_count(**filters))
-
-    def telegram_recent(self, context: ManagementContext, *, limit: int, offset: int, **filters) -> list[dict]:
-        require(context)
-        return copy.deepcopy(self.log_db.recent_logs(limit, offset=offset, **filters))
-
     def recent_values(self, context: ManagementContext, kind: str) -> list[str]:
         require(context)
         return copy.deepcopy(self.log_db.recent_log_values(kind))
@@ -234,7 +209,6 @@ class LogsControl:
             "billing": billing,
             "error": clean.get("error_message"),
         }
-        # Round 3: every fact of the TG list card (and detail page) as fields.
         names = names or self._channel_names()
         result.update(log_fields.list_fields(row, channel=names(row.get("final_channel_key"))))
         if detail:
@@ -258,10 +232,10 @@ class LogsControl:
         detail = raw.get("detail") or {}
         log = raw.get("log") or {}
         # The detail row is SELECT * (no local_web_count projection): count the
-        # same local_web_log rows TG lists so detail and list agree.
+        # same local_web_log rows so detail and list agree.
         if log.get("local_web_count") is None:
             log = {**log, "local_web_count": len(raw.get("local_web_log") or [])}
-        # TG prices xAI rows from the stored response tail; do the same here.
+        # Price xAI rows from the stored response tail in the same way here.
         cost_row = dict(log)
         cost_row["response_body"] = detail.get("response_body") if isinstance(detail, dict) else None
         result = {
@@ -280,10 +254,6 @@ class LogsControl:
         }
         result["revision"] = revision_for(result)
         return result
-
-    def raw_detail_for_telegram(self, context: ManagementContext, log_id: str) -> dict:
-        require(context)
-        return copy.deepcopy(self.log_db.log_detail(log_id))
 
     def _body_snapshot(self, context: ManagementContext, log_id: str, kind: LogBodyKind) -> tuple[Any, str]:
         require(context, Capability.LOG_BODY_READ)

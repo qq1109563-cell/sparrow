@@ -1,4 +1,4 @@
-"""Telegram 渠道向导使用的内置提供商目录。
+"""渠道向导使用的内置提供商目录。
 
 这不是运行时 provider adapter registry。目录只为新建/显式重新选择渠道提供模板；
 已持久化渠道始终使用其 resolved baseUrl/apiPath，不会被目录更新重写。

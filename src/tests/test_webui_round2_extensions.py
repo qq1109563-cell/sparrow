@@ -9,13 +9,13 @@ import pytest
 
 from src import log_db
 from src.management_control import ManagementError, ManagementErrorCode
-from src.management_control.oauth.menu_bridge import telegram_context
+from src.tests.webui_support import webui_context
 
 ROUTERS = Path(__file__).resolve().parents[1] / "management_api" / "routers"
 
 
 def _ctx():
-    return telegram_context(42)
+    return webui_context("round2-extensions")
 
 
 # ── item 20: MCP call result body ──────────────────────────────────────────
@@ -104,7 +104,7 @@ def test_item22_download_serves_requested_range(tmp_path, monkeypatch):
         control.download(_ctx(), "1", "a1", range_header="bytes=2000-")
 
 
-def test_item22_media_summary_matches_tg_fields():
+def test_item22_media_summary_fields():
     from src.management_control.observability import media as media_module
 
     control = media_module.MediaControl.__new__(media_module.MediaControl)

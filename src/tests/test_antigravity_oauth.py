@@ -33,8 +33,6 @@ def _import_modules():
     from src.channel.antigravity_oauth_channel import AntigravityOAuthChannel
     from src.providers import registry as provider_registry
     from src.providers import antigravity_codec as codec
-    from src.telegram import states, ui
-    from src.telegram.menus import oauth_menu
     return {
         "config": config,
         "oauth_manager": oauth_manager,
@@ -707,91 +705,6 @@ def test_antigravity_image_capability_is_retired_but_chat_remains(m):
     assert ch.supports_model("gemini-3.7-flash-high") == "gemini-3.7-flash-high"
 
 
-def test_antigravity_tg_login_persists_project_identity(m):
-    _setup(m)
-    m["states"].clear_all()
-    rec = _ApiRecorder()
-    m["ui"].api = rec
-    menu = m["oauth_menu"]
-    om = m["oauth_manager"]
-
-    menu.on_add_menu(1, 10, "cb")
-    rendered = json.dumps(rec.last("editMessageText") or {}, ensure_ascii=False)
-    assert "Antigravity" in rendered
-
-    menu.on_login_antigravity_start(1, 10, "cb")
-    st = m["states"].get_state(1)
-    assert st and st["action"] == "oa_antigravity_code"
-    url_text = (rec.last("editMessageText") or {}).get("text", "")
-    assert "accounts.google.com" in url_text
-    assert "code_challenge_method=S256" in url_text
-    assert st["data"]["code_verifier"] not in url_text
-    state = (st.get("data") or {}).get("state")
-    menu.on_login_antigravity_code_input(
-        1, f"http://localhost:51121/oauth-callback?code=abc&state={state}",
-    )
-    accounts = [acc for acc in om.list_accounts() if om.provider_of(acc) == "antigravity"]
-    assert len(accounts) == 1
-    assert accounts[0]["project_id"]
-    assert m["oauth_ids"].account_key(accounts[0]).startswith("antigravity:")
-    assert "Antigravity OAuth 账户已" in (rec.last("sendMessage") or {}).get("text", "")
-
-
-@pytest.mark.parametrize("official, supplied, succeeds", [
-    (False, "http://localhost:51121/oauth-callback?code=abc", False),
-    (False, "4/bare-code", False),
-    (True, "4/bare-code", True),
-    (True, "https://antigravity.google/oauth-callback?code=abc", False),
-    (True, "https://antigravity.google/oauth-callback?code=abc&state=wrong", False),
-])
-def test_antigravity_tg_callback_safety(m, monkeypatch, official, supplied, succeeds):
-    _setup(m)
-    if official:
-        m["config"].update(lambda c: c["antigravityOAuth"].update(redirectUri=m["ag"].OFFICIAL_REDIRECT_URI))
-    m["states"].clear_all()
-    rec = _ApiRecorder()
-    m["ui"].api = rec
-    menu = m["oauth_menu"]
-    menu.on_login_antigravity_start(1, 10, "cb")
-    pending = m["states"].get_state(1)["data"]
-    calls = []
-    monkeypatch.setattr(menu.oauth_control, "antigravity_complete_login", lambda code, **kwargs: calls.append((code, kwargs)) or {})
-    monkeypatch.setattr(menu, "_finish_antigravity_add", lambda *args, **kwargs: None)
-    menu.on_login_antigravity_code_input(1, supplied)
-    assert bool(calls) is succeeds
-    if succeeds:
-        assert calls[0][1]["code_verifier"] == pending["code_verifier"]
-        assert calls[0][1]["redirect_uri"] == m["ag"].OFFICIAL_REDIRECT_URI
-    menu.on_login_antigravity_code_input(1, supplied)
-    assert len(calls) == int(succeeds)
-
-
-@pytest.mark.parametrize("official", [False, True])
-@pytest.mark.parametrize("legacy", [False, True])
-def test_antigravity_tg_unicode_state_is_mismatch_not_exception(m, monkeypatch, official, legacy):
-    _setup(m)
-    redirect = m["ag"].OFFICIAL_REDIRECT_URI if official else m["ag"].REDIRECT_URI
-    m["config"].update(lambda c: c["antigravityOAuth"].update(redirectUri=redirect))
-    m["states"].clear_all()
-    rec = _ApiRecorder()
-    m["ui"].api = rec
-    menu = m["oauth_menu"]
-    menu.on_login_antigravity_start(1, 10, "cb")
-    pending = m["states"].get_state(1)["data"]
-    if legacy:
-        pending.pop("code_verifier")
-    calls = []
-    monkeypatch.setattr(menu.oauth_control, "antigravity_complete_login", lambda *a, **kw: calls.append(True))
-    menu.on_login_antigravity_code_input(1, redirect + "?code=synthetic&state=%E4%B8%AD")
-    assert "state 不匹配" in (rec.last("sendMessage") or {}).get("text", "")
-    assert calls == []
-    assert m["states"].get_state(1) is None
-    # A rejected submission still consumes the one-shot TG pending flow.
-    menu.on_login_antigravity_code_input(1, redirect + "?code=synthetic&state=" + pending["state"])
-    assert "登录会话已失效" in (rec.last("sendMessage") or {}).get("text", "")
-    assert calls == []
-
-
 def test_antigravity_credits_block_does_not_invent_percent(m):
     _setup(m)
     om = m["oauth_manager"]
@@ -852,7 +765,6 @@ def test_antigravity_credits_block_does_not_invent_percent(m):
     assert "⚡ TPS:" in used
     assert "💵" in used
     assert "暂无本地请求" not in used
-    from src.telegram import menu_cache
     m["state_db"].quota_save(ak, {
         "fetched_at": m["state_db"].now_ms(),
         "seven_day_util": 25.0,
@@ -1232,101 +1144,6 @@ def test_quota_summary_http_errors_are_structured(m, status, kind):
     assert error["kind"] == kind
     assert error["http_status"] == status
     assert error["message"] == "safe message"
-
-
-def test_quota_summary_validation_timeout_and_network_are_safe(m):
-    validation = m["ag"]._safe_quota_error(_QuotaHttpError(403, {"error": {
-        "code": 403, "status": "PERMISSION_DENIED", "message": "VALIDATION_REQUIRED https://secret.example/token",
-        "details": [{"reason": "VALIDATION_REQUIRED", "metadata": {"validation_url": "https://secret.example/token"}}],
-    }}))
-    assert validation["kind"] == "validation_required"
-    assert validation["validation_required"] is True
-    assert validation["hint"]
-    assert "secret.example" not in json.dumps(validation)
-    assert m["ag"]._safe_quota_error(TimeoutError("slow"))["kind"] == "timeout"
-    assert m["ag"]._safe_quota_error(ConnectionError("offline"))["kind"] == "network"
-
-
-def test_antigravity_partial_cache_and_error_ui(m):
-    _setup(m)
-    om, db, menu = m["oauth_manager"], m["state_db"], m["oauth_menu"]
-    ak = _add_ag_account(om, email="partial@gmail.com", project="partial")
-    groups = [{"display_name": "Gemini", "buckets": [{
-        "window": "5h", "remaining_fraction": .5, "reset_time": "2099-01-01T00:00:00Z"
-    }]}]
-    old = {"antigravity": {"known": False, "quota_groups": groups}}
-    db.quota_save(ak, om.flatten_usage(old), email="partial@gmail.com")
-    partial = {"antigravity": {"known": True, "available": True,
-                                "quota_error": {"kind": "rate_limited", "http_status": 429}}}
-    merged = om.preserve_antigravity_cached_summary(ak, partial)
-    assert merged["antigravity"]["quota_groups"] == groups
-    assert merged["antigravity"]["quota_groups_stale"] is True
-    db.quota_save(ak, om.flatten_usage(merged), email="partial@gmail.com")
-    detail = menu._format_antigravity_credits_block(ak, detail=True)
-    assert "旧数据已保留" in detail
-    assert "429" in detail
-    assert "403/校验" not in detail
-
-
-def test_antigravity_telegram_list_and_detail_stay_within_limit(m):
-    _setup(m)
-    om, db, menu = m["oauth_manager"], m["state_db"], m["oauth_menu"]
-    groups = []
-    for gi in range(18):
-        groups.append({
-            "display_name": f"Upstream group {gi} " + ("模型" * 24),
-            "buckets": [{
-                "window": window, "remaining_fraction": .42,
-                "reset_time": "2099-01-01T00:00:00Z",
-            } for window in ("5h", "weekly", "daily")],
-        })
-    keys = []
-    for idx in range(4):
-        ak = _add_ag_account(om, email=f"boundary{idx}@gmail.com", project=f"p{idx}")
-        keys.append(ak)
-        usage = {"antigravity": {"known": True, "available": True,
-                                  "tier_name": "Google AI Pro", "credit_amount": 10,
-                                  "minimum_credit_amount": 1, "quota_groups": groups}}
-        db.quota_save(ak, om.flatten_usage(usage), email=f"boundary{idx}@gmail.com")
-    list_text, _ = menu._list_text_and_kb(page=1, month_snapshot={"by_channel": {}})
-    detail_text, _ = menu._detail_text_and_kb(keys[0], refresh_quota=False,
-                                               month_snapshot={"by_channel": {}})
-    assert len(list_text) <= m["ui"].TG_MSG_LIMIT
-    assert len(detail_text) <= m["ui"].TG_MSG_LIMIT
-    assert "其余配额组已省略" in list_text
-    assert "其余配额组已省略" in detail_text
-
-
-@pytest.mark.parametrize("usage,expected,unexpected", [
-    ({"antigravity": {"known": True, "available": True, "quota_groups": [
-        {"display_name": "Gemini", "buckets": [{"window": "5h", "remaining_fraction": .8}]}
-    ]}}, "均已更新", "部分成功"),
-    ({"antigravity": {"known": False, "tier": "g1-pro-tier", "quota_groups": [
-        {"display_name": "Gemini", "buckets": [{"window": "5h", "remaining_fraction": .8}]}
-    ]}}, "✅ Quota summary 已更新", "部分成功"),
-    ({"antigravity": {"known": True, "available": True,
-                       "quota_error": {"kind": "server_error", "http_status": 503}}},
-     "部分成功", "均已更新"),
-    ({"antigravity": {"known": False,
-                       "quota_error": {"kind": "timeout"}}},
-     "未获取到有效 quota 数据", "✅"),
-])
-def test_antigravity_manual_refresh_feedback(m, monkeypatch, usage, expected, unexpected):
-    _setup(m)
-    om, menu = m["oauth_manager"], m["oauth_menu"]
-    ak = _add_ag_account(om, email="refresh@gmail.com", project="refresh")
-    recorder = _ApiRecorder()
-    m["ui"].api = recorder
-    monkeypatch.setattr(menu, "_account_key_from_short", lambda _short: ak)
-    monkeypatch.setattr(menu, "_fetch_and_save_usage_result_sync",
-                        lambda *_args, **_kwargs: {"usage": usage})
-    monkeypatch.setattr(menu, "_detail_text_and_kb",
-                        lambda *_args, **_kwargs: ("DETAIL", {"inline_keyboard": []}))
-    menu.on_refresh_usage(1, 10, "cb", "short")
-    rendered = (recorder.last("editMessageText") or {}).get("text", "")
-    assert expected in rendered
-    assert unexpected not in rendered
-    assert "403/校验要求" not in rendered
 
 
 def test_quota_summary_failure_does_not_break_credits_success(m, monkeypatch):

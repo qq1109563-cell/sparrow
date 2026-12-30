@@ -1,4 +1,4 @@
-"""Atomic typed system-setting use cases shared by HTTP and Telegram."""
+"""Atomic typed system-setting use cases shared by management clients."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any, Callable, Mapping
 
 from src import apikey_guard_settings as guard_settings
 from src import config as config_module
-from src.management_auth import AuthMethod, Capability
+from src.management_auth import Capability
 from src.management_control.context import AuditSink, ManagementContext
 from src.management_control.dependency_mapping import dependency_result
 from src.management_control.errors import ErrorField, ManagementError, ManagementErrorCode
@@ -281,14 +281,14 @@ class SettingsControl(DomainControl):
             return False
 
     def management_key(self, context: ManagementContext | None) -> str:
-        """The fixed WebUI sign-in key; only the Telegram administrator page shows it."""
+        """Return the fixed WebUI sign-in key."""
         self._read(context)
         return self._dependency(lambda: str(self.config.get()["management"]["managementKey"]))
 
     def reset_management_key(self, context: ManagementContext | None) -> tuple[str, int]:
         """Replace the key at once; returns it and how many key sessions were signed out.
 
-        Telegram-approved sessions keep working: only the old key loses its meaning.
+        Existing key sessions are rotated out, so only the new key remains valid.
         """
         actual = self._write(context, Capability.SECRETS_WRITE)
         if self._rotate_management_key is None:
@@ -340,12 +340,6 @@ class SettingsControl(DomainControl):
         if not patch:
             self._audit(actual, action, resource, "failed")
             raise self._validation("body", "empty_patch", "At least one field is required")
-        if actual.actor.auth_method is AuthMethod.TELEGRAM_ADMIN:
-            # The frozen Telegram trace is exactly one authoritative config write.
-            # Preserve the original exception type/message and do not add a
-            # post-commit read, DTO conversion, or audit failure point.
-            self.config.update(mutator)
-            return None
         dependency_failed = False
         revision_conflict = False
         result = None
@@ -572,7 +566,7 @@ class SettingsControl(DomainControl):
         return self._update(context, "openai-websocket", patch, expected_revision, mutate)
 
     def update_web_ui(self, context, patch, *, expected_revision=None) -> WebUiSettings:
-        """Toggle the browser WebUI; the single use case behind HTTP and Telegram."""
+        """Toggle the browser WebUI."""
         self._write(context, Capability.WRITE)
         self._keys(patch, {"enabled", "publicUrl"})
         if "enabled" in patch: self._bool(patch["enabled"], "enabled")

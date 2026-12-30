@@ -52,7 +52,7 @@ async function loadState(): Promise<void> {
     stateError.value = errorTitle(err)
   }
   window.clearTimeout(pollTimer)
-  // Follow updates started elsewhere (Telegram, auto update) while they are in progress.
+  // Follow updates started elsewhere, such as the background updater, while they are in progress.
   if (upd.value && (TRANSIENT_STAGES.has(upd.value.stage) || upd.value.busy)) pollTimer = window.setTimeout(loadState, 3000)
 }
 async function loadCachedCheck(): Promise<void> {
@@ -281,7 +281,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
 
     <SettingsSection
       title="更新设置"
-      description="后台定时检查 GitHub 上的发布版本；发现新版本时通过 Telegram 通知。"
+      description="后台定时检查 GitHub 上的发布版本，并在发现新版本时提醒。"
       :dirty="dirty"
       :saving="saving"
       :loading="loading && !draft"
@@ -290,13 +290,13 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
       @reset="res.reset()"
     >
       <template v-if="draft">
-        <Field label="自动检查更新" hint="定时检查是否有新版本并通过 Telegram 提醒。关闭后不再后台检查，但页面上的「检查更新」仍会联网获取（不推送通知）。" inline>
+        <Field label="自动检查更新" hint="定时检查是否有新版本并提醒。关闭后不再后台检查，但页面上的「检查更新」仍会联网获取（不推送通知）。" inline>
           <Switch v-model="draft.enabled" label="自动检查更新" />
         </Field>
         <Field label="包含预发布版本" hint="开启后也会提示 beta / rc 等预发布版本；关闭只提示正式版。" inline>
           <Switch v-model="draft.includePrerelease" label="包含预发布版本" />
         </Field>
-        <Field label="自动下载新版本" hint="发现新版本时自动备份并下载（暂存）。未开启静默自动更新时，重启仍需人工确认（网页或 Telegram）。" inline>
+        <Field label="自动下载新版本" hint="发现新版本时自动备份并下载（暂存）。未开启静默自动更新时，重启仍需人工确认。" inline>
           <Switch v-model="draft.autoUpdate" label="自动下载新版本" />
         </Field>
         <Field label="静默自动更新" hint="开启后发现非破坏性更新（无主版本号跨代及 Breaking Change 标记）时不再推送待更新提醒，自动备份下载并在无模型/MCP 请求连续空闲 3 分钟后自动重启生效，完成后推送通知。" inline>
@@ -329,7 +329,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
       </template>
       <p v-if="bError" class="err"><TriangleAlert /> {{ bError }}</p>
       <div v-else-if="bLoading && !backups.length" class="sk"><Skeleton v-for="i in 2" :key="i" h="30px" /></div>
-      <Empty v-else-if="!backups.length" title="还没有备份" detail="第一次通过这里或 Telegram 更新时会自动创建。" />
+      <Empty v-else-if="!backups.length" title="还没有备份" detail="第一次通过这里更新时会自动创建。" />
       <template v-else>
         <div v-for="b in backups" :key="b.ref" class="brow">
           <span class="bv mono">{{ b.targetVersion ? `${showVersion(b.version)} → ${showVersion(b.targetVersion)}` : showVersion(b.version) }}</span>

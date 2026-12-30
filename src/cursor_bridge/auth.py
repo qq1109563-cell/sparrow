@@ -81,7 +81,7 @@ def poll_cursor_auth_once(
     *,
     client: httpx.Client | None = None,
 ) -> CursorTokens:
-    """Poll once; Telegram's “已登录” button owns retry pacing."""
+    """Poll once; the caller owns retry pacing."""
     own_client = client is None
     http = client or httpx.Client(timeout=15.0)
     try:

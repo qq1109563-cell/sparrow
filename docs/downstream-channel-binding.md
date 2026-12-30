@@ -49,4 +49,4 @@ restores it. Unbound keys retain existing model compatibility checks, channel
 selection, cooldown, queues and safe failover. This does not translate an
 unsupported model into another model or change streaming retry rules.
 
-Telegram key details display the selection and whether binding is disabled.
+The key details panel displays the selection and whether binding is disabled.

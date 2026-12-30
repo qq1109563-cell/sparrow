@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
@@ -12,9 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src import config
-from src.management_auth import ApprovalNotification, ManagementStateStore
-from src.management_auth.approvals import CONFIRM_CODE_ALPHABET
-from src.telegram import bot, ui
+from src.management_auth import ManagementStateStore
 from src.tests.webui_support import API, FAKE_KEY, bearer, build_app, key_session
 
 
@@ -86,8 +83,6 @@ def test_session_transport_and_device_fields_are_validated(tmp_path):
             {"grantType": "managementKey", "managementKey": FAKE_KEY, "sessionTransport": "jwt"},
             {"grantType": "managementKey", "managementKey": FAKE_KEY, "clientName": ""},
             {"grantType": "managementKey", "managementKey": FAKE_KEY, "deviceSummary": "x" * 161},
-            {"grantType": "telegramApproval", "approvalId": "map_12345678",
-             "exchangeSecret": "s", "clientName": "not-allowed"},
         ):
             response = client.post(f"{API}/auth/sessions", json=body)
             assert response.status_code == 422, body
@@ -137,28 +132,6 @@ def test_same_origin_matches_host_or_forwarded_host_and_allowlist_still_works(tm
             assert response.status_code == expected, headers
         # Bearer without Origin (CLI) keeps working for writes.
         assert client.delete(f"{API}/auth/session", headers=bearer(credential)).status_code == 204
-
-
-def test_login_options_are_public_and_reflect_telegram_availability(tmp_path):
-    app, _runtime, _ = build_app(tmp_path)
-    with TestClient(app) as client:
-        response = client.get(f"{API}/auth/login-options")
-        assert response.status_code == 200
-        assert response.headers["cache-control"] == "no-store"
-        data = response.json()["data"]
-        assert data["telegramApproval"] == {"available": True, "ttlSeconds": 180}
-        assert data["managementKey"] == {"available": True}
-        assert isinstance(data["webUiEnabled"], bool)
-        assert client.get(f"{API}/auth/login-options?x=1").status_code == 422
-    no_tg, _runtime, _ = build_app(tmp_path / "no-tg", telegram_admins=())
-    with TestClient(no_tg) as client:
-        data = client.get(f"{API}/auth/login-options").json()["data"]
-        assert data["telegramApproval"]["available"] is False
-    unconfigured, _runtime, _ = build_app(tmp_path / "no-bot", telegram_configured=False)
-    with TestClient(unconfigured) as client:
-        assert client.get(f"{API}/auth/login-options").json()["data"]["telegramApproval"]["available"] is False
-
-
 def test_login_options_report_web_ui_switch(tmp_path, monkeypatch):
     app, runtime, _ = build_app(tmp_path)
     settings = runtime.control_owner().system.settings
@@ -168,74 +141,6 @@ def test_login_options_report_web_ui_switch(tmp_path, monkeypatch):
         assert client.get(f"{API}/auth/login-options").json()["data"]["webUiEnabled"] is False
         state["management"]["webUi"]["enabled"] = True
         assert client.get(f"{API}/auth/login-options").json()["data"]["webUiEnabled"] is True
-
-
-def test_confirm_code_in_create_response_and_telegram_message(tmp_path, monkeypatch):
-    app, _runtime, notifier = build_app(tmp_path)
-    with TestClient(app) as client:
-        response = client.post(
-            f"{API}/auth/telegram-approvals",
-            json={"clientName": "Parrot WebUI", "deviceSummary": "Firefox on Linux"},
-        )
-        assert response.status_code == 201, response.text
-        code = response.json()["data"]["confirmCode"]
-    assert re.fullmatch(f"[{CONFIRM_CODE_ALPHABET}]{{4}}", code)
-    (_admins, notification), = notifier.notifications
-    assert notification.confirm_code == code
-
-    calls = []
-    monkeypatch.setattr(ui, "api", lambda method, data=None: calls.append((method, data)) or {"ok": True})
-    ui.configure("fake-telegram-token", [42])
-    assert bot.send_management_approval((42,), notification) is True
-    text = calls[0][1]["text"]
-    assert f"确认码：<b><code>{code}</code></b>" in text
-    assert "请确认与网页上显示的一致" in text
-    assert "max_" not in text
-
-
-def test_confirm_codes_use_unambiguous_alphabet_and_are_stored(tmp_path):
-    app, runtime, _ = build_app(tmp_path)
-    assert set(CONFIRM_CODE_ALPHABET).isdisjoint("01OI")
-    with TestClient(app) as client:
-        codes = set()
-        for _ in range(20):
-            data = client.post(
-                f"{API}/auth/telegram-approvals", json={"clientName": "Parrot WebUI"},
-            ).json()["data"]
-            codes.add(data["confirmCode"])
-            stored = runtime.state_store.get_approval(data["approvalId"])
-            assert stored["confirm_code"] == data["confirmCode"]
-    assert len(codes) > 1
-
-
-def test_approval_exchange_with_cookie_copies_device_from_approval(tmp_path):
-    app, runtime, _ = build_app(tmp_path)
-    with TestClient(app) as client:
-        created = client.post(
-            f"{API}/auth/telegram-approvals",
-            json={"clientName": "Parrot WebUI", "deviceSummary": "Safari on iOS"},
-        ).json()["data"]
-        runtime.approvals.decide(created["approvalId"], telegram_user_id=42, approved=True)
-        exchanged = client.post(
-            f"{API}/auth/sessions",
-            headers=SAME_ORIGIN,
-            json={
-                "grantType": "telegramApproval",
-                "approvalId": created["approvalId"],
-                "exchangeSecret": created["exchangeSecret"],
-                "sessionTransport": "cookie",
-            },
-        )
-        assert exchanged.status_code == 201, exchanged.text
-        assert exchanged.json()["data"]["credential"] is None
-        devices = client.get(f"{API}/auth/sessions").json()["data"]
-    assert len(devices) == 1
-    device = devices[0]
-    assert device["authMethod"] == "telegramApproval"
-    assert device["clientName"] == "Parrot WebUI"
-    assert device["deviceSummary"] == "Safari on iOS"
-    assert device["sourceAddress"] == "testclient"
-    assert device["current"] is True
 
 
 def test_device_list_revoke_one_and_revoke_others(tmp_path):
@@ -332,12 +237,6 @@ CREATE TABLE sessions (
     capabilities_json TEXT NOT NULL, issued_at REAL NOT NULL, last_seen_at REAL NOT NULL,
     expires_at REAL NOT NULL, generation INTEGER NOT NULL, revoked_at REAL
 );
-CREATE TABLE approvals (
-    approval_id TEXT PRIMARY KEY, secret_verifier BLOB NOT NULL, status TEXT NOT NULL,
-    created_at REAL NOT NULL, expires_at REAL NOT NULL, client_name TEXT NOT NULL,
-    source_address TEXT NOT NULL, device_summary TEXT, request_id TEXT NOT NULL,
-    decided_by TEXT, decided_at REAL, consumed_at REAL
-);
 CREATE TABLE audit (
     sequence INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL,
     target TEXT NOT NULL, result TEXT NOT NULL, request_id TEXT NOT NULL,
@@ -356,10 +255,6 @@ def test_legacy_management_database_is_migrated_in_place(tmp_path):
         ("ms_legacy", "sel", b"x", "administrator", "managementKey", '["administrator"]',
          '["management.read"]', now, now, now + 3600, 1),
     )
-    conn.execute(
-        "INSERT INTO approvals VALUES(?,?,?,?,?,?,?,?,?,NULL,NULL,NULL)",
-        ("map_legacy", b"x", "pending", now, now + 60, "old", "1.2.3.4", None, "r"),
-    )
     conn.commit()
     conn.close()
 
@@ -367,11 +262,9 @@ def test_legacy_management_database_is_migrated_in_place(tmp_path):
     try:
         columns = {row[1] for row in store._conn.execute("PRAGMA table_info(sessions)")}
         assert {"client_name", "source_address", "device_summary"} <= columns
-        assert "confirm_code" in {row[1] for row in store._conn.execute("PRAGMA table_info(approvals)")}
         legacy = store.list_active_sessions(now=now, idle_timeout_seconds=3600)
         assert [row["session_id"] for row in legacy] == ["ms_legacy"]
         assert legacy[0]["client_name"] is None and legacy[0]["source_address"] is None
-        assert store.get_approval("map_legacy")["confirm_code"] is None
     finally:
         store.close()
     # Re-opening an already migrated database is a no-op.

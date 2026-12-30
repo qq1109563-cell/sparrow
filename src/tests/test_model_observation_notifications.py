@@ -12,14 +12,12 @@ import pytest
 from src import config, log_db, model_reroute, notifier, upstream
 from src.failover import _WsResponsesTracker
 from src.openai.responses_ws import _WsTracker
-from src.telegram import ui
-from src.telegram.menus import logs_menu
 from src.tests.test_model_reroute import _finish, _row, _sse
 
 
 @pytest.fixture
 def notifications(env, monkeypatch):
-    settings = {"telegram": {"adminIds": [11]}, "notifications": {"enabled": True, "events": {"model_degraded": True}}}
+    settings = {"notifications": {"enabled": True, "events": {"model_degraded": True}}}
     pending = queue.Queue(maxsize=1)
     monkeypatch.setattr(notifier, "_ensure_worker", lambda: None)
     monkeypatch.setattr(notifier, "_queue", pending)
@@ -155,11 +153,6 @@ def test_conflict_is_persisted_notified_and_displayed_without_false_actual(monke
     assert json.loads(row["safety_review"]) == {"reasons": ["policy"]}
     assert len(queued) == 1 and "模型信息不一致" in queued[0][1]
     assert "上游报告模型:" not in queued[0][1] and "无法确定实际模型" in queued[0][1]
-    rendered = ui.log_upstream_observation_lines(row)
-    assert "模型信息不一致" in rendered[0] and "model-b" not in rendered[0]
-    detail = "\n".join(logs_menu._upstream_observation_detail_lines(row))
-    assert "HTTP 模型头: model-a" in detail and "正文模型: model-b" in detail
-    assert "policy" in detail
 
 
 def test_api_keeps_previous_precedence_and_never_sends_conflict_notice(monkeypatch):

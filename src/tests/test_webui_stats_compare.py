@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from src import log_db
 from src.management_control.errors import ManagementError
-from src.management_control.observability.common import telegram_context
+from src.tests.webui_support import webui_context
 from src.management_control.observability.compare import compare_windows
 from src.management_control.observability.stats import StatsControl
 from src.tests.webui_support import (
@@ -18,7 +18,7 @@ from src.tests.webui_support import (
 )
 
 
-CTX = telegram_context("compare-test")
+CTX = webui_context("compare-test")
 BJT = log_db._BJT
 
 
@@ -100,8 +100,6 @@ def test_current_previous_and_combined_filters(store):
 
 
 def test_cache_population_and_misses_use_the_same_requests(store):
-    from src.telegram.menus import stats_menu
-
     conn = log_db._get_conn()
     now = time.time()
     for offset, (rid, observed, inp, read, write) in enumerate([
@@ -125,10 +123,6 @@ def test_cache_population_and_misses_use_the_same_requests(store):
             assert metrics["successRate"] == 1
             assert metrics["cacheEligibleRequests"] == 5
             assert metrics["cacheHitRequests"] == 2 and metrics["cacheHitRate"] == 0.4
-        assert "命中请求 2/5 (40.0%)" in stats_menu._section_overall(result["overall"])
-        assert "命中请求 2/5 (40.0%)" in stats_menu._section_overall_compact(result["overall"])
-        for render in (stats_menu._summary_dim_block, stats_menu._expanded_dim_block):
-            assert "命中请求 2/5 (40.0%)" in render("模型", result["by_model"], str)
     data = StatsControl(now=lambda: now).compare(CTX, start=now - 120, end=now)
     assert data["current"]["successCount"] == 9
     assert data["current"]["cacheEligibleRequests"] == 5

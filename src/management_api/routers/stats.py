@@ -1,9 +1,9 @@
-"""Statistics and Telegram statistics-preference endpoints."""
+"""Statistics management endpoints."""
 
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, Header, Path, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
 
 from src.management_auth import Capability
 from src.management_control import ManagementContext, ManagementErrorCode
@@ -23,8 +23,6 @@ from ..schemas.observability import (
     RevisionedPagedResponseMeta,
     StatsBreakdownData,
     StatsSummaryData,
-    TelegramStatsPreferencesData,
-    TelegramStatsPreferencesPatch,
 )
 from ..schemas.webui import OutcomeTimelineData, StatsCompareData, StatsTimeseriesData
 from ._observability import controls, meta, paged_meta, reject_unknown_query
@@ -62,13 +60,6 @@ _READ_ERRORS = management_error_responses(
     ManagementErrorCode.CAPABILITY_DENIED, ManagementErrorCode.VALIDATION_FAILED,
     ManagementErrorCode.RESOURCE_NOT_FOUND, ManagementErrorCode.DEPENDENCY_UNAVAILABLE,
 )
-_WRITE_ERRORS = management_error_responses(
-    ManagementErrorCode.SESSION_REQUIRED, ManagementErrorCode.SESSION_EXPIRED,
-    ManagementErrorCode.CAPABILITY_DENIED, ManagementErrorCode.VALIDATION_FAILED,
-    ManagementErrorCode.REVISION_CONFLICT, ManagementErrorCode.DEPENDENCY_UNAVAILABLE,
-)
-
-
 @router.get(
     "/stats/summary", operation_id="getStatsSummary",
     response_model=DataEnvelope[StatsSummaryData], responses=_READ_ERRORS,
@@ -217,7 +208,7 @@ def list_cache_miss_samples(
     context: Annotated[ManagementContext, Depends(require_capability(Capability.READ))],
     period: StatsPeriod = StatsPeriod.TODAY,
 ) -> DataEnvelope[list[CacheMissSampleData]]:
-    """TG「最近未命中样本」: up to 3 latest successful requests without cache read."""
+    """Up to 3 latest successful requests without cache read."""
     reject_unknown_query(request, ("period",))
     rows = controls(request).stats.cache_misses(context, period)
     return DataEnvelope(data=[CacheMissSampleData(
@@ -259,33 +250,3 @@ def list_recent_calls(
     return RevisionedPagedEnvelope(
         data=values, meta=_revisioned_page_meta(request, result, values),
     )
-
-
-@router.get(
-    "/preferences/telegram/stats", operation_id="getTelegramStatsPreferences",
-    response_model=DataEnvelope[TelegramStatsPreferencesData], responses=_READ_ERRORS,
-)
-def get_telegram_stats_preferences(
-    request: Request,
-    context: Annotated[ManagementContext, Depends(require_capability(Capability.READ))],
-) -> DataEnvelope[TelegramStatsPreferencesData]:
-    reject_unknown_query(request, ())
-    value = controls(request).stats.get_preferences(context)
-    return DataEnvelope(data=TelegramStatsPreferencesData.model_validate(value), meta=meta(request))
-
-
-@router.patch(
-    "/preferences/telegram/stats", operation_id="updateTelegramStatsPreferences",
-    response_model=DataEnvelope[TelegramStatsPreferencesData], responses=_WRITE_ERRORS,
-)
-def update_telegram_stats_preferences(
-    request: Request,
-    context: Annotated[ManagementContext, Depends(require_capability(Capability.WRITE))],
-    patch: Annotated[TelegramStatsPreferencesPatch, Body()],
-    if_match: Annotated[str | None, Header(alias="If-Match")] = None,
-) -> DataEnvelope[TelegramStatsPreferencesData]:
-    reject_unknown_query(request, ())
-    value = controls(request).stats.update_preferences(
-        context, patch.model_dump(exclude_none=True), expected_revision=if_match,
-    )
-    return DataEnvelope(data=TelegramStatsPreferencesData.model_validate(value), meta=meta(request))

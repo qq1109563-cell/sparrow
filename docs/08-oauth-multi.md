@@ -41,13 +41,13 @@ OAuth 账户在 `config.json.oauthAccounts` 数组中，每条结构：
 
 非 Cursor 账户会自动从各自上游发现模型。成功、有效且非空的结果在同一次配置 mutation 中原子替换 `models`（LKG）、白名单化的 `account_model_catalog` 富元数据和同步字段；错误、超时、鉴权失败、非法 schema 或成功空目录都保留旧 LKG（包括元数据）。OpenAI 原始目录中的 instructions/messages 等大字段不会持久化。Cursor 不迁移既有格式，继续使用 `cursor_model_catalog`。**模型 ID 目录**的选择顺序为：实时成功结果 / LKG → Provider 配置的默认 `list[str]` → 程序内置默认。默认模型列表只是无状态字符串兜底，不拥有或推断元数据，不与成功账户目录合并，也不记录账户的可用、冷却或冻结状态。Cursor 没有静态默认目录：没有 LKG 时为 0 个可路由模型，直到同步成功。
 
-**通用生效元数据**与 ID 目录是两件事。运行时和 Telegram 共同通过 `src/model_metadata.py` 解析：当前账户/渠道 scoped models.dev binding → 全局 default binding → legacy binding 兼容 → 当前 OAuth 账户真实/LKG 目录中同 ID 的上游 metadata → 无 metadata。一般 Provider 的用户 binding 优先；后台目录同步只更新账户目录和账户 catalog，绝不写入或覆盖 `modelBindings`。无 LKG 而使用默认 ID 时可以使用 models.dev binding，但绝不从陈旧 `account_model_catalog` 装饰该 ID。Cursor 是 transport 例外：binding 只补充计价和描述，账号实时目录中的能力与限制始终优先，避免历史 binding 掩盖新变体或绕过 Max Context 开关。
+
 
 Cursor 的 normal/Max Context、max output、图片有效能力、reasoning efforts、真实 variant/legacy slug、Fast/Thinking 组合和 server model 都属于 **transport metadata**，直接来自账号 `cursor_model_catalog`，models.dev 仅补充计价和描述字段。Cursor 展开目录中的 `max` 是高于 `xhigh` 的独立 reasoning effort（例如 `claude-fable-5-thinking-max`）；Max Context 则由独立的 `RequestedModel.max_mode` 与 `long_context` 参数表达，绝不根据模型 ID 的 `-max` 后缀推断。启用 Max Context 时，列表显示账号默认生效的上限，预检和压缩通过 `use_max_context=True` 使用 `contextWindowMaxMode`。
 
 `/v1/models` 是第四个独立边界：它只从启用渠道 registry 汇总可路由 ID，再应用 `allowedModels` 和 global `model_mapping` aliases；不解析、不返回 account/models.dev metadata，binding 不能新增 ID，响应 schema 不扩展。
 
-有效路由模型为所选目录减去该账户的停用集合（非 Cursor 为 `disabledModels`，Cursor 为 `cursor_disabled_models`），之后再应用已有 cooldown/permanent/整账户状态。Token 刷新、重新登录、导入覆盖和模型故障清理都不会解除这些停用记录。Telegram 普通账户模型浏览页（含 Cursor）统一按最多 6 项分页，主名称始终显示可复制的完整模型 ID，并只在上游字段已知时展示上下文、推理/Thinking、图片输入和思考档位；正文编号对应纯数字按钮，每行最多 6 个，并支持单模型启停；批量禁用页仍一次展示完整模型快照、不分页，以每行 3 个数字按钮编辑草稿，只有确认保存时才一次性写入。默认模型多选页使用与普通模型浏览相同的正文编号、每行 6 个纯数字按钮和每页 12 项分页，翻页保留草稿。保存只替换该编辑快照覆盖的模型，当前目录之外的历史停用 ID 会继续保留，模型以后重新出现时仍保持停用。模型展示先按名称不区分大小写排序，再稳定按状态分组为可用、冷却、冻结、手动停用；默认模型选择页采用已启用在前、未启用置底，Cursor 目录也采用名称排序后将手动禁用项置底。批量草稿只在进入时排序，编辑过程中不移动序号。Cursor 继续使用专属 AvailableModels catalog、`cursor_disabled_models` 和 Max Context 逻辑；统一列表按每个账号/模型的 Max Context 默认开关展示实际生效上下文并明确标记，详情同时展示 normal/max 两档；旧 callback handler 只为已发送消息兼容保留。
+
 
 有 LKG 的同步失败会在账户模型页提示正在使用上次成功目录、错误摘要和上次成功时间；非 Cursor 首次失败会提示正在使用默认模型；Cursor 首次失败会提示没有可用账户目录且后台会重试。统一后台循环覆盖 Claude、OpenAI、xAI、Antigravity 和 Cursor：服务 ready 后异步启动，缺目录立即同步，成功目录每 6 小时刷新，失败每 15 分钟重试；升级后若现有 `models` 尚未被对应账户 metadata catalog 完整覆盖，即使上次成功仍在 6 小时内也会立即回填。全进程模型发现并发上限为 3，同账户使用 single-flight。新增、覆盖和批量导入先原子保存，再显示“正在同步模型”并前台等待最多 20 秒；45 秒的底层任务不因前台超时取消，超时项继续在后台完成。
 
@@ -236,9 +236,9 @@ def set_disabled_by_quota(email: str, resets_at: str):
 
 ### 8.2.5 配额监控
 
-OpenAI 账户开启 `allowCredits` 且积分可用时，套餐窗口耗尽不会禁用账户。独立通知 `notifications.events.openai_credits_started`（默认开启，TG「通知设置 → 💳 OpenAI 积分续用」，Management API 为 `openaiCreditsStarted`）会提示“套餐额度已耗尽，将使用积分继续”，并说明可在账户详情关闭积分授权。它以套餐窗口达到 100% 或上游明确返回套餐限额为依据，不使用默认 95% 的禁用阈值；支出限制、积分不足、已禁用账户或失败响应不作为可继续使用积分的依据。
 
-实时 HTTP/WS 额度采样与新鲜主动用量评估共用按账户及工作区隔离的进程内去重状态。持续耗尽时成功入队一次，观察到额度恢复或已知窗口重置后可再次提醒；未知/无关窗口片段不视为恢复。总开关和事件开关仍生效，关闭或入队失败不占用提醒状态，后续新观测可重试；不是历史通知补发。进程重启后首次确认仍在使用积分时可能再提醒一次。该通知不改变积分授权、路由、禁用或恢复策略，入队也不代表 Telegram 已送达。
+
+
 
 响应头实时超限判定与 quota snapshot 持久化相互独立：先直接根据本次响应头
 执行 auto-disable，再 best-effort 写 cache。SQLite `BUSY/LOCKED/FULL/READONLY`
@@ -311,54 +311,21 @@ async def proactive_refresh_loop():
                 if remaining < 600:
                     try:
                         await force_refresh(acc["email"])
-                        tgbot.notify_admins(f"✅ Proactive refresh OK: {acc['email']}")
+
                     except Exception as e:
                         # 标记 auth_error
                         set_enabled(acc["email"], False, reason="auth_error")
-                        tgbot.notify_admins(f"⚠️ Refresh failed: {acc['email']}: {e}")
+
         except Exception as e:
             print(f"[oauth proactive] loop error: {e}")
         await asyncio.sleep(60)
 ```
 
-## 8.3 PKCE 登录流程（复用 cc-proxy 的 tgbot.py 逻辑）
 
-迁移到 `src/oauth_manager.py` + `src/telegram/menus/oauth_menu.py`：
 
-### 步骤
-1. TG Bot：用户点「新增账户」→「登录获取 Token」
-2. 生成 `code_verifier` + `code_challenge`（S256）
-3. 构建 URL：
-   ```
-   https://claude.com/cai/oauth/authorize?
-     code=true&
-     client_id=9d1c250a-e61b-44d9-88ed-5944d1962f5e&
-     response_type=code&
-     redirect_uri=https://platform.claude.com/oauth/code/callback&
-     scope=<OAUTH_SCOPES>&
-     code_challenge=<challenge>&
-     code_challenge_method=S256&
-     state=<random>
-   ```
-4. TG Bot 发给用户，要求复制回调页面上的 code（格式 `code#state`）
-5. 拆分：`code = raw.split("#", 1)[0]`
-6. 用 code + code_verifier 换 token：
-   ```python
-   resp = httpx.post(_TOKEN_URL, json={
-       "grant_type": "authorization_code",
-       "code": code,
-       "redirect_uri": _MANUAL_REDIRECT,
-       "client_id": _CLIENT_ID,
-       "code_verifier": code_verifier,
-       "state": state,
-   }, headers={"Content-Type": "application/json", "User-Agent": CLI_USER_AGENT}, timeout=15)
-   ```
-7. 拿到 `access_token` / `refresh_token` / `expires_in`
-8. 用 access_token 拉 profile 得到 email
-9. `add_account({...})`
-10. 提示用户成功
 
-## 8.4 手动设置 JSON
+
+## 8.3 手动设置 JSON
 
 用户直接粘贴：
 ```json
@@ -372,7 +339,7 @@ async def proactive_refresh_loop():
 
 验证必填字段 → 若缺 `email`，尝试用 `access_token` 调 profile 补齐 → 调 `add_account`。
 
-## 8.5 device_id 共享策略
+## 8.4 device_id 共享策略
 
 **全局唯一**的 `device_id`（持久化在 `.anthropic_proxy_ids.json`），所有 OAuth 账户共享。
 
@@ -381,7 +348,7 @@ async def proactive_refresh_loop():
 - 多账户通过 `account_uuid = uuid5(DNS, email)` 区分，二者组合成 `metadata.user_id` JSON
 - 与 Claude Code CLI 实际的行为一致（多账户切换时 device_id 不变）
 
-## 8.6 渠道选择时如何处理多 OAuth
+## 8.5 渠道选择时如何处理多 OAuth
 
 调度器筛选时把每个 OAuth 账户视为独立渠道：
 - `key = "oauth:<email>"`
@@ -390,7 +357,7 @@ async def proactive_refresh_loop():
 - 冷却独立
 - 亲和可以跨账号（同一会话可能被绑到 A 账户，若 A 禁用，下次查亲和失败，重新调度选 B，第二次响应后亲和 key 重新绑到 B——上次的缓存失效但系统仍可用）
 
-## 8.7 多 OAuth 的请求处理示例
+## 8.6 多 OAuth 的请求处理示例
 
 ```
 请求到达 model=claude-opus-4-7, messages=...
@@ -406,7 +373,7 @@ async def proactive_refresh_loop():
 → 记 perf_success(a, opus-4-7)
 ```
 
-## 8.8 从 cc-proxy 迁移单账户
+## 8.7 从 cc-proxy 迁移单账户
 
 用户自行操作：
 
@@ -425,13 +392,12 @@ async def proactive_refresh_loop():
    }
    ```
 3. 热加载（config 有 mtime 检测，无需重启）
-4. 用 TG Bot 验证 /oauth 菜单能看到账户与用量
 
-## 8.9 账户删除的二次确认
 
-TG Bot 点「删除账户」→ 弹出「确认删除 xxx@gmail.com？这将清除该账户的所有统计和绑定数据」→ 两个按钮：确认 / 取消。
+## 8.8 账户删除的二次确认
+
+
 
 确认后：
 - `oauth_manager.delete_account(email)`
 - `state_db` 清理（perf / error / affinity / quota）
-- TG 回显 `"✅ 已删除"`

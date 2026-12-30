@@ -1,4 +1,4 @@
-"""Downstream Key protection: shared guard, management API and Telegram prompt."""
+"""Downstream Key protection through the management API."""
 from __future__ import annotations
 
 import asyncio
@@ -13,8 +13,6 @@ from src.management_api.dependencies import get_management_context
 from src.management_auth import Capability
 from src.management_control.apikey import ApiKeySource
 from src.state_store import StateStore
-from src.telegram import bot, states, ui
-from src.telegram.menus import apikey_menu as menu
 from src.tests.test_management_apikey_api import build_app, session_headers
 from src.tests.test_management_apikey_control import assert_error, context, make_control
 
@@ -129,75 +127,6 @@ def test_http_protection_is_readable_but_clearing_requires_current_key_and_restr
 # additional contract families are checked against the actual buttons and state.
 PROTECTION_CALLBACKS = {"ak:clear:", "ak:clear_exec:"}
 PROTECTION_STATES = {"ak_clear_protection"}
-
-
-def _button(kb, label):
-    return next(b["callback_data"] for row in kb["inline_keyboard"] for b in row if label in b["text"])
-
-
-def _callback(data, *, chat=42, message=100):
-    bot._handle_callback({
-        "id": "cb", "data": data, "from": {"id": chat},
-        "message": {"message_id": message, "chat": {"id": chat}},
-    })
-
-
-def test_telegram_status_and_single_use_target_bound_confirmation(guard_clock, monkeypatch):
-    control, config, _, audit = make_control()
-    edits, answers = [], []
-    monkeypatch.setattr(menu, "_CONTROL", control)
-    monkeypatch.setattr(menu, "_schedule_detail_stats", lambda *args, **kwargs: None)
-    monkeypatch.setattr(states, "_states", {})
-    monkeypatch.setattr(ui, "_code_to_name", {})
-    monkeypatch.setattr(ui, "is_admin", lambda chat: chat in (42, 43))
-    monkeypatch.setattr(ui, "answer_cb", lambda cb, text=None, **kw: answers.append(text))
-    monkeypatch.setattr(ui, "edit", lambda chat, msg, text, reply_markup: edits.append((text, reply_markup)))
-    paused = trigger("busy", repeated=True)
-    listing, kb = menu._render_list()
-    _callback(_button(kb, "busy"))
-    detail, actions = edits[-1]
-    for text in (listing, detail):
-        assert "自动暂停" in text and "重复错误 2/3 次" in text and "第 1 次处罚" in text
-        assert "请求参数错误" in text and "北京时间" in text
-        assert "2026-01-01 08:00:00" in text and "2026-01-01 08:05:01" in text
-    assert "手动停用" in detail
-    open_prompt = _button(actions, "解除自动限制")
-    _callback(open_prompt)
-    prompt, kb = edits[-1]
-    assert "busy" in prompt and "处罚级别将清零" in prompt and "仍将保持手动停用" in prompt
-    assert "ccp-busy-secret" not in prompt
-    old = _button(kb, "确认解除")
-    assert {":".join(data.split(":", 2)[:2]) + ":" for data in (open_prompt, old)} == PROTECTION_CALLBACKS
-    assert {states.get_state(42)["action"]} == PROTECTION_STATES
-    assert len(old.encode()) <= 64 and paused["id"] not in old
-    _callback(_button(kb, "取消"))
-    _callback(old)
-    assert "过期" in answers[-1] and apikey_guard.status("busy") == paused
-
-    _callback(open_prompt)
-    stale = _button(edits[-1][1], "确认解除")
-    guard_clock[0] = paused["until"]
-    permanent = trigger("busy")
-    _callback(stale)
-    assert "未执行解除" in answers[-1] and apikey_guard.status("busy") == permanent
-    detail, actions = edits[-1]
-    assert "永久禁用" in detail and "需管理员解除" in detail and "连续错误 2 次" in detail
-    assert "永久禁用" in menu._render_list()[0]
-    _callback(_button(actions, "解除自动限制"))
-    confirm = _button(edits[-1][1], "确认解除")
-    _callback(confirm, chat=99)
-    _callback(confirm, chat=43)
-    _callback(confirm, message=101)
-    _callback(stale)
-    assert not audit.snapshot() and apikey_guard.status("busy") == permanent
-    _callback(confirm)
-    assert "仍为手动停用" in answers[-1] and apikey_guard.status("busy") is None
-    assert config.value["apiKeys"]["busy"]["enabled"] is False
-    assert "解除自动限制" not in str(edits[-1])
-    _callback(confirm)
-    assert "过期" in answers[-1]
-    record, = audit.snapshot()
-    assert (record.action, record.actor, record.target) == ("apikey.protection.clear", "telegram:42", "busy")
 
 
 def test_disabled_summary_counts_protected_key_once_without_changing_admin_switch(tmp_path, guard_clock, monkeypatch):

@@ -40,7 +40,6 @@
 **验收**：
 - `curl -H "x-api-key: ccp-xxx" http://localhost:18082/v1/messages -d '{}'` 返回 501 not_implemented 格式正确
 - `state.db` 和 `logs/YYYY-MM.db` 正确创建
-- TG Bot 不启动（token 为空时跳过）
 
 ## M2 — CC 伪装移植 + 渠道抽象
 
@@ -125,28 +124,17 @@
 - OAuth token 主动刷新：**用 mock 验证"剩余 < 10min 时走刷新分支"的判断逻辑**，不真实刷新
 - 所有涉及 OAuth 远端的 loop 测试必须可以通过 `DISABLE_OAUTH_NETWORK_CALLS=1` 环境变量禁用，开发期默认禁用
 
-## M6 — TG Bot 基础 + API Key 管理
 
-**目标**：能通过 TG Bot 登入管理面板。
 
 **交付**：
-- `src/telegram/bot.py`：长轮询、admin 验证、回调路由
-- `src/telegram/ui.py`：公共组件（inline_kb、编辑消息、分页）
-- `src/telegram/states.py`：user_state 管理
-- `src/telegram/menus/main.py`：主菜单
-- `src/telegram/menus/apikey_menu.py`：API Key 管理（加、删、二次确认）
 
 **验收**：
-- `/start` 正常显示面板
 - 新增/删除 API Key 后立即生效（config 热加载）
 - 非 admin 收到拒绝消息
 
-## M7 — TG Bot OAuth 管理
 
-**目标**：能在 TG Bot 中管理多 OAuth。
 
 **交付**：
-- `src/telegram/menus/oauth_menu.py`：
   - 列表视图（含用量展示）
   - 账户详情
   - PKCE 登录
@@ -161,12 +149,10 @@
 - 删除账户后 `state_db` 级联清理（perf/error/affinity/quota）
 - PKCE 真实登录流程、刷新 token、刷新用量、启停 **由用户在最终部署时自行验证**
 
-## M8 — TG Bot 渠道管理 + 测试面板
 
 **目标**：能完整管理第三方 API 渠道。
 
 **交付**：
-- `src/telegram/menus/channel_menu.py`：
   - 列表视图（含总用量从当月 log.db 聚合）
   - 渠道详情（按模型 per-row 展示状态）
   - 添加向导（4 步）
@@ -181,13 +167,10 @@
 - 重命名渠道后，`state.db` 的 `perf_stats` / `channel_errors` / `cache_affinities` 全部跟着改名
 - 删除渠道后 state.db 无遗留
 
-## M9 — TG Bot 统计 + 日志
 
 **目标**：可观测性完备。
 
 **交付**：
-- `src/telegram/menus/stats_menu.py`：时间范围 × 分组维度（4×4）
-- `src/telegram/menus/logs_menu.py`：列表 + 详情（含重试链）
 - `log_db.py` 的跨月聚合查询支持
 
 **验收**：
@@ -195,12 +178,10 @@
 - 按渠道/模型/Key 分组结果正确
 - 重试链在详情页清晰展示每次尝试的 outcome
 
-## M10 — TG Bot 系统设置
 
 **目标**：可在不 SSH 改文件的前提下调整所有关键参数。
 
 **交付**：
-- `src/telegram/menus/system_menu.py`：
   - 超时设置
   - 错误阶梯
   - 评分参数
@@ -231,7 +212,6 @@
 2. **M4 的故障转移是最复杂的一块**：流式 + 首包锁 + 超时四态，建议用 mock 上游（`pytest-asyncio` + `httpx.MockTransport`）做全面的单元测试。
 3. **M3 的 fingerprint 对称性必须有单元测试保证**：这是亲和正确性的基石。
 4. 所有涉及 `config.save()` 的路径都要考虑 **写入原子性**（tmp + os.replace），避免部分写入导致 JSON 损坏。
-5. TG Bot 开发时先把 menus 的文本模板固定，再接通真实 state.db 数据；避免同时调试两侧。
 
 ## 风险项
 
@@ -241,5 +221,4 @@
 | 亲和指纹算法错误 → 缓存失效成本 | fingerprint 单元测试；上线后观察 `cache_read_tokens` 占比变化 |
 | 多渠道并发时的热加载竞态 | `config.save()` 后原子 replace；`registry.rebuild_from_config()` 是幂等的 |
 | state.db 长期膨胀 | affinity 定期清理；perf_stats 无永久数据（受滑动窗口限制） |
-| TG Bot 长消息被截断 | 所有菜单检查长度并标注"已截断"；复杂数据分页 |
 | 首包文本黑名单误杀 | 默认空；用户自行配置；记录到日志便于审查 |

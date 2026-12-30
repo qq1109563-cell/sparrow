@@ -748,8 +748,7 @@ class TestUpdaterAndApiIntegration:
         assert "受管源码摘要发生变化" in detail
         assert updater.load_state()["stage"] == updater.STAGE_STAGED
 
-    def test_management_api_and_telegram_expose_modified_files(self, monkeypatch, tmp_path):
-        from src.telegram.menus import update_menu
+    def test_management_api_exposes_modified_files(self, monkeypatch, tmp_path):
 
         app, _, fixture = build_auxiliary_app(tmp_path)
         report = source_integrity._build_report(
@@ -796,11 +795,3 @@ class TestUpdaterAndApiIntegration:
             assert "src/failover.py" in log
             assert "src/local_patch.py" in log
             assert "不提供强制更新" in log
-
-        # Verify Telegram menu displays the modified files directly when stage is blocked.
-        edits: list[str] = []
-        monkeypatch.setattr(update_menu, "_CONTROL", fixture.controls.updates)
-        monkeypatch.setattr(update_menu.ui, "answer_cb", lambda *a, **kw: None)
-        monkeypatch.setattr(update_menu.ui, "edit", lambda chat_id, msg_id, text, reply_markup=None: edits.append(text))
-        update_menu._stage(42, 77, "cb-1", "v0.36.11")
-        assert any("src/failover.py" in text and "src/local_patch.py" in text for text in edits)

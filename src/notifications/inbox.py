@@ -25,7 +25,7 @@ def _plain(value):
 
 
 def remember(event_key, text):
-    """Keep a legacy Telegram text for the console; failures never reach the sender."""
+    """Keep a legacy notification text for the console."""
     try:
         raw = str(text or "")
         first = raw.split("\n", 1)[0]
@@ -141,8 +141,7 @@ def _entries(notifications):
         kind = _event_type(db, latest)
         if kind not in CATALOG:
             continue
-        # Self-deleting Telegram notices are transient confirmations, not inbox entries.
-        if CATALOG[kind].auto_delete or not enabled(kind, notifications):
+        if not enabled(kind, notifications):
             continue
         last = float(incident.get("last_at") or 0)
         rows.append(("inc:" + key, last, lambda key=key, incident=incident, latest=latest: _built(key, incident, latest)))

@@ -942,22 +942,3 @@ class TestConfig:
         assert cfg["enabled"] is True
         assert cfg["targetLanguage"] == "English"  # 默认补齐
         assert cfg["timeoutSeconds"] == 10
-
-
-# ─── TG 菜单模块可导入 ───────────────────────────────────────────
-
-class TestMenuImport:
-    def test_translation_menu_importable(self):
-        from src.telegram.menus import translation_menu
-        assert hasattr(translation_menu, "handle_callback")
-        assert hasattr(translation_menu, "handle_text_state")
-        assert hasattr(translation_menu, "show")
-        assert hasattr(translation_menu, "send_new")
-
-    def test_languages_list(self):
-        from src.telegram.menus import translation_menu
-        langs = [v for v, _ in translation_menu._LANGUAGES]
-        assert "English" in langs
-        assert "Japanese" in langs
-        assert "Chinese" in langs
-        assert "Malay" in langs

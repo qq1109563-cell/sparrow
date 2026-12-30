@@ -74,7 +74,6 @@ def _write_config(tmp_dir: str, protocol: str) -> None:
         }],
         "stateDbPath": os.path.join(tmp_dir, "state.db"),
         "logDir":      os.path.join(tmp_dir, "logs"),
-        "telegram": {"botToken": "", "adminIds": []},
         "oauth": {"mockMode": True},
         "network": {
             "dns": {

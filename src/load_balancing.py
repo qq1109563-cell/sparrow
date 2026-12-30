@@ -9,7 +9,7 @@ Priority 调度使用两层统一顺序：
 并发等候选过滤仍由 scheduler/matrix 在排序前完成；亲和仍在排序后生效。
 
 旧版 ``priorityOrders.anthropic/openai`` 只用于首次迁移和兼容读取，不再作为
-Telegram 的配置入口。迁移时保持每个旧家族内部相对顺序，并以 registry 原始
+外部配置入口。迁移时保持每个旧家族内部相对顺序，并以 registry 原始
 顺序打破相同 family rank，尽量接近旧版的实际行为。
 """
 

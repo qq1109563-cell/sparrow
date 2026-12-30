@@ -266,17 +266,6 @@ def test_review_pretransport_persistence_failure_not_stranded_as_queued(review, 
         f'worker consumed both queue entries; states={stranded_states}, next observation accepted={retry_accepted}')
 
 
-def test_review_ordinary_event_gc_accepts_safe_operation_summary(review):
-    """Positive boundary control: operation summaries are policy rows, not events."""
-    from src.notifications.actions import _record_operation
-    _record_operation(quota(review).record(), 'refresh_usage', 11, {'id': 'review-op', 'status': 'running'})
-    assert emit(quota(review))
-    review.drain()
-    store.recover_queue()
-    assert store.get('policy', 'operation:review-op')['status'] == 'unknown'
-    assert all('event_type' in row for row in store.items('events').values())
-
-
 def test_review_completed_operation_cannot_contain_failed_stages(review):
     event = NotificationEvent('operation.completed', review.subject, Effect('confirmed', 'saved'),
         {'operation': '初始化', 'result': '各阶段已完成', 'saved': True,
@@ -327,21 +316,6 @@ def test_review_gc_preserves_unsubmitted_outbox_event(review, monkeypatch):
     review.drain()
     assert len([p for m, p in review.calls if m == 'sendMessage']) == 2, 'GC deleted the queued first event and both deliveries; worker silently skipped them'
     assert {r['state'] for r in rows_for(first)} == {'sent'}
-
-
-def test_review_operation_summary_policy_is_bounded_independently(review):
-    from src.notifications.actions import _record_operation
-    now = store.time.time()
-    summary = {'kind': 'operation', 'generation': review.subject.generation,
-               'action': 'refresh_usage', 'actor': 11, 'status': 'succeeded', 'at': now}
-    store.mutate('policy', lambda rows: rows.update({f'operation:old-{n}':
-        {**summary, 'id': f'old-{n}'} for n in range(8000)}))
-    _record_operation(quota(review).record(), 'refresh_usage', 11,
-                      {'id': 'one-more', 'status': 'succeeded'})
-    summary_count = len(store.items('policy'))
-    ordinary_accepted = emit(quota(review))
-    assert summary_count <= 8000 and ordinary_accepted, (
-        f'operation summaries bypass cap: {summary_count}; unrelated ordinary event accepted={ordinary_accepted}')
 
 
 def test_review_capture_order_prevents_stale_fault_after_new_recovery(review):

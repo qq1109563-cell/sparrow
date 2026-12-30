@@ -1,4 +1,4 @@
-"""Regression coverage for partial Codex quota observations and TG display."""
+"""Regression coverage for partial Codex quota observations."""
 from __future__ import annotations
 
 import json
@@ -7,8 +7,7 @@ import time
 import pytest
 
 from src.tests.test_openai_oauth_quota import (
-    _import_modules, _setup, _add_openai, _MockResp, _UiRecorder,
-    _preheat_oauth_menu_windows, _low_wham,
+    _import_modules, _setup, _add_openai, _MockResp, _low_wham,
 )
 
 
@@ -249,51 +248,6 @@ def test_new_header_family_does_not_resample_throttled_codex(m, monkeypatch):
     assert row["codex_credits_balance"] == "9"
     assert json.loads(row["codex_window_observations"])["five_hour"]["observed_at"] == base * 1000
     assert {f["limit_id"] for f in json.loads(row["codex_rate_limits"])} == {"codex", "gpt_reserve"}
-
-
-@pytest.mark.parametrize("mode", ["used", "remaining"])
-@pytest.mark.parametrize("source", ["headers", "wham"])
-def test_tg_detail_renders_credits_and_named_limits(m, monkeypatch, source, mode):
-    key, channel = _account(m, f"tg-{source}-{mode}")
-    menu = m["oauth_menu"]
-    monkeypatch.setattr(menu, "_usage_display_mode", lambda: mode)
-    if source == "headers":
-        m["failover"]._maybe_record_codex_snapshot(channel, _MockResp({
-            "x-codex-primary-used-percent": "10", "x-codex-primary-window-minutes": "300",
-            "x-codex-credits-balance": "9.5", "x-codex-credits-unlimited": "true",
-            "x-gpt-reserve-limit-name": "Reserve <&>",
-            "x-gpt-reserve-primary-used-percent": "20", "x-gpt-reserve-primary-window-minutes": "60",
-            "x-gpt-reserve-primary-reset-after-seconds": "3600",
-        }))
-    else:
-        usage = m["openai_provider"].normalize_wham_usage({
-            "rate_limit": {"primary_window": {"used_percent": 10, "limit_window_seconds": 18000}},
-            "credits": {"balance": "9.5", "unlimited": True},
-            "additional_rate_limits": [{
-                "metered_feature": "gpt-reserve", "limit_name": "Reserve <&>",
-                "normal_model_slug": "gpt-5.4",
-                "rate_limit": {"primary_window": {
-                    "used_percent": 20, "limit_window_seconds": 3600, "reset_after_seconds": 3600,
-                }},
-            }],
-        })
-        m["state_db"].quota_save(key, {
-            **m["oauth_manager"].flatten_usage(usage), "raw_data": json.dumps(usage),
-        })
-    _preheat_oauth_menu_windows(m)
-    rec = _UiRecorder()
-    monkeypatch.setattr(m["ui"], "api", rec)
-    menu.on_view(42, 100, "cb", m["ui"].register_code(key))
-    sent = rec.last("editMessageText")
-    assert sent
-    text = sent["text"]
-    credit_line = next(line for line in text.splitlines() if "Credits:" in line)
-    # Unlimited is the primary display state; do not mix it with a finite balance.
-    assert "不限量" in credit_line and "余额" not in credit_line and "$" not in credit_line
-    quota_line = next(line for line in text.splitlines() if "Reserve &lt;&amp;&gt;" in line)
-    assert "1h" in quota_line and "重置:" in quota_line
-    assert ("剩余 80%" if mode == "remaining" else "已用 20%") in quota_line
-    assert "⏱ 5h" in text and "Codex 原始窗口" not in text
 
 
 def test_codex_reset_at_accepts_seconds_but_not_milliseconds_or_bad_values(m):

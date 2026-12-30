@@ -1,7 +1,7 @@
 """#31: real ASGI ingress/failover/WorkBuddy channels, mock upstream only.
 
 Launch via src/tests/isolated_pytest.py. No server lifespan, live credentials,
-OAuth refresh, upstream network, or Telegram services are used.
+OAuth refresh or upstream network services are used.
 """
 from __future__ import annotations
 

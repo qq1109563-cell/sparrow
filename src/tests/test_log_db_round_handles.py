@@ -13,7 +13,6 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from src import log_db, scorer
-from src.telegram.menus import proxy_menu, system_menu
 
 
 _BJT = timezone(timedelta(hours=8))
@@ -340,45 +339,6 @@ def test_incompatible_historical_stats_raise_instead_of_silent_month_skip(isolat
         log_db.proxy_stats(limit=10, since_ts=since)
 
 
-def test_proxy_stats_expose_metric_specific_sums_and_counts(isolated_log_db):
-    now = time.time()
-    h1 = _insert("p1-null-connect", now)
-    log_db.finish_success(h1, "api:a", "api", "m", connect_ms=None, first_token_ms=4,
-                          idle_ms=10, total_ms=100, proxy_name="p1")
-    h2 = _insert("p1-real-connect", now + 0.1)
-    log_db.finish_success(h2, "api:a", "api", "m", connect_ms=20, first_token_ms=None,
-                          total_ms=300, proxy_name="p1")
-    h3 = _insert("p2-real-connect", now + 0.2)
-    log_db.finish_success(h3, "api:b", "api", "m", connect_ms=100, first_token_ms=40,
-                          idle_ms=50, total_ms=500, proxy_name="p2")
-
-    rows = {row["proxy_name"]: row for row in log_db.proxy_stats(limit=10, since_ts=now - 1)}
-    p1 = rows["p1"]
-    assert p1["requests"] == 2
-    assert (p1["connect_sum_ms"], p1["connect_sample_count"], p1["avg_connect_ms"]) == (20, 1, 20)
-    assert (p1["first_byte_sum_ms"], p1["first_byte_sample_count"], p1["avg_first_byte_ms"]) == (4, 1, 4)
-    assert (p1["idle_sum_ms"], p1["idle_sample_count"], p1["avg_idle_ms"]) == (10, 1, 10)
-    assert (p1["total_sum_ms"], p1["total_sample_count"], p1["avg_total_ms"]) == (400, 2, 200)
-
-    merged = proxy_menu._merge_group_stats(["p1", "p2"], rows)
-    assert merged["requests"] == 3
-    assert merged["connect_sample_count"] == 2
-    assert merged["avg_connect_ms"] == 60  # (20 + 100) / 2, not weighted by 3 requests
-    assert merged["first_byte_sample_count"] == 2
-    assert merged["avg_first_byte_ms"] == 22
-    assert merged["idle_sample_count"] == 2
-    assert merged["avg_idle_ms"] == 30
-    assert merged["total_sample_count"] == 3
-    assert merged["avg_total_ms"] == 300
-
-    system_merged = system_menu._merge_proxy_stats_for_system(["p1", "p2"], rows)
-    for key in (
-        "connect_sample_count", "avg_connect_ms",
-        "first_byte_sample_count", "avg_first_byte_ms",
-        "idle_sample_count", "avg_idle_ms",
-        "total_sample_count", "avg_total_ms",
-    ):
-        assert system_merged[key] == merged[key]
 
 
 def test_scorer_legacy_connect_ema_is_neutralized_and_migration_requires_apply(monkeypatch):

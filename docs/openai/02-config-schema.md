@@ -83,8 +83,6 @@
 **不追加字段**。`oauthAccounts[]` 永远是 anthropic 家族，对应 `OAuthChannel` 的 `protocol="anthropic"`（类属性硬编码，不从 config 读）。
 
 ## 2.5 不可热加载的字段
-
-`listen.*` / `stateDbPath` / `openai.store.dbPath` / `logDir` / `telegram.*`
 需重启。其余 `openai.*` 字段支持热加载。
 
 除 `openai.store.dbPath` 外，新增的 `openai.*` / `channels[].protocol` / `apiKeys[].allowedProtocols` 支持热加载（`config.update` 触发 `registry.rebuild_from_config`，后者按新 `protocol` 重新实例化渠道）。

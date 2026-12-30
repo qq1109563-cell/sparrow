@@ -231,102 +231,6 @@ def test_narrow_update_does_not_touch_other_summary_columns() -> None:
 # ─── 展示 ─────────────────────────────────────────────────────────
 
 
-def _ui():
-    from src.telegram import ui
-
-    return ui
-
-
-def test_list_row_appends_the_reroute_mark_after_the_timing_line() -> None:
-    ui = _ui()
-    text = ui.fmt_log_entry_body({
-        "requested_model": "gpt-5.6-sol",
-        "final_model": "gpt-5.6-sol",
-        "final_channel_type": "oauth",
-        "status": "success",
-        "total_time_ms": 33300,
-        "upstream_actual_model": "gpt-5.6-terra",
-    })
-    lines = [line for line in text.splitlines() if line.strip()]
-    assert lines[-1] == "  ⚠️ 上游模型变更：→ <code>gpt-5.6-terra</code>"
-    # 变更行只写上游报告的模型，不重复请求模型或声称能力降低。
-    assert "gpt-5.6-sol" not in lines[-1]
-
-
-def test_list_row_uses_the_api_wording_for_an_api_channel() -> None:
-    ui = _ui()
-    text = ui.fmt_log_entry_body({
-        "requested_model": "gpt-4o",
-        "final_model": "gpt-4o",
-        "final_channel_type": "api",
-        "status": "success",
-        "upstream_actual_model": "gpt-4o-2024-08-06",
-    })
-    assert "与调用模型不一致：↓ <code>gpt-4o-2024-08-06</code>" in text
-    assert "模型降级" not in text
-
-
-def test_list_row_marks_a_safety_review_without_a_model_name() -> None:
-    ui = _ui()
-    text = ui.fmt_log_entry_body({
-        "requested_model": "gpt-5.6-sol",
-        "final_model": "gpt-5.6-sol",
-        "final_channel_type": "oauth",
-        "status": "success",
-        "safety_review": '{"use_cases":["cyber"]}',
-    })
-    assert "🛡️ 本次请求被标记为需要额外安全审查（响应可能较慢）" in text
-    assert "cyber" not in text          # 列表页不带原因
-    assert "gpt-5.6-terra" not in text
-
-
-def test_list_row_is_unchanged_without_any_signal() -> None:
-    ui = _ui()
-    text = ui.fmt_log_entry_body({
-        "requested_model": "gpt-5.6-sol",
-        "final_model": "gpt-5.6-sol",
-        "final_channel_type": "oauth",
-        "status": "success",
-    })
-    assert "模型降级" not in text
-    assert "安全审查" not in text
-
-
-def test_list_row_escapes_the_upstream_model() -> None:
-    ui = _ui()
-    text = ui.fmt_log_entry_body({
-        "requested_model": "gpt-5.6-sol",
-        "final_model": "gpt-5.6-sol",
-        "final_channel_type": "oauth",
-        "status": "success",
-        "upstream_actual_model": "<script>x</script>",
-    })
-    assert "<script>" not in text
-    assert "&lt;script&gt;" in text
-
-
-def test_detail_page_shows_the_review_reason_and_keeps_it_out_of_the_bottom() -> None:
-    from src.telegram.menus import logs_menu
-
-    text = logs_menu._render_detail({
-        "log": {
-            "request_id": "rid",
-            "requested_model": "gpt-5.6-sol",
-            "final_model": "gpt-5.6-sol",
-            "final_channel_type": "oauth",
-            "status": "success",
-            "upstream_actual_model": "gpt-5.6-terra",
-            "safety_review": '{"use_cases":["cyber"],"reasons":["policy"]}',
-        },
-    })
-    assert "上游模型变更" in text
-    assert "gpt-5.6-terra" in text
-    assert "cyber" in text and "policy" in text
-
-
-# ─── 静音与节流 ───────────────────────────────────────────────────
-
-
 def test_a_mute_suppresses_only_its_own_channel() -> None:
     from src import state_db
 
@@ -360,13 +264,6 @@ def test_only_an_oauth_channel_alert_is_notified() -> None:
     assert model_reroute.notify_reroute(api_obs) is False
 
 
-def test_the_alert_carries_three_mute_buttons() -> None:
-    buttons = model_reroute.build_mute_buttons("oauth:openai:test@example.com")
-    labels = [b["text"] for row in buttons["inline_keyboard"] for b in row]
-    assert len(labels) == 3
-    assert any("今天" in label for label in labels)
-    assert any("7 天" in label for label in labels)
-    assert any("永久" in label for label in labels)
 
 
 def test_throttle_sends_only_once_inside_the_two_hour_window(env, monkeypatch) -> None:

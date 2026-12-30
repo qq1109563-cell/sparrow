@@ -80,7 +80,7 @@ class OAuthAccountSummary:
     disabled_model_count: int
     credential_configured: bool
     revision: str
-    # Round 3: TG list-card facts (account_card.py); filled for returned items.
+    # List-card facts (account_card.py); filled for returned items.
     card: dict | None = None
     restrictions: tuple[dict, ...] = ()
 
@@ -106,7 +106,7 @@ class OAuthLocalStats:
     input_tokens: int
     output_tokens: int
     cost_usd: float | None
-    # Round 3: full TG period statistics + period label (account_card.py).
+    # Full period statistics and period label (account_card.py).
     details: dict | None = None
 
 
@@ -140,7 +140,7 @@ class OAuthAccountDetail:
     workbuddy: dict | None = None
     zhipu: dict | None = None
     qoder: dict | None = None
-    # Telegram-parity structured usage (see usage_sections.py) and OpenAI's
+    # Structured usage (see usage_sections.py) and OpenAI's
     # workspace-local 「允许使用积分」 switch (None for other providers).
     usage_sections: tuple = ()
     usage_fetched_at: str | None = None
@@ -337,13 +337,6 @@ class OAuthSettings:
 
 
 @dataclass(frozen=True, slots=True)
-class TelegramOAuthPreferences:
-    usage_display_mode: OAuthUsageDisplayMode
-    quota_progress_bar: bool
-    revision: str
-
-
-@dataclass(frozen=True, slots=True)
 class OperationHandle:
     operation_id: str
     kind: str
@@ -351,3 +344,4 @@ class OperationHandle:
 
 JsonObject = Mapping[str, object]
 StringSequence = Sequence[str]
+

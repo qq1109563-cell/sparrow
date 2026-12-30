@@ -13,9 +13,6 @@ from src.mcp import catalog
 from src.oauth_ids import account_key
 from src.tests.test_search_service import setup, backend  # noqa: F401
 from src.tests.test_search_call_log import search_log, _rows  # noqa: F401
-from src.tests.test_search_management import (  # noqa: F401
-    memory, ctx, control, tg, buttons, callback, latest, search_workers,
-)
 from src.tests.test_zhipu_provider import credential
 
 
@@ -212,34 +209,3 @@ async def test_timeout_and_cancellation(setup, monkeypatch):
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
-
-
-def test_management_hybrid_credentials_and_menu(memory, control, ctx, tg):
-    from src.telegram.menus import search_menu
-    from src.management_api.schemas.search import SearchBackendCreate, SearchSettingsData
-    from src.management_control import ManagementError
-    account = credential("api_key", generationId="search-management")
-    memory.value["oauthAccounts"] = [account]
-    before = copy.deepcopy(memory.value)
-    assert control.accounts(ctx, "zhipu")[0]["credentialConfigured"]
-    assert memory.value == before
-    body = SearchBackendCreate(type="zhipu", id="zhipu-cn", apiKeys=["standalone"], accountIds=[account_key(account)])
-    view = control.add_backend(ctx, body.model_dump(exclude_none=True))
-    SearchSettingsData.model_validate(view)
-    row = next(row for row in view["backends"] if row["id"] == "zhipu-cn")
-    assert row["keyCount"] == row["accountCount"] == 1
-    assert "standalone" not in json.dumps(view) and "fixture.secret" not in json.dumps(view)
-    for patch in ({"model": "GLM-5.3"}, {"endpoint": "https://wrong.test"}):
-        with pytest.raises(ManagementError):
-            control.patch_backend(ctx, "zhipu-cn", patch)
-    control.patch_backend(ctx, "zhipu-cn", {"endpoint": "https://api.z.ai", "allowDisabledAccounts": True})
-    assert not control.models(ctx, "zhipu-cn")["supported"]
-    code = search_menu._code("zhipu-cn")
-    callback("srch:backend:" + code)
-    page = latest(tg)
-    actions = [b["callback_data"] for b in buttons(page)]
-    assert "srch:keys:" + code in actions and "srch:accounts:" + code in actions and "srch:extract:" + code in actions
-    assert "srch:models:" + code not in actions
-    assert "共享套餐额度" in page["text"]
-    callback("srch:endpoint:" + code)
-    assert "https://api.z.ai" in latest(tg)["text"]

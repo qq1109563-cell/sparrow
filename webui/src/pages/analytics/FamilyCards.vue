@@ -26,7 +26,7 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <Card title="按家族汇总" subtitle="按上游协议家族分别统计，与 Telegram「统计汇总」的分段一致">
+  <Card title="按家族汇总" subtitle="按上游协议家族分别统计">
     <template #icon><Shapes /></template>
     <div v-if="loading && !families" class="grid"><Skeleton v-for="i in 2" :key="i" h="150px" r="10px" /></div>
     <Empty v-else-if="!rows.length" title="这段时间没有请求" />

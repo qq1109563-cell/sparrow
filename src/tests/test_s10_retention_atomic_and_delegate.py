@@ -11,8 +11,6 @@ import pytest
 
 from src import config, log_db
 from src.management_control.observability import RetentionControl
-from src.management_control.observability.common import telegram_context
-from src.management_control.system.telegram_retention import TelegramRetentionAdapter
 from src.tests.management_observability_support import build_client, fake_controls
 
 
@@ -247,36 +245,3 @@ def test_plan_id_round_trip_commit_and_cancel_with_real_control_and_log_db(
     assert config.get()["logRetention"] == {"mode": "days", "days": 30}
     assert not os.path.exists(old_path)
     client.close()
-
-
-def test_real_retention_control_is_the_sync_telegram_delegate(
-    real_retention_store,
-):
-    config.update(
-        lambda cfg: cfg.__setitem__("logRetention", {"mode": "forever", "days": None}),
-    )
-    old = datetime.now(tz=_BJT) - timedelta(days=500)
-    old_path = _create_month(
-        real_retention_store["logs"], old.strftime("%Y-%m"), [("tg-expired", old.timestamp())],
-    )
-    control = RetentionControl(log_db=log_db, config=config)
-    adapter = TelegramRetentionAdapter(control)
-    context = telegram_context("retention-sync-delegate")
-    assert adapter.control is control
-
-    adapter.set_log_store_bodies(context, False)
-    assert config.get()["logStoreBodies"] is False
-    plan = adapter.create_plan(context, 30)
-    progress: list[str] = []
-    result = adapter.commit_plan(
-        context,
-        plan,
-        progress=lambda event: progress.append(str(event.get("phase"))),
-    )
-    assert result["ok"] is True
-    assert progress[0] == "item_start" and progress[-1] == "item_done"
-    assert config.get()["logRetention"] == {"mode": "days", "days": 30}
-    assert not os.path.exists(old_path)
-    # Completion is synchronous: policy/data effects exist before the call returns.
-    assert adapter.set_forever(context)["ok"] is True
-    assert config.get()["logRetention"] == {"mode": "forever", "days": None}

@@ -2,9 +2,7 @@
 from __future__ import annotations
 
 import json
-import threading
 import time
-from concurrent.futures import Future
 
 import pytest
 from src import config, model_metadata, model_pricing, oauth_manager as om, state_db
@@ -13,8 +11,6 @@ from src.management_control.errors import ManagementError
 from src.management_control.oauth import OAuthControl, OAuthProvider, CreateOAuthAccountCommand, JsonCredential
 from src.oauth.zhipu import common
 from src.tests.zhipu_pat_fixtures import envelope
-from src.telegram import states, ui
-from src.telegram.menus import oauth_menu as menu, zhipu_oauth_menu as zh
 from src.tests.test_workbuddy_lifecycle import context
 from src.tests.test_zhipu_provider import account_env, credential, quota, window
 
@@ -82,26 +78,7 @@ def onboarding(account_env, monkeypatch):
 
     monkeypatch.setattr(common, "request", wire)
     monkeypatch.setattr(model_pricing, "refresh_remote_catalog_sync", download)
-    monkeypatch.setattr(zh, "control", control)
-    monkeypatch.setattr(menu, "oauth_control", control)
-    futures = []
-    start_refresh = control.backend.start_account_model_refresh
-    def start(account_id):
-        future = start_refresh(account_id)
-        futures.append(future)
-        return future
-    monkeypatch.setattr(control.backend, "start_account_model_refresh", start)
     yield control, calls, downloads, failure
-    for future in futures:
-        # Join all fixture-owned work before restoring patches. A project bind
-        # may intentionally retire the old shell before its queued sync starts;
-        # callers assert the live account's result, not success of retired work.
-        future.exception(10)
-    for thread in threading.enumerate():
-        if thread.name == "oauth-model-sync-ui":
-            thread.join(3)
-    states.pop_state(42)
-
 
 def create(control, mode="api_key", site="bigmodel"):
     return control.create_account(context(), CreateOAuthAccountCommand(
@@ -171,33 +148,6 @@ def test_confirmed_reimport_initializes_once_not_during_conflict(onboarding):
     assert_initialized(result, calls, downloads)
 
 
-@pytest.mark.parametrize("site", ["bigmodel", "zai"])
-def test_tg_key_paste_initializes_and_reports_without_any_refresh_click(onboarding, monkeypatch, site):
-    _, calls, downloads, _ = onboarding
-    messages, initialized = [], threading.Event()
-    monkeypatch.setattr(ui, "answer_cb", lambda *a, **kw: None)
-    def send(chat, text, **kwargs):
-        messages.append(text)
-        return {"result": {"message_id": 901}}
-    def edit(chat, message_id, text, **kwargs):
-        messages.append(text)
-        if "操作已完成" in text and "模型目录：已完成" in text:
-            initialized.set()
-    monkeypatch.setattr(ui, "send", send)
-    monkeypatch.setattr(ui, "edit", edit)
-    assert menu.handle_callback(42, 900, "cb", "oa:zh:key:" + site)
-    assert menu.handle_text_state(42, "oa_zh_input", "fixture.secret")
-    state = states.get_state(42)
-    assert state["action"] == "oa_zh_name"
-    assert initialized.wait(10)
-    summary = next(text for text in messages if "操作已完成" in text and "模型目录：已完成" in text)
-    assert "额度快照：已完成" in summary and "模型目录：已完成" in summary and "元数据：已完成" in summary
-    assert "正在同步" not in summary
-    assert state_db.quota_load(state["data"]["key"])
-    assert len([url for url in calls if "/quota/limit" in url]) == 1
-    assert len([url for url in calls if "client/configs" in url]) == 1
-    assert len([url for url in calls if url.endswith("/api/anthropic/v1/models")]) == 1
-    assert downloads == [True]
 
 
 @pytest.mark.parametrize("failed_stage", ["quota", "models", "metadata"])
@@ -223,47 +173,3 @@ def test_auto_metadata_disabled_is_preserved(onboarding):
     outcome = result.post_save["model_sync_future"].result(timeout=10)
     assert outcome["metadata_sync"]["status"] == "skipped" and not downloads
     assert result.post_save["usage_error"] is None and om.get_account(result.account_id)["models"]
-
-
-@pytest.mark.parametrize("worker_timeout", [False, True])
-def test_tg_pending_message_updates_on_same_future_completion(onboarding, monkeypatch, worker_timeout):
-    control, _, _, _ = onboarding
-    entry = credential(); om.add_account(entry); key = om.get_account_key(entry)
-    future = Future()
-    messages, waiting = [], threading.Event()
-    monkeypatch.setattr(control, "model_sync_foreground_timeout_seconds", lambda: 0)
-    monkeypatch.setattr(ui, "send", lambda *a, **k: {"result": {"message_id": 901}})
-    def edit(chat, message_id, text, **kwargs):
-        assert message_id == 901
-        messages.append(text)
-        waiting.set()
-    monkeypatch.setattr(ui, "edit", edit)
-    menu._foreground_account_model_sync(42, key, provider="zhipu", label="test", post_save={
-        "model_sync_future": future, "usage": {"zhipu": {"windows": {"five_hour": {"utilization": 0}}}}})
-    assert waiting.wait(3)
-    assert "模型目录：仍在后台进行" in messages[-1] and "请同步上游模型" not in messages[-1]
-    if worker_timeout:
-        future.set_exception(TimeoutError())
-    else:
-        future.set_result({"action": "updated", "models": 2, "metadata_sync": {"status": "succeeded"}})
-    # A callback registered just after set_result still runs on that same Future.
-    finished = threading.Event()
-    future.add_done_callback(lambda _: finished.set())
-    assert finished.wait(3)
-    # Join only the UI worker associated with this local test to avoid teardown races.
-    for thread in threading.enumerate():
-        if thread.name == "oauth-model-sync-ui":
-            thread.join(3)
-    assert len(messages) == 2 and ("操作部分未完成" if worker_timeout else "操作已完成") in messages[-1]
-    assert ("模型目录：未完成" if worker_timeout else "元数据：已完成") in messages[-1]
-
-
-@pytest.fixture(autouse=True)
-def structured_operation_wire(monkeypatch):
-    from src.tests.notification_helpers import ui_operation_transport
-    ui_operation_transport(monkeypatch)
-    yield
-    import threading
-    for worker in threading.enumerate():
-        if worker.name == "oauth-model-sync-ui":
-            worker.join(25)

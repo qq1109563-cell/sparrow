@@ -10,13 +10,10 @@ import pytest
 from src import config, network, oauth_manager as om, state_db
 from src.oauth.zhipu import actions, auth, common, runtime
 from src.oauth.zhipu.common import request as real_request
-from src.telegram import ui, states
-from src.telegram.menus import zhipu_oauth_menu as zh
 from src.tests.test_workbuddy_lifecycle import context
 from src.tests.test_zhipu_provider import account_env, credential
 from src.tests.test_zhipu_management import ctl, reset_env
 from src.tests.test_zhipu_onboarding import onboarding
-from src.tests.test_zhipu_callback_login import callback_env, callback
 
 
 @pytest.mark.parametrize("phase,exception,unsent", [
@@ -122,19 +119,6 @@ def test_legacy_connect_failure_is_recoverable_but_read_failure_is_not():
         assert not actions._known_unsent_creation(dict(base, **patch))
 
 
-def test_fresh_login_initializes_in_shared_control_without_tg_repair(callback_env):
-    control, observed, _ = callback_env
-    from src.management_control.oauth.menu_bridge import telegram_context
-    flow = control.start_zhipu_callback_login(telegram_context(42), site="bigmodel")
-    poll = control.submit_zhipu_callback(telegram_context(42), flow.flow_id, flow.flow_secret, callback(flow))
-    result = control._flows.zhipu.completed_result(telegram_context(42).actor.subject_id, flow.flow_id, flow.flow_secret)
-    result.post_save["model_sync_future"].result(10)
-    saved = om.get_account(poll.account_id)
-    assert saved["project_id"] == "project" and saved["project_key_id"] == "existing-id"
-    assert saved["zhipu_reset_status"]["data"]["available_week_resets"] == []
-    assert result.post_save["usage"] and om.account_model_selection(saved)["effective_models"]
-    assert sum("client/configs" in url for url, _ in observed) == 1
-    assert sum(url.endswith("/access_tokens") for url, _ in observed) == 1
 
 
 def test_card_network_failure_does_not_discard_previous_snapshot_or_key(reset_env, monkeypatch):
@@ -173,16 +157,6 @@ def test_action_failure_http_schema_keeps_diagnostics_without_key_id():
     assert "private-id" not in json.dumps(value)
 
 
-def test_card_timestamps_and_history_are_human_readable(reset_env, monkeypatch):
-    control,key,state,_=reset_env
-    monkeypatch.setattr(zh,"control",control)
-    messages=[]
-    monkeypatch.setattr(ui,"edit",lambda chat,mid,text,**kw:messages.append((text,kw)))
-    zh._reset_page(42,500,key)
-    rendered=str(messages[-1])
-    assert "到期 20" in rendered and str(state["calls"][0][1].get("account_key")) not in rendered
-    assert "create_key" not in rendered
-    states.pop_state(42)
 
 
 def test_created_location_404_relists_on_resume_without_recreating(reset_env, monkeypatch):

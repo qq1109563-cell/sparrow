@@ -70,7 +70,7 @@ def stable_revision(value: Any) -> str:
 
 
 class DomainControl:
-    """Common capability, audit, revision and Telegram-context behavior."""
+    """Common capability, audit, revision and management-context behavior."""
 
     _idempotency_lock = threading.RLock()
     _idempotency: OrderedDict[tuple[str, str, str], tuple[str, str]] = OrderedDict()
@@ -80,29 +80,17 @@ class DomainControl:
         self._audit_sink = audit_sink
         self._local = threading.local()
 
-    def bind_telegram_actor(self, chat_id: int) -> ManagementContext:
-        context = ManagementContext(
-            request_id=f"telegram:{chat_id}",
-            actor=ManagementPrincipal.administrator(
-                subject_id=f"telegram:{chat_id}",
-                auth_method=AuthMethod.TELEGRAM_ADMIN,
-                issued_at=datetime.now(timezone.utc),
-            ),
-        )
-        self._local.context = context
-        return context
-
     def current_context(self) -> ManagementContext:
         context = getattr(self._local, "context", None)
         if isinstance(context, ManagementContext):
             return context
-        # Compatibility for direct renderer/helper tests. Production Telegram
-        # entry points bind the actual chat actor before reaching a use case.
+        # Compatibility for direct renderer/helper tests. HTTP callers bind
+        # the authenticated management actor before reaching a use case.
         return ManagementContext(
-            request_id="telegram:internal",
+            request_id="management:internal",
             actor=ManagementPrincipal.administrator(
-                subject_id="telegram:internal",
-                auth_method=AuthMethod.TELEGRAM_ADMIN,
+                subject_id="management:internal",
+                auth_method=AuthMethod.MANAGEMENT_KEY,
                 issued_at=datetime.now(timezone.utc),
             ),
         )

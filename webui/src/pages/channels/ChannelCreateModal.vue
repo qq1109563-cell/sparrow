@@ -30,7 +30,7 @@ import {
 
 // New API channel as one form: provider preset, protocol, connection, models (discover or type)
 // and an optional connectivity test, all on one page. Failed probes go to createChannel as
-// initialProbeResults so those models start in cooldown, like the Telegram wizard.
+// initialProbeResults so those models start in cooldown.
 
 const props = defineProps<{ open: boolean; existingNames: string[] }>()
 const emit = defineEmits<{ close: []; created: [channel: Channel] }>()

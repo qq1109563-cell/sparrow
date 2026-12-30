@@ -41,7 +41,6 @@ def release_store(tmp_path):
     raw = {
         "listen": {"host": "127.0.0.1", "port": 0}, "apiKeys": {},
         "oauthAccounts": [], "channels": [], "oauth": {"mockMode": True},
-        "telegram": {"botToken": "", "adminIds": []},
         "stateDbPath": str(data / "state.db"),
         "runtimeStatePath": str(data / "runtime-cache.json"),
         "durableStatePath": str(data / "durable-state.json"),

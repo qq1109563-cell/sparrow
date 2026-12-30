@@ -275,31 +275,6 @@ async def test_common_edit_parameters_keep_one_response_contract_across_models(s
         assert item['mime_type'] == 'image/webp' and item['background'] == 'opaque'
 
 
-def test_image_source_picker_uses_workspace_names_and_keeps_chat_labels(setup, monkeypatch):
-    from src.telegram import ui
-    from src.telegram.menus import model_center_menu as menu
-    from src.oauth_ids import account_key
-    first = setup[0]['oauthAccounts'][0]
-    first.update(workspace_name='SP')
-    second = dict(first, chatgpt_account_id='opaque-b', workspace_name='AU')
-    setup[0]['oauthAccounts'] = [first, second]
-    accounts = [SimpleNamespace(account_id=account_key(account), provider='openai',
-        display_name=account['email'], identity=account['email']) for account in (first, second)]
-    monkeypatch.setattr(ui, 'is_admin', lambda chat: True)
-    monkeypatch.setattr(menu, '_CONTROL', SimpleNamespace(
-        bind_telegram_actor=lambda chat: None,
-        oauth=SimpleNamespace(list_accounts=lambda *args, **kwargs: SimpleNamespace(
-            items=accounts, meta=SimpleNamespace(has_next=False))),
-        channels=SimpleNamespace(list_all=lambda ctx: [])))
-    menu.reset_for_tests()
-    session = menu._session(42); session.tab = 'image'
-    options = menu._source_options(42)
-    assert options[0].label.endswith(' · SP') and options[1].label.endswith(' · AU')
-    assert options[0].ref.id == account_key(first) and options[1].ref.id == account_key(second)
-    assert all('opaque-b' not in option.label and 'test-workspace' not in option.label for option in options)
-    session.tab = 'chat'
-    assert all(option.label.endswith('image@example.test') for option in menu._source_options(42))
-    menu.reset_for_tests()
 
 
 @pytest.mark.asyncio

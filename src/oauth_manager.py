@@ -456,7 +456,7 @@ def account_key_to_email(account_key: str) -> str:
 # 注意：必须用 threading.Lock 而非 asyncio.Lock。
 # 调用方有两类：
 #   1) FastAPI 主 event loop（failover._try_channel → ensure_valid_token）
-#   2) TG Bot 线程的临时 event loop（asyncio.run(force_refresh(...))）
+#   2) 后台线程的临时 event loop（asyncio.run(force_refresh(...))）
 # asyncio.Lock 绑定到创建它的 loop，跨 loop 使用行为不安全；
 # threading.Lock 是 OS 级，跨线程跨 loop 都能正确串行同一 email 的刷新。
 
@@ -2095,7 +2095,7 @@ async def ensure_quota_fresh_many(account_keys: list[str], *,
 
 def ensure_quota_fresh_sync(account_keys: list[str] | str, *,
                             timeout_s: float = 5.0) -> None:
-    """同步包装：TG bot polling 线程用。吞所有异常。"""
+    """同步包装：后台 polling 线程用。吞所有异常。"""
     try:
         if isinstance(account_keys, str):
             asyncio.run(ensure_quota_fresh(account_keys, timeout_s=timeout_s))
@@ -2214,7 +2214,7 @@ def fable_usage_block(usage: dict | None) -> dict:
     model cooldown.  If more than one viable entry is returned, prefer an
     explicitly active entry, then the latest reset, then the highest
     utilization.  Older or CC 321 payloads may expose ``seven_day_fable`` or
-    ``seven_day_overage_included`` as a fallback.  Telegram display uses
+    ``seven_day_overage_included`` as a fallback.  Display uses
     ``fable_display_block`` so a lone inactive scoped window can still be shown.
     """
     data = usage if isinstance(usage, dict) else {}
@@ -2238,7 +2238,7 @@ def fable_usage_block(usage: dict | None) -> dict:
 
 
 def fable_display_block(usage: dict | None) -> dict:
-    """Quota window for Telegram / refresh copy.
+    """Quota window for refresh copy.
 
     Prefer the live active Fable pool used by routing.  Anthropic currently
     returns the Fable weekly scoped cap with ``is_active: false`` even when it
@@ -2296,7 +2296,7 @@ def fable_from_quota_row(row: dict | None) -> tuple[float | None, str | None]:
 
 
 def fable_display_from_quota_row(row: dict | None) -> tuple[float | None, str | None]:
-    """Return Fable (util%, resets_at) for Telegram list/detail/refresh copy."""
+    """Return Fable (util%, resets_at) for list/detail/refresh copy."""
     if not isinstance(row, dict):
         return None, None
     active_util, active_reset = fable_from_quota_row(row)
@@ -4451,7 +4451,7 @@ def replace_exact_identity(
     """Atomically replace credentials/profile for one unchanged OAuth identity.
 
     ``expected_account`` is an optional exact-snapshot CAS for Management API
-    callers. Legacy/TG callers omit it and retain their historical behavior.
+    callers. Legacy callers omit it and retain their historical behavior.
     ``authenticated_login`` is reserved for a verified, identity-bound browser
     login; imports and background refresh retain their existing recovery rules.
     """
@@ -5655,7 +5655,7 @@ def reset_quota(account_key: str) -> dict:
         return {"action": f"noop_{reason}", "account_key": canonical,
                 "disabled_reason": reason}
 
-    # For quota-disabled accounts, TG is the final success receipt. Suppress the
+    # For quota-disabled accounts, the notification is the final success receipt. Suppress the
     # lower-level channel recovery notice until the account-enable commit exists;
     # on failure there must be no recovery signal at all.
     runtime = _clear_oauth_runtime_state(
@@ -6131,7 +6131,7 @@ def set_account_disabled_models(
 ) -> set[str]:
     """Persist one batch draft while retaining disabled IDs outside its snapshot.
 
-    ``visible_models`` is the catalog snapshot shown by the Telegram editor. A
+    ``visible_models`` is the catalog snapshot shown by the editor. A
     background catalog refresh may add/remove IDs while that draft is open, so
     saving may replace only the snapshot's scope. Hidden disabled IDs remain in
     config and apply again if an upstream model later reappears.
@@ -7463,7 +7463,6 @@ def _build_refresh_notice(
     # 月度统计
     try:
         from . import log_db
-        from .telegram import ui as telegram_ui
         month_start = (
             datetime.now(_BJT_TZ)
             .replace(day=1, hour=0, minute=0, second=0, microsecond=0)
@@ -7482,7 +7481,6 @@ def _build_refresh_notice(
             if (ts.get("cache_read") or 0) > 0:
                 line += f" · {cache_display.cache_read_phrase(ts['cache_read'], prompt)}"
             parts.append(line)
-            parts.append(f"💵 {telegram_ui.fmt_cost(ts)}")
     except Exception as exc:
         safe_diagnostics.report(exc, operation="build_refresh_notice")
     return "\n".join(parts)

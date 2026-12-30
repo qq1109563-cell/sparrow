@@ -21,9 +21,15 @@ from src.tests import _isolation
 _isolation.isolate()
 
 from src import apikey_limiter, config, log_db, search_service
-from src.management_control.auxiliary.common import telegram_context
 from src.management_control.mcp import MCPControl
+from src.management_auth import AuthMethod, ManagementPrincipal
+from src.management_control.context import ManagementContext
 from src.mcp import catalog, mount, policy, server as ms
+
+def management_context(request_id):
+    return ManagementContext(str(request_id), ManagementPrincipal.administrator(
+        subject_id="test-admin", auth_method=AuthMethod.MANAGEMENT_KEY,
+    ))
 
 
 @pytest.fixture(autouse=True)
@@ -195,7 +201,7 @@ async def test_origin_policy_and_session_isolation():
 
 def test_management_patch_preserves_omitted_tools_and_revision():
     from src.management_control import ManagementError
-    ctl, ctx = MCPControl(), telegram_context(1)
+    ctl, ctx = MCPControl(), management_context(1)
     ctl.set_tool(ctx, "image_generate", False)
     revision = ctl.get(ctx)["revision"]
     value = ctl.patch(ctx, {"tools": {"web_search": False}}, expected_revision=revision)
@@ -233,7 +239,7 @@ def test_stats_endpoint_serializes_populated_rows(tmp_path):
 @pytest.mark.parametrize("chunked", [False, True])
 async def test_body_limit_changes_live_in_both_directions(chunked):
     app, server = app_server()
-    ctl, ctx = MCPControl(), telegram_context(1)
+    ctl, ctx = MCPControl(), management_context(1)
     ctl.patch(ctx, {"maxRequestBodyBytes": 1048576})
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "padding": "a" * 1048576}).encode()
     async def content():
@@ -335,16 +341,6 @@ async def test_sdk_exit_settles_inflight_or_queued_call(monkeypatch, queued):
         if held: await held.release()
 
 
-def test_tg_details_use_exact_call_id_beyond_200(monkeypatch):
-    from src.telegram.menus import mcp_menu as menu
-    from src.telegram import ui
-    for i in range(201):
-        log_db.record_mcp_call(call_id=f"audit-page-{i}", tool_name="web_search")
-    # The detail path must not call the paginated list, even for old visible rows.
-    monkeypatch.setattr(menu._CONTROL, "logs", lambda *a, **k: pytest.fail("detail scanned list"))
-    row = menu._resolve_log(1, ui.register_code("mcplog:audit-page-0"))
-    assert row is not None and row["callId"] == "audit-page-0"
-    assert menu._resolve_log(1, ui.register_code("mcplog:missing-audit")) is None
 
 
 def test_video_auto_falls_back_to_available_source():
@@ -367,31 +363,12 @@ def test_account_specific_video_is_grantable():
     ctl = ApiKeyControl(model_registry=SimpleNamespace(available_models=lambda: []))
     assert "account-video" in catalog.video_sources()
     assert "account-video" in ctl.available_permission_models_unchecked()
-    result = ctl.update_api_key(telegram_context(1), "audit", changes={"allowed_models": ["account-video"]})
+    result = ctl.update_api_key(management_context(1), "audit", changes={"allowed_models": ["account-video"]})
     assert result.allowed_models == ("account-video",)
     config.update(lambda c: c["oauthAccounts"][0].update(enabled=False, disabled_reason="user"))
     assert "account-video" in ctl.available_permission_models_unchecked()
 
 
-def test_tg_result_pages_preserve_escaped_text(monkeypatch):
-    from src.telegram.menus import mcp_menu as menu
-    from src.telegram import ui
-    body = "<&\"" * 3100 + "AUDIT_TAIL"
-    monkeypatch.setattr(menu._CONTROL, "result_body", lambda *a: {"body": json.dumps({"content": body})})
-    messages = []
-    monkeypatch.setattr(ui, "api", lambda method, data=None: messages.append((method, data)) or {"ok": True})
-    pages = menu._chunk_pages(body)
-    assert "".join(pages) == body and len(pages) > 1
-    rendered = []
-    for index in range(1, len(pages) + 1):
-        menu.show_result(1, 1, "cb", ui.register_code("mcpbody:audit"), result_page=index)
-        payload = messages[-1][1]
-        text = payload["text"]
-        assert len(text) < 3900 and text.endswith("</pre>")
-        rendered.append(html.unescape(text.split("<pre>", 1)[1].removesuffix("</pre>")))
-        nav = [b["callback_data"] for row in payload["reply_markup"]["inline_keyboard"] for b in row]
-        if index < len(pages): assert any(x.endswith(":" + str(index + 1)) and x.startswith("mcp:result:") for x in nav)
-    assert "".join(rendered) == body
 
 
 @pytest.mark.asyncio

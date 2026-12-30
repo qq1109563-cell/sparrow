@@ -25,8 +25,6 @@ from src.tests.test_workbuddy_lifecycle import context, account
 from src.tests.test_workbuddy_wire_upgrade import fixture_round, assistant_response, add_history
 from src.tests.test_workbuddy_management_api import api
 from src.tests.test_workbuddy_actions import action_env
-from src.tests.test_workbuddy_telegram import tg, buttons, click
-from src.telegram.menus import oauth_menu, workbuddy_oauth_menu as menu
 
 PROFILE = "workbuddy-cli"
 BASE = "https://www.workbuddy.ai"
@@ -393,36 +391,10 @@ def test_management_api_selects_actual_route(api, monkeypatch, profile):
     call("POST", "/oauth/login-flows/" + data["flowId"] + "/cancel", {"flowSecret": data["flowSecret"]})
 
 
-def test_tg_only_offers_workbuddy_international_and_rejects_stale_ide_button(tg, monkeypatch):
-    calls = []
-    def start(**kwargs):
-        calls.append(kwargs)
-        return {**kwargs, "workbuddy_client_profile": kwargs["client_profile"], "state": "fixture",
-                "auth_url": BASE + "/login", "status": "pending"}
-    monkeypatch.setattr(tg[1].backend, "workbuddy_start_login", start)
-    oauth_menu.on_add_workbuddy(42, 900, "cb")
-    callbacks = {b.get("callback_data") for b in buttons(tg[3][-1][1])}
-    assert {"oa:wb:login", "oa:wb:login:global", "oa:add"} == callbacks
-    assert menu.handle_callback(42, 900, "cb", "oa:wb:login:global:ide")
-    assert calls == [] and "旧 CodeBuddy IDE 新增入口已停用" in tg[3][-1][0]
-    oauth_menu.on_add_workbuddy(42, 900, "cb")
-    click(tg, "国际区")
-    assert calls == [{"realm": "global", "client_profile": PROFILE}]
-    assert "WorkBuddy 国际 CLI · workbuddy.ai" in tg[3][-1][0]
-    menu.discard_state(42)
-
-
 def test_policy_advertises_one_international_route():
     policy = OAuthControl().workbuddy_policy(context())
     assert policy["supported_client_profiles_by_realm"] == {"cn": ["cli"], "global": [PROFILE]}
     assert list(policy["client_routes"]) == [PROFILE]
-
-
-def test_account_list_shows_region_without_client_protocol(tg):
-    account = {"provider": "workbuddy", "realm": "global", "workbuddy_client_profile": PROFILE,
-               "uid": "fixture", "models": ["hy3"]}
-    assert menu.provider_line(account) == "🏷️ 账户: 个人 · 国际区 · 模型 1"
-    assert "WorkBuddy 国际 CLI · workbuddy.ai" in menu.provider_line(account, detail=True)
 
 
 @pytest.mark.parametrize("profile", [PROFILE, "ide", "cli"])
@@ -445,3 +417,4 @@ def test_relogin_never_silently_changes_route(account, monkeypatch, profile):
         flow = ctl.start_login_flow(context(), OAuthProvider.WORKBUDDY, relogin_account_id=key)
         assert calls == [{"realm": "global", "client_profile": profile}]
         ctl.cancel_login_flow(context(), flow.flow_id, flow.flow_secret)
+

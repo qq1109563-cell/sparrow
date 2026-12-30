@@ -346,27 +346,6 @@ def test_openapi_has_exact_auxiliary_operations_typed_schemas_and_examples(tmp_p
         assert name in document["components"]["schemas"]
 
 
-def test_owned_telegram_menus_call_auxiliary_controls_without_direct_business_io():
-    root = Path("src/telegram/menus")
-    for name in (
-        "translation_menu.py",
-        "status_alert_menu.py",
-        "update_menu.py",
-        "image_menu.py",
-        "xai_imagine_menu.py",
-    ):
-        source = (root / name).read_text(encoding="utf-8")
-        assert "management_control.auxiliary" in source
-        for direct_call in (
-            "config.update(",
-            "translation.translate_text_for_test(",
-            "status_monitor._process_provider(",
-            "update_checker.force_refresh_sync(",
-            "updater.stage_update(",
-            "images_simple.list_image_accounts(",
-            "image_db.get_log(",
-        ):
-            assert direct_call not in source, (name, direct_call)
 
 
 def test_auxiliary_routers_have_no_direct_config_runtime_or_updater_imports():

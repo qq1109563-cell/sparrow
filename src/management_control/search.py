@@ -1,4 +1,4 @@
-"""Search management: one sparse, secret-preserving config boundary for API/TG."""
+"""Search management: one sparse, secret-preserving config boundary for the API."""
 from __future__ import annotations
 
 from src.safe_diagnostics import diagnose
@@ -353,8 +353,8 @@ class SearchControl(DomainControl):
     def _since(period) -> float:
         """Window start in the same Beijing-time convention as the monthly log DB.
 
-        Computed here rather than in the transport layer: the Management API may
-        only depend on the control layer, never on a Telegram module.
+        Computed here rather than in the transport layer so callers depend only
+        on the control layer.
         """
         from datetime import datetime, timedelta, timezone
         now = datetime.now(timezone(timedelta(hours=8)))

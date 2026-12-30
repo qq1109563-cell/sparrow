@@ -34,19 +34,8 @@ class ManagementKeyGrant(StrictSchema):
     deviceSummary: DeviceSummary | None = None
 
 
-class TelegramApprovalGrant(StrictSchema):
-    grantType: Literal["telegramApproval"]
-    approvalId: Annotated[str, StringConstraints(min_length=8, max_length=128)]
-    exchangeSecret: SecretInput = Field(
-        json_schema_extra={"writeOnly": True, "examples": ["<write-only>"]}
-    )
-    sessionTransport: SessionTransport = Field(
-        default="bearer", description=_TRANSPORT_DESCRIPTION,
-    )
-
-
 SessionGrant = Annotated[
-    ManagementKeyGrant | TelegramApprovalGrant,
+    ManagementKeyGrant,
     Field(discriminator="grantType"),
 ]
 
@@ -91,45 +80,10 @@ class RevokeOtherSessionsData(StrictSchema):
     revoked: int = Field(ge=0)
 
 
-class TelegramApprovalLoginOption(StrictSchema):
-    available: bool
-    ttlSeconds: int = Field(ge=0)
-
-
 class ManagementKeyLoginOption(StrictSchema):
     available: bool
 
 
 class LoginOptionsData(StrictSchema):
     webUiEnabled: bool
-    telegramApproval: TelegramApprovalLoginOption
     managementKey: ManagementKeyLoginOption
-
-
-class TelegramApprovalCreateRequest(StrictSchema):
-    clientName: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
-    deviceSummary: Annotated[
-        str | None,
-        StringConstraints(strip_whitespace=True, min_length=1, max_length=160),
-    ] = None
-
-
-class TelegramApprovalCreatedData(StrictSchema):
-    approvalId: str
-    exchangeSecret: str = Field(
-        description="One-time challenge secret returned only by the create response",
-        examples=["<one-time-exchange-secret>"],
-    )
-    expiresAt: datetime
-    pollAfterSeconds: int = Field(ge=1, le=30)
-    confirmCode: str = Field(
-        description="4-character code also shown in the Telegram approval message",
-        examples=["7KQ2"],
-    )
-
-
-class TelegramApprovalStatusData(StrictSchema):
-    approvalId: str
-    status: Literal["pending", "approved", "denied", "expired", "consumed"]
-    expiresAt: datetime
-    pollAfterSeconds: int = Field(ge=1, le=30)

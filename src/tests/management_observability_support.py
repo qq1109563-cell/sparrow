@@ -17,7 +17,7 @@ from src.management_api.routers.overview import router as overview_router
 from src.management_api.routers.retention import router as retention_router
 from src.management_api.routers.stats import router as stats_router
 from src.management_api.routers.status import router as status_router
-from src.management_auth import ApprovalService, ManagementStateStore, SessionPolicy, SessionService
+from src.management_auth import ManagementStateStore, SessionPolicy, SessionService
 from src.management_control import OperationRegistry, OperationStore, StoreAuditSink
 from src.management_control.observability import LogBodyPageResult, PageResult
 
@@ -164,15 +164,10 @@ def build_client(
         policy=SessionPolicy(idle_timeout_seconds=3600, absolute_timeout_seconds=7200),
         clock=time.time,
     )
-    approvals = ApprovalService(
-        store, clock=time.time, ttl_seconds=180,
-        admin_ids_provider=lambda: (42,), telegram_configured_provider=lambda: True,
-        notifier=SimpleNamespace(send=lambda *_args, **_kwargs: True),
-    )
     audit = StoreAuditSink(store)
     operations = OperationStore(audit_sink=audit)
     runtime = ManagementRuntime(
-        sessions=sessions, approvals=approvals, operations=operations,
+        sessions=sessions, operations=operations,
         operation_registry=OperationRegistry(operations), audit_sink=audit,
         state_store=store, allowed_origins=frozenset(), application_version="0.test",
         documentation_url="/docs",

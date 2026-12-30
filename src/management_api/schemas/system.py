@@ -242,7 +242,7 @@ class OpenAiWebSocketSettingsPatch(StrictRequestSchema):
 
 class WebUiSettingsData(StrictSchema):
     enabled: bool
-    # Shown in the Telegram main menu; empty means http://<public IP>:<port>/ui/.
+    # Empty means http://<public IP>:<port>/ui/.
     publicUrl: str = ""
     revision: str
 

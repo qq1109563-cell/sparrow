@@ -9,7 +9,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { periodStart, type Period } from './metrics'
 
-// Telegram「按模型」视图里的“所属”一行：这个模型的请求实际落到了哪些渠道。
+// 显示这个模型的请求实际落到哪些渠道。
 
 const props = defineProps<{ model: string; period: Period }>()
 const data = ref<Schemas['ModelStatsData'] | null>(null)

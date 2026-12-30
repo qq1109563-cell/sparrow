@@ -155,7 +155,7 @@ class UpdateGateway(Protocol):
     def clear_backups(self) -> dict[str, Any]: ...
     def failure_log(self) -> str: ...
     def set_progress(self, callback: Callable[[str, str], None] | None) -> None: ...
-    def stage(self, version: str, *, chat_id: int | None = None, notify_msg_id: int | None = None) -> tuple[bool, str]: ...
+    def stage(self, version: str) -> tuple[bool, str]: ...
     def save_state(self, **fields: Any) -> None: ...
     def activate(self) -> tuple[bool, str]: ...
     def cancel(self) -> tuple[bool, str]: ...
@@ -212,8 +212,8 @@ class ModuleUpdateGateway:
     def set_progress(self, callback: Callable[[str, str], None] | None) -> None:
         updater.set_progress_callback(callback)
 
-    def stage(self, version: str, *, chat_id: int | None = None, notify_msg_id: int | None = None) -> tuple[bool, str]:
-        return updater.stage_update(version, chat_id=chat_id, notify_msg_id=notify_msg_id)
+    def stage(self, version: str) -> tuple[bool, str]:
+        return updater.stage_update(version)
 
     def save_state(self, **fields: Any) -> None:
         updater.save_state(**fields)
@@ -575,14 +575,12 @@ class UpdateControl(UpdateStateMixin, UpdateBackupMixin):
         version: str,
         *,
         progress: Callable[[str, str], None],
-        chat_id: int,
-        notify_msg_id: int,
     ) -> tuple[bool, str]:
         require(context, Capability.UPDATE)
         with self._lock:
             self._updates.set_progress(progress)
             try:
-                return self._updates.stage(version, chat_id=chat_id, notify_msg_id=notify_msg_id)
+                return self._updates.stage(version)
             finally:
                 self._updates.set_progress(None)
 
@@ -590,14 +588,11 @@ class UpdateControl(UpdateStateMixin, UpdateBackupMixin):
         self,
         context: ManagementContext,
         *,
-        chat_id: int,
-        notify_msg_id: int,
         before_activate: Callable[[], None],
     ) -> tuple[bool, str]:
         require(context, Capability.UPDATE)
         with self._lock:
             active_digest = self._active_plan_digest
-            self._updates.save_state(chat_id=chat_id, notify_msg_id=notify_msg_id)
             before_activate()
             result = self._updates.activate()
             if result[0]:
@@ -756,8 +751,8 @@ class UpdateControl(UpdateStateMixin, UpdateBackupMixin):
 
             try:
                 # The updater owns one process-wide progress callback.  Keep callback
-                # install, stage, cleanup, and authoritative state confirmation under
-                # the same lock used by the Telegram direct adapter.
+                # install, stage, cleanup, and authoritative state confirmation
+                # under the same lock used by direct update operations.
                 with self._lock:
                     self._updates.set_progress(progress)
                     try:

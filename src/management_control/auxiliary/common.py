@@ -13,7 +13,7 @@ from typing import Any, Callable, Protocol
 
 from src import config
 from src.management_auth.policy import CapabilityDenied, authorize
-from src.management_auth.principal import AuthMethod, Capability, ManagementPrincipal
+from src.management_auth.principal import Capability
 
 from ..context import AuditSink, ManagementContext, audit_record
 from ..errors import ErrorField, ManagementError, ManagementErrorCode
@@ -88,19 +88,6 @@ def audit(
 ) -> None:
     if sink is not None:
         sink.record(audit_record(context, action=action, target=target, result=result))
-
-
-def telegram_context(chat_id: int) -> ManagementContext:
-    """Build the principal already authenticated by Telegram's admin adapter."""
-
-    return ManagementContext(
-        request_id=f"telegram:{chat_id}",
-        actor=ManagementPrincipal.administrator(
-            subject_id=f"telegram-admin:{chat_id}",
-            auth_method=AuthMethod.TELEGRAM_ADMIN,
-            issued_at=datetime.now(timezone.utc),
-        ),
-    )
 
 
 def rfc3339_utc(value: Any, *, compact: bool = False) -> str | None:

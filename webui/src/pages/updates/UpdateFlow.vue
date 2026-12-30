@@ -255,13 +255,13 @@ const stagedVersion = computed(() => props.state?.targetVersion || props.state?.
 
     <template v-else-if="view === 'working'">
       <p class="wait"><LoaderCircle class="spin" /> {{ STAGE_LABEL[serverStage]?.label || '更新进行中' }}<template v-if="stagedVersion">：{{ showVersion(stagedVersion) }}</template>…</p>
-      <p class="txt muted">更新正在进行（可能由 Telegram 或自动更新发起），完成后这里会自动刷新。</p>
+      <p class="txt muted">更新正在进行（可能由后台自动更新发起），完成后这里会自动刷新。</p>
     </template>
 
     <template v-else-if="view === 'staged'">
       <p class="ok"><CircleCheck /> {{ showVersion(stagedVersion) }} 已备份并下载完成，等待你确认重启。</p>
       <p v-if="state?.message && state.message.includes('阻止')" class="warn"><TriangleAlert /> {{ state.message }}</p>
-      <p class="txt muted">在任何浏览器或 Telegram 里都可以继续这一步；确认时会重新签发一次性的激活凭据。</p>
+      <p class="txt muted">可以在任意浏览器中继续这一步；确认时会重新签发一次性的激活凭据。</p>
       <div class="acts">
         <Btn variant="danger" :loading="busy" @click="activate"><Power /> 重启并激活</Btn>
         <Btn variant="ghost" :loading="busy" @click="cancelStaged"><Undo2 /> 取消已暂存的更新</Btn>

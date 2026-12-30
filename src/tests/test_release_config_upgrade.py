@@ -51,7 +51,6 @@ from src.cursor_bridge.models import CursorModel
 from src.oauth.workbuddy import auth as workbuddy_auth
 cfg = config.get()  # Actually create the released defaults using released code.
 def customize(c):
-    c['telegram'].update(botToken='', adminIds=[])
     c['notifications']['enabled'] = False
     c['oauth']['mockMode'] = True
     c['apiKeys'] = {

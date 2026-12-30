@@ -1,4 +1,4 @@
-"""Structured OAuth usage sections: everything Telegram's account detail shows.
+"""Structured OAuth usage sections for account detail views.
 
 Built only from the cached quota row (and provider snapshots), never from the
 network. Each section is ``{"id", "title", "items": [...]}``; each item is
@@ -337,7 +337,7 @@ def _zhipu(snapshot: dict | None) -> dict | None:
 
 
 def _workbuddy(snapshot: dict | None) -> dict | None:
-    """TG workbuddy usage_block: credits used/remaining/capacity, packages."""
+    """WorkBuddy usage block: credits used, remaining, capacity, and packages."""
     snap = snapshot if isinstance(snapshot, dict) else {}
     credits = snap.get("credits") if isinstance(snap.get("credits"), dict) else {}
     if not credits and snap.get("last_success_credits"):
@@ -365,7 +365,7 @@ def _workbuddy(snapshot: dict | None) -> dict | None:
 
 
 def _qoder(snapshot: dict | None) -> dict | None:
-    """TG qoder usage_block: plan + expiry, credit pools."""
+    """Qoder usage block: plan, expiry, and credit pools."""
     snap = snapshot if isinstance(snapshot, dict) else {}
     usage = snap.get("usage") if isinstance(snap.get("usage"), dict) else {}
     items = []
@@ -373,7 +373,7 @@ def _qoder(snapshot: dict | None) -> dict | None:
         items.append(item("套餐", resets_at=usage.get("until"), note=str(usage.get("plan") or "?")))
     for pool in usage.get("pools") or []:
         if isinstance(pool, dict):
-            # Upstream names (Credits / Add-on credits / ...) are all one currency; TG shows 积分 too.
+            # Upstream names (Credits / Add-on credits / ...) are all one currency.
             items.append(item("积分", used_percent=pool.get("used_percent"),
                               limit=pool.get("total"), remaining=pool.get("remaining"), unit="credits"))
     return _section("qoderCredits", "积分", items)
@@ -406,3 +406,7 @@ def build_usage_sections(provider: str, row: dict | None, backend, *, zhipu_snap
     if provider == "qoder":
         sections.append(_qoder(provider_snapshot))
     return tuple(section for section in sections if section)
+
+
+
+

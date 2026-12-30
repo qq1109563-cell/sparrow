@@ -1105,7 +1105,7 @@ def catalog_provider_models(provider_id: str) -> list[dict[str, Any]]:
 def catalog_models() -> list[dict[str, str]]:
     """Return lightweight descriptors for every exact models.dev model.
 
-    Telegram's metadata-binding picker uses this single snapshot to rank exact
+    The metadata-binding picker uses this single snapshot to rank exact
     same-name candidates and to filter the catalog without repeatedly scanning
     every provider.  Persisted bindings still use the exact ``key`` identity.
     """

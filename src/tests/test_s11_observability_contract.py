@@ -28,7 +28,6 @@ class Authority:
             "channels": [{"name": "api-one", "apiKey": "config-channel-secret"}],
             "oauthAccounts": [{"account_key": "account-one", "provider": "openai"}],
             "apiKeys": {"client-one": "downstream-key-secret"},
-            "telegram": {"statsVisibility": {}},
             "affinity": {"cleanupIntervalSeconds": 300},
             "quotaMonitor": {"enabled": True, "intervalSeconds": 60},
             "cooldownRecovery": {"enabled": True, "intervalSeconds": 30},
@@ -377,7 +376,6 @@ def test_real_controls_asgi_authority_counts_health_revisions_and_read_only(tmp_
 
     single_paths = (
         "/runtime/concurrency", "/stats/summary",
-        "/stats/models/model-one", "/preferences/telegram/stats",
         "/media-logs/1",
     )
     single_revisions = {}

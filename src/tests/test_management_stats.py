@@ -29,7 +29,7 @@ def _context(*, write=True):
 
 class FakeConfig:
     def __init__(self):
-        self.value = {"telegram": {}, "concurrency": {"enabled": True}}
+        self.value = {"concurrency": {"enabled": True}}
         self.updates = 0
 
     def get(self):
@@ -94,8 +94,6 @@ def test_stats_api_happy_control_once_validation_and_patch_schema(tmp_path):
         ("GET", "/api/management/v1/stats/breakdown?dimension=channel&pageSize=10", None, controls.stats.breakdown),
         ("GET", "/api/management/v1/stats/models/example-model", None, controls.stats.model_stats),
         ("GET", "/api/management/v1/stats/recent-calls", None, controls.stats.recent_calls),
-        ("GET", "/api/management/v1/preferences/telegram/stats", None, controls.stats.get_preferences),
-        ("PATCH", "/api/management/v1/preferences/telegram/stats", {"byChannel": False}, controls.stats.update_preferences),
     ]
     for method, path, body, mocked in cases:
         response = client.request(method, path, json=body, headers=auth)
@@ -107,15 +105,9 @@ def test_stats_api_happy_control_once_validation_and_patch_schema(tmp_path):
     invalid = client.get("/api/management/v1/stats/summary?period=never", headers=auth)
     assert invalid.status_code == 422
     assert invalid.json()["error"]["fields"][0]["path"] == "period"
-    extra = client.patch(
-        "/api/management/v1/preferences/telegram/stats",
-        json={"unknown": True}, headers=auth,
-    )
-    assert extra.status_code == 422
-    assert extra.json()["error"]["fields"][0]["path"] == "unknown"
 
 
-def test_stats_control_summary_breakdown_model_page_total_and_preferences_revision():
+def test_stats_control_summary_breakdown_model_page_total():
     config = FakeConfig()
     control = StatsControl(
         log_db=FakeLogDb(), config=config, concurrency=EmptyRuntime(), registry=EmptyRegistry(),
@@ -138,14 +130,6 @@ def test_stats_control_summary_breakdown_model_page_total_and_preferences_revisi
         control.model_stats(context, "missing", StatsPeriod.MONTH)
     assert missing.value.code is ManagementErrorCode.RESOURCE_NOT_FOUND
 
-    initial = control.get_preferences(context)
-    changed = control.update_preferences(
-        context, {"byChannel": False}, expected_revision=initial["revision"],
-    )
-    assert changed["byChannel"] is False and config.updates == 1
-    with pytest.raises(ManagementError) as stale:
-        control.update_preferences(context, {"byModel": False}, expected_revision=initial["revision"])
-    assert stale.value.code is ManagementErrorCode.REVISION_CONFLICT
 
 
 def test_stats_real_channel_apikey_shapes_preserve_tokens_cache_cost_latency_and_token_sort():

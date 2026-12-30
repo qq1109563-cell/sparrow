@@ -5,10 +5,6 @@ from .auth import (
     SessionCredentialData,
     SessionGrant,
     SessionSummary,
-    TelegramApprovalCreateRequest,
-    TelegramApprovalCreatedData,
-    TelegramApprovalGrant,
-    TelegramApprovalStatusData,
 )
 from .base import DataEnvelope, ErrorEnvelope, ResponseMeta
 from .metadata import (
@@ -36,8 +32,4 @@ __all__ = [
     "SessionCredentialData",
     "SessionGrant",
     "SessionSummary",
-    "TelegramApprovalCreateRequest",
-    "TelegramApprovalCreatedData",
-    "TelegramApprovalGrant",
-    "TelegramApprovalStatusData",
 ]

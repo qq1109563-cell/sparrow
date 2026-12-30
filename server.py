@@ -52,7 +52,6 @@ from src import (
 from src.channel import registry
 from src.client_ip import get_client_ip
 from datetime import datetime, timezone
-from src.telegram import bot as tgbot
 from src.management_api import (
     ManagementOriginMiddleware,
     ManagementRuntime,
@@ -60,14 +59,11 @@ from src.management_api import (
     install_management_routers,
 )
 from src.management_auth import (
-    ApprovalError,
-    ApprovalService,
     ManagementStateStore,
     SessionPolicy,
     SessionService,
 )
 from src.management_control import OperationRegistry, OperationStore, StoreAuditSink
-from src.management_control.composition import ManagementControls
 from src import mcp
 from src import webui_static
 from src.management_compression import ManagementCompressionMiddleware
@@ -93,93 +89,6 @@ from src.transform.cc_mimicry import (
 # ─── 后台循环 ─────────────────────────────────────────────────────
 
 _background_tasks: list[asyncio.Task] = []
-_telegram_control_defaults: tuple[tuple[object, str, object], ...] | None = None
-
-
-def _telegram_control_bindings(controls: ManagementControls):
-    from src.notifications import actions as notification_actions
-    observability = controls.observability
-    auxiliary = controls.auxiliary
-    system = controls.system
-    return (
-        (notification_actions, "_control", controls.oauth),
-        (notification_actions, "_operations", controls.operations),
-        (tgbot.main_menu, "_CONTROL", observability.status),
-        (tgbot.status_menu, "_CONTROL", observability.status),
-        (tgbot.stats_menu, "_CONTROL", observability.stats),
-        (tgbot.menu_cache, "_STATS_CONTROL", observability.stats),
-        (tgbot.logs_menu, "_CONTROL", observability.logs),
-        (tgbot.media_logs_menu, "_CONTROL", observability.media),
-        (tgbot.model_center_menu, "_CONTROL", controls.models),
-        (tgbot.mapping_menu, "mapping_control", controls.mapping),
-        (tgbot.mapping_menu, "compact_rescue", controls.mapping),
-        (tgbot.load_balancing_menu, "load_balancing_control", controls.load_balancing),
-        (tgbot.proxy_menu, "proxy_control", controls.proxy),
-        (tgbot.channel_menu, "_CONTROL", controls.channels),
-        (tgbot.apikey_menu, "_CONTROL", controls.api_keys),
-        (tgbot.oauth_menu, "oauth_control", controls.oauth),
-        (tgbot.oauth_menu.workbuddy_menu, "oauth_control", controls.oauth),
-        (tgbot.oauth_account_models_menu, "oauth_control", controls.oauth),
-        (tgbot.translation_menu, "_CONTROL", auxiliary.translation),
-        (tgbot.status_alert_menu, "_CONTROL", auxiliary.status_alerts),
-        (tgbot.update_menu, "_CONTROL", auxiliary.updates),
-        (tgbot.image_menu, "_CONTROL", auxiliary.images),
-        (tgbot.xai_imagine_menu, "_CONTROL", auxiliary.xai_media),
-        (tgbot.system_menu, "_settings_control", system.settings),
-        (tgbot.system_menu, "_blacklist_control", system.blacklist),
-        (tgbot.system_menu, "_network_control", system.network),
-        (tgbot.system_menu, "_runtime_control", controls.system_runtime),
-        (tgbot.system_menu, "_load_balancing_control", controls.load_balancing),
-        (tgbot.system_menu, "_retention_control", controls.telegram_retention),
-    )
-
-
-def _bind_telegram_management_controls(controls: ManagementControls) -> None:
-    """Publish the runtime-owned controls to the already-imported TG adapters."""
-    global _telegram_control_defaults
-    bindings = _telegram_control_bindings(controls)
-    if _telegram_control_defaults is None:
-        _telegram_control_defaults = tuple(
-            (module, attribute, getattr(module, attribute))
-            for module, attribute, _value in bindings
-        )
-    for module, attribute, value in bindings:
-        setattr(module, attribute, value)
-
-
-def _unbind_telegram_management_controls(controls: ManagementControls | None) -> None:
-    """Remove only the closing lifecycle's bindings; never retain its owner."""
-    if controls is None or _telegram_control_defaults is None:
-        return
-    expected = {
-        (id(module), attribute): value
-        for module, attribute, value in _telegram_control_bindings(controls)
-    }
-    for module, attribute, fallback in _telegram_control_defaults:
-        if getattr(module, attribute, None) is expected[(id(module), attribute)]:
-            setattr(module, attribute, fallback)
-
-
-class _TelegramApprovalNotifier:
-    def send(self, admin_ids, notification) -> bool:
-        return tgbot.send_management_approval(admin_ids, notification)
-
-
-def _management_admin_ids() -> tuple[int, ...]:
-    telegram = config.get().get("telegram") or {}
-    values = telegram.get("adminIds") or [] if isinstance(telegram, dict) else []
-    admins: list[int] = []
-    for value in values:
-        try:
-            admins.append(int(value))
-        except (TypeError, ValueError):
-            continue
-    return tuple(admins)
-
-
-def _management_telegram_configured() -> bool:
-    telegram = config.get().get("telegram") or {}
-    return isinstance(telegram, dict) and bool(telegram.get("botToken"))
 
 
 def _initialize_management_runtime(app: FastAPI) -> ManagementRuntime | None:
@@ -211,20 +120,8 @@ def _initialize_management_runtime(app: FastAPI) -> ManagementRuntime | None:
             rate_limit_per_source=settings["authRateLimitPerSource"],
             rate_limit_global=settings["authRateLimitGlobal"],
         )
-        approvals = ApprovalService(
-            store,
-            clock=time.time,
-            ttl_seconds=settings["telegramApprovalTtlSeconds"],
-            admin_ids_provider=_management_admin_ids,
-            telegram_configured_provider=_management_telegram_configured,
-            notifier=_TelegramApprovalNotifier(),
-            rate_limit_window_seconds=settings["authRateLimitWindowSeconds"],
-            rate_limit_per_source=settings["authRateLimitPerSource"],
-            rate_limit_global=settings["authRateLimitGlobal"],
-        )
         runtime = ManagementRuntime(
             sessions=sessions,
-            approvals=approvals,
             operations=operations,
             operation_registry=OperationRegistry(operations),
             audit_sink=audit_sink,
@@ -234,24 +131,10 @@ def _initialize_management_runtime(app: FastAPI) -> ManagementRuntime | None:
             documentation_url="/docs",
         )
         controls = runtime.control_owner()
-        _bind_telegram_management_controls(controls)
         app.state.management_controls = controls
         app.state.management_controls_runtime = runtime
         app.state.management_runtime = runtime
 
-        def decide(approval_id: str, telegram_user_id: int, approved: bool) -> str:
-            try:
-                return runtime.approvals.decide(
-                    approval_id,
-                    telegram_user_id=telegram_user_id,
-                    approved=approved,
-                ).value
-            except ApprovalError as exc:
-                if exc.reason == "alreadyDecided":
-                    return exc.reason
-                raise
-
-        tgbot.configure_management_approval_handler(decide)
         # Warm the month statistics snapshot off the request path so the first
         # statistics / API-key page does not pay the full live-month scan.
         def _warm_statistics() -> None:
@@ -264,8 +147,6 @@ def _initialize_management_runtime(app: FastAPI) -> ManagementRuntime | None:
         print("[management] control plane ready")
         return runtime
     except Exception as exc:
-        if isinstance(controls, ManagementControls):
-            _unbind_telegram_management_controls(controls)
         if store is not None:
             try:
                 store.close()
@@ -274,7 +155,6 @@ def _initialize_management_runtime(app: FastAPI) -> ManagementRuntime | None:
         app.state.management_runtime = None
         app.state.management_controls = None
         app.state.management_controls_runtime = None
-        tgbot.configure_management_approval_handler(None)
         # Exception text can contain a configured path or credential; type is enough.
         print(f"[management] initialization failed closed ({type(exc).__name__})")
         return None
@@ -286,9 +166,6 @@ async def _close_management_runtime(app: FastAPI) -> None:
     app.state.management_runtime = None
     app.state.management_controls = None
     app.state.management_controls_runtime = None
-    if isinstance(controls, ManagementControls):
-        _unbind_telegram_management_controls(controls)
-    tgbot.configure_management_approval_handler(None)
     if not isinstance(runtime, ManagementRuntime):
         return
     for name in (
@@ -550,7 +427,7 @@ async def lifespan(app: FastAPI):
             for note in registry_notes:
                 print(f"[model-registry]   {note}")
 
-        # API Provider 用量在 Telegram 启动前启动唯一 coordinator 并预热一次。
+        # API Provider 用量启动唯一 coordinator 并预热一次。
         # 预热只进入共享队列，不等待网络；禁用语义与 OAuth 主动刷新一致。
         if provider_usage.is_enabled():
             with startup_timing.phase("lifespan.provider-usage-start"):
@@ -588,20 +465,6 @@ async def lifespan(app: FastAPI):
             public_ip.fetch_async()
 
         cfg = config.get()
-        # Telegram Bot（M6）
-        tg_token = cfg.get("telegram", {}).get("botToken") or ""
-        tg_admins = cfg.get("telegram", {}).get("adminIds") or []
-        if tg_token:
-            with startup_timing.phase("lifespan.telegram-init"):
-                tgbot.init(tg_token, tg_admins)
-            with startup_timing.phase("lifespan.telegram-start"):
-                tg_ready = tgbot.start()
-            startup_timing.log(
-                "lifespan.telegram-result",
-                status="ready" if tg_ready else "failed",
-            )
-        else:
-            startup_timing.log("lifespan.telegram-start", status="skipped")
 
         background_started_ns = startup_timing.now_ns()
         _background_tasks.append(asyncio.create_task(_wal_checkpoint_loop()))
@@ -666,7 +529,6 @@ async def lifespan(app: FastAPI):
         print(f"  cch_mode: {cfg.get('cchMode')}")
         print(f"  oauth_mock: {cfg.get('oauth', {}).get('mockMode', False)}")
         print(f"  timeouts: {cfg.get('timeouts')}")
-        print(f"  telegram: {'enabled' if tg_token else 'disabled'} ({len(tg_admins)} admin(s))")
         startup_timing.log(
             "lifespan.http-ready",
             started_ns=lifespan_started_ns,
@@ -692,7 +554,6 @@ async def lifespan(app: FastAPI):
                 t.cancel()
             await asyncio.gather(*_background_tasks, return_exceptions=True)
             await apikey_limiter.shutdown_spooling()
-            await tgbot.stop_async()
             management_close_started = True
             await _close_management_runtime(app)
             # Provider workers may mutate state; stop them before the final snapshot.

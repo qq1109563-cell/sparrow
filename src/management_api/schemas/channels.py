@@ -62,8 +62,8 @@ class _ChannelCreateBase(StrictSchema):
     omitTemperature: bool = False
     omitThinking: bool = False
     enabled: bool = True
-    # Telegram wizard parity: models whose initial probe failed are saved but
-    # put into cooldown ("不可用（已加入冷却）") on the newly created channel.
+    # Models whose initial probe failed are saved but put into cooldown
+    # ("不可用（已加入冷却）") on the newly created channel.
     initialProbeResults: list[InitialProbeResultInput] = Field(default_factory=list, max_length=2000)
 
 

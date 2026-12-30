@@ -1,4 +1,4 @@
-"""Shared auxiliary-domain controls used by Telegram and Management API."""
+"""Shared auxiliary-domain controls used by the Management API."""
 
 from __future__ import annotations
 

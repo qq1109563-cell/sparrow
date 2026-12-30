@@ -12,7 +12,6 @@ from src import config, oauth_manager as om
 from src.management_control.oauth import OAuthControl
 from src.management_control.errors import ManagementError
 from src.oauth.workbuddy import actions, auth, billing, common, runtime
-from src.telegram.menus.workbuddy_oauth_menu import result_text
 from src.tests.test_oauth_readd_generation import clean_accounts, entry_for
 from src.tests.test_workbuddy_actions import action_env
 from src.tests.test_workbuddy_lifecycle import account, context
@@ -91,7 +90,7 @@ def test_confirmed_action_and_rejection_never_rotate_tokens(action_env, monkeypa
     monkeypatch.setattr(billing, "execute_action_sync", reject)
     result = actions.execute(key, action, actor="fixture", free_trial_confirmed=action == "claim_trial")
     assert result["status"] == "rejected" and result["http_status"] == 401
-    assert "重新登录" in result_text(result)
+    assert result["http_status"] == 401
     assert om.get_account(key) == before
     assert actions.execute(key, action, actor="fixture", free_trial_confirmed=True)["status"] == "rejected"
     assert calls == [1]  # No auth retry and no implicit replay.

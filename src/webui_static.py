@@ -1,7 +1,7 @@
 """Static hosting of the browser WebUI build (``src/webui``) under ``/ui/``.
 
 Gated by ``management.webUi.enabled`` and evaluated per request, so toggling
-the switch from Telegram or the Management API takes effect immediately.
+the switch from the Management API takes effect immediately.
 
 * disabled: ``/ui`` and ``/ui/*`` answer the framework's plain 404 and ``/``
   keeps its previous 404;

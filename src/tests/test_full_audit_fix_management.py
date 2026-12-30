@@ -11,43 +11,6 @@ from types import SimpleNamespace
 import pytest
 
 
-@pytest.mark.parametrize('available', [('other-model',), ()])
-@pytest.mark.parametrize('clear', [False, True])
-def test_m01_permission_editor_retains_missing_grants_unless_explicitly_cleared(monkeypatch, available, clear):
-    from src.tests.test_management_apikey_control import make_control
-    from src.telegram import ui, states
-    from src.telegram.menus import apikey_menu as menu
-    from src import auth
-    original = ['missing-z', 'missing-a']
-    control, store, _, _ = make_control({
-        'apiKeys': {'restricted': {'key': 'synthetic-management-key', 'enabled': True,
-                                  'allowedModels': original}},
-        'oauthAccounts': [], 'channels': [], 'xaiOAuth': {'imageModels': [], 'videoModels': []}})
-    monkeypatch.setattr(menu, '_CONTROL', control)
-    monkeypatch.setattr(control, 'available_permission_models', lambda ctx: available)
-    monkeypatch.setattr(control, 'available_permission_models_unchecked', lambda: available)
-    monkeypatch.setattr(control, 'configured_media_models', lambda ctx: ((), ()))
-    monkeypatch.setattr(menu, '_edit_cached_detail', lambda *a, **k: None)
-    rendered = []
-    monkeypatch.setattr(ui, 'edit', lambda *a, **k: rendered.append((a, k)))
-    monkeypatch.setattr(ui, 'answer_cb', lambda *a, **k: None)
-    monkeypatch.setattr(ui, 'send', lambda *a, **k: None)
-    monkeypatch.setattr(auth.config, 'get', store.get)
-    states.clear_all()
-    try:
-        short = menu._short_of('restricted')
-        menu.on_perm_enter(42, 123, 'open', short)
-        assert states.get_state(42)['data']['checked'] == original
-        assert '当前不可用' in repr(rendered)
-        if clear:
-            menu.on_perm_clear(42, 123, 'clear', short)
-        menu.on_perm_save(42, 123, 'save', short)
-        expected = [] if clear else original
-        assert store.value['apiKeys']['restricted']['allowedModels'] == expected
-        _, allowed, error = auth.validate({'authorization': 'Bearer synthetic-management-key'})
-        assert not error and allowed == expected
-    finally:
-        states.clear_all()
 
 
 def test_m01_control_retains_existing_missing_models_but_rejects_new_unknown(monkeypatch):
@@ -188,50 +151,8 @@ def test_m03_shared_control_rejects_long_new_name_but_repairs_legacy_id(tmp_path
         _reset_channels()
 
 
-@pytest.mark.parametrize('ok', [False, True])
-def test_m04_tg_cancel_has_truthful_receipt_and_only_one_attempt(monkeypatch, ok):
-    from src.telegram import ui
-    from src.telegram.menus import update_menu as menu
-    calls, captured = [], []
-    def cancel(*a, **k):
-        calls.append(1)
-        return ok, 'synthetic <detail>'
-    monkeypatch.setattr(menu._CONTROL, 'cancel_direct', cancel)
-    monkeypatch.setattr(ui, 'answer_cb', lambda *a, **k: None)
-    monkeypatch.setattr(ui, 'edit', lambda chat, mid, text, **k: captured.append(text))
-    menu._cancel_staged(42, 1, 'cancel')
-    assert calls == [1]
-    assert ('已取消更新' in captured[0]) is ok
-    assert ('取消更新失败' in captured[0]) is not ok
-    assert '&lt;detail&gt;' in captured[0]
 
 
-def test_m05_last_target_stays_empty_in_tg_control_and_monitor(monkeypatch):
-    from src.tests.test_management_apikey_control import FakeConfig
-    from src.management_control.auxiliary.status_alerts import StatusAlertControl
-    from src.management_control.auxiliary.common import telegram_context
-    from src import status_monitor
-    from src.telegram import ui
-    from src.telegram.menus import status_alert_menu as menu
-    store = FakeConfig({'statusMonitor': {'enabled': True, 'targets': ['claude']}})
-    control = StatusAlertControl(config_gateway=store, status_gateway=SimpleNamespace(forget_provider=lambda p: None))
-    monkeypatch.setattr(menu, '_CONTROL', control)
-    monkeypatch.setattr(menu, 'show', lambda *a, **k: None)
-    messages = []
-    monkeypatch.setattr(ui, 'answer_cb', lambda cb, text, **k: messages.append(text))
-    monkeypatch.setattr(status_monitor.config, 'get', store.get)
-    menu._toggle_target(42, 1, 'callback', 'claude')
-    assert store.value['statusMonitor']['targets'] == []
-    assert messages == ['已移除 claude']
-    assert control.get_settings(telegram_context(42)).targets == ()
-    assert status_monitor._cfg()['targets'] == []
-    # The history page must not fall back to remote fetches for an empty list.
-    monkeypatch.setattr(control, 'recent_direct', lambda *a, **k: pytest.fail('empty target fetched'))
-    monkeypatch.setattr(ui, 'edit', lambda *a, **k: None)
-    menu._history(42, 1, 'history')
-    del store.value['statusMonitor']['targets']
-    assert control.get_settings(telegram_context(42)).targets == ('claude', 'openai', 'cloudflare')
-    assert status_monitor._cfg()['targets'] == ['claude', 'openai', 'cloudflare']
 
 
 @pytest.mark.parametrize('group', [False, True])
@@ -438,21 +359,6 @@ def test_ao03_muted_terminal_remains_silent_and_updates_seen(fake_status, monkey
     assert seen == {'muted-update'}
 
 
-def test_m03_tg_rejects_long_name_before_mutation(monkeypatch):
-    from src.telegram import states, ui
-    from src.telegram.menus import channel_menu as menu
-    captured = []
-    states.clear_all()
-    try:
-        short = ui.register_code('normal')
-        states.set_state(42, 'ch_edit_name', {'short': short})
-        monkeypatch.setattr(ui, 'send', lambda chat, text, **k: captured.append(text))
-        monkeypatch.setattr(menu, '_do_edit', lambda *a, **k: pytest.fail('invalid name mutated'))
-        assert menu.handle_edit_text(42, 'ch_edit_name', 'X'*65)
-        assert len(captured) == 1 and '64' in captured[0]
-        assert states.get_state(42)['action'] == 'ch_edit_name'
-    finally:
-        states.clear_all()
 
 
 def test_m05_api_empty_target_roundtrip(tmp_path):

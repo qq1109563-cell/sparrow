@@ -1,7 +1,7 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'telegram'
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
     size?: 'sm' | 'md' | 'lg'
     loading?: boolean
     disabled?: boolean
@@ -108,14 +108,6 @@ withDefaults(
 }
 .v-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--red) 22%, transparent);
-}
-.v-telegram {
-  background: linear-gradient(180deg, #37b5f3, #229ed9);
-  color: #fff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 20px -6px rgba(34, 158, 217, 0.6);
-}
-.v-telegram:hover:not(:disabled) {
-  filter: brightness(1.06);
 }
 .loading {
   color: transparent !important;

@@ -13,7 +13,7 @@ from src.management_control.errors import ErrorField, ManagementError, Managemen
 from .models import OAuthProvider
 
 
-# Telegram's 「🔐 重新登录」 supports every provider (oauth_menu.on_relogin).
+# Re-login supports every OAuth provider.
 _RELOGIN_PROVIDERS = frozenset(OAuthProvider)
 
 
@@ -51,7 +51,7 @@ class OAuthAccountOrchestrationControlMixin:
             relogin_account_id=relogin_account_id,
         )
         from src.oauth import add_context
-        # TG parity: a new account may pin its proxy route from the add page;
+        # A new account may pin its proxy route from the add page;
         # a relogin always keeps the existing account's routing.
         attempt = self._login_proxy_attempt(provider, proxy_target, relogin)
         with add_context.bind(None if relogin else attempt):
@@ -74,7 +74,7 @@ class OAuthAccountOrchestrationControlMixin:
 
     @staticmethod
     def _login_proxy_attempt(provider, proxy_target, relogin):
-        """Validate an add-page proxy selection exactly like Telegram/Qoder."""
+        """Validate an add-page proxy selection."""
         from src.oauth import add_context
         if proxy_target is None:
             return add_context.current()
@@ -325,7 +325,7 @@ class OAuthAccountOrchestrationControlMixin:
         email: str | None = None,
         on_stage=None,
     ) -> dict:
-        """Synchronous compatibility use case used by Telegram progress UI."""
+        """Synchronous compatibility use case for management callers."""
         self._require(context, Capability.WRITE)
         self._legacy_account(account_id)
         try:
@@ -517,26 +517,7 @@ class OAuthAccountOrchestrationControlMixin:
         antigravity_tls_fingerprint_enabled: bool | None = None,
         expected_revision: str | None = None,
     ):
-        from src.management_auth.principal import AuthMethod
-
         self._require(context, Capability.WRITE)
-        if context.actor.auth_method is AuthMethod.TELEGRAM_ADMIN:
-            current = self.get_settings(context)
-            if expected_revision and expected_revision != current.revision:
-                raise ManagementError(ManagementErrorCode.REVISION_CONFLICT)
-            if interval_seconds is not None and not 10 <= interval_seconds <= 86400:
-                raise ManagementError(ManagementErrorCode.VALIDATION_FAILED)
-            if threshold_percent is not None and not 1 <= threshold_percent <= 100:
-                raise ManagementError(ManagementErrorCode.VALIDATION_FAILED)
-            self.backend.update_settings(
-                quota_enabled=quota_enabled,
-                interval_seconds=interval_seconds,
-                threshold_percent=threshold_percent,
-                cch_mode=cch_mode.value if cch_mode else None,
-                antigravity_tls_fingerprint_enabled=antigravity_tls_fingerprint_enabled,
-            )
-            self._audit(context, "oauth.settings.update", "oauthSettings")
-            return self.get_settings(context)
         try:
             current = self.get_settings(context)
             if expected_revision and expected_revision != current.revision:
@@ -567,3 +548,5 @@ class OAuthAccountOrchestrationControlMixin:
             raise
         self._audit(context, "oauth.settings.update", "oauthSettings")
         return result
+
+

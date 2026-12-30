@@ -20,26 +20,9 @@ export type StatsPeriod = StatsSummaryData['period']
 
 export interface LoginOptions {
   webUiEnabled: boolean
-  telegramApproval: { available: boolean; ttlSeconds: number }
   managementKey: { available: boolean }
 }
 
-export interface TelegramApprovalCreated {
-  approvalId: string
-  exchangeSecret: string
-  expiresAt: string
-  pollAfterSeconds: number
-  confirmCode?: string
-}
-
-export type ApprovalStatus = 'pending' | 'approved' | 'denied' | 'expired' | 'consumed'
-
-export interface TelegramApprovalStatus {
-  approvalId: string
-  status: ApprovalStatus
-  expiresAt: string
-  pollAfterSeconds: number
-}
 
 export interface SessionSummary {
   sessionId: string

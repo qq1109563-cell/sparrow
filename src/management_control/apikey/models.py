@@ -121,8 +121,7 @@ class ApiKeyView:
     month_stats: ApiKeyUsage
     model_stats: tuple[ApiKeyModelUsage, ...]
     revision: str
-    # The saved secret. Requested only by Telegram's renderer and (round 3,
-    # user requirement) by listApiKeys/getApiKey for secrets-capable sessions.
+    # The saved secret, returned only for secrets-capable management sessions.
     secret: str | None = None
     model_blocks: tuple[dict, ...] = ()
     allowed_channels: tuple[str, ...] = ()

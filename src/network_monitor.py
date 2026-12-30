@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from . import config, network, notifier, state_db
+from . import config, network, state_db
 from .channel import registry
 from .channel.url_utils import resolve_upstream_url
 from .openai.codex_constants import codex_responses_url
@@ -96,7 +96,6 @@ _CORE_TARGETS: dict[str, tuple[str, str]] = {
 _DNS_TARGETS = (
     ("chatgpt.com", "ChatGPT"),
     ("api.anthropic.com", "Claude/Anthropic"),
-    ("api.telegram.org", "Telegram"),
     ("api.github.com", "GitHub"),
 )
 
@@ -106,8 +105,8 @@ _SOCKS5_ROUND_DEADLINE_FACTOR = 2.0
 _SOCKS5_MIN_ROUND_DEADLINE_SECONDS = 0.1
 _loop_task: asyncio.Task | None = None
 
-# Settings are changed by synchronous Telegram handlers, while the background
-# loop and manual ``asyncio.run`` calls may use different event loops/threads.
+# Settings may be changed synchronously while the background loop and manual
+# ``asyncio.run`` calls use different event loops/threads.
 # A process-wide threading lock therefore protects the generation check and the
 # synchronous save/notify commit as one linearizable critical section.
 _monitor_lifecycle_lock = threading.RLock()
@@ -218,28 +217,7 @@ def _format_result(res: CheckResult) -> str:
     return f"❌ {res.label}{detail}"
 
 
-_NETWORK_BUTTON = {"inline_keyboard": [[{"text": "🩺 网络检测", "callback_data": "nt:open:network"}]]}
-
-
-def _notify_transition(res: CheckResult, prev: Optional[dict]) -> None:
-    prev_ok = None if prev is None else bool(prev.get("ok"))
-    if prev_ok is False and res.ok:
-        notifier.notify_event(
-            "network_monitor",
-            f"✅ <b>网络检测恢复</b>\n{notifier.escape_html(_format_result(res))}",
-            reply_markup=_NETWORK_BUTTON,
-        )
-    elif prev_ok is not False and not res.ok:
-        notifier.notify_event(
-            "network_monitor",
-            f"⚠️ <b>网络检测失败</b>\n{notifier.escape_html(_format_result(res))}",
-            reply_markup=_NETWORK_BUTTON,
-        )
-
-
 def _save_result(res: CheckResult) -> None:
-    prev = state_db.network_check_load(res.key)
-    _notify_transition(res, prev)
     state_db.network_check_save(_result_row(res))
 
 
@@ -463,7 +441,7 @@ def _core_check(name: str, timeout: float) -> CheckResult:
 async def run_once(*, save: bool = True, manual: bool = False) -> list[CheckResult]:
     """One monitoring round.
 
-    ``manual`` (TG「立即检测」/ API runNetworkMonitor) runs the configured
+    ``manual`` runs the configured
     checks even while the master switch is off. Such a round is display-only:
     the commit below is skipped while the switch is off, so it neither stores
     results (no menu banner) nor notifies.

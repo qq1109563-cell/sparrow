@@ -57,15 +57,6 @@ def _workbuddy_available(a):
     return result
 
 
-def _login(provider):
-    def start(chat, mid, cb, account):
-        from ..telegram.menus import oauth_menu
-        from ..telegram import ui
-        key = oauth_menu._account_key(account)
-        return oauth_menu.on_relogin(chat, mid, cb, ui.register_code(key))
-    return start
-
-
 def _claude_execute(control, context, key, token):
     result = control.execute_claude_reset(context, key, token)
     outcome = result.get("result")
@@ -188,25 +179,25 @@ def _antigravity_metrics(usage):
 
 
 register("claude", Provider("Claude", plan=_claude_plan, capabilities=Provider.capabilities + ("benefits", "claude_reset", "claude_session_reset"),
-    login=_login("claude"), benefit_view=_claude_view, benefit_query=lambda c, ctx, key: c.refresh_claude_reset_status(ctx, key),
+    benefit_view=_claude_view, benefit_query=lambda c, ctx, key: c.refresh_claude_reset_status(ctx, key),
     benefit_actions=(("claude_reset", "预览周卡（自然周重置日期不变）", lambda c, ctx, key, p: c.plan_claude_reset(ctx, key, "cedar_ember"), _claude_execute,
                       lambda c, ctx, key, token: c.confirm_claude_reset(ctx, key, token)),
                      ("claude_session_reset", "预览5h重置（消耗周额度份额）", lambda c, ctx, key, p: c.plan_claude_reset(ctx, key, "juniper_tide"), _claude_execute,
                       lambda c, ctx, key, token: c.confirm_claude_reset(ctx, key, token)))))
 register("openai", Provider("OpenAI", (("workspace_name", "工作区"), ("workspace_type", "工作区类型")), plan=_openai_plan,
-    capabilities=Provider.capabilities + ("stop_credits",), login=_login("openai")))
-register("xai", Provider("Grok", plan=lambda a: _xai_plan(a), login=_login("xai")))
-register("cursor", Provider("Cursor", plan=lambda a: str(a.get("plan_type") or ""), login=_login("cursor")))
-register("antigravity", Provider("Antigravity", (("project_name", "项目"),), facts=_antigravity_metrics, login=_login("antigravity")))
+    capabilities=Provider.capabilities + ("stop_credits",)))
+register("xai", Provider("Grok", plan=lambda a: _xai_plan(a)))
+register("cursor", Provider("Cursor", plan=lambda a: str(a.get("plan_type") or "")))
+register("antigravity", Provider("Antigravity", (("project_name", "项目"),), facts=_antigravity_metrics))
 register("workbuddy", Provider("WorkBuddy", (("realm", "地区"), ("enterprise_name", "企业")), available=_workbuddy_available, facts=_credit_metrics,
-    login=_login("workbuddy"), records=lambda c, ctx, key, a: c.get_workbuddy_records(ctx, key, page_size=10)["items"], benefit_view=_workbuddy_view, benefit_query=lambda c, ctx, key: c.refresh_workbuddy_status_now(ctx, key),
+    records=lambda c, ctx, key, a: c.get_workbuddy_records(ctx, key, page_size=10)["items"], benefit_view=_workbuddy_view, benefit_query=lambda c, ctx, key: c.refresh_workbuddy_status_now(ctx, key),
     benefit_actions=(("workbuddy_checkin", "预览签到（需确认）", lambda c, ctx, key, p: c.plan_workbuddy_action(ctx, key, "checkin"),
         lambda c, ctx, key, token: c.execute_workbuddy_action_now(ctx, key, token)),)))
 register("qoder", Provider("Qoder", (("realm", "地区"),), variant=lambda a: "Qoder CN · qoder.cn" if a.get("realm") == "cn" else "Qoder 国际 · qoder.com",
-    available=_qoder_available, facts=_qoder_metrics, login=_login("qoder")))
+    available=_qoder_available, facts=_qoder_metrics))
 register("zhipu", Provider("智谱 / Z.ai", (("plan_scope", "账户范围"), ("organization_name", "组织"), ("project_name", "项目")),
     variant=lambda a: "智谱 · BigModel 中国站" if a.get("site") == "bigmodel" else "Z.ai 国际站" if a.get("site") == "zai" else "智谱 / Z.ai",
-    available=_zhipu_available, facts=_zhipu_metrics, login=_login("zhipu"), records=lambda c, ctx, key, a: c.get_zhipu(ctx, key)["actions"], benefit_view=_card_view, benefit_query=lambda c, ctx, key: c.get_zhipu(ctx, key, reset_status=True),
+    available=_zhipu_available, facts=_zhipu_metrics, records=lambda c, ctx, key, a: c.get_zhipu(ctx, key)["actions"], benefit_view=_card_view, benefit_query=lambda c, ctx, key: c.get_zhipu(ctx, key, reset_status=True),
     benefit_actions=(("zhipu_use", "预览用卡", lambda c, ctx, key, p: c.plan_zhipu_action(ctx, key, "use", reset_type=p["type"], card_index=p["index"]),
         lambda c, ctx, key, token: c.execute_zhipu_action_now(ctx, key, token)),
         ("zhipu_create_key", "预览创建/核对专用Key（需确认）", lambda c, ctx, key, p: c.plan_zhipu_action(ctx, key, "create_key"),

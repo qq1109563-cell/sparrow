@@ -177,12 +177,12 @@ def test_web_ui_settings_get_patch_revision_and_validation(tmp_path, reset_web_u
     assert actions.count("settings.web-ui.update") >= 3
 
 
-def test_telegram_and_http_share_one_web_ui_use_case(reset_web_ui):
-    from src.management_control.observability.common import telegram_context
+def test_web_ui_use_case_updates_settings(reset_web_ui):
+    from src.tests.webui_support import webui_context
     from src.management_control.system import DEFAULT_SETTINGS_CONTROL
 
-    DEFAULT_SETTINGS_CONTROL.update_web_ui(telegram_context("webui-test"), {"enabled": True})
-    assert DEFAULT_SETTINGS_CONTROL.get(telegram_context("webui-test"), "web-ui").enabled is True
+    DEFAULT_SETTINGS_CONTROL.update_web_ui(webui_context("webui-test"), {"enabled": True})
+    assert DEFAULT_SETTINGS_CONTROL.get(webui_context("webui-test"), "web-ui").enabled is True
     assert DEFAULT_SETTINGS_CONTROL.web_ui_enabled() is True
 
 
@@ -212,37 +212,6 @@ def _status_control(*, cfg, public_ip, cached, banner):
     )
 
 
-def test_overview_adds_public_ip_telegram_and_cached_update_state():
-    from src.management_control.observability.common import telegram_context
-
-    context = telegram_context("overview-test")
-    configured = {"telegram": {"botToken": "fake-token", "adminIds": [42]}, "listen": {}}
-    value = _status_control(
-        cfg=configured, public_ip="203.0.113.9",
-        cached={"latest_version": "v9.9.9"}, banner="🆕 new",
-    ).overview(context)
-    assert value["publicIp"] == "203.0.113.9"
-    assert value["telegramBot"] == {"configured": True}
-    assert value["update"] == {"available": True, "latestVersion": "v9.9.9"}
-    for key in ("version", "uptimeSeconds", "listeners", "counts", "today", "lifetime", "activeAlerts", "revision"):
-        assert key in value
-
-    empty = _status_control(
-        cfg={"telegram": {"botToken": "fake-token", "adminIds": []}},
-        public_ip=None, cached=None, banner=None,
-    ).overview(context)
-    assert empty["publicIp"] is None
-    assert empty["telegramBot"] == {"configured": False}
-    assert empty["update"] == {"available": False, "latestVersion": None}
-
-    ignored = _status_control(
-        cfg={"telegram": {"adminIds": [42]}}, public_ip="198.51.100.1",
-        cached={"latest_version": "v9.9.9"}, banner=None,
-    ).overview(context)
-    assert ignored["telegramBot"] == {"configured": False}  # no bot token
-    assert ignored["update"] == {"available": False, "latestVersion": "v9.9.9"}
-
-
 def test_overview_api_serializes_new_fields(tmp_path, monkeypatch):
     from src.management_api.schemas.observability import OverviewData
 
@@ -259,7 +228,6 @@ def test_overview_api_serializes_new_fields(tmp_path, monkeypatch):
     data = response.json()["data"]
     assert data["publicIp"] == "203.0.113.7"
     assert data["update"] == {"available": False, "latestVersion": "v1.2.3"}
-    assert set(data["telegramBot"]) == {"configured"}
     # Fields stay optional so older control fakes still validate.
     legacy = OverviewData.model_validate({
         "version": "0", "uptimeSeconds": 0, "listeners": {"host": "", "port": 0},

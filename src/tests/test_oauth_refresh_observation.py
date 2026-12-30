@@ -225,11 +225,8 @@ def test_workbuddy_candidate_loss_persists_relogin_and_preserves_manual_pause(mo
     assert saved['enabled'] is False
     assert saved['disabled_reason'] == ('user' if manual else 'auth_error')
     assert OAuthControl.account_authentication_failed(saved)
-    from src.telegram.menus import oauth_menu
     from src.notifications import providers
-    _, keyboard = oauth_menu._detail_text_and_kb(key, refresh_quota=False, actor_chat_id=42, model_stats=[], stats_loading=True)
-    assert keyboard['inline_keyboard'][0][0]['text'] == '🔐 重新登录'
-    assert 'reauthorize' in providers.capabilities(saved)
+    assert "reauthorize" in providers.capabilities(saved)
     display = oauth_errors.describe_oauth_error(failed.value, provider='workbuddy')
     assert display.auth_error and not display.retryable and display.status is None
     assert '本地' in display.reason and '并非上游返回 401' in display.reason

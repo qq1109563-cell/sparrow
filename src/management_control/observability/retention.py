@@ -402,7 +402,7 @@ class RetentionControl:
 
     def sync_set_log_store_bodies(self, context: ManagementContext, value: bool) -> None:
         require(context, Capability.WRITE)
-        # Preserve the Telegram timing/error contract: a raw persistence error
+        # Preserve the raw persistence error contract
         # escapes before the adapter emits its success answer and redraw.
         self.config.update(lambda cfg: cfg.__setitem__("logStoreBodies", value))
 
@@ -450,8 +450,8 @@ class RetentionControl:
         progress: Callable[[dict[str, Any]], None],
     ) -> dict[str, Any]:
         require(context, Capability.DESTRUCTIVE)
-        # Deliberately synchronous and call-local: the Telegram menu controls
-        # progress ordering and retains the original exception point.
+        # Deliberately synchronous and call-local so progress ordering and the
+        # original exception point remain stable.
         return self._apply_retention_plan(plan, progress=progress)
 
     @staticmethod
@@ -483,7 +483,7 @@ class RetentionControl:
 
     @staticmethod
     def _public_plan_items(raw: dict[str, Any]) -> list[dict[str, Any]]:
-        """Per-database breakdown, the same facts Telegram pages through.
+        """Per-database breakdown for the management retention view.
 
         ``releasableBytes`` is exact only for a whole-file delete; a trimmed
         database frees space only if it is compacted afterwards, so it is

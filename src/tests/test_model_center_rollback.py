@@ -52,7 +52,6 @@ def test_old_version_preserves_new_state_but_does_not_enforce_it(tmp_path, monke
         ],
     }]
     before["oauthAccounts"] = []
-    before["telegram"] = {"botToken": "", "adminIds": []}
     before["apiKeys"] = {}
     upgraded = copy.deepcopy(before)
     model_state.set_global_enabled_in_config(upgraded, ["disabled-model"], False)
@@ -106,7 +105,7 @@ from pathlib import Path
 from src import config
 from src.channel import registry
 loaded = config.get()
-assert loaded['telegram']['botToken'] == '' and not loaded['oauthAccounts']
+assert not loaded['oauthAccounts']
 # Only registry construction is needed, not durable-state synchronization or
 # any server/background lifecycle.
 registry._sync_state_db_with_channels = lambda: None

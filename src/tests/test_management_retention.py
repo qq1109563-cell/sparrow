@@ -124,9 +124,6 @@ def test_production_runtime_owns_observability_audit_for_api_mutations(tmp_path)
     assert bound.stats.audit_sink is runtime.audit_sink
     assert bound.retention.audit_sink is runtime.audit_sink
 
-    stats_config = FakeConfig()
-    stats_config.value["telegram"] = {}
-    bound.stats.config = stats_config
     retention_config = FakeConfig()
     db = FakeLogDb()
     db.config = retention_config
@@ -134,10 +131,6 @@ def test_production_runtime_owns_observability_audit_for_api_mutations(tmp_path)
     bound.retention.log_db = db
     bound.retention._start_worker = lambda worker: worker()
 
-    stats = client.patch(
-        "/api/management/v1/preferences/telegram/stats",
-        json={"byChannel": False}, headers=auth,
-    )
     settings = client.patch(
         "/api/management/v1/logs/retention",
         json={"logStoreBodies": False}, headers=auth,
@@ -145,7 +138,7 @@ def test_production_runtime_owns_observability_audit_for_api_mutations(tmp_path)
     plan_response = client.post(
         "/api/management/v1/logs/retention/plans", json={"days": 30}, headers=auth,
     )
-    assert stats.status_code == settings.status_code == 200
+    assert settings.status_code == 200
     assert plan_response.status_code == 201, plan_response.text
     plan = plan_response.json()["data"]
     committed = client.post(
@@ -164,12 +157,12 @@ def test_production_runtime_owns_observability_audit_for_api_mutations(tmp_path)
     records = runtime.state_store.audit_snapshot()
     actions = {record["action"] for record in records}
     assert {
-        "stats.preferences.update", "retention.settings.update",
+        "retention.settings.update",
         "retention.plan.create", "retention.plan.commit", "retention.plan.cancel",
     } <= actions
     mutations = [
         record for record in records
-        if record["action"].startswith(("stats.", "retention."))
+        if record["action"].startswith("retention.")
     ]
     assert mutations
     assert all(record["actor"] == "administrator" for record in mutations)

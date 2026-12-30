@@ -1,4 +1,4 @@
-"""Human-friendly OAuth error messages for Telegram/Admin UI.
+"""Human-friendly OAuth error messages for the management UI.
 
 Keep low-level httpx/OpenAI/Anthropic exceptions out of user-facing messages.
 The raw exception is still available to callers for logs; this module only turns
@@ -627,7 +627,7 @@ def format_oauth_error_html(
     include_action: bool = True,
     include_code: bool = True,
 ) -> str:
-    """Return Telegram-HTML-safe multi-line error text."""
+    """Return HTML-safe multi-line error text."""
     err = describe_oauth_error(exc, provider=provider, operation=operation)
     # Classification still owns retry/auth semantics. Presentation may add safe
     # phase/cause facts but never change business decisions based on err.code.

@@ -61,7 +61,6 @@ def test_old_config_file_is_backfilled_with_new_defaults():
         "channels": [],
         "stateDbPath": os.path.join(TMP, "state.db"),
         "logDir": os.path.join(TMP, "logs"),
-        "telegram": {"botToken": "", "adminIds": []},
         "oauth": {
             "mockMode": True,
             "providers": {

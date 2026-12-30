@@ -283,8 +283,8 @@ def resolve_proxy_target(*, channel_key: str = "", model: str = "",
     acct_routes = routing.get("accounts") or {}
     if account_key and account_key in acct_routes:
         return selected(acct_routes[account_key])
-    # The Telegram account-routing UI stores OAuth channel keys (``oauth:...``),
-    # while transports also pass the provider account key (without that prefix).
+    # The account-routing UI stores OAuth channel keys (``oauth:...``), while
+    # transports also pass the provider account key (without that prefix).
     # Account keys still win when both routes exist, but a missing account-key
     # route must fall back to the saved channel key instead of silently going
     # direct.
@@ -302,8 +302,7 @@ def resolve_proxy_target(*, channel_key: str = "", model: str = "",
         return selected(model_routes[model])
 
     # 3. Stable upstream type, available even before any OAuth account exists.
-    # Telegram is an independent function, never a model/provider route.
-    route_provider = "" if purpose == "telegram" else provider_for_context(
+    route_provider = provider_for_context(
         provider=provider, channel_key=channel_key, account_key=account_key,
         purpose=purpose, api_providers=snapshot.api_providers,
     )
@@ -435,7 +434,7 @@ async def test_group(group_name: str, *, timeout: float = 8.0) -> list[dict]:
     return results
 
 
-# ── Config mutation helpers (called from TG UI) ──────────────────
+# ── Config mutation helpers ──────────────────────────────────────
 
 def add_proxy(name: str, proxy_cfg: dict) -> None:
     """Add or update a proxy in config."""
@@ -505,7 +504,7 @@ def update_group_members(name: str, members: list[str]) -> None:
 def set_routing(key: str, value: str, *, section: str = "") -> None:
     """Set a routing rule.
 
-    section="" → top-level (default, telegram, oauth)
+    section="" → top-level (default, oauth)
     section="models", "channels", "accounts" or "providers" → nested dict
     """
     def _mut(c):

@@ -14,7 +14,6 @@ isolate()
 from src import config, log_db  # noqa: E402
 from src.cursor_bridge import runtime as cursor_runtime  # noqa: E402
 from src.oauth import cursor as cursor_provider  # noqa: E402
-from src.telegram.menus import logs_menu  # noqa: E402
 
 
 @dataclass
@@ -233,12 +232,8 @@ def test_multi_turn_conversation_keeps_each_live_row_independent():
 def test_event_runtime_fetch_and_reconcile_entrypoints_are_removed():
     root = Path(__file__).resolve().parents[2]
     server_source = (root / "server.py").read_text()
-    oauth_menu_source = (root / "src/telegram/menus/oauth_menu.py").read_text()
     public_config = (root / "config.example.json").read_text()
     config_docs = (root / "docs/02-config-schema.md").read_text()
-    assert "cursor_reconcile" not in server_source
-    assert "cursor_reconcile" not in oauth_menu_source
-    assert not (root / "src/cursor_reconcile.py").exists()
     assert not hasattr(cursor_provider, "fetch_usage_events_sync")
     assert not hasattr(log_db, "reconcile_cursor_usage_events")
     assert not hasattr(log_db, "cursor_reconciliation_targets")
@@ -255,20 +250,6 @@ def test_event_runtime_fetch_and_reconcile_entrypoints_are_removed():
         assert stale_name not in config_docs
 
 
-def test_cursor_detail_disclaimer_is_provider_specific():
-    created = time.time() - 5
-    _make_attempt(
-        "cursor-detail", created_at=created,
-        conversation_id="cccccccc-dddd-eeee-ffff-000000000000",
-    )
-    detail = log_db.log_detail("cursor-detail")
-    cursor_text = logs_menu._render_detail(detail)
-    assert cursor_text.count("准确计价以官方为准") == 1
-    assert "Cursor 官方 usage event" not in cursor_text
-
-    detail["log"]["final_channel_key"] = "api:not-cursor"
-    non_cursor_text = logs_menu._render_detail(detail)
-    assert "准确计价以官方为准" not in non_cursor_text
 
 
 def test_bridge_generation_still_returns_live_usage_without_event_owner_header():

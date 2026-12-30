@@ -1,7 +1,7 @@
 """Cursor account OAuth, model discovery, and quota normalization.
 
 Cursor's browser flow is a PKCE login URL plus polling endpoint rather than a
-normal callback pasted into Telegram.  The inference transport itself is the
+normal callback pasted into a chat client.  The inference transport itself is the
 reverse-engineered Cursor AgentService bridge in :mod:`src.cursor_bridge`.
 """
 

@@ -865,58 +865,6 @@ class NetworkControl(DomainControl):
             raise ManagementError(ManagementErrorCode.DEPENDENCY_UNAVAILABLE, retryable=True, operation_id=operation.id)
         return operation
 
-    # Frozen Telegram compatibility methods. They share the same gateway and
-    # validation boundary but intentionally retain Telegram's synchronous trace.
-    def telegram_parse_dns(self, text: str) -> list[str]:
-        parser = getattr(self.gateway, "parse_dns_text", None)
-        return parser(text) if parser is not None else self.gateway.normalize_dns([text])
-
-    def telegram_test_dns(self, context, servers: list[str]) -> dict[str, Any]:
-        self._write(context, Capability.WRITE)
-        return self.gateway.test_dns(servers)
-
-    def telegram_normalize_socks5(self, url: str):
-        return self.gateway.normalize_socks5(url)
-
-    async def telegram_test_socks5(self, context, url: str) -> dict[str, Any]:
-        self._write(context, Capability.SECRETS_WRITE)
-        return await self.gateway.test_socks5(url)
-
-    def telegram_save_dns(self, context, servers: list[str], test: Mapping[str, Any], *, force: bool) -> None:
-        self._write(context, Capability.WRITE)
-        if not test.get("ok") and not force:
-            raise ManagementError(ManagementErrorCode.CONFIRMATION_REQUIRED)
-        self.gateway.save_dns(servers)
-
-    def telegram_save_socks5(self, context, url: str, test: Mapping[str, Any], *, force: bool) -> str:
-        self._write(context, Capability.SECRETS_WRITE)
-        if not test.get("ok") and not force:
-            raise ManagementError(ManagementErrorCode.CONFIRMATION_REQUIRED)
-        return self.gateway.save_socks5(url, enabled=True)
-
-    def telegram_sync_dns(self, context) -> list[str]:
-        self._write(context, Capability.WRITE)
-        return self.gateway.sync_system_dns()
-
-    def telegram_clear_dns_cache(self, context) -> None:
-        self._write(context, Capability.DESTRUCTIVE)
-        self.gateway.clear_dns_cache()
-
-    def telegram_set_socks5_enabled(self, context, enabled: bool) -> None:
-        self._write(context, Capability.WRITE)
-        self.gateway.set_socks5_enabled(enabled)
-
-    def telegram_update_monitor(self, context, mutator: Callable[[dict[str, Any]], None]) -> None:
-        self._write(context, Capability.WRITE)
-        self.gateway.update_monitor(mutator)
-
-    def telegram_set_monitor_channel(self, context, channel_id: str, enabled: bool) -> None:
-        self._write(context, Capability.WRITE)
-        self.gateway.set_monitor_channel(channel_id, enabled)
-
-    async def telegram_run_monitor(self, context):
-        self._write(context, Capability.WRITE)
-        return await self.gateway.run_monitor()
 
 
 DEFAULT_NETWORK_CONTROL = NetworkControl()

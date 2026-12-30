@@ -49,7 +49,6 @@ from src.proxy.ss_common import (
     encode_addr,
     inc_nonce,
 )
-from src.telegram.menus import proxy_menu
 
 
 AEAD_METHODS = (
@@ -154,17 +153,13 @@ def test_connector_rejects_unknown_cipher():
         SS2022Connector("bad", "127.0.0.1", 1, "rc4-md5", "pw")
 
 
-def test_connector_display_and_menu_label():
+def test_connector_display_label():
     c = SS2022Connector("n1", "127.0.0.1", 8388, "chacha20-ietf-poly1305", "pw")
     assert "SS AEAD" in c.display()
     assert is_ss_aead_cipher(c.cipher)
-    line = proxy_menu._proxy_detail_line(c)
-    assert "SS AEAD" in line
-    assert "chacha20-ietf-poly1305" in line
     key = base64.urlsafe_b64encode(b"y" * 16).decode()
     c2 = SS2022Connector("n2", "127.0.0.1", 8388, "2022-blake3-aes-128-gcm", key)
     assert "SS2022" in c2.display()
-    assert "SS AEAD" not in proxy_menu._proxy_detail_line(c2)
 
 
 # ── loopback servers ─────────────────────────────────────────────

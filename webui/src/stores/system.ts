@@ -4,7 +4,6 @@ import type { LoadBalancingData, OverviewData } from '@/api/types'
 
 export interface OverviewExtras {
   publicIp?: string | null
-  telegramBot?: { configured: boolean }
   update?: { available: boolean; latestVersion: string | null }
 }
 

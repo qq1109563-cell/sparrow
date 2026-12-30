@@ -179,7 +179,6 @@ def main(argv: list[str]) -> int:
         "runtimeStatePath": str(data_dir / "runtime-cache.json"),
         "durableStatePath": str(data_dir / "durable-state.json"),
         "logDir": str(log_dir),
-        "telegram": {"botToken": "", "adminIds": []},
         "oauth": {"mockMode": True},
         # Keep the raw fixture release-agnostic.  The first config load must run
         # the production normalizer and select codex_profiles/current.json.

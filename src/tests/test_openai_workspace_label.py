@@ -5,7 +5,6 @@ from src.tests import _isolation
 _isolation.isolate()
 
 from src import oauth_manager
-from src.telegram.menus import oauth_menu
 
 
 def test_refresh_keeps_curated_team_workspace_name_when_accounts_check_says_personal(monkeypatch):
@@ -42,13 +41,3 @@ def test_refresh_keeps_curated_team_workspace_name_when_accounts_check_says_pers
     assert refreshed["plan_type"] == "team"
 
 
-def test_openai_workspace_label_does_not_show_personal_for_team_workspace():
-    label = oauth_menu._openai_workspace_label({
-        "provider": "openai",
-        "email": "team@example.com",
-        "workspace_name": "Personal",
-        "workspace_type": "team",
-        "plan_type": "team",
-    }, force=True, html=False)
-
-    assert label == "team"

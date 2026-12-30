@@ -1,5 +1,5 @@
 // Field descriptors for the flat system-settings resources. Ranges follow the backend
-// schemas (src/management_api/schemas/system.py) and the Telegram input validation.
+// schemas (src/management_api/schemas/system.py) and the management input validation.
 
 export interface FieldDef {
   key: string

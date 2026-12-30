@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { integer, pctValue, usd } from '@/utils/format'
 import { cacheText, tokens, tps, type Usage } from './meta'
 
-// Monthly usage lines with the same content as the Telegram channel / API key pages:
+// Monthly usage lines for channel and API key pages:
 // requests · success rate · failures, ↑ prompt · ↓ output · cache, TPS avg / peak / min, cost.
 const props = withDefaults(defineProps<{ usage: Usage | null; dense?: boolean; showTps?: boolean }>(), { showTps: true })
 

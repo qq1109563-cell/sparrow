@@ -1,4 +1,4 @@
-"""OAuth actions Telegram offers that previously had no HTTP route (WebUI round 2)."""
+"""Additional OAuth actions exposed by the management API."""
 from __future__ import annotations
 
 from datetime import datetime

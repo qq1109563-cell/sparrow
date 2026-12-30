@@ -765,7 +765,6 @@ def management_client(tmp_path, monkeypatch):
     monkeypatch.setattr(server.config, "management_settings", lambda: {
         "managementKey": key, "stateDbPath": str(tmp_path / "mgmt.db"), "allowedOrigins": (),
         "sessionIdleTimeoutSeconds": 3600, "sessionAbsoluteTimeoutSeconds": 7200,
-        "sessionTouchIntervalSeconds": 60, "telegramApprovalTtlSeconds": 180,
         "authRateLimitWindowSeconds": 60, "authRateLimitPerSource": 50, "authRateLimitGlobal": 200,
         "maxOperations": 100, "maxAuditRecords": 100,
     })
@@ -776,7 +775,6 @@ def management_client(tmp_path, monkeypatch):
     install_management_error_handlers(app)
     install_management_routers(app)
     yield TestClient(app), key
-    # Also unbinds the Telegram adapters, which would otherwise keep this runtime's controls.
     asyncio.run(server._close_management_runtime(app))
 
 

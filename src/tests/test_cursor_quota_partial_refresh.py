@@ -9,7 +9,6 @@ from src.channel import registry
 from src.channel.cursor_oauth_channel import CursorOAuthChannel
 from src.cursor_bridge.usage import fetch_cursor_usage
 from src.oauth import cursor as cursor_provider
-from src.telegram.menus import oauth_menu
 from src.tests.test_cursor_quota_pause_display import env, pause, ACCOUNT, CHANNEL, FABLE, COMPOSER
 
 
@@ -79,31 +78,3 @@ async def test_recovery_probe_never_spends_on_an_active_quota_pause(env, monkeyp
     monkeypatch.setattr(probe,"probe_channel_model",forbidden)
     assert await probe.recovery_run_once() == 0
     assert calls == [] and not _route(FABLE).candidates and _route(COMPOSER).candidates
-
-
-@pytest.mark.parametrize("unknown", [False, True])
-def test_manual_usage_refresh_labels_pause_and_unknown_usage(env, monkeypatch, unknown):
-    account, usage, _ = env
-    result = pause(usage)
-    if unknown:
-        usage["cursor"]["api_percent_used"] = None
-        result = pause(usage)
-    state_db.quota_save(ACCOUNT,oauth_manager.flatten_usage(usage),email=account["email"])
-    monkeypatch.setattr(oauth_menu,"_fetch_and_save_usage_result_sync",lambda *a, **kw:{
-        "usage":usage,"quota_action":result,
-    })
-    async def metadata(*args, **kwargs):
-        return {"action":"skipped"}
-    monkeypatch.setattr(oauth_menu.oauth_control,"refresh_cursor_models_raw",metadata)
-    captured = []
-    monkeypatch.setattr(oauth_menu.ui,"answer_cb",lambda *a, **kw:None)
-    monkeypatch.setattr(oauth_menu.ui,"edit",lambda chat,message,text,**kw:captured.append(text))
-    short = oauth_menu.ui.register_code(ACCOUNT)
-    oauth_menu.on_refresh_usage(1,2,"cb",short)
-    assert len(captured) == 1
-    if unknown:
-        assert "本次未取得完整分池用量，不据此解除配额暂停" in captured[0]
-    else:
-        assert "已按配额暂停" in captured[0] and "含已禁用模型" in captured[0]
-        assert "已按额度池冷却" not in captured[0]
-    assert cooldown.is_blocked(CHANNEL,FABLE)

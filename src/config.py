@@ -189,7 +189,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
             # 仅当已配置的非直连路由无法解析/建立时，才允许自动追加 direct。
             # 未配置任何网络规则时仍按正常默认值直连，不受此开关限制。
             "directFallback": False,
-            # "telegram": "direct",
             # 账号/渠道 > 模型 > 上游类型 > 原有 purpose/OAuth 规则 > default。
             # 类型与模型名、协议无关，未添加账户也能预设；未设置时保留原出口。
             # "providers": {"openai": "us", "workbuddy": "direct"},
@@ -220,7 +219,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # queueWaitSeconds 到了仍无位置 → 客户端收到 429 rate_limit_error。
     "concurrency": {
         "enabled": True,
-        "queueWaitSeconds": 30,           # TG Bot 可改，全满排队超时
+        "queueWaitSeconds": 30,           # 全满排队超时
         "defaultMaxConcurrent": 0,        # 渠道未配 maxConcurrent 时的默认（0=不限）
     },
     # 首包前的同候选瞬时加试，以及各自独立防循环的鉴权/请求修复。
@@ -254,7 +253,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     #   used      = 展示上游返回的已使用百分比（默认，兼容旧 UI）
     #   remaining = 展示剩余百分比（100 - 已使用百分比）
     "oauthUsageDisplayMode": "used",
-    # OAuth 与 API 渠道的额度百分比统一附带十格黑白进度条；TG 可热切换。
+    # OAuth 与 API 渠道的额度百分比统一附带十格黑白进度条。
     "quotaProgressBar": True,
     # Ladder throttle（2026-04-21 新增，防客户端/并发爆发把渠道打穿）：
     # 两次阶梯推进最少间隔 N 秒，期间失败仅累计计数、不推进 cooldown_until。
@@ -286,14 +285,12 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "quotaMonitor": {
         # 默认关闭：避免每 60s 拉一次 /api/oauth/usage 频繁请求 Anthropic 风控盯上。
-        # 用户可在 TG bot「🔐 管理 OAuth」→「⚙️ 账户设置」→「📈 配额监控」按需启用。
+        # 可按需启用。
         "enabled": False,
         "intervalSeconds": 60,
         "disableThresholdPercent": 95,
         "resumeThresholdPercent": 95,
-        # 按访问节流刷新 usage：quotaMonitor.enabled=False 时，TG bot 每次打开
-        # 主菜单 / 状态总览 / OAuth 面板 / 详情，若 oauth_quota_cache 已超过该
-        # 秒数没刷新，会同步触发一次 fetch_usage（真实 HTTP 限 5s 超时，失败读旧值）。
+        # 按访问节流刷新 usage。
         # enabled=True 时此节流忽略，刷新由 intervalSeconds 后台循环负责。
         "accessRefreshThrottleSeconds": 180,
     },
@@ -321,7 +318,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     # ─── 上游 status page 监控 ─────────────────────────────────
     # 监控 Claude / OpenAI / Cloudflare 的 statuspage incidents，
-    # 出问题/恢复时第一时间通过 TG 推送（事件键: status_alert）。
+    # 出问题或恢复时记录状态事件（事件键: status_alert）。
     "statusMonitor": {
         "enabled": True,
         "intervalSeconds": 60,
@@ -329,8 +326,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "minImpact": "minor",  # none < maintenance < minor < major < critical
     },
     # ─── Parrot 自身版本更新检查 ─────────────────────────────
-    # 后台定时拉 GitHub Releases，发现新版本 (semver > 当前) 时通过 TG 推送
-    # + 主菜单底部 banner 提示。`ignoredVersions` 由 TG 操作写入。
+    # 后台定时拉 GitHub Releases，发现新版本 (semver > 当前) 时记录更新事件。
     "updateChecker": {
         "enabled": True,
         "intervalSeconds": 3600,
@@ -505,65 +501,16 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "sessionIdleTimeoutSeconds": 3 * 24 * 60 * 60,
         "sessionAbsoluteTimeoutSeconds": 30 * 24 * 60 * 60,
         "sessionTouchIntervalSeconds": 5 * 60,
-        "telegramApprovalTtlSeconds": 3 * 60,
         "authRateLimitWindowSeconds": 60,
         "authRateLimitPerSource": 5,
         "authRateLimitGlobal": 30,
         "maxOperations": 500,
         "maxAuditRecords": 5000,
         # Browser WebUI (/ui/), on by default; sign-in still needs the management
-        # key or a Telegram approval. ``publicUrl`` is the address shown in the
-        # Telegram main menu (empty: http://<public IP>:<port>/ui/).
+        # key (empty: http://<public IP>:<port>/ui/).
         "webUi": {
             "enabled": True,
             "publicUrl": "",
-        },
-    },
-    "telegram": {
-        "botToken": "",
-        "adminIds": [],
-        # 统计汇总页各段可见性（仅影响 TG Bot 「📈 统计汇总」汇总视图；
-        # 专题视图不受影响）。默认全可见；用户可在「📈 统计汇总」→「⚙ 设置」切换。
-        "statsVisibility": {
-            "byChannel": True,     # 按渠道 Top（家族段内）
-            "byModel": True,       # 按模型 Top（家族段内）
-            "byApiKey": True,      # 按 Key Top（跨家族）
-            "cacheMisses": True,   # 最近未命中样本
-            "recentCalls": True,   # 最近调用
-        },
-    },
-    # Telegram UI 展示增强。providerCustomEmoji 用于消息正文 HTML，也可作为
-    # InlineKeyboardButton.icon_custom_emoji_id；providerBtnEmoji 是纯文本兜底。
-    "telegramUi": {
-        "providerCustomEmoji": {
-            "openai": "6141162084857031383",
-            "claude": "6140995813788099525",
-            "antigravity": "6077644693984779782",
-            "cursor": "6062261319426390107",
-            "ollama-cloud": "6138524734419116492",
-            "workbuddy": "6120617435214132136",
-            "qoder": "6251484272679462431",
-            "xai": "6138882363460952713",
-            "kimi": "6140905172798284383",
-            "deepseek": "6138914554240836667",
-            "zhipu": "6140727700454645813",
-            "minimax": "6141114311935796161",
-            "alibaba-bailian": "6138926816372465673",
-            "tencent-cloud": "6140662000339918826",
-            "jd-cloud": "6138855790498291964",
-            "volcengine-ark": "6141018834812806707",
-            "baidu-qianfan": "6138964148228204290",
-            "xiaomi-mimo": "6138428226503975259",
-            "ctyun-xirang": "6138918874977936421",
-            "openrouter": "6140767025175209650",
-        },
-        "providerBtnEmoji": {
-            "openai": "🅾️",
-            "claude": "🅰️",
-            "xai": "𝕏",
-            "cursor": "🖱️",
-            "antigravity": "✨",
-            "qoder": "🧩",
         },
     },
     "oauth": {
@@ -1071,7 +1018,6 @@ def management_settings(cfg: dict | None = None) -> dict[str, Any]:
     idle = integer("sessionIdleTimeoutSeconds", 60, 30 * 24 * 60 * 60)
     absolute = integer("sessionAbsoluteTimeoutSeconds", idle, 365 * 24 * 60 * 60)
     touch = integer("sessionTouchIntervalSeconds", 0, idle)
-    approval_ttl = integer("telegramApprovalTtlSeconds", 30, 10 * 60)
     rate_window = integer("authRateLimitWindowSeconds", 1, 60 * 60)
     rate_source = integer("authRateLimitPerSource", 1, 10_000)
     rate_global = integer("authRateLimitGlobal", rate_source, 100_000)
@@ -1113,7 +1059,6 @@ def management_settings(cfg: dict | None = None) -> dict[str, Any]:
         "sessionIdleTimeoutSeconds": idle,
         "sessionAbsoluteTimeoutSeconds": absolute,
         "sessionTouchIntervalSeconds": touch,
-        "telegramApprovalTtlSeconds": approval_ttl,
         "authRateLimitWindowSeconds": rate_window,
         "authRateLimitPerSource": rate_source,
         "authRateLimitGlobal": rate_global,

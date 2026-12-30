@@ -29,8 +29,6 @@
 | 首包黑名单拦截 | ❌ | ✅ |
 | OAuth 配额自动禁用/恢复 | ❌ | ✅ |
 | 后台 probe 恢复 | ❌ | ✅ |
-| TG Bot 渠道管理 | ❌ | ✅ |
-| TG Bot 多维统计 | 基本 | 按渠道/模型/Key |
 | 日志重试链 | ❌ | ✅ |
 | 配置热加载 | ✅ | ✅ |
 | 按月分库日志 | ✅ | ✅（保留） |
@@ -50,7 +48,6 @@ anthropic-proxy/
 │   ├── 06-scheduler.md
 │   ├── 07-failover.md
 │   ├── 08-oauth-multi.md
-│   ├── 09-tgbot.md
 │   ├── 10-error-protocol.md
 │   ├── 11-background-tasks.md
 │   └── 12-milestones.md
@@ -108,20 +105,9 @@ anthropic-proxy/
     ├── probe.py                      # API 渠道探测（添加渠道测试 + 后台恢复）
     ├── oauth_manager.py              # 多 OAuth 账户 token 刷新、用量拉取、配额监控
     │
-    └── telegram/
         ├── __init__.py
-        ├── bot.py                    # 长轮询主循环 + 路由分发
-        ├── ui.py                     # 公共 UI 组件（按钮、消息、分页）
-        ├── states.py                 # 用户输入状态机（TTL 管理）
-        └── menus/
             ├── __init__.py
             ├── main.py               # 主菜单
-            ├── oauth_menu.py         # 管理 OAuth（含 PKCE 登录）
-            ├── channel_menu.py       # 渠道管理（含添加向导 + 测试面板）
-            ├── apikey_menu.py        # API Key 管理
-            ├── stats_menu.py         # 统计（多维度）
-            ├── logs_menu.py          # 日志查看
-            └── system_menu.py        # 系统设置（超时/阶梯/黑名单/CCH）
 ```
 
 ## 1.4 模块依赖
@@ -161,7 +147,6 @@ auth → fingerprint → scheduler → failover → upstream
    - oauth_proactive_refresh_loop（每 60s，刷 10min 内即将过期的 token）
    - oauth_quota_monitor_loop（每 60s，查用量，≥ 95% 禁用，恢复自动启用）
    - cooldown_probe_loop（每 30s，对 cooldown 中的 API 渠道模型做 probe）
-7. 启动 Telegram Bot（如已配置）
 
 关闭阶段：
 1. 取消所有后台任务

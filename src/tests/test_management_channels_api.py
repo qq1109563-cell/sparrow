@@ -25,8 +25,8 @@ from src.management_api import (
 from src.management_api.dependencies import get_management_context
 from src.management_api.routers import channels as channels_router
 from src.management_auth import (
-    ApprovalService,
     AuthMethod,
+    Capability,
     ManagementPrincipal,
     ManagementStateStore,
     SessionPolicy,
@@ -41,18 +41,11 @@ from src.management_control import (
 from src.management_control.channels import ChannelControl
 from src.management_control.channels import service as channel_service
 from src.openai.channel.registration import register_factories
-from src.telegram import states
-from src.telegram.menus import channel_menu
 
 
 FAKE_KEY = "pmk_" + "C" * 64
 FAKE_CHANNEL_SECRET = "sk-fake-management-channel-key"
 MANIFEST = Path("src/tests/fixtures/management_api/operations/channels.txt")
-
-
-class _Notifier:
-    def send(self, admin_ids, notification):
-        return True
 
 
 def _build_app(tmp_path):
@@ -68,19 +61,10 @@ def _build_app(tmp_path):
         ),
         clock=clock,
     )
-    approvals = ApprovalService(
-        store,
-        clock=clock,
-        ttl_seconds=180,
-        admin_ids_provider=lambda: (42,),
-        telegram_configured_provider=lambda: True,
-        notifier=_Notifier(),
-    )
     audit_sink = StoreAuditSink(store)
     operations = OperationStore(audit_sink=audit_sink)
     runtime = ManagementRuntime(
         sessions=sessions,
-        approvals=approvals,
         operations=operations,
         operation_registry=OperationRegistry(operations),
         audit_sink=audit_sink,
@@ -128,7 +112,6 @@ def _reset_channels() -> None:
     affinity.client_init()
     config.update(lambda current: current.__setitem__("channels", []))
     registry.rebuild_from_config()
-    states.clear_all()
 
 
 @pytest.fixture(autouse=True)
@@ -564,53 +547,6 @@ def test_validation_missing_resource_and_revision_errors_use_stable_contract(tmp
     runtime.close()
 
 
-def test_channel_read_and_toggle_parity_between_telegram_and_management_api(tmp_path, monkeypatch):
-    app, runtime = _build_app(tmp_path)
-    control = ChannelControl()
-    control.create_channel(
-        channel_menu._ctx(7),
-        channel_service.ChannelCreateCommand(
-            name="Parity API",
-            base_url="https://provider.example.test/v1/messages",
-            api_key=FAKE_CHANNEL_SECRET,
-            protocol=channel_service.ChannelProtocol.ANTHROPIC,
-            models=(channel_service.ChannelModel(real="model-real", alias="model-alias"),),
-        ),
-    )
-    original = copy.deepcopy(config.get()["channels"])
-
-    with TestClient(app) as client:
-        auth = _session(client)
-        response = client.get("/api/management/v1/channels", headers=auth)
-        assert response.status_code == 200
-        api_row = response.json()["data"][0]
-        tg_row = channel_menu._all_channels(7)[0]
-        assert (api_row["id"], api_row["enabled"], api_row["protocol"], api_row["modelCount"]) == (
-            tg_row.id, tg_row.enabled, tg_row.protocol.value, len(tg_row.models),
-        )
-
-        short = channel_menu.ui.register_code("Parity API")
-        monkeypatch.setattr(channel_menu.ui, "answer_cb", lambda *args, **kwargs: None)
-        monkeypatch.setattr(channel_menu, "_detail_text_and_kb", lambda *args, **kwargs: (None, None))
-        channel_menu.on_toggle(7, 99, "callback", short)
-        telegram_result = copy.deepcopy(config.get()["channels"])
-
-        config.update(lambda current: current.__setitem__("channels", copy.deepcopy(original)))
-        registry.rebuild_from_config()
-        revision = client.get(
-            "/api/management/v1/channels/api:Parity%20API", headers=auth,
-        ).json()["data"]["revision"]
-        response = client.patch(
-            "/api/management/v1/channels/api:Parity%20API",
-            json={"enabled": False}, headers={**auth, "If-Match": revision},
-        )
-        assert response.status_code == 200, response.text
-        api_result = copy.deepcopy(config.get()["channels"])
-
-    assert api_result == telegram_result
-    runtime.close()
-
-
 def test_channel_control_lifetime_is_scoped_to_app_runtime_with_injection_seam(tmp_path):
     app, runtime = _build_app(tmp_path)
     other_root = tmp_path / "other-runtime"
@@ -889,7 +825,15 @@ def test_legacy_url_userinfo_is_stripped_from_read_and_mutation_without_config_c
     assert channels_router.strip_url_userinfo("https://user:password@[bad") == ""
     assert channels_router.strip_url_userinfo("https://user:password@host:invalid/path") == ""
     ChannelControl().create_channel(
-        channel_menu._ctx(7),
+        ManagementContext(
+            request_id="legacy-url-test",
+            actor=ManagementPrincipal.with_capabilities(
+                subject_id="legacy-url-test",
+                auth_method=AuthMethod.MANAGEMENT_KEY,
+                capabilities=(Capability.READ, Capability.WRITE, Capability.SECRETS_WRITE),
+                issued_at=datetime.now(timezone.utc),
+            ),
+        ),
         channel_service.ChannelCreateCommand(
             name="Legacy URL API", base_url=legacy_url, api_path="/v1/messages",
             api_key=FAKE_CHANNEL_SECRET, protocol=channel_service.ChannelProtocol.ANTHROPIC,

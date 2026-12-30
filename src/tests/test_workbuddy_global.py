@@ -11,12 +11,9 @@ import pytest
 from src import config, oauth_manager as om, state_db
 from src.management_control.oauth import CompleteOAuthLoginCommand, OAuthControl, OAuthProvider
 from src.oauth.workbuddy import auth, billing, catalog, common
-from src.telegram import states
-from src.telegram.menus import oauth_menu, workbuddy_oauth_menu as wb
 from src.tests.test_workbuddy_actions import action_env
 from src.tests.test_workbuddy_lifecycle import account, context
 from src.tests.test_workbuddy_management_api import api
-from src.tests.test_workbuddy_telegram import tg, buttons, click
 
 
 @pytest.fixture
@@ -180,21 +177,4 @@ def test_global_api_selects_profile_and_keeps_secrets_private(api, monkeypatch):
     assert any(a.get("realm") == "global" and a.get("workbuddy_client_profile") == "workbuddy-cli" for a in om.list_accounts())
 
 
-def test_global_tg_automatic_login_and_saved_identity_use_international_region(tg, monkeypatch):
-    key, ctl, _, output, _, _, _ = tg
-    monkeypatch.setattr(ctl.backend, "workbuddy_start_login", lambda **kwargs: {
-        "realm": kwargs["realm"], "workbuddy_client_profile": kwargs["client_profile"],
-        "auth_url": "https://www.workbuddy.ai/login", "state": "fixture-state", "status": "pending"})
-    oauth_menu.handle_callback(42, 900, "cb", "oa:add")
-    click(tg, "WorkBuddy")
-    assert any(b.get("callback_data") == "oa:wb:login:global" for b in buttons(output[-1][1]))
-    click(tg, "国际区")
-    assert "国际区登录" in output[-1][0] and "Google / GitHub" in output[-1][0]
-    entry = dict(om.get_account(key), realm="global", domain="www.workbuddy.ai", workbuddy_client_profile="workbuddy-cli")
-    monkeypatch.setattr(ctl.backend, "workbuddy_poll_login", lambda p: p.update(status="ready", entry=entry))
-    tg[2]["login_workers"].pop(0)()  # Authorization finishes without another click.
-    assert "授权已保存" in output[-1][0]
-    assert "区域: 国际区" in output[-1][0] and "中国区" not in output[-1][0]
-    assert "fixture-at" not in output[-1][0] and "fixture-rt" not in output[-1][0]
-    assert states.get_state(42) is None
-    assert any(a.get("realm") == "global" for a in om.list_accounts())
+

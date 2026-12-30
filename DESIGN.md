@@ -18,7 +18,6 @@
 | 06 | [scheduler](docs/06-scheduler.md) | 调度器：筛选→亲和→智能排序→顺序重试 |
 | 07 | [failover](docs/07-failover.md) | 故障转移：首包锁、黑名单、超时四态处理 |
 | 08 | [oauth-multi](docs/08-oauth-multi.md) | 多 OAuth 账户、PKCE 登录、配额监控、自动恢复 |
-| 09 | [tgbot](docs/09-tgbot.md) | Telegram Bot 完整交互树（每个菜单逐一定义） |
 | 10 | [error-protocol](docs/10-error-protocol.md) | Anthropic 标准错误格式，所有错误路径统一 |
 | 11 | [background-tasks](docs/11-background-tasks.md) | 所有后台循环任务清单 |
 | 12 | [milestones](docs/12-milestones.md) | 实施里程碑（M1–M10）与迁移说明 |
@@ -39,7 +38,6 @@
 - httpx（上游客户端，连接池）
 - xxhash（CCH 签名）
 - JSON StateStore（运行状态）；sqlite3（按月日志、图片日志、OpenAI Store 等独立数据，按各自策略使用 WAL）
-- 原生 stdlib 实现 TG 长轮询（httpx.Client）
 
 ## 监听与部署
 

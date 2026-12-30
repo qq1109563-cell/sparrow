@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Check, Hammer } from '@lucide/vue'
+import { Check } from '@lucide/vue'
 import { findNav } from '@/nav'
 
 const props = defineProps<{ navKey: string }>()
@@ -15,7 +15,6 @@ const item = computed(() => findNav(props.navKey))
       </span>
       <h2>{{ item.label }}</h2>
       <p class="summary">{{ item.summary }}</p>
-      <p class="phase"><Hammer /> 正在建设中，目前仍可在 Telegram Bot 中使用这些功能。</p>
       <ul v-if="item.features?.length" class="features">
         <li v-for="f in item.features" :key="f"><Check /> {{ f }}</li>
       </ul>
@@ -61,21 +60,6 @@ h2 {
 }
 .summary {
   color: var(--text-2);
-}
-.phase {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  color: var(--text-2);
-  background: var(--fill-3);
-}
-.phase svg {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
 }
 .features {
   list-style: none;

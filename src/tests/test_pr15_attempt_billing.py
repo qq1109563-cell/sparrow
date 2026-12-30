@@ -30,14 +30,12 @@ def stored_log_bodies(m):
 def _import_modules():
     from src import config, failover, log_db, model_pricing
     from src.openai.channel.api_channel import OpenAIApiChannel
-    from src.telegram import ui
     return {
         "config": config,
         "failover": failover,
         "log_db": log_db,
         "model_pricing": model_pricing,
         "OpenAIApiChannel": OpenAIApiChannel,
-        "ui": ui,
     }
 
 
@@ -1493,21 +1491,6 @@ def test_attempt_model_token_and_cost_breakdowns_use_the_same_attempt_keys(m):
     assert by_apikey["gpt-5.6-sol"]["costed_success"] == 1
 
 
-def test_token_surfaces_show_cost_without_cache_hit(m):
-    _setup(m); ld = m["log_db"]; ui = m["ui"]
-    _pending(ld, "display")
-    aid = _attempt(ld, "display", 1, "api:A", "api", "gpt-5.6-luna", 1.0)
-    _dispatch(ld, aid, "gpt-5.6-luna")
-    body = json.dumps({"usage": {"input_tokens": 100, "output_tokens": 10}})
-    ld.finish_success(
-        "display", "api:A", "api", "gpt-5.6-luna",
-        input_tokens=100, output_tokens=10, cache_read_tokens=0, response_body=body,
-    )
-    ld.update_retry_attempt(aid, outcome="success", ended_at=2.0)
-    row = dict(ld._get_conn().execute("SELECT * FROM request_log WHERE request_id='display'").fetchone())
-    rendered = ui.fmt_log_entry_body(row)
-    assert "Token:" in rendered and "$" in rendered and "💵" not in rendered
-    assert "未计价" not in rendered
 
 
 def test_backward_compatible_schema_migration_keeps_old_rows_readable(m):
@@ -1638,41 +1621,6 @@ def test_partial_attempt_schema_migration_is_idempotent(m):
     } <= retry_cols
 
 
-@pytest.mark.parametrize("store_bodies", [False, True])
-def test_xai_cost_surfaces_share_actual_estimated_and_unpriced_state(m, monkeypatch, store_bodies):
-    _setup(m); ld = m["log_db"]; ui = m["ui"]
-    monkeypatch.setitem(m["config"].get(), "logStoreBodies", store_bodies)
-    channel = "oauth:xai:user@example.com"
-    _pending(ld, "xai-consistent", "grok-4.5")
-    aid = _attempt(ld, "xai-consistent", 1, channel, "oauth", "grok-4.5", 1.0)
-    _dispatch(ld, aid, "grok-4.5")
-    body = json.dumps({
-        "usage": {"input_tokens": 10, "output_tokens": 2, "cost_in_usd_ticks": 321}
-    })
-    ld.update_retry_attempt(aid, outcome="http_error", response_body=body, ended_at=2.0)
-    ld.finish_error(
-        "xai-consistent", "failed", final_channel_key=channel,
-        final_channel_type="oauth", final_model="grok-4.5", response_body=body,
-    )
-    # Current attempts retain billing independently of raw-body persistence.
-    detail = ld.log_detail("xai-consistent")
-    assert detail["detail"]["response_body"] == (body if store_bodies else None)
-    request_row = dict(ld._get_conn().execute(
-        "SELECT * FROM request_log WHERE request_id='xai-consistent'"
-    ).fetchone())
-    per_log = ld.cost_for_log(request_row)
-    per_account = ld.xai_cost_for_channel(channel, since_ts=0)
-    global_cost = ld.stats_summary(0, summary_top_limit=5)["overall"]
-    assert per_log["cost_ticks"] == per_account["cost_ticks"] == global_cost["cost_ticks"] == 321
-    period = ld.stats_period_snapshot(0)
-    assert period["by_channel"][channel]["actual_cost_ticks"] == 321
-    assert ui.fmt_cost(per_log) == ui.fmt_cost(per_account) == ui.fmt_cost(global_cost)
-    assert "计费: $0.000" in ui.fmt_log_entry_body(request_row)
-    from src.telegram.menus import logs_menu
-    assert "<b>计费</b>\n💵 $0.00" in logs_menu._render_detail(
-        ld.log_detail("xai-consistent")
-    )
-
 
 def test_xai_actual_cost_requires_provider_qualified_route(m):
     _setup(m); ld = m["log_db"]
@@ -1717,23 +1665,3 @@ def test_xai_actual_cost_requires_provider_qualified_route(m):
     assert name_row["pricing_model"] is None
     assert name_row["cost_source"] == "unpriced"
     assert name_row["cost_ticks"] is None
-
-
-def test_unknown_xai_model_stays_unpriced_in_ledger_but_ui_only_shows_amount(m):
-    _setup(m); ld = m["log_db"]; ui = m["ui"]
-    channel = "oauth:xai:user@example.com"
-    _pending(ld, "xai-unknown", "grok-does-not-exist")
-    aid = ld.record_retry_attempt(
-        "xai-unknown", 1, channel, "oauth", "grok-does-not-exist", 1.0,
-    )
-    body = json.dumps({"usage": {"input_tokens": 10, "output_tokens": 2}})
-    ld.update_retry_attempt(aid, outcome="http_error", response_body=body, ended_at=2.0)
-    ld.finish_error(
-        "xai-unknown", "failed", final_channel_key=channel,
-        final_channel_type="oauth", final_model="grok-does-not-exist",
-        response_body=body,
-    )
-    account = ld.xai_cost_for_channel(channel, since_ts=0)
-    assert account["costed_success"] == 0
-    assert account["unpriced_success"] == 1
-    assert ui.fmt_cost(account) == "$0.00"

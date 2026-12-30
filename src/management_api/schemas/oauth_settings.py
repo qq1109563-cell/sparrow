@@ -1,10 +1,10 @@
-"""Strict OAuth settings, Telegram preference schemas."""
+"""Strict OAuth settings schemas."""
 
 from __future__ import annotations
 
 from pydantic import Field
 
-from src.management_control.oauth.models import CchMode, OAuthUsageDisplayMode
+from src.management_control.oauth.models import CchMode
 
 from .base import StrictSchema
 
@@ -34,12 +34,3 @@ class UpdateOAuthSettingsRequest(StrictSchema):
     antigravityTlsFingerprintEnabled: bool | None = None
 
 
-class TelegramOAuthPreferencesData(StrictSchema):
-    usageDisplayMode: OAuthUsageDisplayMode
-    quotaProgressBar: bool
-    revision: str
-
-
-class UpdateTelegramOAuthPreferencesRequest(StrictSchema):
-    usageDisplayMode: OAuthUsageDisplayMode | None = None
-    quotaProgressBar: bool | None = None

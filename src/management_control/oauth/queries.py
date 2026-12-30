@@ -1,7 +1,6 @@
 """Raw-shape OAuth queries used by frozen adapters.
 
-The Management API consumes typed DTO use cases.  Telegram's byte-frozen
-renderers still need existing dict shapes, so these transport-neutral query
+The Management API consumes typed DTO use cases. These transport-neutral query
 methods centralize domain access without copying presentation logic.
 """
 
@@ -40,23 +39,22 @@ class OAuthQueryControlMixin:
         return self.backend.quota_load(account_id)
 
     def workbuddy_snapshot(self, account_id: str) -> dict:
-        """Redacted local view for Telegram; never refreshes or performs an action."""
+        """Redacted local view; never refreshes or performs an action."""
         return self.backend.workbuddy_snapshot(account_id)
 
     def workbuddy_refresh_enabled_snapshot(self) -> bool:
         return self.backend.workbuddy_refresh_enabled()
 
     def qoder_snapshot(self, account_id: str) -> dict:
-        """Redacted local view for Telegram; never refreshes or claims."""
+        """Redacted local view; never refreshes or claims."""
         return self.backend.qoder_snapshot(account_id)
 
     def _month_channel_stats(self, context, account_id: str, since_ts: float) -> dict:
         """Month token/cost stats for the detail view; API reads share the
-        statistics cache (Telegram keeps its exact uncached read)."""
-        from src.management_auth import AuthMethod
+        shared statistics cache."""
         from src.management_control.stats_cache import cached
         from .backend import OAuthBackend
-        if type(self.backend) is OAuthBackend and context.actor.auth_method is not AuthMethod.TELEGRAM_ADMIN:
+        if type(self.backend) is OAuthBackend:
             # Single-object detail: a cached per-account read, never the
             # global month snapshot (see test_management_read_performance).
             return cached(("oauth-month", account_id, since_ts),
@@ -132,3 +130,4 @@ class OAuthQueryControlMixin:
 
     def load_balancing_initialized(self) -> bool:
         return self.backend.load_balancing_initialized()
+

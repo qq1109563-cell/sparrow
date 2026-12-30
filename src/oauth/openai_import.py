@@ -6,7 +6,7 @@
   - CPA 导出的 JSON / ZIP
 
 本模块只做本地解析，提取 email + refresh_token；真正的 token 刷新与账号保存
-仍由 Telegram OAuth 菜单复用现有 OpenAI refresh_token 导入路径。
+由调用方复用现有 OpenAI refresh_token 导入路径。
 """
 
 from __future__ import annotations

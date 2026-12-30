@@ -173,14 +173,12 @@ class TestStateMachine:
     def test_save_and_load(self):
         updater.save_state(stage=updater.STAGE_STAGED, mode="docker",
                            from_version="0.22.1", target_tag="v0.23.0",
-                           chat_id=123, notify_msg_id=456, backup_ref="ref-x")
+                           backup_ref="ref-x")
         st = updater.load_state()
         assert st["stage"] == updater.STAGE_STAGED
         assert st["mode"] == "docker"
         assert st["from_version"] == "0.22.1"
         assert st["target_tag"] == "v0.23.0"
-        assert st["chat_id"] == 123
-        assert st["notify_msg_id"] == 456
         assert st["backup_ref"] == "ref-x"
 
     def test_partial_update_preserves_fields(self):
@@ -476,28 +474,6 @@ class TestVersionLogic:
         assert any(b.get("ref") == "src-0.22.1-xxx" for b in backups)
 
 
-# ─── 跨进程 TG 回填 ──────────────────────────────────────────────
-
-class TestCrossProcessNotify:
-    def test_fallback_when_edit_returns_not_ok(self, monkeypatch):
-        calls = []
-
-        from src.telegram import ui as tgui
-
-        def fake_edit(chat_id, message_id, text, reply_markup=None):
-            calls.append(("edit", chat_id, message_id, text, reply_markup))
-            return {"ok": False, "description": "Bad Request: message to edit not found"}
-
-        monkeypatch.setattr(tgui, "truncate", lambda text: text)
-        monkeypatch.setattr(tgui, "edit", fake_edit)
-        monkeypatch.setattr(updater.notifier, "notify_event", lambda kind, text, reply_markup=None: calls.append(("notify", kind, text, reply_markup)))
-
-        updater._notify_cross_process("done", 123, 456, reply_markup={"inline_keyboard": []})
-
-        assert calls[0][0] == "edit"
-        assert calls[1] == ("notify", "app_update", "done", {"inline_keyboard": []})
-
-
 # ─── stage_update（mock 外部命令）─────────────────────────────────
 
 class TestStageUpdate:
@@ -548,12 +524,11 @@ class TestStageUpdate:
         monkeypatch.setattr(updater, "_docker_pull",
                             lambda tag: (True, "pulled"))
         monkeypatch.setattr(updater, "_prune_backups_locked", lambda: None)
-        ok, detail = updater.stage_update("v0.23.0", chat_id=999, notify_msg_id=1)
+        ok, detail = updater.stage_update("v0.23.0")
         assert ok is True
         st = updater.load_state()
         assert st["stage"] == updater.STAGE_STAGED
         assert st["backup_ref"] == "ref-1"
-        assert st["chat_id"] == 999
 
     def test_src_local_changes_rejected(self, monkeypatch):
         config.update(lambda c: c["updateChecker"].__setitem__("runtimeMode", "systemd"))

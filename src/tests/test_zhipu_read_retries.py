@@ -101,22 +101,6 @@ def test_read_timeouts_20_connect_60_read_preserve_explicit_and_write_limits(wir
     assert common.READ_TOTAL_TIMEOUT == 180
 
 
-@pytest.mark.parametrize("cls,phase", [(httpx.ConnectTimeout, "connect"), (httpx.ReadTimeout, "read"),
-    (httpx.WriteTimeout, "write"), (httpx.PoolTimeout, "pool")])
-def test_timeout_phase_reaches_display_and_logs(wire, capsys, cls, phase):
-    from src import oauth_errors
-    from src.telegram import error_reporting
-    replies, _, _ = wire
-    replies.extend(cls("private-credential") for _ in range(3))
-    with pytest.raises(common.ZhipuError) as failure:
-        auth.project_choices(credential("oauth"))
-    assert failure.value.timeout_phase == phase
-    shown = oauth_errors.describe_oauth_error(failure.value, provider="zhipu")
-    assert "超时" in shown.title and "组织/项目查询" in shown.reason
-    error_reporting.report(failure.value, operation="智谱组织/项目查询")
-    logs = capsys.readouterr().out
-    assert f'"timeout_phase": "{phase}"' in logs and '"upstream_stage": "projects"' in logs
-    assert "private-credential" not in logs
 
 
 @pytest.mark.parametrize("during_body", [False, True])

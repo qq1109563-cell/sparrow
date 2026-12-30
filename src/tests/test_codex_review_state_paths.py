@@ -138,7 +138,7 @@ async def test_native_ws_before_and_after_visible_output_observes_all_families(e
     assert m["oauth_manager"].get_account(key)["enabled"] is True
 
 
-@pytest.mark.parametrize("entry_kind", ["management", "telegram"])
+@pytest.mark.parametrize("entry_kind", ["management"])
 @pytest.mark.parametrize("routing", ["absent", "partial", "invalid", "clear", "new"])
 def test_login_route_presence_and_atomic_pair_survive_dto_and_save(env, monkeypatch, entry_kind, routing):
     from src.management_control.oauth.flows import OAuthFlowService
@@ -160,11 +160,6 @@ def test_login_route_presence_and_atomic_pair_survive_dto_and_save(env, monkeypa
     if entry_kind == "management":
         backend = SimpleNamespace(openai_decode_id_token=lambda _: {}, openai_extract_user_info=lambda _: info)
         entry = OAuthFlowService(backend).openai_entry(token)
-    else:
-        control = m["oauth_menu"].oauth_control
-        monkeypatch.setattr(control, "openai_decode_id_token", lambda _: {})
-        monkeypatch.setattr(control, "openai_extract_user_info", lambda _: info)
-        entry, _ = m["oauth_menu"]._openai_token_to_entry(token)
     assert om.replace_exact_identity(key, entry)["status"] == "replaced"
     acc = om.get_account(key)
     url, headers = apply_codex_workspace_routing("https://chatgpt.com/backend-api/codex/responses", {}, acc)
@@ -179,7 +174,7 @@ def test_login_route_presence_and_atomic_pair_survive_dto_and_save(env, monkeypa
         assert headers["x-openai-account-routing-override"] == "us"
 
 
-def test_wham_spend_gate_roundtrips_cache_and_tg_without_percentage_windows(env):
+def test_wham_spend_gate_roundtrips_cache_without_percentage_windows(env):
     m, key, _ = env
     om = m["oauth_manager"]
     payload = {"rate_limit": None, "credits": None,
@@ -191,7 +186,6 @@ def test_wham_spend_gate_roundtrips_cache_and_tg_without_percentage_windows(env)
     result = om.evaluate_and_toggle_by_cached_quota(key)
     assert result["action"] == "wham_limit_disabled"
     assert result["hit_windows"] == ["Workspace spend limit"]
-    assert "工作区消费上限已达到" in m["oauth_menu"]._format_usage_block(key)
     assert om.evaluate_and_toggle_by_usage(key, _low_wham(spend_control={"reached": True}), fresh=True)["any_over"]
     payload["spend_control"]["reached"] = False
     recovered = m["openai_provider"].normalize_wham_usage(payload)
@@ -199,3 +193,4 @@ def test_wham_spend_gate_roundtrips_cache_and_tg_without_percentage_windows(env)
     m["state_db"].quota_save(key, om.flatten_usage(recovered))
     assert om.evaluate_and_toggle_by_usage(key, recovered, fresh=False)["action"] == "quota_stale_keep_disabled"
     assert om.evaluate_and_toggle_by_usage(key, recovered, fresh=True)["action"] == "resumed"
+

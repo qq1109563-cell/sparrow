@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 from src import oauth_manager as om, notifier
 from src.oauth.zhipu import actions, common
-from src.management_control.oauth.menu_bridge import telegram_context
+from src.tests.test_workbuddy_lifecycle import context
 from src.tests.test_zhipu_provider import account_env
 from src.tests.test_zhipu_management import ctl, reset_env
 from src.tests.test_zhipu_onboarding import onboarding
@@ -30,7 +30,7 @@ def test_auto_setup_retries_unsent_but_only_reconciles_uncertain_create(callback
             return []
         return wire(url, **kw)
     monkeypatch.setattr(common, "request", request)
-    ctx = telegram_context(42)
+    ctx = context()
     flow = control.start_zhipu_callback_login(ctx, site="bigmodel")
     poll = control.submit_zhipu_callback(ctx, flow.flow_id, flow.flow_secret, callback(flow))
     saved = control._flows.zhipu.completed_result(ctx.actor.subject_id, flow.flow_id, flow.flow_secret)

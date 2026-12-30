@@ -277,7 +277,6 @@ def test_management_api_prompt_rules_crud_reorder_cas_and_dry_run(tmp_path, monk
             "sessionIdleTimeoutSeconds": 3600,
             "sessionAbsoluteTimeoutSeconds": 7200,
             "sessionTouchIntervalSeconds": 60,
-            "telegramApprovalTtlSeconds": 180,
             "authRateLimitWindowSeconds": 60,
             "authRateLimitPerSource": 50,
             "authRateLimitGlobal": 200,
@@ -404,7 +403,6 @@ def test_management_api_prompt_rules_crud_reorder_cas_and_dry_run(tmp_path, monk
             auto_ids = [x["id"] for x in ra.json()["data"]["rules"] if x["name"] == "自动生成ID规则"]
             assert len(auto_ids) == 1 and auto_ids[0].startswith("rule-")
     finally:
-        # Also unbinds the Telegram adapters, which would otherwise keep this runtime's controls.
         asyncio.run(server._close_management_runtime(app))
 
 

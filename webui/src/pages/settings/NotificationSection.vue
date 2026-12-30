@@ -6,9 +6,8 @@ import SettingsSection from '@/components/ui/SettingsSection.vue'
 import Field from '@/components/ui/Field.vue'
 import Switch from '@/components/ui/Switch.vue'
 
-// Telegram notification switches. Mirrors the TG menu: the canonical event catalog plus the
-// four retained system events. Older per-event keys that the backend still returns are only
-// fallbacks for unset events, so (like TG) they are not listed to avoid duplicate titles.
+// Notification switches. The canonical event catalog is shown while legacy keys are kept as
+// fallbacks for unset events, so they are not listed to avoid duplicate titles.
 type Notifications = { enabled: boolean; events: Record<string, boolean>; revision?: string }
 const res = useResource<Notifications>('/settings/notifications')
 const { draft, dirty, saving, loading, error } = res
@@ -122,7 +121,7 @@ function setGroup(items: EventDef[], on: boolean): void {
 <template>
   <SettingsSection
     title="通知"
-    description="通过 Telegram Bot 推送的事件提醒。总开关关闭时所有事件都不发送；单个事件关闭只影响该类提醒。"
+    description="事件提醒总开关与分类设置。总开关关闭时所有事件都不发送；单个事件关闭只影响该类提醒。"
     :dirty="dirty"
     :saving="saving"
     :loading="loading && !draft"

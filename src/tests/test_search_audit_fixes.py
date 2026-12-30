@@ -19,10 +19,7 @@ from src.management_api.dependencies import get_management_context
 from src.management_auth import Capability
 from src.management_control.search import SearchControl
 from src.openai.transform.guard import GuardError
-from src.telegram.menus import search_menu
-from src.tests.test_search_management import (  # noqa: F401: isolated fixtures
-    api, memory, control, ctx, tg, search_workers, callback, latest,
-)
+from src.tests.test_search_management import api, memory, control, ctx  # noqa: F401: isolated fixtures
 from src.tests.test_search_service_accounting import env  # noqa: F401
 from src.tests.test_search_review_fixes import req, answer
 from src.tests.search_stream_fixtures import wire
@@ -336,29 +333,3 @@ def test_s7_today_and_month_api_windows_with_enum_and_strings(api, control, monk
             assert response.status_code == 200
             assert seen[-1] == expected
     assert SearchControl._since('today') == today and SearchControl._since('month') == month
-
-
-@pytest.mark.parametrize('move,selected,expected,new_selection', [
-    ('up', [2, 3], 'bcad', [1, 2]), ('down', [2, 3], 'adbc', [3, 4]),
-    ('top', [2, 4], 'bdac', [1, 2]), ('bottom', [1, 3], 'bdac', [3, 4]),
-    ('up', [1], 'abcd', [1]), ('down', [4], 'abcd', [4]),
-])
-def test_s8_multi_selection_moves_one_step_and_keeps_identity(monkeypatch, move, selected, expected, new_selection):
-    monkeypatch.setattr(search_menu, '_view', lambda chat: {'backends': [{'id': ident} for ident in 'abcd']})
-    monkeypatch.setattr(search_menu, '_sort_draft', {42: {'ids': list('abcd'), 'selected': selected}})
-    ids, actual = search_menu._sort_apply(42, move)
-    assert ids == list(expected) and actual == new_selection
-    assert {ids[i-1] for i in actual} == {list('abcd')[i-1] for i in selected}
-
-
-def test_s8_tg_repeated_moves_and_save_follow_same_source(tg, control, ctx):
-    for ident in 'abcd':
-        control.add_backend(ctx, {'type': 'tavily', 'id': ident, 'name': ident})
-    callback('srch:sort')
-    callback('srch:sortpick:0:2')
-    for action, ids, selection in [('down', 'acbd', [3]), ('down', 'acdb', [4]), ('up', 'acbd', [3])]:
-        callback('srch:sortmove:0:' + action)
-        assert search_menu._sort_draft[42] == {'ids': list(ids), 'selected': selection}
-        assert f'{selection[0]}. b ✅' in latest(tg)['text']
-    callback('srch:sortsave:0')
-    assert [item['id'] for item in control.get(ctx)['backends']][:4] == list('acbd')
