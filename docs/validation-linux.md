@@ -43,7 +43,7 @@ venv/bin/python src/tests/isolated_pytest.py -q
 
 ### 4. 启动与管理 API
 
-服务日志为 `$SPARROW_DATA_DIR/validate-server.log`。脚本交换 managementKey 会话，然后检查 `/api/management/v1/auth/session`、`/meta`、`/capabilities`、`/overview`、`/status` 和 `/channels`。这些端点应返回 2xx。失败时查看日志、密钥长度、管理状态数据库创建情况。
+服务日志为 `$SPARROW_DATA_DIR/validate-server.log`。脚本交换 managementKey 会话，然后检查 `/api/management/v1/auth/session`、`/meta`、`/capabilities`、`/overview`、`/runtime/status` 和 `/channels`。这些端点应返回 2xx。失败时查看日志、密钥长度、管理状态数据库创建情况。
 
 ### 5. Web UI 静态资源
 

@@ -100,7 +100,7 @@ SESSION=$(printf "%s" "$SESSION_JSON" | venv/bin/python -c 'import json,sys; pri
 AUTH=(-H "Authorization: Bearer $SESSION")
 
 step "Check management API endpoints"
-for path in auth/session meta capabilities overview status channels; do
+for path in auth/session meta capabilities overview runtime/status channels; do
   curl --silent --show-error --fail "${AUTH[@]}" "$BASE/api/management/v1/$path" >/dev/null
 done
 

@@ -31,7 +31,7 @@ _DOMAIN_ENUMS = {
     "management-model-mapping": {"protocols": ("Ingress",)},
     "management-oauth": {
         "providers": ("OAuthProvider",),
-        "modes": ("CchMode", "OAuthUsageDisplayMode"),
+        "modes": ("CchMode",),
     },
     "management-retention": {"modes": ("RetentionSettingsData.mode",)},
     "management-system": {"modes": ("CchSettingsData.mode",)},
