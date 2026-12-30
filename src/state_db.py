@@ -99,7 +99,7 @@ def init() -> None:
             if not os.path.isdir(parent) or not os.access(parent, os.W_OK | os.X_OK):
                 raise PermissionError(
                     f"state path parent is not writable: {parent}; mount DATA_DIR writable "
-                    "or grant the Parrot process access to the custom absolute path")
+                    "or grant the Sparrow process access to the custom absolute path")
         store = StateStore(runtime, durable, manifest_path=manifest_path)
         store.start()
         try:

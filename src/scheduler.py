@@ -101,8 +101,8 @@ class RouteFailure:
 
 
 def queue_failure(seconds: float) -> RouteFailure:
-    message = (f"Parrot is busy: local channel queue timed out after {seconds:.0f}s."
-               if seconds > 0 else "Parrot is busy: local channel capacity is full.")
+    message = (f"Sparrow is busy: local channel queue timed out after {seconds:.0f}s."
+               if seconds > 0 else "Sparrow is busy: local channel capacity is full.")
     return RouteFailure(429, "local_queue_timeout", message)
 
 

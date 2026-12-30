@@ -152,7 +152,7 @@ async function removeBackup(b: Backup): Promise<void> {
   if (b.protected || bDeleting.value) return
   const detail =
     b.mode === 'docker'
-      ? `将删除备份 ${b.ref} 及其关联的 parrot-backup 镜像标签。删除后无法再使用该备份回滚；仍被其他标签或容器引用的镜像不会释放空间。`
+      ? `将删除备份 ${b.ref} 及其关联的 Sparrow 备份镜像标签。删除后无法再使用该备份回滚；仍被其他标签或容器引用的镜像不会释放空间。`
       : `将删除备份归档 ${b.ref}。删除后无法再使用该备份回滚。`
   const ok = await confirmAction({ title: '删除这条备份？', detail, confirmText: '删除', danger: true })
   if (!ok) return

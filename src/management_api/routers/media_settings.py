@@ -459,7 +459,7 @@ class MediaCacheOccupancyData(StrictSchema):
 
 
 class MediaStatisticsData(StrictSchema):
-    """TG 模型中心 · 图片/视频: 当前缓存占用 + 各模型已生成数量."""
+    """Image/video model statistics with cache occupancy and generated counts."""
     cache: MediaCacheOccupancyData
     models: list[MediaModelStatisticData]
 

@@ -23,10 +23,10 @@ def test_retry_wait_restart_honors_deadline_and_limit(review, monkeypatch):
     monkeypatch.setattr(delivery.threading, 'Timer', Timer)
     monkeypatch.setattr(store.time, 'time', lambda: clock[0])
     sends = []
-    def tg(method, payload):
+    def transport(method, payload):
         sends.append(payload['chat_id'])
         return {'ok': False, 'error_code': 429, 'parameters': {'retry_after': 10}}
-    monkeypatch.setattr(delivery, '_transport', tg)
+    monkeypatch.setattr(delivery, '_transport', transport)
     sample = quota(review); emit(sample); review.drain()
     assert len(sends) == 2 and {r['state'] for r in rows_for(sample)} == {'retry_wait'}
     restart(review, monkeypatch)

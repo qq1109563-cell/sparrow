@@ -70,7 +70,7 @@ async function load(): Promise<void> {
     error.value = notFound.value ? '找不到这个账号，可能已被删除。' : errorTitle(err)
   }
 }
-/** TG 详情「按模型」: getStatsBreakdown(dimension=model, channel=oauth:<id>). */
+/** Per-model detail uses getStatsBreakdown with the oauth account channel filter. */
 const modelPeriod = ref<StatsPeriod>('month')
 const modelRows = ref<ModelRow[] | null>(null)
 const modelError = ref('')

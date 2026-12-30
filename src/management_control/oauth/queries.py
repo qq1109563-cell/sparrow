@@ -85,7 +85,7 @@ class OAuthQueryControlMixin:
         }
 
     def _refresh_enabled_for(self, provider: str) -> bool:
-        """Whether this instance may rotate the provider's credentials (PARROT_NO_REFRESH)."""
+        """Whether this instance may rotate provider credentials."""
         if provider == "workbuddy":
             return self.backend.workbuddy_refresh_enabled()
         if provider == "qoder":

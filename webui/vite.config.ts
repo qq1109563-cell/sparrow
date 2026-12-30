@@ -36,7 +36,7 @@ function sourceDigest(): string {
 function buildMeta(): Plugin {
   let target = outDir
   return {
-    name: 'parrot-build-meta',
+    name: 'sparrow-build-meta',
     apply: 'build',
     configResolved(config) {
       target = config.build.outDir

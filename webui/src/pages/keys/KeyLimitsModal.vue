@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { api, enc } from '@/api/client'
+import { api, enc, type Schemas } from '@/api/client'
 import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
@@ -45,7 +45,7 @@ const invalid = computed(
   () => (conc.value === 'set' && concVal.value == null) || (queue.value === 'set' && queueVal.value == null) || (wait.value === 'set' && waitVal.value == null),
 )
 
-async function submit(body: Record<string, unknown>, text: string): Promise<void> {
+async function submit(body: Schemas['ApiKeyUpdateRequest'], text: string): Promise<void> {
   saving.value = true
   try {
     const res = await api.patch<ApiKey>(`/api-keys/${enc(props.k.keyId)}`, body, { ifMatch: props.k.revision })

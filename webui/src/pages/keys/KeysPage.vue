@@ -47,8 +47,8 @@ const historyLoading = ref(false)
 let timer: number | undefined
 
 const outcomes = ref<OutcomeTimeline | null>(null)
-const view = ref<'table' | 'cards'>(localStorage.getItem('parrot.keys.view') === 'cards' ? 'cards' : 'table')
-watch(view, (v) => localStorage.setItem('parrot.keys.view', v))
+const view = ref<'table' | 'cards'>(localStorage.getItem('sparrow.keys.view') === 'cards' ? 'cards' : 'table')
+watch(view, (v) => localStorage.setItem('sparrow.keys.view', v))
 
 async function load(silent = false): Promise<void> {
   if (!silent) loading.value = true
@@ -89,7 +89,7 @@ const off = onEvent('runtime.snapshot', (s) => applySnapshot(s))
 
 const byId = computed(() => Object.fromEntries(keys.value.map((k) => [k.keyId, k])))
 const ordered = computed(() => order.value.map((id) => byId.value[id]).filter((k): k is ApiKey => Boolean(k)))
-// Counts and month totals come from the list's own `summary` (the bot's header block); the
+// Counts and month totals come from the list's own `summary`; the
 // summary has no cost or in-flight numbers, so those two are summed from the items.
 /** This month against last month up to the same point, with this month's daily sparklines. */
 const compare = ref<Compare | null>(null)

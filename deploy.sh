@@ -69,7 +69,7 @@ confirm_tty() {
 # 已运行的 Sparrow 必须先收到 SIGTERM 并完成数据库收尾。绝不使用 rm -f；
 # 超时后中止部署，由管理员检查仍未退出的容器。
 graceful_remove_container() {
-    local name="$1" timeout="${PARROT_GRACEFUL_STOP_SECONDS:-120}" stopped=0
+    local name="$1" timeout="${SPARROW_GRACEFUL_STOP_SECONDS:-120}" stopped=0
     [[ -z "$name" ]] && return 0
     docker inspect "$name" >/dev/null 2>&1 || return 0
     if [[ "$(docker inspect -f '{{.State.Running}}' "$name" 2>/dev/null || true)" == "true" ]]; then
@@ -299,7 +299,7 @@ start_and_verify() {
     info "拉取最新镜像..."
     docker compose pull
     info "启动容器..."
-    # 升级/覆盖时旧容器可能带着旧 compose service label（如历史 anthropic-proxy），
+    # 升级/覆盖时旧容器可能带着旧 compose service label，
     # 直接 up 新 service 会撞 container_name。数据在 ./data，删除容器不删数据。
     local _cname
     _cname="$(grep -oP 'container_name:\s*\K\S+' "$INSTALL_DIR/docker-compose.yml" 2>/dev/null | head -1)"
@@ -418,7 +418,7 @@ changed = False
 # 把 image 指向带自更新的最新版（老部署可能 pin 了旧 tag/旧镜像）
 import re as _re
 import os as _os
-img = _os.environ.get("PARROT_IMAGE", "ghcr.io/qq1109563-cell/sparrow:latest")
+img = _os.environ.get("SPARROW_IMAGE", "ghcr.io/qq1109563-cell/sparrow:latest")
 new_s = _re.sub(r"(\n[ \t]*image:[ \t]*).*", lambda m: m.group(1)+img, s, count=1)
 if new_s != s:
     s = new_s; changed = True
@@ -488,7 +488,7 @@ defaults = {
     "enabled": True, "autoUpdate": False, "repo": "qq1109563-cell/sparrow",
     "runtimeMode": "docker", "composeDir": install_dir,
     "composeService": det_svc, "containerName": det_cname,
-    "image": os.environ.get("PARROT_IMAGE", "ghcr.io/qq1109563-cell/sparrow:latest"),
+    "image": os.environ.get("SPARROW_IMAGE", "ghcr.io/qq1109563-cell/sparrow:latest"),
     "updaterImage": "docker:cli",
 }
 for k, v in defaults.items():

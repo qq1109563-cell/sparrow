@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { api } from '@/api/client'
+import { api, type Schemas } from '@/api/client'
 import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle, fieldErrors } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
@@ -41,9 +41,10 @@ async function save(): Promise<void> {
   saving.value = true
   server.value = {}
   try {
-    const body: Record<string, string> = { mode: mode.value, name: name.value.trim() }
-    if (mode.value === 'custom') body.customSecret = secret.value
-    const res = await api.post<{ apiKey: ApiKey; secret: string }>('/api-keys', body)
+    const body: Schemas['ApiKeyCreateRequest'] = mode.value === 'custom'
+      ? { mode: 'custom', name: name.value.trim(), customSecret: secret.value }
+      : { mode: 'generated', name: name.value.trim() }
+    const res = await api.post<Schemas['ApiKeySecretData']>('/api-keys', body)
     notifyKeysChanged()
     emit('created', res.data.apiKey, res.data.secret)
     emit('close')

@@ -21,7 +21,7 @@ from .validation import validate_base_url
 
 
 async def discover_models(endpoint: str, api_key: str, **kwargs: Any) -> list[str]:
-    """Stable injectable seam used by both ChannelControl and the TG harness."""
+    """Stable injectable seam used by ChannelControl and its tests."""
     return await _discover_models(endpoint, api_key, **kwargs)
 
 

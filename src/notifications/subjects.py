@@ -74,7 +74,7 @@ def channel(key):
 
 
 def system(name="responses_store", *, kind="system"):
-    return Subject(kind, name, "v1", "parrot", "Parrot", _short(name),
+    return Subject(kind, name, "v1", "sparrow", "Sparrow", _short(name),
                    "Responses历史存储" if name == "responses_store" else _text(name))
 
 

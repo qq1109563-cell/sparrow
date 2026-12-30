@@ -54,7 +54,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => window.clearTimeout(usageTimer))
 
-// ---- usage (listModels `usage`; TG projects only the chosen source when filtered) ----
+// ---- usage (listModels `usage`; the page projects only the chosen source when filtered) ----
 let usageTimer: number | undefined
 let usageTries = 0
 /** The server answers `usageLoading` on a cold snapshot; re-read a few times until it is ready. */

@@ -49,7 +49,7 @@ def validate(headers) -> tuple[Optional[str], list[str], Optional[str]]:
 
 
 def images_allowed(key_name: Optional[str]) -> bool:
-    """该 Key 是否允许调用 Parrot 图片生成/编辑接口。默认 False。"""
+    """该 Key 是否允许调用 Sparrow 图片生成/编辑接口。默认 False。"""
     if not key_name:
         return False
     cfg = config.get()
@@ -60,7 +60,7 @@ def images_allowed(key_name: Optional[str]) -> bool:
 
 
 def videos_allowed(key_name: Optional[str]) -> bool:
-    """该 Key 是否允许调用 Parrot 视频生成/编辑接口。默认 False。"""
+    """该 Key 是否允许调用 Sparrow 视频生成/编辑接口。默认 False。"""
     if not key_name:
         return False
     cfg = config.get()

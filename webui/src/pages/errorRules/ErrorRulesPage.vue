@@ -265,11 +265,11 @@ const RULE_FIELDS = ['name', 'enabled', 'note', 'when', 'category', 'steps', 'fi
 
 function exportRules(): void {
   const rules = (data.value?.rules || []).map((r) => rulePayload(r))
-  const text = JSON.stringify({ format: 'parrot.errorRules', version: 1, exportedAt: new Date().toISOString(), rules }, null, 2)
+  const text = JSON.stringify({ format: 'sparrow.errorRules', version: 1, exportedAt: new Date().toISOString(), rules }, null, 2)
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url
-  a.download = `parrot-error-rules-${new Date().toISOString().slice(0, 10)}.json`
+  a.download = `sparrow-error-rules-${new Date().toISOString().slice(0, 10)}.json`
   a.click()
   URL.revokeObjectURL(url)
 }

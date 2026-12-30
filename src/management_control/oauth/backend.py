@@ -36,7 +36,7 @@ class OAuthBackend:
         return oauth_manager.get_account(account_id)
 
     def get_account_exact(self, account_id: str) -> dict | None:
-        """Management IDs accept only exact canonical equality, never TG aliases."""
+        """Management IDs accept only exact canonical equality."""
         matches = [
             account for account in oauth_manager.list_accounts()
             if oauth_manager.get_account_key(account) == account_id
@@ -446,8 +446,8 @@ class OAuthBackend:
     def _settings_from(cfg: dict) -> tuple[bool, int, float, str, bool]:
         quota = cfg.get("quotaMonitor") or {}
         raw_mode = str(cfg.get("cchMode") or "disabled").strip().lower()
-        # Frozen TG treats every historical/non-dynamic value (including
-        # ``static``) as disabled.  Keep that fallback at the API boundary.
+        # Treat every historical or non-dynamic value, including ``static``,
+        # as disabled at the API boundary.
         mode = raw_mode if raw_mode in {"disabled", "dynamic"} else "disabled"
         from ...oauth import antigravity as ag_provider
 
@@ -542,50 +542,6 @@ class OAuthBackend:
             mutate_quota(cfg)
             if cch_mode is not None:
                 cfg["cchMode"] = cch_mode
-
-        config.update(mutate)
-
-    @staticmethod
-    def _preferences_from(cfg: dict) -> tuple[str, bool]:
-        raw_mode = str(cfg.get("oauthUsageDisplayMode") or "used").strip().lower()
-        mode = raw_mode if raw_mode in {"used", "remaining"} else "used"
-        return mode, bool(cfg.get("quotaProgressBar", True))
-
-    def get_preferences(self) -> tuple[str, bool]:
-        return self._preferences_from(config.get())
-
-    def update_preferences_conditional(
-        self,
-        expected: tuple[str, bool],
-        *,
-        usage_display_mode: str | None = None,
-        quota_progress_bar: bool | None = None,
-    ) -> dict:
-        result = {"status": "revision_conflict"}
-
-        def mutate(cfg: dict) -> None:
-            if self._preferences_from(cfg) != expected:
-                return
-            if usage_display_mode is not None:
-                cfg["oauthUsageDisplayMode"] = usage_display_mode
-            if quota_progress_bar is not None:
-                cfg["quotaProgressBar"] = bool(quota_progress_bar)
-            result["status"] = "updated"
-
-        config.update(mutate, skip_if_unchanged=True)
-        return result
-
-    def update_preferences(
-        self,
-        *,
-        usage_display_mode: str | None = None,
-        quota_progress_bar: bool | None = None,
-    ) -> None:
-        def mutate(cfg: dict) -> None:
-            if usage_display_mode is not None:
-                cfg["oauthUsageDisplayMode"] = usage_display_mode
-            if quota_progress_bar is not None:
-                cfg["quotaProgressBar"] = bool(quota_progress_bar)
 
         config.update(mutate)
 

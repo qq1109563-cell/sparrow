@@ -185,7 +185,7 @@ export function sourceProvider(s: Pick<ModelSource, 'type' | 'id' | 'provider'>)
   return channelProvider(sourceChannelId(s), s.provider)
 }
 
-/** TG 💳 rate lines from `creditRates` (listModels / getModel), merged per provider. */
+/** Rate lines from `creditRates` (listModels / getModel), merged per provider. */
 export function rateSummary(rates: Record<string, string[]> | null | undefined): string[] {
   const out: string[] = []
   const wb = rates?.workbuddy || []
@@ -195,7 +195,7 @@ export function rateSummary(rates: Record<string, string[]> | null | undefined):
   return out
 }
 
-/** Rate of one source, read from its catalog record (same values TG formats). */
+/** Rate of one source, read from its catalog record. */
 export function sourceRate(s: ModelSource): string {
   const m = s.effectiveMetadata || {}
   if (s.provider === 'workbuddy') {
@@ -230,7 +230,7 @@ export interface SourceGroup {
 }
 
 /**
- * Group sources by account/channel. getModel already orders them as TG does (scheduled
+ * Group sources by account/channel. getModel already orders them by scheduling priority (scheduled
  * sources by schedule order, then the rest) and gives `scheduleRank` in every mode.
  */
 export function groupSources(model: ModelData): SourceGroup[] {
@@ -269,7 +269,7 @@ const NOT_SCHEDULED: Record<string, string> = {
   unavailable: '当前不可用',
 }
 
-/** Why a source is not scheduled (getModel `notScheduledReason`, TG wording). */
+/** Why a source is not scheduled (getModel `notScheduledReason`). */
 export function unavailableReason(model: ModelData, s: ModelSource): string {
   const code = s.notScheduledReason
   if (code === 'containerDisabled' || (!code && !s.containerEnabled)) return s.type === 'oauth' ? '账户已停用' : '渠道已停用'
@@ -440,7 +440,7 @@ export function capabilityTags(v: MetadataValues | null | undefined): { key: str
   return out
 }
 
-/** Labels of the overridable metadata fields, in the TG order. */
+/** Labels of the overridable metadata fields. */
 export interface MetaField {
   key: string
   label: string
@@ -569,7 +569,7 @@ export const STATUS_TAG: Record<string, { label: string; tone: Tone }> = {
   accountPaused: { label: '暂停中', tone: 'orange' },
 }
 
-/** Shared (scheduled-sources-common) value from `sharedMetadata`, TG detail head block. */
+/** Shared (scheduled-sources-common) value from `sharedMetadata`, used in the detail head block. */
 export function sharedValue(m: ModelData, key: string): unknown {
   return metaValue(m.sharedMetadata as Record<string, unknown> | undefined, key)
 }

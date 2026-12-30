@@ -664,7 +664,7 @@ def _src_rollback(backup_ref: str) -> tuple[bool, str]:
 
 # ─── Docker 形态执行器 ───────────────────────────────────────────
 #
-# 关键约束：parrot 容器是 slim 镜像，**容器内根本没有 docker CLI**，连 sidecar
+# 关键约束：Sparrow 容器是 slim 镜像，**容器内根本没有 docker CLI**，连 sidecar
 # 都不能用 `docker run` 起（那也要 docker CLI）。容器里唯一能操作 Docker 的途径
 # 是挂载进来的 /var/run/docker.sock —— 直接走 Docker Engine HTTP API（httpx over UDS）。
 #
@@ -675,8 +675,8 @@ def _src_rollback(backup_ref: str) -> tuple[bool, str]:
 #     · 备份打 tag        → POST /images/{name}/tag
 #     · 拉新镜像          → POST /images/create?fromImage=&tag=
 #     · 重建自己（难点）  → 用 Engine API 创建并启动一个一次性 docker:cli sidecar，
-#                          由它在宿主侧跑 `docker compose up -d` 把 parrot 换掉。
-#                          parrot 被杀也不影响 sidecar 跑完。
+#                          由它在宿主侧跑 `docker compose up -d` 把 Sparrow 换掉。
+#                          Sparrow 被杀也不影响 sidecar 跑完。
 
 
 DOCKER_SOCK = "/var/run/docker.sock"
@@ -727,7 +727,7 @@ def _engine_tag_image(image_ref: str, repo: str, tag: str) -> bool:
 
 
 def _engine_list_backup_tags() -> list[tuple[str, str, int | None]]:
-    """GET /images/json 列出所有 parrot-backup:* 镜像标签 (tag, image_id, created_ts)。"""
+    """GET /images/json 列出所有 Sparrow 备份镜像标签 (tag, image_id, created_ts)。"""
     import urllib.parse
     if not os.path.exists(DOCKER_SOCK):
         return []
@@ -753,7 +753,7 @@ def _engine_list_backup_tags() -> list[tuple[str, str, int | None]]:
 
 
 def _engine_remove_backup_tag(backup_tag: str) -> bool:
-    """DELETE /images/{backup_tag} 移除单个 parrot-backup:* 标签（404 视为已不存在）。"""
+    """DELETE /images/{backup_tag} 移除单个备份标签（404 视为已不存在）。"""
     import urllib.parse
     if not backup_tag.startswith("parrot-backup:"):
         return False
@@ -860,7 +860,7 @@ def _engine_run_sidecar(inner_cmd: str) -> tuple[bool, str]:
     """用 Engine API 创建并启动一次性 docker:cli sidecar，执行 inner_cmd。
 
     sidecar 挂 docker.sock + composeDir，自带 compose；HostConfig.AutoRemove 自清理。
-    用于 recreate（会把 parrot 自己换掉）。
+    用于 recreate（会把 Sparrow 自己换掉）。
     """
     updater_image = _cfg()["updaterImage"]
     cdir = _docker_compose_dir()
@@ -1197,7 +1197,7 @@ def _docker_pull(target_tag: str) -> tuple[bool, str]:
 
 
 def _docker_sidecar_recreate(backup_digest: str = "") -> tuple[bool, str]:
-    """起一次性 sidecar 执行 compose up -d，parrot 容器被 recreate（自己被换掉）。
+    """起一次性 sidecar 执行 compose up -d，Sparrow 容器被 recreate（自己被换掉）。
 
     宿主有 CLI → 直接 docker run 起 sidecar；容器内 → Engine API 起 sidecar。
     backup_digest：传给 sidecar，健康检查失败时回滚到此 digest。
@@ -1935,7 +1935,7 @@ def _parse_stamp_ts(stamp: str) -> float | None:
 
 
 def _docker_list_backup_tags() -> list[tuple[str, str, int | None]]:
-    """列出宿主机/Engine 中现有的 parrot-backup:* 标签（仅在 Docker 形态下探测）。"""
+    """列出宿主机/Engine 中现有的 Sparrow 备份标签（仅在 Docker 形态下探测）。"""
     if _detect_mode() != MODE_DOCKER:
         return []
     if _has_local_docker():
@@ -1957,7 +1957,7 @@ def _docker_list_backup_tags() -> list[tuple[str, str, int | None]]:
 
 
 def _docker_remove_backup_tag(backup_tag: str) -> bool:
-    """安全移除 parrot-backup:<label> 标签（不强制删正在运行的容器或其它标签）。"""
+    """安全移除备份标签（不强制删正在运行的容器或其它标签）。"""
     if not isinstance(backup_tag, str) or not backup_tag.startswith("parrot-backup:"):
         return False
     if _has_local_docker():

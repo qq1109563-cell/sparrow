@@ -1,6 +1,6 @@
 # Claude Code 2.1.280：独立审查闭合（2026-09-23）
 
-范围：以基线 `77c2170` 对照本任务完整附件 `README.md`、`PARROT-DIFF-REPORT.md`，复用已验证的代表抓包与本机2.1.280内置源码。没有重新抓1688份样本，没有真实上游调用。此文区分“报告建议已落实”和“客户端所有能力已克隆”；后者不是目标。
+范围：以基线 `77c2170` 对照本任务完整附件 `README.md`、`PARROT-DIFF-REPORT.md`，复用已验证的代表抓包与本机2.1.280内置源码。没有重新抓1688份样本，没有真实上游调用。此文区分“报告建议已落实”和“客户端所有能力已克隆”；后者不是目标。`PARROT-DIFF-REPORT.md` 是上游 Parrot 基线研究材料，当前产品名称为 Sparrow。
 
 ## 一、原报告13项逐项闭合
 
@@ -50,7 +50,7 @@
 ## 四、登录、刷新和其它出站面的完整核对
 
 - **authorize/exchange**：CAI authorize、platform token/manual callback、client_id/PKCE/state已对齐；orgUUID/login_hint/login_method是可选登录引导参数，现有登录流程不需要额外猜组织。exchange多带CLI UA不影响认证；没有复制SDK库默认头来伪造网络栈。
-- **刷新响应/失败分类**：现有链处理access_token/refresh_token/expires_in/scope并拉profile写套餐；invalid_scope不直接误禁用，invalid_grant走既有失效分类。account_on_hold仍通过HTTP错误链报告，不加自动解封或新的TG交互。30s超时和legacy候选是代理网络容错，不必复制CLI全部短超时。
+- **刷新响应/失败分类**：现有链处理access_token/refresh_token/expires_in/scope并拉profile写套餐；invalid_scope不直接误禁用，invalid_grant走既有失效分类。account_on_hold仍通过HTTP错误链报告，不加新的自动解封交互。30s超时和legacy候选是代理网络容错，不必复制CLI全部短超时。
 - **usage/profile/bootstrap**：身份和usage401见上述修复。报告中的at_wall/cedar_ember/skip_spend、bootstrap model/entrypoint等参数来自具体客户端交互；普通账号用量/套餐拉取不能凭空宣称已经到额度墙或选择某模型，也不能默认skip_spend漏费用数据。5s/10s/30s差异是既有请求容错，不是身份协议错误。
 - **validate/revoke**：validate可由现有真实usage/profile/刷新验证有效性代替；新增一次空POST只会增加请求。revoke会影响被其它客户端共用的授权，删除本地账号不等于用户授权撤销上游token；不自动新增该破坏性操作。
 - **模型目录**：`oauth_model_discovery.discover_claude`已有OAuth `/v1/models?limit=1000`分页、版本/beta及能力读取；不能拿下载的静态签名目录替代账号可见权限。本包能力表仅选wire默认值，不向账号注入模型。
@@ -82,12 +82,12 @@
 ### 状态、身份与展示
 
 - `profile.organization.uuid`保存为专用`claude_organization_uuid`，登录/导入规范化保留；旧账号进入重置状态查询时补拉profile。绝不回退到account.uuid。
-- 普通usage不加skip_spend，两个块已存在raw_data；本包补TG读取/展示，不新增冗余quota列。强一致卡状态使用`?cedar_ember=1&skip_spend=1`或`?at_wall=1&skip_spend=1`，只patch这两个raw块，不覆盖费用、窗口数值或完整usage的fetched_at。
+- 普通usage不加skip_spend，两个块已存在raw_data；本包补账号管理界面读取/展示，不新增冗余quota列。强一致卡状态使用`?cedar_ember=1&skip_spend=1`或`?at_wall=1&skip_spend=1`，只patch这两个raw块，不覆盖费用、窗口数值或完整usage的fetched_at。
 - 账号详情显示两种状态、卡数量/剩余/有效期/暂停/usable/窗口和限制条件、next_grant、cooldown、下次可用时间及每周次数。新增“官方额度重置/状态”；原“清本地配额禁用”的按钮和本地含义不变。
 
 ### 消费安全与反馈
 
-- 统一`OAuthBackend`→`ClaudeResetControlMixin`契约，需DESTRUCTIVE权限；说明计划→最终确认计划→执行。计划绑定actor、精确账号revision、generation、组织和所选next grant，执行前一次性consume；TG同样经过这个服务端门禁，而非只靠callback字符串的stage。
+- 统一`OAuthBackend`→`ClaudeResetControlMixin`契约，需DESTRUCTIVE权限；说明计划→最终确认计划→执行。计划绑定actor、精确账号revision、generation、组织和所选next grant，执行前一次性consume；管理界面触发的操作同样经过这个服务端门禁，而非只靠客户端回调字符串的 stage。
 - 执行前强一致重查eligible、next_grant、paused、有效期、usable_now、blocking、use_requires_limit、cooldown；不悄悄替换卡。Juniper要求实验reset组且available，明确“消耗周额度份额、重置5h、每周次数”。不克隆statsig，不隐式自动续跑。
 - 25s POST使用OAuth Bearer、JSON和当前CLI UA。Cedar恰为`{program,grant_id,request_id}`；Juniper恰为`{program}`，不编造幂等头/字段。状态GET的401允许刷新后重读；消费POST仅对明确401复用并发更新的Token或刷新一次，保持同一body/request_id再试一次，并重新检查账号generation、组织和禁用状态。第二次401、403不再重试；超时/断连等结果不确定时不重发消费。429返回rate_limited。
 - 新增`claude_reset_operations`独立durable域，键绑定generation+program+组织，只保留非秘密操作元数据。先持久化pending再POST；写入失败不会消费。旧账号无持久generation时先固化现有同一generation，避免重启失联。Token/config存储与备份格式未改变。
@@ -104,17 +104,16 @@
 
 ### 追加修改面与回归
 
-新增`oauth/claude_reset.py`、管理控制mixin和TG子菜单；`oauth_manager.py`只加组织字段。`state_db.py`新增三项Claude接口，`state_store.py`只增加一个durable域。原OpenAI reset/WHAM/WS不重做。后续恢复修正集中在`claude_reset.py`、通用额度评估和`quota_save`的缺失窗口保留，不改变其他provider的保存策略；`test_quota_recovery_review_fixes.py`覆盖实际调度、持久化、部分/空额度、旧卡与新卡隔离以及有限401恢复。
+新增`oauth/claude_reset.py`和管理控制 mixin；历史 TG 子菜单不属于当前 Sparrow 范围。`oauth_manager.py`只加组织字段。`state_db.py`新增三项Claude接口，`state_store.py`只增加一个durable域。原OpenAI reset/WHAM/WS不重做。后续恢复修正集中在`claude_reset.py`、通用额度评估和`quota_save`的缺失窗口保留，不改变其他provider的保存策略；`test_quota_recovery_review_fixes.py`覆盖实际调度、持久化、部分/空额度、旧卡与新卡隔离以及有限401恢复。
 
-`test_claude_reset.py`覆盖50个正式用例：eligibility与next grant、两种精确wire、同/跨按钮并发、未决ID、真实state重载、权限及两阶段服务端确认、无组织、账号删除重建、回包/刷新期间新限制、Fable scope、成功后仍超限/刷新失败、TG实际callback链和两类按钮共存。原TG严格快照只在当前overlay的六个Claude详情case补明确新增区块/按钮；历史v0.31.13和其它provider内容未重录。
+`test_claude_reset.py`覆盖50个正式用例：eligibility与next grant、两种精确wire、同/跨按钮并发、未决ID、真实state重载、权限及两阶段服务端确认、无组织、账号删除重建、回包/刷新期间新限制、Fable scope、成功后仍超限/刷新失败。旧版 Telegram callback 与严格快照用例属于历史基线记录，不代表当前 Sparrow 功能；历史v0.31.13和其它provider内容未重录。
 
-追加最终定向验证：**300 passed（8.72s）**，`git diff --check`通过。执行命令：
+追加最终定向验证：**300 passed（8.72s）**，`git diff --check`通过。该历史结果包含旧版 Telegram 合同测试，不能作为当前 Sparrow Telegram 功能的证明。
 
 ```bash
 /opt/src-space/sparrow/venv/bin/python src/tests/isolated_pytest.py -q \
   src/tests/test_claude_reset.py src/tests/test_claude_usage_auth_recovery.py \
   src/tests/test_management_oauth_contract_regressions.py src/tests/test_management_oauth_parity_fixes.py \
   src/tests/test_m7_oauth_menu.py src/tests/test_state_store_json.py src/tests/test_state_store_boundaries.py \
-  src/tests/test_tg_contract_oauth_01_03.py src/tests/test_tg_contract_oauth_04_06.py \
   src/tests/test_m5.py src/tests/test_anthropic_passive_sampling.py
 ```

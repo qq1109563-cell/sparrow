@@ -1,7 +1,6 @@
 /**
- * What TG shows per account (oauth_menu._format_account_block / _detail_text_and_kb and the
- * WorkBuddy / 智谱 / Qoder menus), read from the server-built `card` (list and detail) plus the
- * detail-only fields. Nothing here derives business facts the server already computes.
+ * Account facts shown in the web interface, read from the server-built `card` (list and detail),
+ * provider account data, and detail-only fields. Nothing here derives business facts the server already computes.
  */
 import { dateTime } from '@/utils/format'
 import { accountRestrictions, compactPause, type PauseLines } from '@/utils/oauthPause'
@@ -50,7 +49,7 @@ function qoderPlanItem(sections: UsageSection[] | undefined): UsageItem | undefi
   return sections?.find((s) => s.id === 'qoderCredits')?.items.find((i) => i.label === '套餐')
 }
 
-/** Short plan text for the subtitle (TG 🏷️ 套餐). */
+/** Short plan text for the subtitle. */
 export function planText(a: AccountSummary, plan: PlanFacts | null | undefined, sections?: UsageSection[], planType?: string | null): string {
   const p = plan || {}
   if (a.provider === 'xai' || a.provider === 'antigravity') return p.tier || p.label || ''
@@ -63,7 +62,7 @@ function sectionItem(sections: UsageSection[] | undefined, id: string, label: st
   return sections?.find((s) => s.id === id)?.items.find((i) => i.label === label)
 }
 
-/** Key facts TG prints on the plan line(s); `detail` adds the detail-page-only lines. */
+/** Key facts shown on the plan line(s); `detail` adds detail-page-only lines. */
 export function planFacts(
   a: AccountSummary,
   plan: PlanFacts | null | undefined,

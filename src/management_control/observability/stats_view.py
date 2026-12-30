@@ -1,8 +1,7 @@
-"""Derived statistics TG renders from the same aggregates (round 3).
+"""Derived statistics views from the same aggregates.
 
-* ``with_rates``: 读入 (prompt = input + cache write + cache read), 缓存占比,
-  成功率, 命中请求率, 重试/亲和比例 — exactly TG's ``fmt_rate`` inputs.
-* ``summary_tops``: the TG 汇总 Top blocks (``stats_menu._render_overall``).
+* ``with_rates``: prompt, success, cache, retry, and affinity ratios.
+* ``summary_tops``: summary Top blocks for the management views.
 """
 
 from __future__ import annotations

@@ -472,7 +472,7 @@ def test_control_summary_reports_every_status_bucket():
     assert "web_search" in names
 
 
-# ── TG 菜单渲染 ──────────────────────────────────────────────────────────
+# ── 已移除的菜单渲染占位区 ────────────────────────────────────────────────
 
 
 

@@ -94,7 +94,7 @@ class McpCallLogData(StrictSchema):
 
 
 class McpCallResultData(StrictSchema):
-    """Stored result body of one MCP call (TG「📨 查看结果」)."""
+    """Stored result body of one MCP call."""
     callId: str
     createdAt: float
     body: str | None = None

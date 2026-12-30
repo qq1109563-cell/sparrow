@@ -1,6 +1,6 @@
 """Structured OAuth list card: all account details.
 
-Round 3. ``oauth_menu._format_account_block`` renders, per account: status
+Round 3. The account card renders, per account: status
 tag, plan line (provider specific), usage windows / credits, local period
 usage (tokens, cache, TPS, amount, weekly projection) and cooldown counts.
 This module returns the same facts as fields so the Web list never has to

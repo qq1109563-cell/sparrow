@@ -10,7 +10,7 @@ import { cacheShare, promptTokens, tps } from './channelStats'
 import { accountPauseSummary, planFacts, planText } from './facts'
 import { accountState, num, providerMeta, usageValue, type AccountSummary } from './meta'
 
-/** Everything shown comes from `account.card` (server-built, TG _format_account_block). */
+/** Everything shown comes from `account.card`, which the server builds for list cards. */
 const props = defineProps<{
   account: AccountSummary
   selected?: boolean

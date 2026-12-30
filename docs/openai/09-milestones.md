@@ -17,11 +17,10 @@
 - [ ] `src/openai/__init__.py` + `channel/api_channel.py` + `channel/registration.py`（§8.4、§8.5）
 - [ ] `src/config.py`：加 `openai` 默认值（§7.1）
 - [ ] `src/server.py`：lifespan 里调 `openai.channel.registration.register_factories()`（§7.13）
-- [ ] TG 渠道菜单向导"协议"步骤（§7.14）
 
 **验收**：
 - `pytest` 全绿
-- TG bot 添加 `protocol=openai-chat` 的渠道，`/health` 正常，`registry.all_channels()` 含新渠道
+- 通过渠道配置添加 `protocol=openai-chat` 后，`/health` 正常，`registry.all_channels()` 含新渠道
 - 此时请求 `/v1/chat/completions` 会 404（路由未挂）
 
 ## MS-2 —— 同协议透传（~2 天）
@@ -39,7 +38,6 @@
 - [ ] `src/openai/handler.py`：透传路径 + 所有 auth/guard/log/scheduler/failover 流转
 - [ ] `src/server.py`：/v1/chat/completions + /v1/responses 路由（§7.13）
 - [ ] `src/server.py`：/v1/models 家族过滤（§7.13 改动 B）
-- [ ] TG apikey 菜单"允许协议"按钮（§7.15）
 
 **验收**：
 - `curl /v1/chat/completions` → openai-chat 上游非流式、流式均通
@@ -115,7 +113,6 @@
 ## MS-8 —— 联调 + 打磨（~2 天）
 
 - [ ] 真实 openai / deepseek / 类似兼容上游联调（两种 ingress × 两种上游 protocol = 4 组合）
-- [ ] TG 渠道菜单的"协议"展示与"测试模型"按钮验证
 - [ ] /v1/models 家族过滤实机验证
 - [ ] 错误边界：超时、连接断开、上游 429、上游 invalid_request、跨 TTL 的 previous_response_id
 - [ ] 日志详情页查看 openai 请求的重试链显示是否合理（如需调整 log_db 的字段呈现视情况）

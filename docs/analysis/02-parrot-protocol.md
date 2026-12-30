@@ -1,5 +1,7 @@
 # 02 · Sparrow OpenAI 协议转换 + WebSocket + 图片链路分析
 
+> 文件名中的 `parrot` 是历史基线标记。当前产品名称为 Sparrow；涉及上游行为时保留对 Parrot 基线的引用。
+
 > 只读分析笔记。覆盖 chat ⇄ responses 双向翻译、上游请求字段白名单、SSE 事件全集、
 > WebSocket `/v1/responses` 中继、CapabilityGuard 拒绝矩阵、reasoning/response 双 Store。
 > 行号引用基于 2026-06-06 当前源码。
@@ -168,7 +170,7 @@ client_metadata                    # Codex WS-only metadata（HTTP 透传一般�
 ### 3.1 stream_c2r：chat SSE → responses SSE（`stream_c2r.py`）
 
 上游只有一种 chat chunk（`data:{choices:[{delta}]}`），翻译器拆成细粒度 responses 事件。
-**parrot 主动 emit 的 responses 事件类型（全集）**：
+**Sparrow 主动 emit 的 responses 事件类型（全集）**：
 
 | 事件 | 触发 | 行号 |
 |---|---|---|
@@ -205,7 +207,7 @@ sequence_number 全局自增；`_response_skeleton` 用 `build_response_skeleton
 ### 3.2 stream_r2c：responses SSE → chat SSE（`stream_r2c.py`）
 
 上游发细粒度 `event:/data:` 帧，翻译器还原成 chat chunk。dispatch 在 `_handle_event_block`（行 196-251），
-各 handler 方法见下。**parrot 认识（会处理）的上游 response.* 事件**：
+各 handler 方法见下。**Sparrow 认识（会处理）的上游 response.* 事件**：
 
 | 上游事件 | 转成 chat | handler 行号 |
 |---|---|---|
@@ -352,7 +354,7 @@ Codex `store=false` 下的 encrypted reasoning replay 使用由最终 OAuth owne
 - **Sparrow 私有**（`images_simple.py`）：`POST /v1/images/generate`、`/v1/images/edit`，
   简化 schema {prompt, size?, image?}。
 - **OpenAI 兼容**（`images_openai_compat.py`）：`POST /v1/images/generations`、`/v1/images/edits`，
-  完整解析 OpenAI 标准字段（JSON + multipart）。`n>1` 显式降为 1 并加 `parrot_warning`（Codex 一次一张）；
+  完整解析 OpenAI 标准字段（JSON + multipart）。`n>1` 显式降为 1 并加兼容字段 `parrot_warning`（Codex 一次一张）；该字段名保持历史协议兼容，不表示当前产品名称。
   `response_format=url` 因 OAuth 拿不到真实 CDN URL，回填 data URL。
 
 ### 7.2 共用管线（`_execute_pipeline`, images_simple.py:498-640）

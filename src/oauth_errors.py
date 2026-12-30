@@ -398,7 +398,7 @@ def describe_oauth_error(
                 code="openai_channel_not_registered",
                 title="OpenAI 渠道未注册",
                 reason="账号已在配置里，但运行中的渠道注册表还没有加载它。",
-                action="重新加载或重启 Parrot 后再试。",
+                action="重新加载或重启 Sparrow 后再试。",
                 retryable=True,
                 provider=prov,
                 operation=op,

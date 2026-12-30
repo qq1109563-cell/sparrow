@@ -162,7 +162,7 @@ function choose(p: Provider): void {
   loadProxies()
 }
 
-/** Proxy choices for a new account: names of proxies and proxy groups (the values TG offers). */
+/** Proxy choices for a new account, including proxy groups supplied by the server. */
 function loadProxies(): void {
   if (proxiesLoaded.value) return
   proxiesLoaded.value = true

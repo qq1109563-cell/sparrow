@@ -14,7 +14,7 @@ import Empty from '@/components/ui/Empty.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Switch from '@/components/ui/Switch.vue'
 
-// GPT 生图账号：TG「图片设置 → OAuth 账号」的逐个开关。只有 OpenAI OAuth 账号有这个状态。
+// GPT 生图账号的逐个开关。只有 OpenAI OAuth 账号有这个状态。
 
 type State = Schemas['ImageAccountStateData']
 const emit = defineEmits<{ changed: [] }>()

@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ChartLine, ExternalLink } from '@lucide/vue'
-import { api } from '@/api/client'
-import type { TimeRange, TimeSeries, TimeSeriesData, TimePoint } from '@/api/types'
+import { api, type Schemas } from '@/api/client'
 import { axisNumber, clock, compact, dayLabel, integer, ms, pctValue, TICKS_PER_USD, usd } from '@/utils/format'
 import { errorTitle } from '@/utils/errors'
 import { goLogs } from '@/links'
@@ -18,6 +17,10 @@ import { entityName, openEntity, UNKNOWN_KEYS, type Dim, type Focus } from './me
 type Group = 'none' | Dim
 type TMetric = 'requests' | 'errors' | 'tokens' | 'cost' | 'latency' | 'cache'
 type Kind = 'line' | 'stack'
+type TimeRange = Schemas['TimeseriesRange']
+type TimeSeriesData = Schemas['StatsTimeseriesData']
+type TimeSeries = TimeSeriesData['series'][number]
+type TimePoint = TimeSeries['points'][number]
 
 const props = defineProps<{ dim: Dim; focus: Focus }>()
 
@@ -86,7 +89,7 @@ function value(p: TimePoint): number | null {
     case 'cost':
       return p.costTicks / TICKS_PER_USD
     case 'latency':
-      return p.averageFirstTokenMilliseconds
+      return p.averageFirstTokenMilliseconds ?? null
     case 'cache': {
       const d = p.inputTokens + p.cacheReadTokens + p.cacheCreationTokens
       return d ? (p.cacheReadTokens / d) * 100 : null

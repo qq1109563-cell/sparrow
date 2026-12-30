@@ -216,7 +216,7 @@ async function toggleSource(g: SourceGroup, on: boolean): Promise<void> {
   await setState({ type: g.type, id: g.id }, { enabled: on }, `src:${g.key}`, on ? `已启用 ${name}` : `已停用 ${name}`)
 }
 
-// ---- sources: getModel orders them as TG does and ranks them in every mode ----
+// ---- sources: getModel orders them by scheduling priority in every mode ----
 const groups = computed(() => (model.value ? groupSources(model.value) : []))
 const liveGroups = computed(() => groups.value.filter((g) => g.live))
 const offGroups = computed(() => groups.value.filter((g) => !g.live))
@@ -284,7 +284,7 @@ function toggleEditor(key: string): void {
 }
 
 // ---- metadata (model-common values) ----
-/** TG head block: values shared by the scheduled sources (sharedMetadata); the common record otherwise. */
+/** Head block: values shared by the scheduled sources (sharedMetadata); the common record otherwise. */
 const hasShared = computed(() => Object.keys(model.value?.sharedMetadata || {}).length > 0)
 // sharedMetadata only holds fields every routable source agrees on; the bound metadata fills the
 // rest, so a source that matches it is not listed as different.

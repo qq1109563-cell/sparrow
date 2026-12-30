@@ -233,7 +233,7 @@ class ChannelMonthStatsData(StrictSchema):
     maximumTokensPerSecond: float | None = None
     minimumTokensPerSecond: float | None = None
     cost: str | None = None
-    # Round 3: TG 💎 月度 line inputs.
+    # Monthly usage line inputs.
     promptTokens: int = 0
     successRate: float | None = None
     cacheReadRatio: float | None = None
@@ -287,7 +287,7 @@ class ChannelModelStatsData(StrictSchema):
 
 
 class ChannelListItemData(ChannelData):
-    # Round 3: TG 「💎 Sparrow 月度」 per list row (null while the shared month
+    # Monthly usage per list row (null while the shared month
     # snapshot is first computed → monthStatsLoading=true).
     monthStats: ChannelMonthStatsData | None = None
     monthStatsLoading: bool = False

@@ -316,7 +316,7 @@ class UpdateOAuthAccountRequest(StrictSchema):
     displayName: str | None = Field(default=None, min_length=1, max_length=200)
     enabled: bool | None = None
     maxConcurrent: int | None = Field(default=None, ge=0, le=10_000)
-    # OpenAI only: TG's 「允许使用积分」 (config field ``allowCredits``).
+    # OpenAI only: whether credits may be used (config field ``allowCredits``).
     allowCredits: bool | None = None
 
 

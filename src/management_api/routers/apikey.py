@@ -320,7 +320,7 @@ def list_api_keys(
     history, history_loading = history_totals(context, control.statistics_source)
     unfiltered = enabled is ApiKeyEnabledFilter.ALL and source is None and name is None
     header = (list_summary(result.items) if unfiltered and result.total == len(result.items)
-              else all_keys_summary(context, control))  # TG header counts all keys
+              else all_keys_summary(context, control))  # Header counts all keys
     return ApiKeyListEnvelope(
         data=ApiKeyListData(
             items=[_key(item).model_copy(update={"historyTotal": None if history_loading else int(history.get(item.key_id, 0))})

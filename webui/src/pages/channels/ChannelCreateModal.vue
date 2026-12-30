@@ -208,7 +208,7 @@ async function save(): Promise<void> {
     models: models.value,
     ...(initialProbeResults.value.length ? { initialProbeResults: initialProbeResults.value } : {}),
   }
-  const body = usePreset.value
+  const body: Partial<Schemas['ManualChannelCreateRequest']> | Partial<Schemas['PresetChannelCreateRequest']> = usePreset.value
     ? { mode: 'preset', ...common, providerId: providerId.value, providerPresetId: presetId.value }
     : { mode: 'manual', ...common, baseUrl: parsed.value.base, apiPath: parsed.value.path }
   try {

@@ -292,7 +292,7 @@ class StatsMetricData(StrictSchema):
     maximumTokensPerSecond: float | None = Field(default=None, ge=0)
     minimumTokensPerSecond: float | None = Field(default=None, ge=0)
     serviceTierCounts: dict[str, int] = Field(default_factory=dict)
-    # Round 3: TG-derived values (null when the denominator is 0).
+    # Derived values, null when the denominator is 0.
     promptTokens: int = Field(default=0, ge=0)
     cacheReadRatio: float | None = None
     successRate: float | None = None
@@ -342,7 +342,7 @@ class StatsSummaryData(StrictSchema):
 class StatsBreakdownData(StrictSchema):
     key: str
     metrics: StatsMetricData
-    # Round 3 (dimension=model): TG 「所属」 channels (top 5 by count).
+    # For the model dimension, the top five channels by count.
     channels: list["StatsModelChannelShareData"] | None = None
     revision: str
     model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{
@@ -387,7 +387,7 @@ class RecentCallData(StrictSchema):
 
 
 class CacheMissSampleData(StrictSchema):
-    """One TG「最近未命中样本」 row: a successful request without cache read."""
+    """One recent cache-miss sample row: a successful request without cache read."""
     id: str
     createdAt: datetime | None = None
     model: str | None = None
@@ -477,7 +477,7 @@ class RequestLogData(StrictSchema):
     upstreamActualModel: str | None = None
     modelSignalConflict: RequestLogModelConflictData | None = None
     safetyReview: RequestLogSafetyReviewData | None = None
-    # ── detail only (getRequestLog): TG 「请求总览 / 客户端」 ──
+    # ── detail only (getRequestLog): request overview and client information ──
     clientIp: str | None = None
     finalRoundId: str | None = None
     requestElapsedMilliseconds: float | None = None

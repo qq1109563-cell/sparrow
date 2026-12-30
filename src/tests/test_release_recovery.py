@@ -308,6 +308,6 @@ def test_missing_candidate_receipt_is_detected_before_formal_publication(monkeyp
     sha = 'a' * 40
     monkeypatch.setattr(gh, 'prepare_runs', lambda sha: [{'id': 1, 'status': 'completed', 'conclusion': 'success'}])
     monkeypatch.setattr(gh, 'jobs', lambda run_id: [{'name': n, 'conclusion': 'success'} for n in ('quality', 'build (amd64)', 'build (arm64)')])
-    monkeypatch.setattr(gh, 'artifacts', lambda run_id: [{'name': f'parrot-candidate-{sha}-amd64', 'expired': True}])
+    monkeypatch.setattr(gh, 'artifacts', lambda run_id: [{'name': f'sparrow-candidate-{sha}-amd64', 'expired': True}])
     with pytest.raises(r.ReleaseError, match='expired'):
         gh.verified_candidate(sha)

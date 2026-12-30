@@ -49,8 +49,8 @@ class UpstreamSync:
         self.control = control
         self._lock = RLock()
         self._active: set[tuple[ModelSourceType, str]] = set()
-        # 进度回调按 operation 登记：TG 菜单注册一个把状态 edit 回消息的 sink，
-        # 任务每完成一步就调它一次。任务结束后立即移除，避免持着 chat 上下文。
+        # Progress callbacks are registered per operation.
+        # The optional sink receives update events independently of transport.
         self._sinks: dict[str, object] = {}
         self._sinks_lock = RLock()
 

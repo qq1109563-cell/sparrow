@@ -313,7 +313,7 @@ def _drop_waiter(slot: ChannelSlot, fut: asyncio.Future) -> None:
 
 
 def _cancel_waiter_threadsafe(fut: asyncio.Future) -> None:
-    """Cancel a waiter on its owning loop (delete may run in a TG thread)."""
+    """Cancel a waiter on its owning loop (the delete may run in another thread)."""
     if fut.done():
         return
     try:
@@ -343,7 +343,7 @@ def is_saturated(ch_key: str) -> bool:
 
 
 def snapshot() -> list[dict]:
-    """供 TG Bot 展示：[{ch_key, in_flight, max, waiting}]。"""
+    """供管理端展示：[{ch_key, in_flight, max, waiting}]。"""
     out = []
     with channel_state.mutation_lock, _slots_guard:
         for key, slot in _slots.items():

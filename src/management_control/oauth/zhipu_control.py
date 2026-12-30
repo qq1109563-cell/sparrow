@@ -1,4 +1,4 @@
-"""Shared API/TG Zhipu initialization and explicitly confirmed card consumption."""
+"""Shared Zhipu initialization and explicitly confirmed card consumption."""
 from __future__ import annotations
 
 import copy
@@ -30,7 +30,7 @@ class ZhipuControlMixin:
         return poll
 
     def _post_save_zhipu_effects(self, account_id, account, *, usage=None):
-        """The complete API/TG continuation; optional IO never rolls back login."""
+        """Complete post-login continuation. Optional I/O never rolls back login."""
         account = self._account(account_id)  # Use the persisted generation, not the import/login candidate.
         effects = {"account_id": account_id, "initialization_pending": False,
                    "model_sync_future": None, "model_selection_before": None, "model_sync_error": None,

@@ -7,7 +7,7 @@
   - retry_chain             重试链（每个渠道尝试一条记录）
   - upstream_attempt_usage  每次真实上游调用的不可变结算事实
   - proxy_chain             代理链（每个渠道尝试内的代理切换明细）
-  - local_web_log           Parrot 本地 WebSearch/WebFetch 执行明细（历史表，停止写入）
+  - local_web_log           Sparrow 本地 WebSearch/WebFetch 执行明细（历史表，停止写入）
   - search_call_log         搜索来源的每次真实上游调用与结算事实（独立顶层表）
   - mcp_call_log            MCP 服务的每次工具调用事实（独立顶层表）
 
@@ -1513,7 +1513,7 @@ def _build_retention_plan(
 
 
 def plan_retention(days: int, now_ts: float | None = None) -> dict[str, Any]:
-    """生成按天留存的只读清理计划，用于 TG 的第二次确认页。"""
+    """生成按天留存的只读清理计划，用于管理端的二次确认页。"""
 
     now = time.time() if now_ts is None else float(now_ts)
     days = _require_retention_days(days)
@@ -1892,7 +1892,7 @@ def apply_retention_plan(
 ) -> dict[str, Any]:
     """重验并执行留存计划。
 
-    ``activate_policy=True`` 仅供 TG 第二次确认使用：预检、重验均通过后才将
+    ``activate_policy=True`` 仅供管理端二次确认使用：预检、重验均通过后才将
     config 持久化为按天留存，随后立刻执行；若执行中途出错，策略仍保持生效，
     由后续维护轮次继续收敛，不会出现“已删数据但配置回到永久保留”的假象。
     """
@@ -4742,7 +4742,7 @@ def _filtered_cost_facts(
         args=where_args + (since_ts, *until_args, *_family_params(family)),
         # A channel window starts from request_log only when the window is the
         # smaller side, and then its channel predicate is unindexable: probing
-        # that channel's entire retry history per request starved the sole TG
+        # that channel's entire retry history per request starved the sole management
         # statistics scheduler on production-sized ledgers.
         request_first=(
             channel_request_first if channel_where
@@ -5602,7 +5602,7 @@ def _reset_lifetime_cache_for_tests() -> None:
 def stats_lifetime() -> dict:
     """Aggregate lifetime totals, caching only unchanged non-current DB files.
 
-    The lock is the shared TG/Management single-flight.  The current Beijing
+    The lock is the shared management/API single-flight.  The current Beijing
     month is deliberately aggregated on every call and therefore never becomes
     stale through this cache.
     """
@@ -5655,7 +5655,7 @@ def tokens_for_apikey(api_key_name: str, since_ts: float) -> dict:
 def _extract_xai_response_from_response_body(body: str | None) -> dict | None:
     """从 xAI/Grok response body 中提取最终 response 对象。
 
-    xAI OAuth channel 在 Parrot 内按 upstream_stream_only 处理，即使下游非流式，
+    xAI OAuth channel 在 Sparrow 内按 upstream_stream_only 处理，即使下游非流式，
     request_detail.response_body 里也常保存为 SSE event stream；最终 usage/cost 与
     实际 service_tier 位于 `response.completed` 的 `response` 对象。这里同时兼容
     普通 JSON 响应。
@@ -5702,7 +5702,7 @@ def _extract_xai_response_from_response_body(body: str | None) -> dict | None:
 
 
 def xai_cost_for_channel(channel_key: str, since_ts: float = 0) -> dict:
-    """聚合某 xAI/Grok OAuth channel 的 Parrot 本地调用金额与 tokens。
+    """聚合某 xAI/Grok OAuth channel 的 Sparrow 本地调用金额与 tokens。
 
     金额来自 xAI 响应 usage.cost_in_usd_ticks，换算：USD=ticks/1e10。
     tokens 仍以 request_log 已归一化字段为准（input 不含 cache_read，UI 再合计）。
@@ -7212,7 +7212,7 @@ def _proxy_stats_month_signature(path: str, conn: sqlite3.Connection) -> tuple[A
     return _sealed_read_signature(path, conn)
 
 def _sealed_proxy_stats_month(path: str) -> list[dict]:
-    """Reuse unchanged historical sums/counts, single-flight across TG/API reads."""
+    """Reuse unchanged historical sums/counts, single-flight across management/API reads."""
     with _proxy_stats_cache_lock:
         # The iterator's connection may have been opened before waiting for the
         # lock. Open our own snapshot after fingerprinting, so a replaced file

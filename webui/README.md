@@ -101,7 +101,7 @@ that change with traffic (unsubscribe in `onBeforeUnmount`). Otherwise refresh o
 ```bash
 export PATH=/root/.nvm/versions/node/v24.14.1/bin:$PATH
 npx vue-tsc --noEmit          # typecheck (whole project)
-pnpm gen:api                  # regenerate api/schema.d.ts (needs PARROT_PYTHON)
+pnpm gen:api                  # regenerate api/schema.d.ts using the configured Python environment
 pnpm build                    # bundle into ../src/webui (integration only)
 ```
 

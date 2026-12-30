@@ -32,7 +32,7 @@
   - **白名单校验**: 采用映射**之后**的真实名(API Key 授权只需列真名)。
 
 对外只暴露两个纯函数, handler 调用时先 `apply_default` 再 `apply_mapping`。
-TG bot 菜单通过 `get_ingress_map` / `set_mapping` / `set_default` 等辅助
+管理端通过 `get_ingress_map` / `set_mapping` / `set_default` 等辅助
 函数增删查改, 底层写 `config.update(...)` 原子落盘并触发热加载。
 """
 
@@ -59,7 +59,7 @@ INGRESS_FAMILY: dict[str, str] = {
     "openai-responses": "openai",
 }
 
-#: 友好显示名 (TG 菜单用)
+#: 友好显示名 （管理端使用）
 INGRESS_LABEL: dict[str, str] = {
     "anthropic":        "Anthropic (/v1/messages)",
     "openai-chat":      "OpenAI、Grok、Cursor、Antigravity Chat (/v1/chat/completions)",
@@ -217,7 +217,7 @@ def request_model_names(body: dict, resolved_model: str) -> set[str]:
     return names
 
 
-# ─── 写 (给 TG bot 菜单用) ────────────────────────────────────────
+# ─── 写 (给 管理端用) ────────────────────────────────────────
 
 def _structured_root_for_write(cfg: dict) -> dict:
     """返回可写的结构化 modelMapping root，并无损迁移旧扁平结构。"""
@@ -347,7 +347,7 @@ def clear_default(ingress: str) -> bool:
 
 
 def list_available_models_for(ingress: str) -> list[str]:
-    """列出该 ingress 下「可选的真实模型名」(供 TG 菜单按钮列表用)。
+    """列出该 ingress 下「可选的真实模型名」(供管理端选择列表使用)。
 
     全局映射不再按家族过滤；旧入口专属 UI/调用仍保留原过滤行为。
     调用 registry 时放在函数内 import, 避免循环。

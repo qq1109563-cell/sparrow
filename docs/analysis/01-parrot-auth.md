@@ -1,5 +1,7 @@
 # Sparrow — OpenAI OAuth 与 Codex 应用层身份生命周期
 
+> 文件名中的 `parrot` 是历史基线标记。当前产品名称为 Sparrow；涉及上游行为时保留对 Parrot 基线的引用。
+
 > 当前实现说明。协议画像以本仓库配置选择的 `rust-v0.157.0-alpha.10` 为准；account、thread、turn 与 window 均由下述权威生命周期生成。
 
 ## 1. 权威实现位置

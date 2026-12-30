@@ -39,11 +39,6 @@ class OAuthCredentialKind(str, Enum):
     REFRESH_TOKEN = "refreshToken"
 
 
-class OAuthUsageDisplayMode(str, Enum):
-    USED = "used"
-    REMAINING = "remaining"
-
-
 class CchMode(str, Enum):
     DISABLED = "disabled"
     DYNAMIC = "dynamic"

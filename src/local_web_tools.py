@@ -211,7 +211,7 @@ def _openai_web_search_function_tool(source: dict[str, Any] | None = None) -> di
         "name": "web_search",
         "description": str(
             source.get("description")
-            or "Search the web. Executed by Parrot search_service when managed."
+            or "Search the web. Executed by Sparrow search_service when managed."
         ),
         "parameters": params,
     }
@@ -677,7 +677,7 @@ def remove_supported_tools_from_body(body: dict[str, Any]) -> int:
 
 def round_limit_results(calls: list[LocalToolCall], max_rounds: int) -> list[LocalToolResult]:
     content = (
-        "local_web_tool_round_limit_reached: Parrot has already executed "
+        "local_web_tool_round_limit_reached: Sparrow has already executed "
         f"{max_rounds} local WebSearch/WebFetch round(s) for this request. "
         "No more web calls will be executed in this request; answer using the "
         "search/fetch results already present in the conversation."
@@ -696,7 +696,7 @@ async def _call_search_service(tool_name: str, arguments: dict[str, Any], *, req
 
 
 # Only these are the tool result the model is entitled to see. Source identity,
-# per-attempt telemetry, token usage and raw upstream bodies are Parrot's own
+# per-attempt telemetry, token usage and raw upstream bodies are Sparrow's own
 # accounting facts and must never enter the conversation.
 _MODEL_VISIBLE_SEARCH_FIELDS = (
     "query", "url", "results", "content", "answer", "truncated", "warnings",
@@ -708,7 +708,7 @@ def _model_visible_search_result(result: dict, tool_name: str) -> dict:
         return {"content": str(result)}
     visible = {key: result[key] for key in _MODEL_VISIBLE_SEARCH_FIELDS if key in result}
     if "content_budget" in result:
-        # Parrot's own adaptation note; it explains truncation to the model.
+        # Sparrow's own adaptation note; it explains truncation to the model.
         visible["content_budget"] = result["content_budget"]
     if tool_name == "extract":
         visible.pop("results", None)
@@ -882,7 +882,7 @@ def append_tool_results_to_body(
     })
     choice = body.get("tool_choice")
     if isinstance(choice, dict) and choice.get("type") == "tool" and is_supported_tool_name(choice.get("name")):
-        # A forced local web tool should only force the first call.  After Parrot
+        # A forced local web tool should only force the first call.  After Sparrow
         # has appended the result, let the model answer instead of looping on the
         # same forced tool_choice until maxToolRounds.
         body["tool_choice"] = {"type": "auto"}

@@ -57,7 +57,7 @@ BODY_EXCERPT = 4096
 _RULE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 _TZ_RE = re.compile(r"^(?:UTC|[+-]\d{2}:\d{2})$")
 
-# Outcomes produced by Parrot itself or by the client never describe the upstream.
+# Outcomes produced by Sparrow itself or by the client never describe the upstream.
 LOCAL_OUTCOMES = frozenset({
     "guard_error", "candidate_guard", "transform_error", "client_disconnected",
     "cancelled", "queue_timeout", "blacklist_hit",

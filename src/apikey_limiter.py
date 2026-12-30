@@ -1220,7 +1220,7 @@ def _oldest_wait_seconds(slot: ApiKeySlot) -> int:
 
 
 def snapshot() -> list[dict[str, Any]]:
-    """供 TG Bot 展示：每个已追踪 API Key 的实时状态。"""
+    """供管理端展示：每个已追踪 API Key 的实时状态。"""
     out: list[dict[str, Any]] = []
     for key, slot in _slots.items():
         slot.limits = _resolve_limits(key)

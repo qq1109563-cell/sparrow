@@ -101,7 +101,7 @@ class CountingAsyncTransport(httpx.AsyncBaseTransport):
     """Decorates an AsyncBaseTransport and records body bytes.
 
     Counts HTTP request/response body bytes (not TCP/IP/TLS overhead). This is
-    the stable, protocol-neutral metric Parrot can expose without proxy-server
+    the stable, protocol-neutral metric Sparrow can expose without proxy-server
     cooperation.
     """
 

@@ -2,21 +2,20 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TriangleAlert } from '@lucide/vue'
-import { api, ApiError } from '@/api/client'
+import { api, ApiError, type Schemas } from '@/api/client'
 import type { LoginOptions } from '@/api/types'
 import { deviceSummary, loadSession } from '@/stores/session'
 import BrandMark from '@/components/shell/BrandMark.vue'
 import Btn from '@/components/ui/Btn.vue'
 
-type Phase = 'idle' | 'approved' | 'error'
-type ManagementLoginOptions = Pick<LoginOptions, 'webUiEnabled' | 'managementKey'>
+type Phase = 'idle' | 'approved'
+type ManagementLoginOptions = Pick<LoginOptions, 'managementKey'>
 
 const route = useRoute()
 const router = useRouter()
 
 const options = ref<ManagementLoginOptions | null>(null)
 const phase = ref<Phase>('idle')
-const errorText = ref('')
 const keyValue = ref('')
 const keyBusy = ref(false)
 const keyError = ref('')
@@ -27,7 +26,7 @@ onMounted(async () => {
   try {
     options.value = (await api.get<LoginOptions>('/auth/login-options')).data
   } catch {
-    options.value = { webUiEnabled: true, managementKey: { available: true } }
+    options.value = { managementKey: { available: true } }
   }
 })
 
@@ -53,13 +52,14 @@ async function submitKey(): Promise<void> {
   keyBusy.value = true
   keyError.value = ''
   try {
-    await api.post('/auth/sessions', {
+    const grant: Schemas['ManagementKeyGrant'] = {
       grantType: 'managementKey',
       managementKey: keyValue.value.trim(),
       sessionTransport: 'cookie',
       clientName: 'Sparrow WebUI',
       deviceSummary: deviceSummary(),
-    })
+    }
+    await api.post('/auth/sessions', grant)
     keyValue.value = ''
     phase.value = 'approved'
     await enter()
@@ -92,11 +92,6 @@ async function submitKey(): Promise<void> {
       <Transition name="swap" mode="out-in">
         <section v-if="phase === 'approved'" key="ok" class="stage">
           <p class="lead">登录成功，正在进入…</p>
-        </section>
-        <section v-else-if="phase === 'error'" key="fail" class="stage">
-          <div class="result bad"><TriangleAlert /></div>
-          <p class="lead">登录没有成功</p>
-          <p class="hint">{{ errorText }}</p>
         </section>
         <section v-else key="idle" class="stage">
           <p class="lead">使用管理密钥登录</p>
@@ -250,27 +245,6 @@ async function submitKey(): Promise<void> {
 .lead {
   font-size: 15px;
   font-weight: 650;
-}
-.result {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  animation: fade-up 0.4s var(--ease-spring) both;
-}
-.result svg {
-  width: 30px;
-  height: 30px;
-}
-.result.ok {
-  color: #fff;
-  background: var(--green);
-  box-shadow: 0 10px 30px -8px color-mix(in srgb, var(--green) 70%, transparent);
-}
-.result.bad {
-  color: var(--red);
-  background: color-mix(in srgb, var(--red) 14%, transparent);
 }
 .key {
   margin-top: 22px;

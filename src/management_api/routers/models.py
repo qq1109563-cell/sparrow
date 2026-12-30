@@ -224,7 +224,7 @@ def list_models(
         page_size=page_size,
     )
     extra = control.presentation(context, result.items,
-                                 source=_source_ref(source_type, source_id))  # TG projects only that source
+                                 source=_source_ref(source_type, source_id))  # Project only the selected source
     return ModelListEnvelope(
         data=[_model(item, extra.get(item.resource_key)) for item in result.items],
         meta=ModelListMeta(

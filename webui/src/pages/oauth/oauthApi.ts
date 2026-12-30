@@ -114,7 +114,7 @@ export function fieldCode(err: unknown): string {
 
 /** Human text for an error, preferring known OAuth field reasons. */
 const FIELD_REASONS: Record<string, string> = {
-  REFRESH_DISABLED: '当前实例禁止刷新令牌（PARROT_NO_REFRESH=1），未发出请求',
+  REFRESH_DISABLED: '当前实例禁止刷新令牌，未发出请求',
   UNSUPPORTED_REGION: '该区域不支持此操作',
   ACCOUNT_PAUSED: '账号已停用或认证失效，活动暂停',
   STATUS_UNKNOWN: '今日状态未知（不是未签到），请先查询核对',

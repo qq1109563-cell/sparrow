@@ -1018,7 +1018,7 @@ def _catalog_metadata_from_raw(
 
 
 def catalog_metadata(provider_model: str) -> dict[str, Any] | None:
-    """Project one exact catalog record into Parrot's runtime metadata shape."""
+    """Project one exact catalog record into Sparrow's runtime metadata shape."""
     raw = catalog_model(provider_model)
     if raw is None:
         return None

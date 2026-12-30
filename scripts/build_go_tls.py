@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maintainer-only build of the precompiled libraries shipped with Parrot."""
+"""Maintainer-only build of the precompiled libraries shipped with Sparrow."""
 from __future__ import annotations
 
 import argparse
@@ -38,7 +38,7 @@ def build(source: Path, arches: list[str]):
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     if manifest.get("source_sha256") != identity:
         manifest = {"schema": 1, "version": version, "source_sha256": identity, "artifacts": {}}
-    with tempfile.TemporaryDirectory(prefix="parrot-native-build-") as directory:
+    with tempfile.TemporaryDirectory(prefix="sparrow-native-build-") as directory:
         pending = []
         for arch in arches:
             cc = os.environ.get("CC_" + arch.upper())

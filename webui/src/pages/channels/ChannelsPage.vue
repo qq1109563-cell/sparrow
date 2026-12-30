@@ -51,8 +51,8 @@ async function loadAll(): Promise<ChannelListItem[]> {
 }
 
 const outcomes = ref<OutcomeTimeline | null>(null)
-const view = ref<'table' | 'cards'>(localStorage.getItem('parrot.channels.view') === 'cards' ? 'cards' : 'table')
-watch(view, (v) => localStorage.setItem('parrot.channels.view', v))
+const view = ref<'table' | 'cards'>(localStorage.getItem('sparrow.channels.view') === 'cards' ? 'cards' : 'table')
+watch(view, (v) => localStorage.setItem('sparrow.channels.view', v))
 const toggling = ref('')
 
 async function toggleChannel(c: ChannelListItem, on: boolean): Promise<void> {

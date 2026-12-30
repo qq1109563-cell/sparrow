@@ -1,6 +1,6 @@
 """Unified pre-update source integrity verification for source and Docker deployments.
 
-Verifies that managed Parrot source files have not been patched, added, deleted,
+Verifies that managed Sparrow source files have not been patched, added, deleted,
 renamed, committed locally off the upstream baseline, or shadowed by container
 bind mounts. Never provides a force-update or bypass mechanism.
 """
@@ -817,8 +817,8 @@ def check_source_integrity(
 
 
 def _cli(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate or verify Parrot managed source integrity manifest.")
-    parser.add_argument("--app-dir", default=".", help="Parrot application root containing server.py and src/")
+    parser = argparse.ArgumentParser(description="Generate or verify Sparrow managed source integrity manifest.")
+    parser.add_argument("--app-dir", default=".", help="Sparrow application root containing server.py and src/")
     parser.add_argument("--version", default=None, help="Explicit version string (defaults to src/__init__.__version__)")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--write-manifest", help="Write managed source manifest JSON to this path")

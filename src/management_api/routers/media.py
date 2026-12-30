@@ -77,7 +77,7 @@ class MediaTopAccountData(StrictSchema):
 
 
 class MediaLogSummaryData(StrictSchema):
-    """TG 多媒体日志汇总: GPT / Grok images, videos, outcomes, cost, OAuth top 3."""
+    """Multimedia log summary for image/video outcomes, cost, and top OAuth accounts."""
     total: int
     openaiImages: int
     xaiImages: int

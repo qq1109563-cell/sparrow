@@ -81,7 +81,7 @@ class TranslationSettings:
     model_overrides: dict[str, dict[str, Any]]
     prompt: str
     revision: str
-    # Built-in prompt used when ``prompt`` is empty (TG shows it as 默认提示词).
+    # Built-in prompt used when ``prompt`` is empty.
     default_prompt: str = ""
 
 
@@ -371,17 +371,6 @@ class TranslationControl:
         self._config.update(mutate)
         audit(self._audit_sink, context, action="translation.settings.update", target="translation")
         return self.get_settings(context)
-
-    def set_field_direct(self, context: ManagementContext, field: str, value: Any) -> TranslationSettings:
-        """TG adapter mutation after its frozen field-specific validation."""
-        require(context, Capability.WRITE)
-
-        def mutate(root: dict[str, Any]) -> None:
-            root.setdefault("translation", {})[field] = copy.deepcopy(value)
-
-        self._config.update(mutate)
-        audit(self._audit_sink, context, action="translation.settings.update", target=field)
-        return self._dto(self._translation.settings())
 
     def toggle_scope(self, context: ManagementContext, kind: str, value: str) -> TranslationSettings:
         require(context, Capability.WRITE)

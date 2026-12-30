@@ -16,7 +16,7 @@ Antigravity 使用 ``antigravity:{email}:{project_id}``；缺 project_id 的
 
 调用约定
 --------
-- 对外展示：继续用 `email`（TG 菜单、通知、日志里的人类可读部分）
+- 对外展示：继续用 `email`（通知、日志里的人类可读部分）
 - 内部路由 / state_db / channel.key / 冷却 / 亲和：一律用 `account_key`
 - channel.key 统一格式：``oauth:{account_key}``
 

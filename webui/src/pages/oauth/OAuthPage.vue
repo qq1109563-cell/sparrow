@@ -56,8 +56,8 @@ let statsRetry: number | undefined
  * local period stats, window stats, projection, cooldown summary). No per-account detail calls.
  */
 const outcomes = ref<OutcomeTimeline | null>(null)
-const view = ref<'table' | 'cards'>(localStorage.getItem('parrot.oauth.view') === 'cards' ? 'cards' : 'table')
-watch(view, (v) => localStorage.setItem('parrot.oauth.view', v))
+const view = ref<'table' | 'cards'>(localStorage.getItem('sparrow.oauth.view') === 'cards' ? 'cards' : 'table')
+watch(view, (v) => localStorage.setItem('sparrow.oauth.view', v))
 // The table needs desktop width; phones always get the cards.
 const effView = computed(() => (ui.width < 900 ? 'cards' : view.value))
 
@@ -113,7 +113,7 @@ async function load(): Promise<void> {
     accounts.value = preserveLoadingStats(accounts.value, res.items)
     listRevision.value = res.revision
     error.value = ''
-    // Cold start: stats are computed in the background (TG「统计初始化中」); ask again shortly.
+    // Cold start: stats are computed in the background, so ask again shortly.
     window.clearTimeout(statsRetry)
     if (res.items.some((a) => a.card?.localPeriod.statsLoading || Object.values(a.card?.windowStats || {}).some((w) => w.statsLoading))) {
       statsRetry = window.setTimeout(load, 2500)

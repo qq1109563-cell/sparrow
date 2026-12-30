@@ -51,11 +51,11 @@ async function confirm(): Promise<void> {
   try {
     const res =
       props.mode === 'generate'
-        ? await api.post<{ apiKey: ApiKey; secret: string }>(`/api-keys/${enc(props.k.keyId)}/actions/generate-replacement`, {
+        ? await api.post<Schemas['ApiKeySecretData']>(`/api-keys/${enc(props.k.keyId)}/actions/generate-replacement`, {
             planId: plan.value!.planId,
             planToken: plan.value!.planToken,
-          })
-        : await api.put<{ apiKey: ApiKey; secret: string }>(`/api-keys/${enc(props.k.keyId)}/secret`, { customSecret: secret.value }, { ifMatch: props.k.revision })
+          } satisfies Schemas['ApiKeyRegenerateRequest'])
+        : await api.put<Schemas['ApiKeySecretData']>(`/api-keys/${enc(props.k.keyId)}/secret`, { customSecret: secret.value } satisfies Schemas['ApiKeyReplaceSecretRequest'], { ifMatch: props.k.revision })
     plan.value = null
     emit('done', res.data.apiKey, res.data.secret)
     emit('close')

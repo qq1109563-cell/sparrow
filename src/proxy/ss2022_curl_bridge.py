@@ -1,6 +1,6 @@
 """One-attempt loopback HTTP CONNECT bridge for curl over built-in SS routes.
 
-libcurl cannot consume Parrot's ``httpcore.AsyncNetworkBackend``.  This module
+libcurl cannot consume Sparrow's ``httpcore.AsyncNetworkBackend``.  This module
 exposes one authenticated, target-locked CONNECT endpoint on an ephemeral
 loopback port.  The accepted byte stream is relayed through the existing
 Shadowsocks connection implementation without terminating TLS, so curl remains
@@ -257,7 +257,7 @@ class SS2022CurlProxyLease:
             "Connection: close",
         ]
         if auth:
-            headers.append('Proxy-Authenticate: Basic realm="Parrot"')
+            headers.append('Proxy-Authenticate: Basic realm="Sparrow"')
         writer.write(("\r\n".join(headers) + "\r\n\r\n").encode("ascii"))
         with contextlib.suppress(Exception):
             await writer.drain()

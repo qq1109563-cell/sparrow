@@ -654,7 +654,7 @@ class ModelCenterControl(DomainControl):
 
     def presentation(self, context: ManagementContext | None, views, *, detail: bool = False,
                      source: ModelSourceRef | None = None) -> dict[str, dict]:
-        """Round 3: TG list/detail facts beyond ModelView (see presentation.py)."""
+        """Return list/detail facts beyond ModelView (see presentation.py)."""
         self._read(context)
         from .presentation import present
         return present(self, context, list(views), detail=detail, source=source)
@@ -796,7 +796,7 @@ class ModelCenterControl(DomainControl):
         return model_registry.overview(cfg), stable_revision(model_registry.admin_revision(cfg))
 
     def global_default_effort(self, context: ManagementContext | None) -> str:
-        """The current global default reasoning effort (TG 「跟随全局（…）」)."""
+        """Return the current global default reasoning effort."""
         self._read(context)
         return model_registry.global_default_effort(config.get())
 

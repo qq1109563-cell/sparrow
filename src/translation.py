@@ -1,7 +1,7 @@
 """请求翻译层。
 
 将用户输入翻译为指定语言后再发给上游模型。
-默认关闭；用户在 TG Bot「系统设置」→「翻译层」启用并选择翻译模型。
+默认关闭；用户在管理界面「系统设置」→「翻译层」启用并选择翻译模型。
 
 设计约束：
   - 翻译失败一律静默回退原文，不阻断主请求
@@ -1266,7 +1266,7 @@ async def _translate_single(text: str, target_lang: str, cfg: dict) -> str:
 
 
 async def translate_text_for_test(text: str) -> dict[str, Any]:
-    """TG 测试入口：翻译单段文本，返回结构化结果，不静默吞掉模型错误。"""
+    """测试入口：翻译单段文本，返回结构化结果，不静默吞掉模型错误。"""
     cfg = _get_cfg()
     ok, reason = validate_ready(cfg, require_enabled=False)
     if not ok:

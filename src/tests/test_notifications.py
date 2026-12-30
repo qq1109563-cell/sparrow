@@ -18,9 +18,7 @@ def env(tmp_path, monkeypatch):
     db.start()
     monkeypatch.setattr(state_db, "_store", db)
     queue = []
-    # `enqueue_delivery` was the removed Telegram transport handoff.  Keep a
-    # local queue sink for durable notification contract tests without
-    # restoring that production transport API.
+    # Keep a local queue sink for durable notification contract tests.
     monkeypatch.setattr(notifier, "enqueue_delivery", lambda key: queue.append(key) or True, raising=False)
     yield cfg, db, queue
     db.close()

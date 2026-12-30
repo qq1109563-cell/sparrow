@@ -60,7 +60,7 @@ const tools = computed(() => TOOLS.filter((t) => typeof data.value?.tools[t.name
 const enabledTools = computed(() => tools.value.filter((t) => data.value?.tools[t.name]).length)
 const endpoint = computed(() => `${window.location.origin}${data.value?.runtime.path || '/mcp'}`)
 const configJson = computed(() =>
-  JSON.stringify({ mcpServers: { parrot: { type: 'http', url: endpoint.value, headers: { Authorization: 'Bearer <Sparrow API Key>' } } } }, null, 2),
+  JSON.stringify({ mcpServers: { sparrow: { type: 'http', url: endpoint.value, headers: { Authorization: 'Bearer <Sparrow API Key>' } } } }, null, 2),
 )
 const bridgeCmd = computed(() => `npx -y mcp-remote ${endpoint.value} --header "Authorization: Bearer <Key>"`)
 

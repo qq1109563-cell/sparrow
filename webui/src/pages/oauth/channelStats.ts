@@ -16,7 +16,7 @@ export interface ModelRow {
   metrics: StatsMetricData
 }
 
-/** Per-model stats of one account (TG 详情「按模型 Top 3」): getStatsBreakdown with a channel filter. */
+/** Per-model stats of one account, using getStatsBreakdown with a channel filter. */
 export async function loadAccountModelStats(accountId: string, period: StatsPeriod): Promise<ModelRow[]> {
   const res = await api.get<ModelRow[]>('/stats/breakdown', {
     dimension: 'model',
@@ -36,7 +36,7 @@ type AnyStats = {
   cacheReadRatio?: number | null
 } | null | undefined
 
-/** TG prompt_total (input + cache creation + cache read); the server sends it as promptTokens. */
+/** promptTokens includes input, cache creation, and cache read tokens. */
 export function promptTokens(m: AnyStats): number {
   if (!m) return 0
   return m.promptTokens ?? (m.inputTokens || 0) + (m.cacheCreationTokens || 0) + (m.cacheReadTokens || 0)

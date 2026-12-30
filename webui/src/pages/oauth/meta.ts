@@ -250,7 +250,7 @@ export function claudeGrantKind(g: Record<string, unknown> | null | undefined): 
   return has5h && !hasOther ? 'session' : hasOther && !has5h ? 'weekly' : 'full'
 }
 
-/** Server reasons for Claude reset eligibility / results (TG keeps the raw codes; we translate them). */
+/** Server reasons for Claude reset eligibility and results, translated for the interface. */
 export const CLAUDE_REASON: Record<string, string> = {
   status_unknown: '官方未返回这项功能的状态',
   ineligible: '官方判定当前没有资格',

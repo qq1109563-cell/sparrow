@@ -1,4 +1,4 @@
-"""Single-purpose SQLite state for management auth, approvals and audit."""
+"""Single-purpose SQLite state for management authentication and audit."""
 
 from __future__ import annotations
 
@@ -39,21 +39,6 @@ CREATE TABLE IF NOT EXISTS sessions (
     device_summary TEXT
 );
 CREATE INDEX IF NOT EXISTS sessions_selector_idx ON sessions(selector);
-CREATE TABLE IF NOT EXISTS approvals (
-    approval_id TEXT PRIMARY KEY,
-    secret_verifier BLOB NOT NULL,
-    status TEXT NOT NULL,
-    created_at REAL NOT NULL,
-    expires_at REAL NOT NULL,
-    client_name TEXT NOT NULL,
-    source_address TEXT NOT NULL,
-    device_summary TEXT,
-    request_id TEXT NOT NULL,
-    decided_by TEXT,
-    decided_at REAL,
-    consumed_at REAL,
-    confirm_code TEXT
-);
 CREATE TABLE IF NOT EXISTS audit (
     sequence INTEGER PRIMARY KEY AUTOINCREMENT,
     actor TEXT NOT NULL,
@@ -76,7 +61,6 @@ _ADDITIVE_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
         ("source_address", "TEXT"),
         ("device_summary", "TEXT"),
     ),
-    "approvals": (("confirm_code", "TEXT"),),
 }
 
 
@@ -93,14 +77,12 @@ class ManagementStateStore:
         *,
         clock: Callable[[], float],
         max_audit_records: int = 5_000,
-        max_approvals: int = 2_000,
     ) -> None:
-        if max_audit_records < 1 or max_approvals < 1:
+        if max_audit_records < 1:
             raise ValueError("management store bounds must be positive")
         self.path = path
         self._clock = clock
         self._max_audit_records = max_audit_records
-        self._max_approvals = max_approvals
         self._lock = threading.RLock()
         if path != ":memory:":
             parent = os.path.dirname(os.path.abspath(path)) or "."
@@ -167,10 +149,6 @@ class ManagementStateStore:
                 self._conn.execute(
                     "UPDATE sessions SET revoked_at=? WHERE revoked_at IS NULL",
                     (now,),
-                )
-                self._conn.execute(
-                    "UPDATE approvals SET status='expired' "
-                    "WHERE status IN ('pending','approved')",
                 )
             return generation
 
@@ -332,134 +310,6 @@ class ManagementStateStore:
                 "UPDATE sessions SET revoked_at=? WHERE revoked_at IS NULL", (now,)
             )
             return cursor.rowcount
-
-    def insert_approval(self, values: Mapping[str, Any]) -> None:
-        with self._lock, self._conn:
-            now = self._clock()
-            self._conn.execute(
-                "UPDATE approvals SET status='expired' "
-                "WHERE status IN ('pending','approved') AND expires_at<=?",
-                (now,),
-            )
-            count = int(self._conn.execute("SELECT COUNT(*) FROM approvals").fetchone()[0])
-            if count >= self._max_approvals:
-                remove = count - self._max_approvals + 1
-                self._conn.execute(
-                    "DELETE FROM approvals WHERE approval_id IN ("
-                    "SELECT approval_id FROM approvals "
-                    "WHERE status IN ('expired','denied','consumed') "
-                    "ORDER BY created_at LIMIT ?)",
-                    (remove,),
-                )
-                count = int(self._conn.execute("SELECT COUNT(*) FROM approvals").fetchone()[0])
-                if count >= self._max_approvals:
-                    raise StoreCapacityError("approval capacity is full")
-            self._conn.execute(
-                """INSERT INTO approvals(
-                    approval_id,secret_verifier,status,created_at,expires_at,
-                    client_name,source_address,device_summary,request_id,
-                    confirm_code
-                ) VALUES(?,?,'pending',?,?,?,?,?,?,?)""",
-                (
-                    values["approval_id"],
-                    values["secret_verifier"],
-                    values["created_at"],
-                    values["expires_at"],
-                    values["client_name"],
-                    values["source_address"],
-                    values.get("device_summary"),
-                    values["request_id"],
-                    values.get("confirm_code"),
-                ),
-            )
-
-    def _approval_row(self, approval_id: str, now: float) -> sqlite3.Row | None:
-        row = self._conn.execute(
-            "SELECT * FROM approvals WHERE approval_id=?", (approval_id,)
-        ).fetchone()
-        if row and row["status"] in {"pending", "approved"} and now >= row["expires_at"]:
-            self._conn.execute(
-                "UPDATE approvals SET status='expired' "
-                "WHERE approval_id=? AND status IN ('pending','approved')",
-                (approval_id,),
-            )
-            row = self._conn.execute(
-                "SELECT * FROM approvals WHERE approval_id=?", (approval_id,)
-            ).fetchone()
-        return row
-
-    def get_approval(self, approval_id: str) -> dict[str, Any] | None:
-        with self._lock, self._conn:
-            row = self._approval_row(approval_id, self._clock())
-            return dict(row) if row else None
-
-    def decide_approval(self, approval_id: str, *, approved: bool, actor_id: int) -> str:
-        now = self._clock()
-        target = "approved" if approved else "denied"
-        with self._lock, self._conn:
-            row = self._approval_row(approval_id, now)
-            if row is None:
-                return "notFound"
-            if row["status"] != "pending":
-                status = str(row["status"])
-                return "alreadyDecided" if status in {"approved", "denied"} else status
-            cursor = self._conn.execute(
-                "UPDATE approvals SET status=?,decided_by=?,decided_at=? "
-                "WHERE approval_id=? AND status='pending' AND expires_at>?",
-                (target, str(actor_id), now, approval_id, now),
-            )
-            if cursor.rowcount != 1:
-                row = self._approval_row(approval_id, now)
-                if row is None:
-                    return "notFound"
-                status = str(row["status"])
-                return "alreadyDecided" if status in {"approved", "denied"} else status
-            return target
-
-    def deny_pending_approval(self, approval_id: str) -> None:
-        with self._lock, self._conn:
-            self._conn.execute(
-                "UPDATE approvals SET status='denied',decided_at=? "
-                "WHERE approval_id=? AND status='pending'",
-                (self._clock(), approval_id),
-            )
-
-    def consume_approval_and_insert_session(
-        self,
-        approval_id: str,
-        *,
-        secret_verifier: bytes,
-        session_values: Mapping[str, Any],
-    ) -> tuple[str, dict[str, Any] | None]:
-        now = self._clock()
-        with self._lock, self._conn:
-            row = self._approval_row(approval_id, now)
-            if row is None:
-                return "notFound", None
-            if not hmac.compare_digest(bytes(row["secret_verifier"]), secret_verifier):
-                return "authenticationFailed", None
-            if row["status"] != "approved":
-                status = "alreadyConsumed" if row["status"] == "consumed" else str(row["status"])
-                return status, None
-            cursor = self._conn.execute(
-                "UPDATE approvals SET status='consumed',consumed_at=? "
-                "WHERE approval_id=? AND status='approved' AND expires_at>?",
-                (now, approval_id, now),
-            )
-            if cursor.rowcount != 1:
-                row = self._approval_row(approval_id, now)
-                if row and row["status"] == "consumed":
-                    return "alreadyConsumed", None
-                return str(row["status"]) if row else "notFound", None
-            # The browser that created the approval is the device that owns the
-            # session; copy its non-secret description for the device list.
-            self._insert_session({
-                **session_values,
-                "client_name": row["client_name"],
-                "source_address": row["source_address"],
-                "device_summary": row["device_summary"],
-            })
-            return "consumed", dict(row)
 
     def record_audit(
         self,

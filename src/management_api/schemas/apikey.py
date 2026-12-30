@@ -43,7 +43,7 @@ class ApiKeyUsageData(StrictSchema):
     estimatedCostTicks: int = Field(ge=0)
     costedSuccess: int = Field(ge=0)
     unpricedSuccess: int = Field(ge=0)
-    # Round 3: TG ↑ (input + cache write + cache read) and 缓存占比.
+    # Token and cache usage metrics.
     promptTokens: int = Field(default=0, ge=0)
     cacheReadRatio: float | None = None
     successRate: float | None = None
@@ -113,12 +113,12 @@ class ApiKeyData(StrictSchema):
     # listApiKeys / getApiKey to sessions holding management.secrets.write.
     # null elsewhere (mutation responses, read-only sessions).
     secret: str | None = None
-    # Lifetime request count (TG 「闲置（历史 N 次）」); null while loading.
+    # Lifetime request count, null while loading.
     historyTotal: int | None = None
 
 
 class ApiKeyListSummaryData(StrictSchema):
-    """TG list header: 共 / 活跃 / 停用 / 闲置 | 本月 N 次 · ↑ · ↓ (all keys)."""
+    """Summary counts and monthly usage metrics for all keys."""
     total: int
     active: int
     disabled: int

@@ -168,8 +168,8 @@ def schedule(view, lb) -> dict[str, Any]:
 
 
 def ordered_sources(view, order: list[str]) -> list[tuple[Any, int | None, int]]:
-    """``(source, scheduleRank, displayOrder)`` sorted like TG: scheduled sources
-    by their scheduling position, then the sources out of scheduling."""
+    """Return ``(source, scheduleRank, displayOrder)`` with scheduled sources
+    first by scheduling position, followed by sources outside scheduling."""
     rank = {key: position for position, key in enumerate(order, 1)}
     indexed = list(enumerate(view.sources))
     if order:

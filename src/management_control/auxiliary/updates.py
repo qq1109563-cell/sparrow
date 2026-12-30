@@ -371,20 +371,6 @@ class UpdateControl(UpdateStateMixin, UpdateBackupMixin):
         audit(self._audit_sink, context, action="updates.check", target="updates")
         return result
 
-    def refresh_direct(self, context: ManagementContext) -> None:
-        require(context, Capability.WRITE)
-        self._updates.force_refresh()
-        audit(self._audit_sink, context, action="updates.check", target="updates")
-
-    def set_settings_direct(self, context: ManagementContext, patch: dict[str, Any]) -> None:
-        require(context, Capability.WRITE)
-
-        def mutate(root: dict[str, Any]) -> None:
-            root.setdefault("updateChecker", {}).update(copy.deepcopy(patch))
-
-        self._config.update(mutate)
-        audit(self._audit_sink, context, action="updates.settings.update", target="updates")
-
     def repository(self, context: ManagementContext) -> str:
         require(context, Capability.READ)
         raw = self._config.get().get("updateChecker") or {}
@@ -448,21 +434,6 @@ class UpdateControl(UpdateStateMixin, UpdateBackupMixin):
         self._updates.remove_ignored(version)
         audit(self._audit_sink, context, action="updates.version.unignore", target=version)
         return self._settings_dto(self._effective(self._config.get()))
-
-    def ignore_direct(self, context: ManagementContext, version: str) -> None:
-        require(context, Capability.WRITE)
-        self._updates.add_ignored(version)
-        audit(self._audit_sink, context, action="updates.version.ignore", target=version)
-
-    def unignore_direct(self, context: ManagementContext, version: str) -> None:
-        require(context, Capability.WRITE)
-        self._updates.remove_ignored(version)
-        audit(self._audit_sink, context, action="updates.version.unignore", target=version)
-
-    def clear_ignored_direct(self, context: ManagementContext) -> None:
-        require(context, Capability.WRITE)
-        self._updates.clear_ignored()
-        audit(self._audit_sink, context, action="updates.versions.clear", target="ignored-versions")
 
     @staticmethod
     def _backup(row: dict[str, Any]) -> UpdateBackup:
@@ -583,21 +554,6 @@ class UpdateControl(UpdateStateMixin, UpdateBackupMixin):
                 return self._updates.stage(version)
             finally:
                 self._updates.set_progress(None)
-
-    def activate_direct(
-        self,
-        context: ManagementContext,
-        *,
-        before_activate: Callable[[], None],
-    ) -> tuple[bool, str]:
-        require(context, Capability.UPDATE)
-        with self._lock:
-            active_digest = self._active_plan_digest
-            before_activate()
-            result = self._updates.activate()
-            if result[0]:
-                self._retire_plan(active_digest)
-            return result
 
     def cancel_direct(self, context: ManagementContext) -> tuple[bool, str]:
         require(context, Capability.UPDATE)

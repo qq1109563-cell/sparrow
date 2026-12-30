@@ -1,6 +1,6 @@
 """Graceful shutdown / request drain helpers.
 
-Parrot serves long-lived streaming responses.  A plain process restart can cut
+Sparrow serves long-lived streaming responses.  A plain process restart can cut
 an in-flight chunked/SSE body in half, which downstream clients surface as
 "peer closed connection without sending complete message body".  This module
 keeps a lightweight active-request counter and a process-wide draining flag so
@@ -325,7 +325,7 @@ def reject_response() -> JSONResponse:
         content={
             "error": {
                 "type": "server_error",
-                "message": "Parrot is draining for graceful restart; please retry shortly.",
+                "message": "Sparrow is draining for graceful restart; please retry shortly.",
             },
             "draining": True,
             "active_requests": _active_requests,

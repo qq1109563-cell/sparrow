@@ -234,7 +234,7 @@ async def _stale_pending_loop():
             print(f"[log_db] stale cleanup failed: {e}")
         job_telemetry.finished("pendingCleanup", ok=pending_error is None, error=pending_error,
                                next_delay_seconds=300)
-        # 留存策略已经由 TG 二次确认后持久化；这里每天最多实际清理一次。
+        # 留存策略已经由管理端二次确认后持久化；这里每天最多实际清理一次。
         # 放在后台维护线程而非请求写入路径，避免一条新请求撞上大型 VACUUM。
         try:
             retention = await asyncio.to_thread(log_db.maybe_cleanup_retention)
@@ -289,7 +289,7 @@ async def lifespan(app: FastAPI):
     with startup_timing.phase("lifespan.identity-tombstones"):
         sync_configured_identity_tombstones(config.get().get("oauthAccounts", []))
 
-    # 出站网络层必须在任何后续 OAuth/TG/status/update 请求前初始化。
+    # 出站网络层必须在任何后续 OAuth/status/update 请求前初始化。
     with startup_timing.phase("lifespan.network-init"):
         network.init()
     with startup_timing.phase("lifespan.system-dns-bootstrap"):

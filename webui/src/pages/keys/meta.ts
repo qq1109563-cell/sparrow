@@ -114,7 +114,7 @@ export function protectionInfo(k: ApiKey | null) {
   return { text, tone, rule, triggered, until, summary }
 }
 
-/** Limiter brief like the bot: "0/20 在途 · 0/50 排队 · 最长 30m", or "关闭". */
+/** Short limiter summary such as "0/20 在途 · 0/50 排队 · 最长 30m", or "关闭". */
 export function limitBrief(l: Limiter, live?: { inFlight: number; waiting: number } | null): string {
   if (!l.enabled) return '关闭'
   const max = l.unlimited ? '∞' : String(l.maxConcurrent)

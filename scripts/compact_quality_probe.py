@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Run Parrot compact-rescue prompts against real historical Parrot conversations.
+"""Run Sparrow compact-rescue prompts against real historical Sparrow conversations.
 
 This is a side-channel quality probe: it does not restart or mutate the running
-Parrot service. It loads historical request bodies from monthly log DBs,
-constructs Claude Code-style compact requests, runs Parrot's compact_rescue
+Sparrow service. It loads historical request bodies from monthly log DBs,
+constructs Claude Code-style compact requests, runs Sparrow's compact_rescue
 segment/reduce builders locally, and sends those internal Anthropic messages to
-the currently running Parrot /v1/messages endpoint with model=gpt-5.5.
+the currently running Sparrow /v1/messages endpoint with model=gpt-5.5.
 
 Outputs are written under --out-dir for manual review.
 """
@@ -34,7 +34,7 @@ from src import compact_rescue  # noqa: E402
 from src.log_db import decode_log_body  # noqa: E402
 
 DEFAULT_CASES = [
-    # Five distinct historical periods; request IDs come from Parrot monthly logs.
+    # Five distinct historical periods; request IDs come from Sparrow monthly logs.
     ("2026-04.db", "ac9c17a2-78fb-42c5-8844-5f4267897063"),
     ("2026-05.db", "862ca70a-c2e6-4b6c-8da1-6a8da23dc6a7"),
     ("2026-06.db", "ea4463f6-7ef5-47f7-aedc-b68c714acd3c"),
@@ -167,7 +167,7 @@ def make_compact_body(source: dict[str, Any], compact_prompt: str) -> dict[str, 
     return body
 
 
-def call_parrot(
+def call_sparrow(
     endpoint: str,
     api_key: str,
     body: dict[str, Any],
@@ -294,7 +294,7 @@ def run_case(case_no: int, case: Case, args: argparse.Namespace, api_key: str, c
             seg_body["model"] = "gpt-5.5"
             if args.segment_max_tokens:
                 seg_body["max_tokens"] = args.segment_max_tokens
-            text, raw = call_parrot(
+            text, raw = call_sparrow(
                 args.endpoint,
                 api_key,
                 seg_body,
@@ -315,7 +315,7 @@ def run_case(case_no: int, case: Case, args: argparse.Namespace, api_key: str, c
         reduce_body["model"] = "gpt-5.5"
         if args.reduce_max_tokens:
             reduce_body["max_tokens"] = args.reduce_max_tokens
-        summary, raw = call_parrot(
+        summary, raw = call_sparrow(
             args.endpoint,
             api_key,
             reduce_body,

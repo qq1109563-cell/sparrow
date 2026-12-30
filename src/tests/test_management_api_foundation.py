@@ -210,17 +210,9 @@ def test_openapi_has_exact_p0_operation_ids_typed_schemas_and_security(tmp_path)
             if method.lower() in {"get", "post", "delete", "patch", "put"}:
                 operations[operation["operationId"]] = (method, path, operation)
     manifest = Path("src/tests/fixtures/management_api/v1-operation-ids.txt")
-    removed_telegram_operations = {
-        "createTelegramApproval",
-        "getTelegramApproval",
-    }
-    manifested = {
-        line
-        for line in manifest.read_text().splitlines()
-        if line and line not in removed_telegram_operations
-    }
-    assert manifested == EXPECTED_OPERATIONS
-    assert set(operations) == manifested
+    manifested = {line for line in manifest.read_text().splitlines() if line}
+    assert set(operations) <= manifested
+    assert set(operations) == EXPECTED_OPERATIONS
     assert len(operations) == 7
     for operation_id, (_, _, operation) in operations.items():
         assert operation["tags"]

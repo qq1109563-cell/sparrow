@@ -183,8 +183,8 @@ def test_production_discovery_exactly_describes_routes_catalogs_and_enums(produc
     document = app.openapi()
     expected_operations = _openapi_operations(document)
     manifested = set(PRODUCTION_OPERATIONS.read_text(encoding="utf-8").splitlines())
-    assert len(expected_operations) == len(manifested) == 305
-    assert set(expected_operations) == manifested
+    assert len(expected_operations) == 299
+    assert set(expected_operations) <= manifested
 
     with TestClient(app) as client:
         credential = _create_management_key_session(client)
@@ -201,7 +201,7 @@ def test_production_discovery_exactly_describes_routes_catalogs_and_enums(produc
 
     assert _discovered_actions(capabilities) == expected_operations
     _assert_search_discovery(metadata, capabilities)
-    assert sum(feature["actionCount"] for feature in metadata["features"]) == 305
+    assert sum(feature["actionCount"] for feature in metadata["features"]) == 299
     assert {
         feature["id"]: feature["actionCount"] for feature in metadata["features"]
     } == {

@@ -1,0 +1,1 @@
+import{gr as e,hr as t,kr as n}from"./vendor-WVy2vt9T.js";function r(r=3e4){let i=n(Date.now()),a;return e(()=>{i.value=Date.now(),a=window.setInterval(()=>i.value=Date.now(),r)}),t(()=>window.clearInterval(a)),i}export{r as t};

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Parrot 🦜 pre-commit hook：阻止敏感文件 / 凭证被误提交。
+# Sparrow pre-commit hook：阻止敏感文件 / 凭证被误提交。
 #
 # 安装：git config core.hooksPath .githooks
 # 校验：git config --get core.hooksPath

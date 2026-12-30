@@ -613,7 +613,7 @@ def active_entries(now_ms: Optional[int] = None) -> list[dict]:
 
 
 def snapshot() -> list[dict]:
-    """调试/TG 展示用（包括已过期的条目）。"""
+    """调试和管理端展示用（包括已过期的条目）。"""
     now = _now_ms()
     with _lock:
         out = []

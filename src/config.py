@@ -325,7 +325,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "targets": ["claude", "openai", "cloudflare"],
         "minImpact": "minor",  # none < maintenance < minor < major < critical
     },
-    # ─── Parrot 自身版本更新检查 ─────────────────────────────
+    # ─── Sparrow 自身版本更新检查 ────────────────────────────
     # 后台定时拉 GitHub Releases，发现新版本 (semver > 当前) 时记录更新事件。
     "updateChecker": {
         "enabled": True,

@@ -1,0 +1,1 @@
+import{Pr as e,_r as t,ar as n,dr as r}from"./vendor-WVy2vt9T.js";import{o as i}from"./client-DQa2-rhI.js";var a=i(r({__name:`Skeleton`,props:{w:{},h:{},r:{}},setup(r){return(i,a)=>(t(),n(`span`,{class:`sk`,style:e({width:r.w||`100%`,height:r.h||`12px`,borderRadius:r.r||`6px`})},null,4))}}),[[`__scopeId`,`data-v-eff449b0`]]);export{a as t};

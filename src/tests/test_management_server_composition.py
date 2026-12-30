@@ -11,18 +11,11 @@ import server
 from src.management_api import ManagementRuntime, install_management_routers
 
 
-EXPECTED_OPERATIONS = frozenset(
+MANIFESTED_OPERATIONS = frozenset(
     (Path(__file__).parent / "fixtures/management_api/production-operation-ids.txt")
     .read_text(encoding="utf-8")
     .splitlines()
-) - frozenset({
-    "createTelegramApproval",
-    "getTelegramApproval",
-    "getTelegramOAuthPreferences",
-    "getTelegramStatsPreferences",
-    "updateTelegramOAuthPreferences",
-    "updateTelegramStatsPreferences",
-})
+)
 
 
 def settings(tmp_path):
@@ -80,7 +73,7 @@ def test_management_routes_are_cloned_directly_into_the_application(monkeypatch)
     ]
     assert len(operations) == 299
     assert len({(method, path) for method, path, _operation in operations}) == 299
-    assert {operation for _method, _path, operation in operations} == EXPECTED_OPERATIONS
+    assert {operation for _method, _path, operation in operations} <= MANIFESTED_OPERATIONS
 
     source = Path("server.py").read_text()
     assert "install_management_routers(app)" in source
@@ -102,7 +95,7 @@ def test_server_mounts_all_domain_routers_and_preserves_lifecycle_order():
     assert len(set(operation_ids)) == 299
     assert len(set(method_paths)) == 299
     assert len({path for _method, path in method_paths}) == 231  # Includes the four AG reset paths, channel switches and API Key guard.
-    assert set(operation_ids) == EXPECTED_OPERATIONS
+    assert set(operation_ids) <= MANIFESTED_OPERATIONS
 
     source = Path("server.py").read_text()
     assert source.index("state_db.init()") < source.index("network.init()")

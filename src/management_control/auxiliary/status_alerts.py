@@ -237,11 +237,6 @@ class StatusAlertControl:
         self._write_settings(context, patch, expected_revision=expected_revision)
         return self._dto(self._effective(self._config.get()))
 
-    def update_settings_direct(self, context: ManagementContext, patch: dict[str, Any]) -> None:
-        """TG compatibility write without a post-commit DTO read-back."""
-        require(context, Capability.WRITE)
-        self._write_settings(context, patch, expected_revision=None)
-
     def _toggle_target(self, context: ManagementContext, provider: str) -> bool:
         if provider not in STATUS_PROVIDERS:
             raise invalid_field("provider", "UNKNOWN_PROVIDER", "unsupported provider")
@@ -267,11 +262,6 @@ class StatusAlertControl:
         removed = self._toggle_target(context, provider)
         return self.get_settings(context), removed
 
-    def toggle_target_direct(self, context: ManagementContext, provider: str) -> bool:
-        """TG compatibility toggle without a post-commit DTO read-back."""
-        require(context, Capability.WRITE)
-        return self._toggle_target(context, provider)
-
     def snapshot_active(self, context: ManagementContext) -> dict[str, list[dict[str, Any]]]:
         require(context, Capability.READ)
         return self._status.snapshot_active()
@@ -295,36 +285,6 @@ class StatusAlertControl:
     def status_icon(self, context: ManagementContext, status: str) -> str:
         require(context, Capability.READ)
         return self._status.status_icon(status)
-
-    def refresh_direct(self, context: ManagementContext) -> int:
-        require(context, Capability.WRITE)
-        targets = self.get_settings(context).targets
-        failure: Exception | None = None
-        for provider in targets:
-            if provider in STATUS_PROVIDERS:
-                try:
-                    self._status.refresh_provider(provider)
-                except Exception as exc:
-                    # TG refresh remains best effort across all selected targets.
-                    # Report failure after the pass without consuming failed prime
-                    # or replacing that provider's last valid snapshot.
-                    if failure is None:
-                        failure = exc
-        if failure is not None:
-            audit(self._audit_sink, context, action="status-alerts.refresh", target="status-alerts", result="failed")
-            raise failure
-        audit(self._audit_sink, context, action="status-alerts.refresh", target="status-alerts")
-        return len(targets)
-
-    def recent_direct(
-        self,
-        context: ManagementContext,
-        provider: str,
-        *,
-        limit: int = 5,
-    ) -> list[dict[str, Any]]:
-        require(context, Capability.READ)
-        return self._status.list_recent(provider, limit)
 
     def recent_by_provider(
         self,
@@ -536,11 +496,6 @@ class StatusAlertControl:
             raise ManagementError(ManagementErrorCode.STATE_CONFLICT)
         return self._incident(provider, muted_row, muted_row=muted_row, active=False)
 
-    def mute_direct(self, context: ManagementContext, provider: str, incident_id: str, name: str) -> None:
-        require(context, Capability.WRITE)
-        self._status.mute(provider, incident_id, name)
-        audit(self._audit_sink, context, action="status-alerts.incident.mute", target=incident_id)
-
     def unmute_incident(
         self,
         context: ManagementContext,
@@ -563,11 +518,6 @@ class StatusAlertControl:
             expected_revision,
             self._incident_revision(provider, found, found),
         )
-        self._status.unmute(provider, incident_id)
-        audit(self._audit_sink, context, action="status-alerts.incident.unmute", target=incident_id)
-
-    def unmute_direct(self, context: ManagementContext, provider: str, incident_id: str) -> None:
-        require(context, Capability.WRITE)
         self._status.unmute(provider, incident_id)
         audit(self._audit_sink, context, action="status-alerts.incident.unmute", target=incident_id)
 

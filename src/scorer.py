@@ -425,7 +425,7 @@ def rename_channel(old_key: str, new_key: str, *, persist: bool = True) -> None:
 
 
 def snapshot() -> list[dict]:
-    """供 TG Bot 渲染用。"""
+    """供管理界面渲染用。"""
     params = _params()
     out: list[dict] = []
     with _lock:

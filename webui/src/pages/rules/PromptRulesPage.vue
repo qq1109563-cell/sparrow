@@ -523,9 +523,10 @@ async function moveRule(index: number, delta: -1 | 1): Promise<void> {
 async function runTest(): Promise<void> {
   testing.value = true
   try {
-    const res = await api.post<PromptRulesTestData>('/prompt-rules/test', {
+    const request = {
       model: testModel.value.trim(),
       channelKey: testChannel.value,
+      provider: '',
       apiKeyName: testApiKey.value,
       protocol: testProtocol.value,
       samples: {
@@ -535,7 +536,8 @@ async function runTest(): Promise<void> {
         tool_description: '',
         tool_result_text: '',
       },
-    })
+    } satisfies Schemas['PromptRulesTestRequest']
+    const res = await api.post<PromptRulesTestData>('/prompt-rules/test', request)
     testResult.value = res.data
   } catch (err) {
     toast(errorTitle(err), 'error', errorDetail(err), 7000)

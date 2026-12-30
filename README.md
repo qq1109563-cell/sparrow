@@ -117,7 +117,7 @@ docker run -d \
   ghcr.io/qq1109563-cell/sparrow:latest
 ```
 
-> `ANTHROPIC_PROXY_DATA_DIR` 是老环境变量名，为向后兼容保留；后续会加 `PARROT_DATA_DIR` 别名。
+> `ANTHROPIC_PROXY_DATA_DIR` 是历史环境变量名，为向后兼容保留。
 
 ### 方式四：源码运行（开发用）
 
@@ -380,7 +380,7 @@ JSON 请求体：
   "channels": { "total": 13, "enabled": 13, "oauth": 7, "api": 6 },
   "affinity_bound": 64,
   "device_id": "...",
-  "version": "parrot"
+  "version": "0.36.18"
 }
 ```
 
@@ -777,8 +777,8 @@ Google 要求该账户完成账号验证（`VALIDATION_REQUIRED`），管理界�
 本项目派生自 `danger-dream/Parrot v0.36.18`（MIT），现以 **Sparrow（麻雀）** 继续开发。
 
 - 上游仓库为 `danger-dream/Parrot`，本项目在其 MIT 许可基础上继续开发
-- 旧镜像 `ghcr.io/qq1109563-cell/anthropicproxy` 暂时与新镜像并存（7-14 天后下线）
-- 环境变量 `ANTHROPIC_PROXY_DATA_DIR` 为了向后兼容保持不变；后续会加 `PARROT_DATA_DIR` 别名
+- 镜像统一使用 `ghcr.io/qq1109563-cell/sparrow`，旧镜像地址不再作为部署入口
+- 环境变量 `ANTHROPIC_PROXY_DATA_DIR` 为了向后兼容保持不变
 
 ---
 

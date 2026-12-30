@@ -129,7 +129,7 @@ const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model
 </script>
 
 <template>
-  <!-- list card: the same lines the bot prints under each channel -->
+  <!-- list card: compact usage lines shown under each channel -->
   <div v-if="compact" class="ub compact">
     <p v-if="warning" class="warn">{{ warning }}</p>
     <p v-if="emptyText" class="empty" :class="{ bad: usage.status === 'error' }">{{ emptyText }}</p>

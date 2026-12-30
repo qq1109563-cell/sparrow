@@ -1547,6 +1547,7 @@ export interface paths {
         };
         /**
          * List Cache Miss Samples
+         * @description Up to 3 latest successful requests without cache read.
          */
         get: operations["listCacheMissSamples"];
         put?: never;
@@ -4512,6 +4513,7 @@ export interface components {
         };
         /**
          * ApiKeyListSummaryData
+         * @description Summary counts and monthly usage metrics for all keys.
          */
         ApiKeyListSummaryData: {
             /** Total */
@@ -4806,6 +4808,7 @@ export interface components {
         };
         /**
          * CacheMissSampleData
+         * @description One recent cache-miss sample row: a successful request without cache read.
          */
         CacheMissSampleData: {
             /** Id */
@@ -6232,6 +6235,7 @@ export interface components {
             data: components["schemas"]["StatusIncidentData"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** DataEnvelope[TimeoutSettingsData] */
         DataEnvelope_TimeoutSettingsData_: {
             data: components["schemas"]["TimeoutSettingsData"];
             meta: components["schemas"]["ResponseMeta"];
@@ -7525,7 +7529,7 @@ export interface components {
             managementKey: string;
             /**
              * Sessiontransport
-             * @description bearer (default) returns the credential once in the response; cookie sets the HttpOnly parrot_management_session cookie and returns credential=null
+             * @description bearer (default) returns the credential once in the response; cookie sets the HttpOnly management session cookie and returns credential=null
              * @default bearer
              * @enum {string}
              */
@@ -7778,6 +7782,7 @@ export interface components {
         };
         /**
          * McpCallResultData
+         * @description Stored result body of one MCP call.
          */
         McpCallResultData: {
             /** Callid */
@@ -8117,6 +8122,7 @@ export interface components {
         };
         /**
          * MediaLogSummaryData
+         * @description Multimedia log summary for image/video outcomes, cost, and top OAuth accounts.
          */
         MediaLogSummaryData: {
             /** Total */
@@ -8229,6 +8235,7 @@ export interface components {
         };
         /**
          * MediaStatisticsData
+         * @description Image/video model statistics with cache occupancy and generated counts.
          */
         MediaStatisticsData: {
             cache: components["schemas"]["MediaCacheOccupancyData"];
@@ -8645,6 +8652,7 @@ export interface components {
         };
         /**
          * ModelScheduleData
+         * @description Scheduling settings with priority, order, and smart modes.
          */
         ModelScheduleData: {
             /** Mode */
@@ -8810,6 +8818,7 @@ export interface components {
         ModelStatus: "enabled" | "disabled" | "visible" | "hidden";
         /**
          * ModelUsageData
+         * @description Lifetime model-center usage, request, success-rate, and throughput metrics.
          */
         ModelUsageData: {
             /** Requestcount */
@@ -9501,6 +9510,7 @@ export interface components {
         };
         /**
          * OAuthLocalPeriodData
+         * @description Local natural-month, plan-period, weekly, and billing-period statistics.
          */
         OAuthLocalPeriodData: {
             /** Source */
@@ -9744,6 +9754,7 @@ export interface components {
         };
         /**
          * OAuthPlanFactsData
+         * @description Provider-specific plan, subscription, and expiry facts. Others are null.
          */
         OAuthPlanFactsData: {
             /** Label */
@@ -9974,11 +9985,6 @@ export interface components {
             /** Disableduntil */
             disabledUntil?: string | null;
         };
-        /**
-         * OAuthUsageDisplayMode
-         * @enum {string}
-         */
-        OAuthUsageDisplayMode: "used" | "remaining";
         /** OAuthUsageItemData */
         OAuthUsageItemData: {
             /** Label */
@@ -10030,6 +10036,7 @@ export interface components {
         };
         /**
          * OAuthWindowStatsData
+         * @description Local usage inside the current upstream 5h / 7d window.
          */
         OAuthWindowStatsData: {
             /**
@@ -10199,8 +10206,6 @@ export interface components {
          *       },
          *       "publicIp": "203.0.113.10",
          *       "revision": "rev_example",
-         *         "configured": true
-         *       },
          *       "today": {
          *         "total": 8
          *       },
@@ -10234,20 +10239,12 @@ export interface components {
             publicIp?: string | null;
             /**
              * @default {
-             *       "configured": false
-             *     }
-             */
-            /**
-             * @default {
              *       "available": false
              *     }
              */
             update: components["schemas"]["OverviewUpdate"];
             /** Revision */
             revision: string;
-        };
-            /** Configured */
-            configured: boolean;
         };
         /** OverviewUpdate */
         OverviewUpdate: {
@@ -13101,6 +13098,7 @@ export interface components {
             data: components["schemas"]["StatusIncidentListData"];
             meta: components["schemas"]["PageResponseMeta"];
         };
+        /** TimeoutSettingsData */
         TimeoutSettingsData: {
             /** Connect */
             connect: number;
@@ -13626,6 +13624,7 @@ export interface components {
             /** Revision */
             revision: string;
         };
+        /** VideoSettingsPatch */
         VideoSettingsPatch: {
             /**
              * Enabled
@@ -14331,13 +14330,13 @@ export interface operations {
                      *           {
                      *             "name": "AuthMethod",
                      *             "values": [
-                     *               "managementKey",
+                     *               "managementKey"
                      *             ]
                      *           },
                      *           {
                      *             "name": "authMethod",
                      *             "values": [
-                     *               "managementKey",
+                     *               "managementKey"
                      *             ]
                      *           }
                      *         ],
@@ -29596,8 +29595,7 @@ export interface operations {
                      *       "data": {
                      *         "default": "primary",
                      *         "directFallback": false,
-                     *         "functions": {
-                     *         },
+                     *         "functions": {},
                      *         "providers": {
                      *           "workbuddy": "direct",
                      *           "openai": "primary"
@@ -29679,8 +29677,7 @@ export interface operations {
                      *       "data": {
                      *         "default": "primary",
                      *         "directFallback": false,
-                     *         "functions": {
-                     *         },
+                     *         "functions": {},
                      *         "providers": {
                      *           "workbuddy": "direct",
                      *           "openai": "primary"
@@ -32311,7 +32308,7 @@ export interface operations {
                      *         "mode": "git",
                      *         "fromVersion": "0.35.0",
                      *         "targetVersion": "v0.36.0",
-                     *         "repository": "danger-dream/Parrot",
+                     *         "repository": "qq1109563-cell/sparrow",
                      *         "currentVersion": "0.35.0",
                      *         "busy": false,
                      *         "activationAvailable": true,
@@ -42981,9 +42978,6 @@ export interface operations {
                      * @example {
                      *       "data": {
                      *         "webUiEnabled": true,
-                     *           "available": true,
-                     *           "ttlSeconds": 180
-                     *         },
                      *         "managementKey": {
                      *           "available": true
                      *         }

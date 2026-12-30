@@ -1,6 +1,6 @@
 """Sparrow 🐦 多家族 AI 协议代理。
 
-单一版本号真相源。所有其他位置（server.py /health、TG 主菜单、TG /help、
+单一版本号真相源。所有其他位置（server.py /health、管理界面和帮助文档、
 README 徽章、Dockerfile LABEL、docker-compose 注释、deploy.sh banner、
 GitHub Release tag）都应从这里读取或与此保持同步。
 

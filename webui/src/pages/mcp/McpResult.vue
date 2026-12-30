@@ -8,7 +8,7 @@ import Btn from '@/components/ui/Btn.vue'
 import CopyText from '@/components/ui/CopyText.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 
-// TG「📨 查看结果」：读取 getMcpCallResult，搜索结果按条目展开，抓取正文按原文显示，其余格式化 JSON。
+// 「查看结果」：读取 getMcpCallResult，搜索结果按条目展开，抓取正文按原文显示，其余格式化 JSON。
 
 interface CallResult {
   callId: string

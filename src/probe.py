@@ -1,7 +1,7 @@
 """API 渠道探测。
 
 两个用途：
-  1. TG Bot "测试模型" 面板：验证渠道是否可用（单次调用，带进度更新）
+  1. 管理界面的"测试模型"面板：验证渠道是否可用（单次调用，带进度更新）
   2. 后台 cooldown_probe_loop：对处于 cooldown 的 (ch, model) 做探测，成功即解除
 
 ⚠ OAuth 渠道**不做探测**（避免消耗配额 + 触发风控）。
@@ -252,7 +252,7 @@ async def probe_channel_model(
         return True, elapsed_ms, None
 
 
-# ─── 带进度的 probe（TG Bot 测试面板用） ──────────────────────────
+# ─── 带进度的 probe（管理界面测试面板用） ─────────────────────────
 
 async def probe_with_progress(
     ch: Channel, model: str,

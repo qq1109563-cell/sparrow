@@ -177,7 +177,7 @@ class LiveRequestUpdatedData(StrictSchema):
     channelId: str | None = None
     model: str | None = None
     retryCount: int | None = Field(default=None, ge=0)
-    # Round 3: outbound proxy selected for this attempt (TG 出站代理).
+    # Outbound proxy selected for this attempt.
     proxyName: str | None = None
 
 

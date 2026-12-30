@@ -174,7 +174,7 @@ class GitHub:
                 verify_jobs(self.jobs(run["id"]))
                 artifacts = self.artifacts(run["id"])
                 for arch in ("amd64", "arm64"):
-                    names = {f"sparrow-candidate-{commit}-{arch}", f"parrot-candidate-{commit}-{arch}"}
+                    names = {f"sparrow-candidate-{commit}-{arch}"}
                     if not any(a.get("name") in names and not a.get("expired") for a in artifacts):
                         raise ReleaseError("cloud", f"Missing or expired candidate receipt: sparrow-candidate-{commit}-{arch}; rebuild the candidate, not the publication")
                 return run
@@ -216,14 +216,14 @@ def ci_verify(repo, commit, output):
 def ci_record(repo, architecture, image_digest, repository, output):
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
     if (architecture not in ("amd64", "arm64") or not DIGEST_RE.fullmatch(image_digest)
-            or not SHA_RE.fullmatch(commit) or not re.fullmatch(r"ghcr\.io/[a-z0-9_.-]+/(?:parrot|sparrow)", repository)):
+            or not SHA_RE.fullmatch(commit) or not re.fullmatch(r"ghcr\.io/[a-z0-9_.-]+/sparrow", repository)):
         raise ReleaseError("candidate", "Invalid candidate image receipt")
     write_json(output, {"commit": commit, "version": read_version(repo), "architecture": architecture,
                         "repository": repository, "digest": image_digest})
 
 
 def ci_publish(repo, images, commit, repository, tags_file, execute=subprocess.check_output, *, rehearsal=False):
-    if not SHA_RE.fullmatch(commit) or not re.fullmatch(r"ghcr\.io/[a-z0-9_.-]+/(?:parrot|sparrow)", repository):
+    if not SHA_RE.fullmatch(commit) or not re.fullmatch(r"ghcr\.io/[a-z0-9_.-]+/sparrow", repository):
         raise ReleaseError("publication", "Invalid image repository or candidate SHA")
     version = read_version(repo)
     if rehearsal:
@@ -282,10 +282,10 @@ class ReleaseRun:
         self.work = self.directory / "work"
         self.auth_directory = tempfile.TemporaryDirectory(prefix="sparrow-release-auth-")
         self.askpass = Path(self.auth_directory.name) / "askpass.sh"
-        self.askpass.write_text('#!/bin/sh\ncase "$1" in *Username*) printf "%s\\n" x-access-token ;; *) printf "%s\\n" "$PARROT_RELEASE_TOKEN" ;; esac\n')
+        self.askpass.write_text('#!/bin/sh\ncase "$1" in *Username*) printf "%s\\n" x-access-token ;; *) printf "%s\\n" "$SPARROW_RELEASE_TOKEN" ;; esac\n')
         self.askpass.chmod(0o700)
         self.env = {**os.environ, "GIT_ASKPASS": str(self.askpass), "GIT_TERMINAL_PROMPT": "0",
-                    "PARROT_RELEASE_TOKEN": self.token or ""}
+                    "SPARROW_RELEASE_TOKEN": self.token or ""}
 
     def save(self):
         self.state["updated_at"] = time.time()
@@ -575,7 +575,7 @@ sys.exit(bool(missing))'''
         path = self.logs / "local-regression.log"
         self.local_handle = path.open("w")
         environment = dict(os.environ)
-        for key in ("GH_TOKEN", "GITHUB_TOKEN", "PARROT_RELEASE_TOKEN", "GIT_ASKPASS"):
+        for key in ("GH_TOKEN", "GITHUB_TOKEN", "SPARROW_RELEASE_TOKEN", "GIT_ASKPASS"):
             environment.pop(key, None)
         self.local_process = subprocess.Popen([
             self.state["python"], str(source / "src/tests/isolated_pytest.py"),

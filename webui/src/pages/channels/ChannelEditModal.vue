@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { TriangleAlert } from '@lucide/vue'
-import { api, enc } from '@/api/client'
+import { api, enc, type Schemas } from '@/api/client'
 import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle, fieldErrors } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
@@ -61,9 +61,9 @@ const nameError = computed(() => {
 const urlError = computed(() => (!url.value.trim() ? '请填写地址' : parsed.value.error || errors.value.baseUrl || errors.value.apiPath || ''))
 const keyError = computed(() => (apiKey.value && apiKey.value.trim().length < 5 ? '密钥太短（至少 5 个字符）' : errors.value.apiKey || ''))
 
-const patch = computed(() => {
+const patch = computed<Schemas['ChannelUpdateRequest']>(() => {
   const c = props.channel
-  const out: Record<string, unknown> = {}
+  const out: Schemas['ChannelUpdateRequest'] = {}
   if (name.value.trim() !== c.name) out.name = name.value.trim()
   if (urlChanged.value) {
     out.baseUrl = parsed.value.base

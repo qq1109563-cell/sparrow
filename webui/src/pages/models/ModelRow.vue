@@ -39,7 +39,7 @@ const bound = computed(() => {
   return m.target || (m.providerId && m.catalogModelId ? `${m.providerId}/${m.catalogModelId}` : '')
 })
 const status = computed(() => displayStatus(props.model, props.source))
-/** TG's head block: values shared by the scheduled sources; the common record fills gaps. */
+/** Head block: values shared by the scheduled sources; the common record fills gaps. */
 const shared = computed(() => (props.model.sharedMetadata || {}) as Partial<MetadataValues>)
 const eff = computed<Partial<MetadataValues> | undefined>(() => {
   const base = props.meta?.effective
@@ -47,7 +47,7 @@ const eff = computed<Partial<MetadataValues> | undefined>(() => {
 })
 const priceText = computed(() => priceSummary(eff.value as MetadataValues))
 
-/** Values TG shows per model that differ by source: only noted, the common value stays primary. */
+/** Values shown per model that differ by source: only noted, the common value stays primary. */
 function differs(key: 'maxOutputTokens' | 'compactTriggerTokens' | 'contextWindow'): number[] {
   const base = eff.value?.[key]
   return [...new Set((props.sourceMeta || []).map((m) => m.effective[key]).filter((v): v is number => typeof v === 'number' && v !== base))]

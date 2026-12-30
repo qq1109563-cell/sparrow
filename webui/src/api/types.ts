@@ -18,33 +18,9 @@ export type StatusIncidentData = Schemas['StatusIncidentData']
 
 export type StatsPeriod = StatsSummaryData['period']
 
-export interface LoginOptions {
-  webUiEnabled: boolean
-  managementKey: { available: boolean }
-}
-
-
-export interface SessionSummary {
-  sessionId: string
-  subjectId: string
-  authMethod: string
-  issuedAt: string
-  expiresAt: string
-  idleExpiresAt: string
-}
-
-export interface LoginSession {
-  sessionId: string
-  authMethod: string
-  clientName: string | null
-  deviceSummary: string | null
-  sourceAddress: string | null
-  issuedAt: string
-  lastSeenAt: string
-  expiresAt: string
-  idleExpiresAt: string
-  current: boolean
-}
+export type LoginOptions = Schemas['LoginOptionsData']
+export type SessionSummary = Schemas['SessionSummary']
+export type LoginSession = Schemas['SessionDeviceData']
 
 export type TimeRange = '1h' | '24h' | '7d' | '30d'
 export type TimeBucket = 'minute' | 'hour' | 'day'

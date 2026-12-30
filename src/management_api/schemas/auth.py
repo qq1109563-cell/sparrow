@@ -1,4 +1,4 @@
-"""Typed public schemas for management session grants and approvals."""
+"""Typed public schemas for management session grants."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ SecretInput = Annotated[SecretStr, StringConstraints(min_length=1, max_length=40
 SessionTransport = Literal["bearer", "cookie"]
 _TRANSPORT_DESCRIPTION = (
     "bearer (default) returns the credential once in the response; cookie sets "
-    "the HttpOnly parrot_management_session cookie and returns credential=null"
+    "the HttpOnly management session cookie and returns credential=null"
 )
 ClientName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 DeviceSummary = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]

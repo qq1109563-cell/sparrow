@@ -298,7 +298,7 @@ def count() -> int:
 
 
 def snapshot() -> dict[str, dict]:
-    """调试/TG 展示用。返回内存中所有绑定的只读快照。"""
+    """调试和管理端展示用。返回内存中所有绑定的只读快照。"""
     with _lock:
         return {k: dict(v) for k, v in _entries.items()}
 

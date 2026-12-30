@@ -16,7 +16,7 @@
   - 备份列表 list_backups / 清理 _prune_backups
 
 运行：
-  cd /opt/src-space/parrot && python -m pytest src/tests/test_updater.py -v
+  cd /opt/src-space/sparrow && python -m pytest src/tests/test_updater.py -v
 """
 
 from __future__ import annotations
@@ -48,12 +48,12 @@ def _fresh_updater():
     config.update(lambda c: c.__setitem__("updateChecker", {
         "enabled": True,
         "autoUpdate": False,
-        "repo": "danger-dream/Parrot",
+        "repo": "qq1109563-cell/sparrow",
         "serviceName": "parrot.service",
         "composeDir": _tmpdir,
-        "composeService": "parrot",
-        "containerName": "parrot",
-        "image": "ghcr.io/danger-dream/parrot:latest",
+        "composeService": "sparrow",
+        "containerName": "sparrow",
+        "image": "ghcr.io/qq1109563-cell/sparrow:latest",
         "keepBackups": 5,
         "healthTimeoutSeconds": 90,
         "updaterImage": "docker:cli",
@@ -123,15 +123,15 @@ class TestDockerImageTarget:
         assert updater._docker_tag_from_release("v0.23.1") == "0.23.1"
         assert updater._docker_tag_from_release("0.23.1") == "0.23.1"
         assert updater._docker_pull_ref_for_target(
-            "ghcr.io/danger-dream/parrot:latest", "v0.23.1"
-        ) == "ghcr.io/danger-dream/parrot:0.23.1"
+            "ghcr.io/qq1109563-cell/sparrow:latest", "v0.23.1"
+        ) == "ghcr.io/qq1109563-cell/sparrow:0.23.1"
         assert updater._docker_pull_ref_for_target(
-            "ghcr.io/danger-dream/parrot:v0.23.0", "v0.23.1"
-        ) == "ghcr.io/danger-dream/parrot:0.23.1"
+            "ghcr.io/qq1109563-cell/sparrow:v0.23.0", "v0.23.1"
+        ) == "ghcr.io/qq1109563-cell/sparrow:0.23.1"
 
     def test_docker_pull_engine_pulls_semver_and_tags_compose_image(self, monkeypatch):
         config.update(lambda c: c["updateChecker"].__setitem__(
-            "image", "ghcr.io/danger-dream/parrot:v0.23.1"
+            "image", "ghcr.io/qq1109563-cell/sparrow:v0.23.1"
         ))
         calls = []
         monkeypatch.setattr(updater, "_has_local_docker", lambda: False)
@@ -140,13 +140,13 @@ class TestDockerImageTarget:
         ok, detail = updater._docker_pull("v0.23.1")
         assert ok is True, detail
         assert calls == [
-            ("pull", "ghcr.io/danger-dream/parrot:0.23.1"),
-            ("tag", "ghcr.io/danger-dream/parrot:0.23.1", "ghcr.io/danger-dream/parrot", "v0.23.1"),
+            ("pull", "ghcr.io/qq1109563-cell/sparrow:0.23.1"),
+            ("tag", "ghcr.io/qq1109563-cell/sparrow:0.23.1", "ghcr.io/qq1109563-cell/sparrow", "v0.23.1"),
         ]
 
     def test_docker_pull_cli_pulls_semver_and_tags_latest(self, monkeypatch):
         config.update(lambda c: c["updateChecker"].__setitem__(
-            "image", "ghcr.io/danger-dream/parrot:latest"
+            "image", "ghcr.io/qq1109563-cell/sparrow:latest"
         ))
         calls = []
         monkeypatch.setattr(updater, "_has_local_docker", lambda: True)
@@ -157,8 +157,8 @@ class TestDockerImageTarget:
         ok, detail = updater._docker_pull("v0.23.2")
         assert ok is True, detail
         assert calls == [
-            ["docker", "pull", "ghcr.io/danger-dream/parrot:0.23.2"],
-            ["docker", "tag", "ghcr.io/danger-dream/parrot:0.23.2", "ghcr.io/danger-dream/parrot:latest"],
+            ["docker", "pull", "ghcr.io/qq1109563-cell/sparrow:0.23.2"],
+            ["docker", "tag", "ghcr.io/qq1109563-cell/sparrow:0.23.2", "ghcr.io/qq1109563-cell/sparrow:latest"],
         ]
 
 
@@ -283,7 +283,7 @@ set -eu
 echo "$*" >> "$FAKE_DOCKER_LOG"
 state="$(cat "$FAKE_DOCKER_STATE")"
 if [ "$1" = "compose" ]; then
-  if [ "${2:-}" = "config" ] && [ "${3:-}" = "--services" ]; then echo parrot; exit 0; fi
+  if [ "${2:-}" = "config" ] && [ "${3:-}" = "--services" ]; then echo sparrow; exit 0; fi
   if [ "${2:-}" = "config" ]; then exit 0; fi
   if [ "${2:-}" = "up" ]; then echo true > "$FAKE_DOCKER_STATE"; exit 0; fi
 fi
@@ -316,9 +316,9 @@ exit 1
     cfg = updater._cfg()
     cfg.update({
         "composeDir": str(tmp_path),
-        "composeService": "parrot",
-        "containerName": "parrot",
-        "image": "ghcr.io/danger-dream/parrot:latest",
+        "composeService": "sparrow",
+        "containerName": "sparrow",
+        "image": "ghcr.io/qq1109563-cell/sparrow:latest",
         "gracefulStopSeconds": 10,
         "healthTimeoutSeconds": 30,
     })
@@ -364,7 +364,7 @@ class TestComposeUpInner:
         assert "ROLLBACK_FAILED" in script
         # 成功标记
         assert "OK" in script
-        # 关键：不用 rename 留存，也不强制移除运行中的 Parrot。
+        # 关键：不用 rename 留存，也不强制移除运行中的 Sparrow。
         assert "rename" not in script
         assert 'docker kill --signal=TERM "$NAME"' in script
         assert 'docker rm "$NAME"' in script
@@ -378,9 +378,9 @@ class TestComposeUpInner:
             tmp_path, monkeypatch
         )
         assert result.returncode == 0, result.stdout + result.stderr
-        term_index = commands.index("kill --signal=TERM parrot")
-        rm_index = commands.index("rm parrot")
-        up_index = commands.index("compose up -d --force-recreate --pull never parrot")
+        term_index = commands.index("kill --signal=TERM sparrow")
+        rm_index = commands.index("rm sparrow")
+        up_index = commands.index("compose up -d --force-recreate --pull never sparrow")
         assert term_index < rm_index < up_index
         assert all("rm -f" not in command for command in commands)
         assert state == "true"
@@ -393,8 +393,8 @@ class TestComposeUpInner:
             tmp_path, monkeypatch, stay_running=True
         )
         assert result.returncode != 0
-        assert "kill --signal=TERM parrot" in commands
-        assert "rm parrot" not in commands
+        assert "kill --signal=TERM sparrow" in commands
+        assert "rm sparrow" not in commands
         assert not any(command.startswith("compose up") for command in commands)
         assert all("rm -f" not in command for command in commands)
         assert state == "true"
@@ -405,10 +405,10 @@ class TestComposeUpInner:
         cfg["gracefulStopSeconds"] = 57
         monkeypatch.setattr(updater, "_cfg", lambda: cfg)
         script = updater._compose_up_inner(backup_digest="sha256:x")
-        assert "等待 Parrot 优雅退出（最多 57s）" in script
+        assert "等待 Sparrow 优雅退出（最多 57s）" in script
         assert "容器未在 57s 内优雅退出" in script
 
-    def test_deploy_script_never_force_removes_parrot(self):
+    def test_deploy_script_never_force_removes_sparrow(self):
         root = _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
         path = _os.path.join(root, "deploy.sh")
         if not _os.path.exists(path):
@@ -431,15 +431,15 @@ class TestComposeUpInner:
         config.update(lambda c: c["updateChecker"].update({
             "runtimeMode": "docker",
             "composeDir": str(tmp_path / "compose dir"),
-            "composeService": "parrot svc",
-            "containerName": "parrot container",
-            "image": "repo/parrot:tag with space",
+            "composeService": "sparrow svc",
+            "containerName": "sparrow container",
+            "image": "repo/sparrow:tag with space",
         }))
         updater._mode_cache = None
         script = updater._compose_up_inner(backup_digest="sha256:dead beef")
-        assert "SVC='parrot svc'" in script
-        assert "NAME='parrot container'" in script
-        assert "IMAGE='repo/parrot:tag with space'" in script
+        assert "SVC='sparrow svc'" in script
+        assert "NAME='sparrow container'" in script
+        assert "IMAGE='repo/sparrow:tag with space'" in script
         assert "BACKUP_DIGEST='sha256:dead beef'" in script
         assert 'docker exec "$NAME"' in script
         assert 'docker tag "$BACKUP_DIGEST" "$IMAGE"' in script
@@ -810,12 +810,12 @@ class TestSilentIdleAutoUpdate:
 
         config.update(lambda c: c.__setitem__("updateChecker", {
             "enabled": True, "silentUpdate": True, "includePrerelease": True,
-            "repo": "danger-dream/Parrot", "ignoredVersions": [], "keepBackups": 1,
+            "repo": "qq1109563-cell/sparrow", "ignoredVersions": [], "keepBackups": 1,
         }))
 
-        # 1) Non-breaking release: stages silently without pre-update TG prompt, waits while busy
+        # 1) Non-breaking release: stages silently without a pre-update prompt, waits while busy
         monkeypatch.setattr(update_checker, "_http_get_json", lambda url, timeout=15: [{
-            "tag_name": "v0.36.6", "name": "Parrot v0.36.6", "body": "常规优化", "prerelease": False, "draft": False,
+            "tag_name": "v0.36.6", "name": "Sparrow v0.36.6", "body": "常规优化", "prerelease": False, "draft": False,
         }])
         update_checker._check_once(push=True)
         assert notifications == []
@@ -846,7 +846,7 @@ class TestSilentIdleAutoUpdate:
         updater.reset_state()
         monkeypatch.setattr(update_checker, "__version__", "0.36.6")
         monkeypatch.setattr(update_checker, "_http_get_json", lambda url, timeout=15: [{
-            "tag_name": "v1.0.0", "name": "Parrot v1.0.0", "body": "BREAKING CHANGE: major upgrade", "prerelease": False, "draft": False,
+            "tag_name": "v1.0.0", "name": "Sparrow v1.0.0", "body": "BREAKING CHANGE: major upgrade", "prerelease": False, "draft": False,
         }])
         update_checker._check_once(push=True)
         assert len(notifications) == 1 and "升级安全检查未通过" in notifications[0]

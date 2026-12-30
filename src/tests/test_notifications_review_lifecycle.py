@@ -24,7 +24,6 @@ class DrainDone(BaseException):
 @pytest.fixture
 def review(tmp_path, monkeypatch):
     cfg = copy.deepcopy(config.DEFAULT_CONFIG)
-    cfg['telegram'] = {'adminIds': [11, 22]}
     cfg['oauthAccounts'] = [{'provider': 'openai', 'email': 'review@example.test',
                             'workspace_id': 'review', 'generationId': 'review-generation',
                             'enabled': True, 'label': 'Review <&>'}]
@@ -35,13 +34,13 @@ def review(tmp_path, monkeypatch):
     monkeypatch.setattr(state_db, '_store', db)
     q = queue.Queue(maxsize=1000)
     monkeypatch.setattr(notifier, '_queue', q)
-    # Keep deterministic scheduling, but use the REAL enqueue_delivery and worker.
+    # Keep deterministic scheduling and use the real queue worker.
     monkeypatch.setattr(notifier, '_ensure_worker', lambda: None)
     calls = []
-    def tg(method, payload):
+    def transport(method, payload):
         calls.append((method, copy.deepcopy(payload)))
         return {'ok': True, 'result': {'message_id': 100 + len(calls)}}
-    monkeypatch.setattr(delivery, '_transport', tg)
+    monkeypatch.setattr(delivery, '_transport', transport)
     def drain():
         original_get = q.get
         def get():

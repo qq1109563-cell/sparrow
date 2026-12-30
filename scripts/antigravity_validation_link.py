@@ -3,7 +3,7 @@
 
 When Google asks an Antigravity account to verify itself, cloudcode-pa returns
 HTTP 403 ``VALIDATION_REQUIRED`` with a one-time ``validation_url`` in the
-error details.  Parrot already stores that response in the monthly request
+error details.  Sparrow already stores that response in the monthly request
 log; this script only reads it back and fills in ``authuser`` so the link opens
 for the right Google account.
 
@@ -244,8 +244,8 @@ def _ago(ts: float, now: float) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="只读：从 Parrot 请求日志取 Antigravity 账号的 Google 验证链接")
-    parser.add_argument("--data-dir", default=None, help="Parrot 数据目录（默认 $ANTHROPIC_PROXY_DATA_DIR、/app/data、源码根目录；独立脚本/stdin 用当前目录）")
+    parser = argparse.ArgumentParser(description="只读：从 Sparrow 请求日志取 Antigravity 账号的 Google 验证链接")
+    parser.add_argument("--data-dir", default=None, help="Sparrow 数据目录（默认 $ANTHROPIC_PROXY_DATA_DIR、/app/data、源码根目录；独立脚本/stdin 用当前目录）")
     parser.add_argument("--log-dir", default=None, help="日志目录（默认 <data-dir>/logs；自定义了 logDir 时指定）")
     parser.add_argument("--email", default=None, help="只看这个账号")
     parser.add_argument("--months", type=int, default=2, help="扫描最近几个月的日志库（默认 2，0 = 全部）")

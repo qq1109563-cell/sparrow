@@ -278,7 +278,7 @@ class StatusControl:
             channel for channel in self.registry.all_channels()
             if getattr(channel, "type", None) == "api"
         ]
-        accounts = list(self.oauth_manager.list_accounts())
+        accounts = list(self.oauth_manager.list_accounts() or ())
         api_keys = cfg.get("apiKeys") or {}
         now = datetime.fromtimestamp(self._now(), tz=_BJT)
         since = now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
@@ -421,18 +421,24 @@ class StatusControl:
 
     def runtime_status(self, context: ManagementContext) -> dict[str, Any]:
         require(context)
-        channels = list(self.registry.all_channels())
-        cooldowns = copy.deepcopy(self.cooldown.active_entries())
-        performance = copy.deepcopy(self.scorer.snapshot())
+        channels = list(self.registry.all_channels() or ())
+        cooldowns = copy.deepcopy(self.cooldown.active_entries() or ())
+        performance = copy.deepcopy(self.scorer.snapshot() or ())
         cooldowns_by_key: dict[str, list[dict[str, Any]]] = {}
         for row in cooldowns:
             cooldowns_by_key.setdefault(str(row.get("channel_key") or ""), []).append(row)
         performance_by_key: dict[str, list[dict[str, Any]]] = {}
         for row in performance:
             performance_by_key.setdefault(str(row.get("channel_key") or ""), []).append(row)
-        oauth_accounts = (dict(("oauth:" + self.oauth_manager.get_account_key(a), a)
-                               for a in self.oauth_manager.list_accounts())
-                          if any(getattr(channel, "type", None) == "oauth" for channel in channels) else {})
+        oauth_accounts: dict[str, Any] = {}
+        if any(getattr(channel, "type", None) == "oauth" for channel in channels):
+            for account in self.oauth_manager.list_accounts() or ():
+                try:
+                    account_key = str(self.oauth_manager.get_account_key(account) or "").strip()
+                except (AttributeError, TypeError, ValueError):
+                    continue
+                if account_key:
+                    oauth_accounts["oauth:" + account_key] = account
         channel_rows = [
             self._channel_record(
                 channel,

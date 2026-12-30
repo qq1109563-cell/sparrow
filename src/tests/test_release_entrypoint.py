@@ -465,8 +465,8 @@ def _image_files(tmp_path):
     images = tmp_path / "images"; images.mkdir()
     for arch, letter in (("amd64", "a"), ("arm64", "b")):
         (images / f"image-{arch}.json").write_text(json.dumps({"architecture": arch, "commit": SHA,
-            "version": "0.34.5", "repository": "ghcr.io/fake/parrot", "digest": "sha256:" + letter * 64}))
-    tags = tmp_path / "tags.txt"; tags.write_text("ghcr.io/fake/parrot:0.34.5\nghcr.io/fake/parrot:v0.34.5\n")
+            "version": "0.34.5", "repository": "ghcr.io/fake/sparrow", "digest": "sha256:" + letter * 64}))
+    tags = tmp_path / "tags.txt"; tags.write_text("ghcr.io/fake/sparrow:0.34.5\nghcr.io/fake/sparrow:v0.34.5\n")
     return repo, images, tags
 
 
@@ -483,7 +483,7 @@ def test_both_image_identities_checked_before_registry_write(tmp_path):
             return json.dumps({"architecture": arch, "os": "linux", "config": {"Labels": {
                 "org.opencontainers.image.revision": SHA, "org.opencontainers.image.version": "0.34.5"}}})
         return "ok"
-    r.ci_publish(repo, images, SHA, "ghcr.io/fake/parrot", tags, execute)
+    r.ci_publish(repo, images, SHA, "ghcr.io/fake/sparrow", tags, execute)
     inspect = [i for i, args in enumerate(calls) if args[-1] == "{{json .Image}}"]
     promote = [i for i, args in enumerate(calls) if args[:4] == ["docker", "buildx", "imagetools", "create"]]
     assert max(inspect) < min(promote)
@@ -500,16 +500,16 @@ def test_mismatched_artifact_cannot_be_pushed(tmp_path):
             return json.dumps({"architecture": "amd64", "config": {"Labels": {"org.opencontainers.image.revision": OTHER}}})
         return "ok"
     with pytest.raises(r.ReleaseError, match="identity mismatch"):
-        r.ci_publish(repo, images, SHA, "ghcr.io/fake/parrot", tags, execute)
+        r.ci_publish(repo, images, SHA, "ghcr.io/fake/sparrow", tags, execute)
     assert not any(args[:4] == ["docker", "buildx", "imagetools", "create"] for args in calls)
 
 
-@pytest.mark.parametrize("tag", ["ghcr.io/other/parrot:0.34.5", "ghcr.io/fake/parrot:0.20.0", "ghcr.io/fake/parrot:x;bad"])
+@pytest.mark.parametrize("tag", ["ghcr.io/other/sparrow:0.34.5", "ghcr.io/fake/sparrow:0.20.0", "ghcr.io/fake/sparrow:x;bad"])
 def test_image_destination_must_match_selected_version(tmp_path, tag):
     repo, images, tags = _image_files(tmp_path)
-    tags.write_text("ghcr.io/fake/parrot:0.34.5\n" + tag)
+    tags.write_text("ghcr.io/fake/sparrow:0.34.5\n" + tag)
     with pytest.raises(r.ReleaseError, match="unrelated version tags"):
-        r.ci_publish(repo, images, SHA, "ghcr.io/fake/parrot", tags, Mock())
+        r.ci_publish(repo, images, SHA, "ghcr.io/fake/sparrow", tags, Mock())
 
 
 def test_prepare_freezes_real_git_and_invalidates_changed_candidate(tmp_path, monkeypatch):

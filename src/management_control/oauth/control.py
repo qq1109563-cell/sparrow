@@ -57,7 +57,6 @@ from .models import (
     PageMeta,
     PageSpec,
 )
-from .preferences import OAuthPreferencesControlMixin
 from .plans import OneShotPlanStore
 from .queries import OAuthQueryControlMixin
 from .workbuddy_control import WorkBuddyControlMixin
@@ -83,7 +82,6 @@ def _page(items: list, spec: PageSpec) -> tuple[list, PageMeta]:
 
 
 class OAuthControl(
-    OAuthPreferencesControlMixin,
     OAuthAccountCardMixin,
     OAuthWebUiActionsMixin,
     ClaudeResetControlMixin,
@@ -563,7 +561,7 @@ class OAuthControl(
                 )
         if not self._refresh_enabled_for(self.backend.provider_of(account)):
             raise ManagementError(ManagementErrorCode.INVALID_OPERATION_STATE,
-                fields=[ErrorField("instance", "REFRESH_DISABLED", "PARROT_NO_REFRESH=1; no refresh was performed")])
+                fields=[ErrorField("instance", "REFRESH_DISABLED", "Refresh is disabled by the current environment")])
         if self.backend.provider_of(account) == "zhipu" and not (account.get("model_key") or account.get("project_key_id")):
             return self.initialize_zhipu_account(context, account_id)
         try:

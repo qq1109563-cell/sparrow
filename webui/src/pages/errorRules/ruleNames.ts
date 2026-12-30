@@ -32,7 +32,7 @@ export function storeRuleNames(data: ErrorRulesData): void {
   ruleNames.loadedAt = Date.now()
 }
 
-const HANDOFF_KEY = 'parrot.errorRules.createFrom'
+const HANDOFF_KEY = 'sparrow.errorRules.createFrom'
 
 /** Carry one failed attempt to the error rules page, which opens a pre-filled editor. */
 export function handOffError(sample: EditorSample): void {

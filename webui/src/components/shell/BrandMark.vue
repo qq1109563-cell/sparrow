@@ -7,7 +7,7 @@ withDefaults(defineProps<{ size?: number }>(), { size: 26 })
 </script>
 
 <template>
-  <img class="mark" :src="size <= 40 ? head : full" :width="size" :height="size" alt="" aria-hidden="true" draggable="false" />
+  <img class="mark" :src="size <= 40 ? head : full" :width="size" :height="size" alt="Sparrow" title="Sparrow" draggable="false" />
 </template>
 
 <style scoped>

@@ -26,6 +26,7 @@ import { IMPACT, MIN_IMPACT_OPTIONS, PROVIDERS, providerLabel, statusLabel, type
 
 type Settings = Schemas['StatusAlertSettingsData']
 type Incident = Schemas['StatusIncidentData']
+type IncidentList = Schemas['StatusIncidentListData']
 type View = 'active' | 'history' | 'muted'
 
 // ── settings ──
@@ -66,7 +67,7 @@ async function loadList(p = page.value): Promise<void> {
   const mine = ++seq
   listLoading.value = true
   try {
-    const r = await api.get<{ items: Incident[] }>('/status-alerts/incidents', {
+    const r = await api.get<IncidentList>('/status-alerts/incidents', {
       view: view.value,
       provider: provider.value || undefined,
       page: p,

@@ -81,12 +81,16 @@ const invalid = computed(() => features.value.some((f) => drafts.value[f.key].sc
 async function save(): Promise<void> {
   if (!data.value) return
   saving.value = true
-  const body = Object.fromEntries(
-    (['context1m', 'fast'] as const).map((k) => {
-      const d = drafts.value[k]
-      return [k, { mode: d.mode, models: d.scope === 'all' ? [] : d.models }]
-    }),
-  )
+  const body: Schemas['ChannelCompatibilityInput'] = {
+    context1m: {
+      mode: drafts.value.context1m.mode,
+      models: drafts.value.context1m.scope === 'all' ? [] : drafts.value.context1m.models,
+    },
+    fast: {
+      mode: drafts.value.fast.mode,
+      models: drafts.value.fast.scope === 'all' ? [] : drafts.value.fast.models,
+    },
+  }
   try {
     await api.patch(`/channels/${enc(props.channel.id)}/compatibility`, body, { ifMatch: data.value.revision })
     toast('兼容性设置已保存', 'success')

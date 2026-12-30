@@ -19,7 +19,7 @@ Header and safety signal definitions are informed by the official Codex client
   answer with a dated snapshot name here, so for them the fact is rendered as
   "与调用模型不一致" rather than "模型降级".
 
-Parrot also retains body-model fallback. OpenAI OAuth conflicting model facts
+Sparrow also retains body-model fallback. OpenAI OAuth conflicting model facts
 are reported separately, without claiming one is the actual model.
 Only OpenAI OAuth (Codex) and OpenAI-protocol API channels are observed.
 """
@@ -469,7 +469,7 @@ def format_notification(obs: RerouteObservation) -> str:
 
 
 def notify_reroute(obs: RerouteObservation) -> bool:
-    """Send the TG reroute alert for an OpenAI OAuth channel.
+    """Send the reroute alert for an OpenAI OAuth channel.
 
     API-channel mismatches are recorded in the log but never notified: dated
     snapshot names would fire on every request. Per-channel mutes and the

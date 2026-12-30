@@ -185,7 +185,7 @@ class StatsCache:
 
         Returns any usable value (fresh or stale) and schedules a background
         refresh when it is stale or missing; ``loading`` is True while no value
-        exists yet (TG's 「统计初始化中」). Never computes on the caller thread.
+        exists yet (the statistics page is still initializing). Never computes on the caller thread.
         ``max_stale_seconds`` overrides how long a stale value stays usable.
         """
         if not self.enabled:

@@ -100,7 +100,7 @@ async function load(): Promise<void> {
   }
 }
 
-/** TG「📊 汇总」+「👤 OAuth Top 3」: one call to getMediaLogSummary. */
+/** 媒体日志汇总与 OAuth Top 3 使用同一个汇总请求。 */
 async function loadSummary(): Promise<void> {
   try {
     summary.value = (await api.get<Summary>('/media-logs/summary')).data

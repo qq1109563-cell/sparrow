@@ -80,7 +80,7 @@ function createHarness({ onGet } = {}) {
     },
   }
 
-  const fakeLocation = { protocol: 'https:', host: 'parrot.example' }
+  const fakeLocation = { protocol: 'https:', host: 'sparrow.example' }
   const getCalls = []
   const api = {
     async get(path, query) {

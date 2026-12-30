@@ -138,7 +138,7 @@ function onBodyInput(text: string): void {
   }
   const bad = Object.keys(parsed).filter((k) => k.startsWith('_parrot_'))
   if (bad.length) {
-    bodyError.value = `不能使用以 _parrot_ 开头的字段：${bad.join('、')}`
+    bodyError.value = `不能使用内部保留字段：${bad.join('、')}`
     return
   }
   bodyError.value = ''

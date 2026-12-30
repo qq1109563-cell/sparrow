@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { DatabaseZap, RefreshCw } from '@lucide/vue'
-import { api } from '@/api/client'
+import { api, type Schemas } from '@/api/client'
 import { channelName } from '@/stores/catalog'
 import { inspector } from '@/stores/ui'
 import { compact, dateTime } from '@/utils/format'
@@ -12,21 +12,8 @@ import Card from '@/components/ui/Card.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { PERIOD_LONG, type Period } from './metrics'
 
-// TG「最近未命中样本」：listCacheMissSamples 返回最近最多 3 条有输入用量且未读缓存的成功请求。
-
-/** `GET /stats/cache-misses` (round 2) is not in the generated schema yet. */
-interface Sample {
-  id: string
-  createdAt: string | null
-  model: string | null
-  apiKeyName: string | null
-  channelId: string | null
-  inputTokens: number
-  cacheCreationTokens: number
-  outputTokens: number
-  messageCount: number
-  toolCount: number
-}
+// 最近未命中样本：listCacheMissSamples 返回最近最多 3 条有输入用量且未读缓存的成功请求。
+type Sample = Schemas['CacheMissSampleData']
 
 const props = defineProps<{ period: Period }>()
 const items = ref<Sample[] | null>(null)

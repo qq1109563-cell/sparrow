@@ -83,7 +83,7 @@ def time_from_text(text: str, *, now_ms: int, pattern: str = "", tz: str = "+08:
 
 
 def usage_window_end(channel: Any, model: str, now_ms: int) -> int | None:
-    """End of the exhausted window from the provider usage snapshot, if Parrot has one."""
+    """End of the exhausted window from the provider usage snapshot, if Sparrow has one."""
     if channel is None:
         return None
     try:

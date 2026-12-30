@@ -2,28 +2,11 @@ import type { Schemas } from '@/api/client'
 
 export type UpdateCheck = Schemas['UpdateCheckData']
 
-/** `getUpdateState` (R2-11). Typed locally until api/schema.d.ts is regenerated. */
-export interface UpdateState {
-  stage: string
-  mode: string
-  fromVersion: string | null
-  toVersion: string | null
-  targetVersion: string | null
-  message: string | null
-  repository: string
-  currentVersion: string
-  busy: boolean
-  activationAvailable: boolean
-  revision: string
-}
+/** `getUpdateState` response, kept in sync with the generated management API schema. */
+export type UpdateState = Schemas['UpdateStateData']
 
-/** `createUpdateActivationPlan` (R2-11). */
-export interface ActivationPlan {
-  planToken: string
-  targetVersion: string
-  revision: string
-  expiresAt: string | null
-}
+/** `createUpdateActivationPlan` response. */
+export type ActivationPlan = Schemas['UpdateActivationPlanData']
 
 export const MODE_LABEL: Record<string, string> = {
   docker: 'Docker 容器',

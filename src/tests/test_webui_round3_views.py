@@ -332,7 +332,7 @@ def test_channel_month_stats_dto_and_loading(monkeypatch):
     from src.management_api.schemas.channels import month_stats_data
     from src.management_control.channels import list_stats
 
-    # 生产实现要求 log_db 已初始化；TG 移除后不再有 autouse fixture 顺带初始化它。
+    # 生产实现要求 log_db 已初始化，此测试显式准备所需的数据库。
     log_db.init()
 
     data = month_stats_data({"total": 4, "success_count": 3, "input": 10, "cache_read": 10, "output": 2,

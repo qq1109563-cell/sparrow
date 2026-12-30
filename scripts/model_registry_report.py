@@ -85,7 +85,7 @@ def main() -> int:
             parser.error(f"--merge expects FROM=INTO, got {item!r}")
         rules.append({"type": "merge", "from": source, "into": target})
 
-    with tempfile.TemporaryDirectory(prefix="parrot-registry-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="sparrow-registry-") as tmp:
         for name in COPIED:
             if os.path.exists(os.path.join(args.data_dir, name)):
                 shutil.copy2(os.path.join(args.data_dir, name), tmp)

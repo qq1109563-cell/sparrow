@@ -19,7 +19,7 @@ from src.tests.management_auxiliary_support import bearer, build_auxiliary_app, 
 
 def _create_app_tree(root: Path, *, version: str = "0.36.10") -> Path:
     root.mkdir(parents=True, exist_ok=True)
-    (root / "server.py").write_text("print('parrot server')\n", encoding="utf-8")
+    (root / "server.py").write_text("print('sparrow server')\n", encoding="utf-8")
     (root / "src").mkdir(exist_ok=True)
     (root / "src" / "__init__.py").write_text(f'__version__ = "{version}"\n', encoding="utf-8")
     (root / "src" / "failover.py").write_text("RETRY = True\n", encoding="utf-8")
@@ -31,10 +31,10 @@ def _create_app_tree(root: Path, *, version: str = "0.36.10") -> Path:
 def _git_cmd(repo: Path, *args: str) -> str:
     env = {
         **os.environ,
-        "GIT_AUTHOR_NAME": "Parrot Test",
-        "GIT_AUTHOR_EMAIL": "test@parrot.invalid",
-        "GIT_COMMITTER_NAME": "Parrot Test",
-        "GIT_COMMITTER_EMAIL": "test@parrot.invalid",
+        "GIT_AUTHOR_NAME": "Sparrow Test",
+        "GIT_AUTHOR_EMAIL": "test@sparrow.invalid",
+        "GIT_COMMITTER_NAME": "Sparrow Test",
+        "GIT_COMMITTER_EMAIL": "test@sparrow.invalid",
     }
     proc = subprocess.run(
         ["git", "-C", str(repo), *args],
@@ -234,7 +234,7 @@ class TestManifestAndDockerChecks:
 
     def test_docker_unreadable_mountinfo_and_manifest_mount_override_fail_closed(self, tmp_path):
         app = _create_app_tree(tmp_path / "app")
-        manifest_dir = tmp_path / "share" / "parrot"
+        manifest_dir = tmp_path / "share" / "sparrow"
         manifest_path = manifest_dir / "source-manifest.json"
         source_integrity.write_manifest(manifest_path, app)
 
@@ -346,7 +346,7 @@ class TestGitAndNonGitSourceChecks:
         # Ignored runtime files must not trigger false positives.
         (app / "config.json").write_text('{"port": 22122}\n', encoding="utf-8")
         (app / "logs").mkdir()
-        (app / "logs" / "parrot.log").write_text("ok\n", encoding="utf-8")
+        (app / "logs" / "sparrow.log").write_text("ok\n", encoding="utf-8")
 
         report = source_integrity.check_source_integrity(
             mode="systemd",
@@ -639,7 +639,7 @@ class TestUpdaterAndApiIntegration:
         # Silent activation with post-stage patch rolls back compose tag, marks failed, and notifies admin.
         retagged: list[tuple[str, str]] = []
         (Path(updater._backup_root()) / "docker-ref-1.json").write_text(
-            json.dumps({"ref": "docker-ref-1", "digest": "sha256:old", "image": "ghcr.io/danger-dream/parrot:latest"}),
+            json.dumps({"ref": "docker-ref-1", "digest": "sha256:old", "image": "ghcr.io/qq1109563-cell/sparrow:latest"}),
             encoding="utf-8",
         )
         monkeypatch.setattr(updater, "_tag_image_for_compose", lambda src, dst: retagged.append((src, dst)) or (True, "ok"))
@@ -648,7 +648,7 @@ class TestUpdaterAndApiIntegration:
         ok_silent, silent_detail = updater.confirm_restart(silent=True)
         assert ok_silent is False
         assert "server.py" in silent_detail
-        assert retagged == [("sha256:old", "ghcr.io/danger-dream/parrot:latest")]
+        assert retagged == [("sha256:old", "ghcr.io/qq1109563-cell/sparrow:latest")]
         assert updater.load_state()["stage"] == updater.STAGE_FAILED
         assert len(notices) == 1 and "server.py" in notices[0]
 

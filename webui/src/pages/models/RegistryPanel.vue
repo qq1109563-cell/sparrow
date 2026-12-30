@@ -46,7 +46,7 @@ function providerOfSource(source: string): string {
   return source.startsWith('oauth:') ? source.slice(6).split(':')[0] : source.startsWith('api:') ? 'api' : source
 }
 
-/** One decision per provider and upstream id, as in TG. */
+/** One decision per provider and upstream id. */
 const pendingGroups = computed(() => {
   const groups = new Map<string, Pending[]>()
   for (const p of data.value?.pending || []) {

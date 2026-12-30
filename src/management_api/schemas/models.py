@@ -26,7 +26,7 @@ class ModelIdentityData(StrictSchema):
 
 
 class ModelUsageData(StrictSchema):
-    """TG model_center_usage: lifetime 累计用量 / 请求 / 成功率 / TPS."""
+    """Lifetime model-center usage, request, success-rate, and throughput metrics."""
     requestCount: int
     successCount: int
     errorCount: int
@@ -43,7 +43,7 @@ class ModelUsageData(StrictSchema):
 
 
 class ModelScheduleData(StrictSchema):
-    """TG 「调度」: priority / order / smart; ``order`` = channel keys in scheduling order."""
+    """Scheduling settings with priority, order, and smart modes."""
     mode: str | None = None
     ownOrder: bool = False
     order: list[str] = Field(default_factory=list)
@@ -79,9 +79,9 @@ class ModelSourceData(StrictSchema):
     valueSource: dict[str, str]
     constrainedBy: dict[str, list[str]]
     # ── Round 3 (getModel only; null in listModels) ──
-    # Position among scheduled sources (TG numbering); null when out of scheduling.
+    # Position among scheduled sources, null when out of scheduling.
     scheduleRank: int | None = None
-    # TG order: scheduled sources in scheduling order, then the rest.
+    # Scheduled sources come first, followed by the remaining sources.
     displayOrder: int | None = None
     notScheduledReason: Literal["accountRestricted", "accountPaused", "containerDisabled", "sourceDisabled",
                                 "globalDisabled", "unavailable"] | None = None
@@ -102,11 +102,11 @@ class ModelData(StrictSchema):
     sources: list[ModelSourceData] = Field(default_factory=list)
     editable: bool
     revision: str
-    # ── Round 3: TG list facts ──
-    # null = available; otherwise TG's concise list state as a code.
+    # List state facts.
+    # null = available; otherwise a concise state code.
     stateCode: str | None = None
     creditRates: dict[str, list[str]] = Field(default_factory=dict)
-    # 容量/能力/价格 values shared by the scheduled sources (TG detail top block;
+    # Capacity, capability, and price values shared by scheduled sources (detail top block;
     # also the list's 压缩阈值 / 最大输出 …).
     sharedMetadata: dict[str, Any] = Field(default_factory=dict)
     usage: ModelUsageData | None = None
