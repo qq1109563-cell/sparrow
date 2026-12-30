@@ -428,7 +428,7 @@ def cancel_staged_update(
 
 _STATE_EXAMPLE = {
     "stage": "staged", "mode": "git", "fromVersion": "0.35.0", "toVersion": None,
-    "targetVersion": "v0.36.0", "message": None, "repository": "danger-dream/Parrot",
+    "targetVersion": "v0.36.0", "message": None, "repository": "qq1109563-cell/sparrow",
     "currentVersion": "0.35.0", "busy": False, "activationAvailable": True, "revision": "rev_example",
 }
 

@@ -166,12 +166,12 @@ def test_candidate_shards_have_an_all_pass_and_complete_coverage_gate():
     assert "fail-fast: false" in shards
     assert "--shard-index ${{ matrix.shard }} --shard-count 2" in shards
     assert "--shard-report quality-logs/shard-${{ matrix.shard }}.json" in shards
-    assert "name: parrot-quality-${{ github.sha }}-${{ matrix.shard }}" in shards
+    assert "name: sparrow-quality-${{ github.sha }}-${{ matrix.shard }}" in shards
     gate = _block(candidate, "quality", 2)
     assert "if: ${{ always() }}" in gate and "needs: quality-shard" in gate
     assert "SHARD_RESULT: ${{ needs.quality-shard.result }}" in gate
     assert 'run: test "$SHARD_RESULT" = success' in gate
-    assert "pattern: parrot-quality-${{ github.sha }}-*" in gate
+    assert "pattern: sparrow-quality-${{ github.sha }}-*" in gate
     assert "python3 scripts/test_shards.py --count 2 quality-reports/*/shard-*.json" in gate
     assert "continue-on-error:" not in gate and "|| true" not in gate
 
@@ -206,7 +206,7 @@ def test_candidate_builds_two_native_digests_with_cross_branch_registry_cache():
         "cache-from: type=registry,ref=${{ steps.info.outputs.cache }}:${{ matrix.arch }}",
         "cache-to: type=registry,ref=${{ steps.info.outputs.cache }}:${{ matrix.arch }},mode=max",
         "uses: actions/upload-artifact@v4",
-        "name: parrot-candidate-${{ github.sha }}-${{ matrix.arch }}",
+        "name: sparrow-candidate-${{ github.sha }}-${{ matrix.arch }}",
         "path: image-${{ matrix.arch }}.json",
         "if-no-files-found: error",
     ):
@@ -233,7 +233,7 @@ def test_formal_publish_only_reuses_verified_artifacts_for_checked_out_commit():
         "uses: actions/download-artifact@v4",
         "run-id: ${{ steps.candidate.outputs.run_id }}",
         "github-token: ${{ secrets.GITHUB_TOKEN }}",
-        "pattern: parrot-candidate-${{ steps.source.outputs.sha }}-*",
+        "pattern: sparrow-candidate-${{ steps.source.outputs.sha }}-*",
         "merge-multiple: true",
         "path: release-images",
         "uses: docker/setup-buildx-action@v3",
@@ -252,12 +252,12 @@ def test_formal_publish_only_reuses_verified_artifacts_for_checked_out_commit():
     ):
         assert forbidden not in publish
     assert "--commit \"$GITHUB_SHA\"" not in publish
-    assert "parrot-image-${{ github.sha }}" not in publish
+    assert "sparrow-image-${{ github.sha }}" not in publish
 
 
 def test_formal_publish_preserves_aliases_and_gates_latest_for_resolved_tag():
     docker = _workflow("docker-publish.yml")
-    assert 'repository=${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}/parrot' in docker
+    assert 'repository=${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}/sparrow' in docker
     latest = _step(docker, "Decide whether this tag moves latest")
     assert "TAG: ${{ steps.tag.outputs.tag }}" in latest
     assert 'python3 scripts/is_latest_release_tag.py "$TAG" --from-git' in latest
@@ -337,7 +337,7 @@ def test_publisher_source_uses_checked_out_head_not_dispatch_context(tmp_path, g
     assert (result.returncode == 0) is git_ok, result.stderr
     if git_ok:
         assert output.read_text().splitlines() == [
-            f"sha={source_sha}", "repository=ghcr.io/mixedcaseowner/parrot",
+            f"sha={source_sha}", "repository=ghcr.io/mixedcaseowner/sparrow",
         ]
     else:
         assert not output.exists()

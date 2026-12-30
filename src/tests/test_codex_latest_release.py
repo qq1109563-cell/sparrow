@@ -124,7 +124,7 @@ def test_latest_profile_packaged_hashes_and_baselines():
     profile = constants.current_codex_protocol_profile()
     assert (profile.profile_id, profile.client_version) == (PROFILE, VERSION)
     manifest = json.loads((PROFILES / f"{PROFILE}.json").read_text())
-    assert manifest["source"]["codexCommit"] == "58a34cdec07973026e933ce8ee6d436df11d22b9"
+    assert manifest["source"]["codexCommit"] == "npm:@openai/codex@0.180.0"
     baseline_raw = (PROFILES / "rust-v0.169.0.json").read_bytes()
     assert hashlib.sha256(baseline_raw).hexdigest() == manifest["source"]["baselineProfilesSha256"]["rust-v0.169.0"]
     fresh = {model for model, row in manifest["models"].items() if row["sourceCodexTag"] == PROFILE}

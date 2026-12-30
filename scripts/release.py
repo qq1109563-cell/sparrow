@@ -176,7 +176,7 @@ class GitHub:
                 for arch in ("amd64", "arm64"):
                     names = {f"sparrow-candidate-{commit}-{arch}", f"parrot-candidate-{commit}-{arch}"}
                     if not any(a.get("name") in names and not a.get("expired") for a in artifacts):
-                        raise ReleaseError("cloud", f"Missing or expired candidate receipt: {name}; rebuild the candidate, not the publication")
+                        raise ReleaseError("cloud", f"Missing or expired candidate receipt: sparrow-candidate-{commit}-{arch}; rebuild the candidate, not the publication")
                 return run
         raise ReleaseError("cloud", f"No successful candidate quality/build workflow for {commit}")
 
@@ -868,12 +868,9 @@ sys.exit(bool(missing))'''
                 raise ReleaseError("cleanup", "Candidate is not owned by the selected rehearsal run")
         owned = {tag for sha in commits for tag in
                  (f"candidate-{sha}-amd64", f"candidate-{sha}-arm64", f"rehearsal-{sha}")}
-        owner = self.state["repository"].split('/')[0]
-        package = self.state["repository"].split('/')[-1]
-        if self.state.get("owner_type") == "Organization":
-            base = f"/orgs/{owner}/packages/container/{package}"
-        else:
-            base = f"/users/{owner}/packages/container/{package}"
+        owner, _, package = self.state["repository"].partition('/')
+        scope = "orgs" if self.state.get("owner_type") == "Organization" else "users"
+        base = f"/{scope}/{owner}/packages/container/{package}"
         deleted = []
         # Collect before deletion so pagination cannot shift under our own deletes.
         selected = []
