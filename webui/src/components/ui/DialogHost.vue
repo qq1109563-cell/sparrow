@@ -55,6 +55,11 @@ function ok(): void {
 
 <style scoped>
 .detail {
+  margin: 2px 0 14px;
+  padding: 11px 12px;
+  border: 0.5px solid color-mix(in srgb, var(--text-1) 8%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--fill-2) 58%, transparent);
   font-size: 13px;
   line-height: 1.6;
   color: var(--text-2);
@@ -69,15 +74,21 @@ function ok(): void {
   width: 100%;
   height: 32px;
   padding: 0 10px;
-  border: 0;
+  border: 0.5px solid color-mix(in srgb, var(--text-1) 11%, transparent);
   outline: 0;
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 0.5px var(--border-strong);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-sunken) 72%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 0 1px 2px color-mix(in srgb, #000 5%, transparent);
   font-size: 13px;
+  transition: box-shadow 0.2s var(--ease-out), border-color 0.2s var(--ease-out), background 0.2s var(--ease-out);
+}
+.field::placeholder {
+  color: var(--text-3);
 }
 .field:focus {
-  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  background: color-mix(in srgb, var(--surface-sunken) 92%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 32%, transparent), 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .area {
   height: auto;

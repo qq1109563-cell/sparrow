@@ -95,7 +95,10 @@ defineExpose({ reload: load })
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 0.5px solid var(--hairline);
+  border-top: 1px solid var(--hairline);
+  border-radius: 14px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface-sunken) 60%, transparent);
   transition: opacity 0.2s;
 }
 .list.dim {
@@ -105,7 +108,7 @@ li {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 14px;
+  padding: 11px 14px;
   border-bottom: 0.5px solid var(--hairline);
   cursor: pointer;
 }
@@ -113,7 +116,7 @@ li:last-child {
   border-bottom: 0;
 }
 li:hover {
-  background: var(--fill-3);
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--fill-3));
 }
 li.sel {
   background: var(--accent-soft);

@@ -211,7 +211,7 @@ onMounted(() => {
     <p v-if="res.error.value" class="err">MCP 设置加载失败：{{ errorTitle(res.error.value) }}</p>
 
     <div class="top">
-      <Card title="服务状态">
+      <Card class="mcp-card status-card" title="服务状态">
         <template #icon><Plug /></template>
         <template #actions>
           <Switch :model-value="data?.enabled" :loading="busy === 'service'" :disabled="!data" label="MCP 总开关" @update:model-value="toggleService" />
@@ -244,22 +244,28 @@ onMounted(() => {
         </template>
       </Card>
 
-      <Card title="接入方式" subtitle="在 MCP 客户端里填入以下配置，把 <Sparrow API Key> 换成开启了 MCP 的 Key">
+      <Card class="mcp-card config-card" title="接入方式" subtitle="在 MCP 客户端里填入以下配置，把 <Sparrow API Key> 换成开启了 MCP 的 Key">
         <template #icon><Puzzle /></template>
         <p class="lbl">HTTP 客户端（Claude Code / Cursor 等）</p>
         <div class="code">
+          <div class="code-head">
+            <span class="code-caption">mcp.json</span>
+            <CopyText class="copy-pill" :text="configJson" display="复制" />
+          </div>
           <pre>{{ configJson }}</pre>
-          <CopyText class="cp" :text="configJson" display="" />
         </div>
         <p class="lbl">不支持 HTTP 的客户端，用 mcp-remote 桥接</p>
         <div class="code">
+          <div class="code-head">
+            <span class="code-caption">终端命令</span>
+            <CopyText class="copy-pill" :text="bridgeCmd" display="复制" />
+          </div>
           <pre>{{ bridgeCmd }}</pre>
-          <CopyText class="cp" :text="bridgeCmd" display="" />
         </div>
       </Card>
     </div>
 
-    <Card title="工具" subtitle="关闭后，所有客户端都无法调用该工具；单个 Key 能用哪些工具在「下游 API Key」里设置">
+    <Card class="mcp-card tools-card" title="工具" subtitle="关闭后，所有客户端都无法调用该工具；单个 Key 能用哪些工具在「下游 API Key」里设置">
       <template #icon><Puzzle /></template>
       <div v-if="!data" class="tools"><Skeleton v-for="t in TOOLS" :key="t.name" h="84px" r="10px" /></div>
       <div v-else class="tools">
@@ -269,7 +275,10 @@ onMounted(() => {
             <p class="tn">{{ t.label }} <span class="mono faint">{{ t.name }}</span></p>
             <p class="td">{{ t.desc }}</p>
           </div>
-          <Switch :model-value="Boolean(data.tools[t.name])" :loading="busy === t.name" :label="t.label" @update:model-value="(v: boolean) => toggleTool(t.name, v)" />
+          <div class="tool-toggle">
+            <span>{{ data.tools[t.name] ? '已启用' : '已关闭' }}</span>
+            <Switch :model-value="Boolean(data.tools[t.name])" :loading="busy === t.name" :label="t.label" @update:model-value="(v: boolean) => toggleTool(t.name, v)" />
+          </div>
         </div>
       </div>
       <p v-if="data && !data.enabled" class="note">MCP 总开关已关闭，工具开关暂不生效。</p>
@@ -403,6 +412,16 @@ onMounted(() => {
   gap: 16px;
   align-items: stretch;
 }
+.mcp-card {
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--border) 68%, var(--accent) 32%);
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent-soft) 12%);
+  box-shadow: 0 18px 44px color-mix(in srgb, var(--text) 7%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 38%, transparent);
+}
+.config-card {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 88%, var(--accent-soft) 12%), color-mix(in srgb, var(--surface-raised) 92%, var(--blue) 8%));
+}
+.config-card :deep(.card-body) { gap: 14px; }
 .bottom {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
 }
@@ -510,17 +529,40 @@ dd {
 }
 .code {
   display: flex;
-  align-items: flex-start;
-  gap: 4px;
+  flex-direction: column;
+  gap: 0;
+  padding: 10px;
+  border: 0.5px solid color-mix(in srgb, var(--border) 72%, var(--accent) 28%);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft) 22%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 36%, transparent);
 }
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 7px;
+}
+.code-caption { color: var(--text-3); font-size: 10.5px; }
+.copy-pill {
+  flex-shrink: 0;
+  padding: 0 9px;
+  border-radius: 999px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 78%, transparent);
+}
+.copy-pill :deep(.t) { font-family: var(--font-sans); font-size: 11px; font-weight: 600; }
+.copy-pill :deep(.b) { width: 18px; height: 18px; color: currentColor; }
+.copy-pill :deep(.b:hover) { background: transparent; }
 .code pre {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  padding: 3px 4px 2px;
+  background: transparent;
+  box-shadow: none;
   font-family: var(--font-mono);
   font-size: 11.5px;
   line-height: 1.55;
@@ -542,12 +584,14 @@ dd {
   align-items: center;
   gap: 12px;
   height: 100%;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
-  transition: opacity 0.2s;
+  padding: 13px 14px;
+  border: 0.5px solid color-mix(in srgb, var(--border) 76%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-raised) 86%, var(--accent-soft) 14%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent);
+  transition: opacity 0.2s, border-color 0.2s, transform 0.2s;
 }
+.tool:hover { border-color: color-mix(in srgb, var(--accent) 36%, var(--border)); transform: translateY(-1px); }
 .tool.off .ti {
   color: var(--text-3);
   background: var(--fill-2);
@@ -582,6 +626,15 @@ dd {
   font-size: 11.5px;
   color: var(--text-3);
 }
+.tool-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  color: var(--text-3);
+  font-size: 10.5px;
+}
+.tool:not(.off) .tool-toggle { color: var(--green); }
 .note {
   margin-top: 10px;
   font-size: 12px;

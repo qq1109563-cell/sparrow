@@ -75,16 +75,18 @@ function invertVisible(): void {
 
 <style scoped>
 .cl {
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 0.5px var(--border-strong);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
 .bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px;
+  gap: 6px;
+  padding: 9px 10px;
+  background: var(--surface-sunken);
   border-bottom: 0.5px solid var(--hairline);
 }
 .search {
@@ -92,8 +94,17 @@ function invertVisible(): void {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
+  min-width: 100px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0.5px solid var(--border);
+  border-radius: 999px;
   background: var(--bg-elev);
+  transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+}
+.search:focus-within {
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .search svg {
   width: 13px;
@@ -109,48 +120,71 @@ function invertVisible(): void {
   font-size: 12.5px;
 }
 .count {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--fill-2);
   font-size: 11px;
   color: var(--text-3);
   margin-left: auto;
 }
 .bar button {
+  padding: 5px 8px;
+  border-radius: 999px;
   font-size: 12px;
   color: var(--accent);
   white-space: nowrap;
+  transition: background 0.18s var(--ease-out), transform 0.18s var(--ease-spring);
+}
+.bar button:hover {
+  background: var(--accent-soft);
+}
+.bar button:active {
+  transform: scale(0.94);
 }
 .list {
   overflow-y: auto;
-  padding: 4px;
+  padding: 7px;
 }
 .item {
   display: flex;
   align-items: center;
   gap: 9px;
   width: 100%;
-  min-height: 30px;
-  padding: 4px 8px;
-  border-radius: 6px;
+  min-height: 40px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
   text-align: left;
+  transition: background 0.18s var(--ease-out), transform 0.18s var(--ease-spring);
 }
 .item:hover:not(:disabled) {
   background: var(--fill-3);
+}
+.item:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.item.on {
+  background: var(--accent-soft);
 }
 .item:disabled {
   opacity: 0.45;
 }
 .box {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
+  width: 19px;
+  height: 19px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 6px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  background: var(--fill-2);
   color: #fff;
+  transition: background 0.2s var(--ease-out), border-color 0.2s var(--ease-out), transform 0.2s var(--ease-spring);
 }
 .on .box {
-  background: var(--accent);
+  border-color: transparent;
+  background: linear-gradient(145deg, var(--blue), var(--accent));
   box-shadow: none;
+  transform: scale(1.04);
 }
 .box svg {
   width: 12px;
@@ -174,9 +208,12 @@ function invertVisible(): void {
   color: var(--text-3);
 }
 .none {
-  padding: 16px;
+  padding: 22px 16px;
   text-align: center;
   font-size: 12px;
   color: var(--text-3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .search, .bar button, .item, .box { transition: none; }
 }
 </style>

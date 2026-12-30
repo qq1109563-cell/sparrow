@@ -160,10 +160,16 @@ function jobName(id: string): string {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 4px 0 6px;
+  margin: 16px 0 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
+  background: color-mix(in srgb, var(--fill-3) 68%, transparent);
+}
+.sub:first-of-type {
+  margin-top: 4px;
 }
 .sub + * {
   margin-bottom: 14px;
@@ -188,10 +194,13 @@ function jobName(id: string): string {
   display: grid;
   align-items: center;
   column-gap: 12px;
-  min-height: 38px;
-  padding: 6px 0;
+  min-height: 48px;
+  padding: 8px 0;
   font-size: 12.5px;
   border-bottom: 0.5px solid var(--hairline);
+}
+.tr:not(.th):hover {
+  background: color-mix(in srgb, var(--fill-3) 30%, transparent);
 }
 .tr:last-child {
   border-bottom: 0;

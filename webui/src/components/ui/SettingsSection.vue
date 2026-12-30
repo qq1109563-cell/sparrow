@@ -40,13 +40,13 @@ const emit = defineEmits<{ save: []; reset: [] }>()
 
 <style scoped>
 .sec {
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--card-highlight), inset 0 0 0 0.5px var(--border);
+  min-width: 0;
+  border-radius: var(--radius-lg, 20px);
+  background: transparent;
   transition: box-shadow 0.2s;
 }
 .sec.dirty {
-  box-shadow: var(--card-highlight), inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent);
+  box-shadow: none;
 }
 .head {
   display: flex;
@@ -54,17 +54,21 @@ const emit = defineEmits<{ save: []; reset: [] }>()
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 16px 18px 4px;
+  padding: 0 8px 9px;
 }
 .titles {
   min-width: 0;
 }
 h3 {
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+  color: var(--text-3);
 }
 .desc {
-  margin-top: 3px;
+  margin-top: 5px;
   font-size: 12px;
   line-height: 1.5;
   color: var(--text-3);
@@ -76,7 +80,24 @@ h3 {
   gap: 6px;
 }
 .body {
-  padding: 6px 18px 12px;
+  padding: 4px 18px 12px;
+  border: 0.5px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: var(--radius-lg, 20px);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.035), 0 10px 26px -20px rgba(0, 0, 0, 0.28),
+    var(--glass-specular);
+  -webkit-backdrop-filter: blur(18px) saturate(1.08);
+  backdrop-filter: blur(18px) saturate(1.08);
+}
+.body :deep(.field.inline) {
+  margin-inline: -6px;
+  padding-inline: 12px;
+}
+.body :deep(.field.inline:last-child) {
+  border-bottom: 0;
+}
+.sec.dirty .body {
+  border-radius: var(--radius-lg, 20px) var(--radius-lg, 20px) 0 0;
 }
 .foot {
   position: sticky;
@@ -87,9 +108,13 @@ h3 {
   gap: 8px;
   padding: 10px 14px;
   border-top: 0.5px solid var(--hairline);
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-  background: var(--popover);
-  backdrop-filter: blur(16px);
+  border: 0.5px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-top-color: var(--hairline);
+  border-radius: 0 0 var(--radius-lg, 20px) var(--radius-lg, 20px);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  box-shadow: var(--glass-specular);
+  -webkit-backdrop-filter: blur(18px) saturate(1.08);
+  backdrop-filter: blur(18px) saturate(1.08);
 }
 .note {
   margin-right: auto;

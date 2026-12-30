@@ -147,28 +147,37 @@ async function run(): Promise<void> {
 .tester {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 22px;
+  gap: 16px;
   align-items: start;
 }
 .input {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  padding: 15px;
+  border-radius: 18px;
+  border: 0.5px solid var(--glass-border, var(--hairline));
+  background: linear-gradient(145deg, var(--glass-bg-strong, var(--surface-raised)), var(--glass-bg, var(--surface-raised)));
+  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
 }
 .examples {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  padding-bottom: 3px;
   font-size: 12px;
 }
 .ex-label {
   color: var(--text-3);
 }
 .ex {
-  padding: 3px 9px;
-  border-radius: 7px;
-  background: var(--fill-2);
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 0.5px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
   color: var(--text-2);
   cursor: pointer;
 }
@@ -189,12 +198,19 @@ async function run(): Promise<void> {
   position: sticky;
   top: 0;
   min-width: 0;
+  padding: 15px;
+  border-radius: 18px;
+  border: 0.5px solid var(--glass-border, var(--hairline));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--blue) 4%, var(--glass-bg-strong, var(--surface-raised))), var(--glass-bg, var(--surface-raised)));
+  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
 }
 .cta {
   margin-top: 14px;
   padding: 12px 14px;
-  border-radius: 12px;
-  border: 0.5px dashed var(--border);
+  border-radius: 13px;
+  border: 0.5px solid var(--accent-line, var(--border));
+  background: var(--accent-soft, var(--fill-2));
   display: flex;
   align-items: center;
   justify-content: space-between;

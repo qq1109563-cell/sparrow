@@ -50,5 +50,12 @@ watch(
 .echart {
   width: 100%;
   min-width: 0;
+  position: relative;
+  overflow: hidden;
+  border: 0.5px solid color-mix(in srgb, var(--glass-border) 54%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface-sunken) 68%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent);
+  isolation: isolate;
 }
 </style>

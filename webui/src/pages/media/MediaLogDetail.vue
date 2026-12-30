@@ -114,7 +114,7 @@ const rows = computed(() => {
     <p v-if="error" class="err"><TriangleAlert /> {{ error }}</p>
     <div v-else-if="!data" class="skl"><Skeleton h="22px" w="50%" /><Skeleton h="160px" r="10px" /><Skeleton h="120px" r="10px" /></div>
     <template v-else>
-      <div class="hero">
+      <div class="hero detail-hero">
         <Badge :tone="statusTone(data.status) === 'neutral' ? 'neutral' : statusTone(data.status)" dot>{{ statusLabel(data.status) }}</Badge>
         <Badge>{{ mediaLabel(data.mediaType) }}{{ actionLabel(data.action) }}</Badge>
         <Badge tone="purple">{{ providerLabel(data.provider) }}</Badge>
@@ -127,7 +127,7 @@ const rows = computed(() => {
         <span class="mono">{{ data.progress !== null && data.progress !== undefined ? `${Math.round(data.progress)}%` : '等待中' }}</span>
       </div>
 
-      <dl class="links">
+      <dl class="links detail-links">
         <div>
           <dt>模型</dt>
           <dd><button v-if="data.model" type="button" class="lk mono" @click="openModel(data.model)">{{ data.model }}</button><span v-else>—</span></dd>
@@ -155,13 +155,13 @@ const rows = computed(() => {
         <p class="error-box">{{ data.error }}</p>
       </DetailSection>
 
-      <DetailSection title="产物" :note="artifacts.length ? `${artifacts.length} 个文件` : undefined">
+      <DetailSection class="detail-section" title="产物" :note="artifacts.length ? `${artifacts.length} 个文件` : undefined">
         <div v-if="artLoading" class="gallery"><Skeleton h="140px" r="10px" /><Skeleton h="140px" r="10px" /></div>
         <p v-else-if="artError" class="faint small">{{ artError }}</p>
         <p v-else-if="!artifacts.length" class="faint small">
           {{ data.status === 'success' ? '没有缓存的媒体文件（可能未开启缓存，或已按保留策略清理）。' : '任务完成后，缓存的媒体文件会显示在这里。' }}
         </p>
-        <div v-else class="gallery">
+        <div v-else class="gallery photo-gallery">
           <figure v-for="a in artifacts" :key="a.id" class="art">
             <video v-if="a.mediaType === 'video'" :src="url(a)" controls preload="metadata" playsinline />
             <button v-else-if="!broken.has(a.id)" type="button" class="thumb" title="放大查看" @click="preview = a">
@@ -179,7 +179,7 @@ const rows = computed(() => {
         </div>
       </DetailSection>
 
-      <DetailSection title="详细信息">
+      <DetailSection class="detail-section" title="详细信息">
         <dl class="kv">
           <div v-for="r in rows" :key="r.k">
             <dt>{{ r.k }}</dt>
@@ -271,8 +271,11 @@ const rows = computed(() => {
   gap: 6px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  background: color-mix(in srgb, var(--surface-raised) 72%, var(--fill-3));
+  border: 0.5px solid color-mix(in srgb, var(--border) 68%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 46%, transparent), 0 12px 32px -28px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 .links div {
   display: flex;
@@ -333,6 +336,11 @@ const rows = computed(() => {
 }
 .art {
   margin: 0;
+  padding: 8px;
+  border-radius: calc(var(--radius-lg) + 2px);
+  background: color-mix(in srgb, var(--surface-raised) 74%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--border) 70%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 52%, transparent), 0 14px 28px -26px rgba(0, 0, 0, 0.7);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -347,6 +355,11 @@ const rows = computed(() => {
   box-shadow: inset 0 0 0 0.5px var(--border);
   object-fit: contain;
   overflow: hidden;
+  transition: transform 0.22s var(--ease-out), box-shadow 0.22s ease;
+}
+.art:hover {
+  transform: translateY(-2px) scale(1.012);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 58%, transparent), 0 20px 34px -26px rgba(0, 0, 0, 0.72);
 }
 .art video {
   aspect-ratio: 16 / 10;
@@ -386,6 +399,7 @@ const rows = computed(() => {
 }
 .thumb:hover .zoom {
   opacity: 1;
+  transform: scale(1.06);
 }
 .thumb.none {
   gap: 4px;
@@ -439,6 +453,24 @@ figcaption {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 16px;
+}
+.detail-section {
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-raised) 70%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--border) 62%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 44%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .art video,
+  .thumb,
+  .art {
+    transition: none;
+  }
+  .art:hover,
+  .thumb:hover .zoom {
+    transform: none;
+  }
 }
 .kv .full {
   grid-column: 1 / -1;

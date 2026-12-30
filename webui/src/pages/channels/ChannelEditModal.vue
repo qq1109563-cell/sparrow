@@ -112,35 +112,39 @@ async function save(): Promise<void> {
 <template>
   <Modal :open="open" title="编辑渠道" :subtitle="channel.name" width="md" :dismissible="!saving" @close="emit('close')">
     <div class="form">
-      <Field label="名称" required :error="nameError">
-        <TextInput v-model="name" :invalid="Boolean(nameError)" />
-      </Field>
-      <Field label="地址" required hint="可以填域名、API 根路径，或完整调用路径（会自动拆分出接口路径）" :error="urlError">
-        <TextInput v-model="url" type="url" mono :invalid="Boolean(urlError)" />
-        <p v-if="urlChanged && parsed.path && !urlError" class="small c-green">已识别接口路径 {{ parsed.path }}</p>
-      </Field>
-      <Field label="协议" :hint="protocol !== 'anthropic' && channel.protocol === 'anthropic' ? '切换到 OpenAI 协议会自动关闭 CC 伪装；切换协议不会自动修改地址、密钥或模型。' : '切换协议不会自动修改地址、密钥或模型。'">
-        <Select v-model="protocol" :options="PROTOCOLS.map((p) => ({ value: p.value, label: p.label }))" />
-      </Field>
-      <div v-if="mismatch" class="warn">
-        <TriangleAlert />
-        <div>
-          <p class="small">
-            地址里的接口路径 <b class="mono">{{ effectivePath }}</b> 属于 {{ protocolLabel(mismatch) }}，与所选的 {{ protocolLabel(protocol) }} 不匹配，直接保存会被拒绝。
-          </p>
-          <div class="warn-actions">
-            <Btn size="sm" variant="primary" @click="adoptPathProtocol">改用 {{ protocolLabel(mismatch) }}</Btn>
-            <Btn size="sm" @click="dropPath">保持 {{ protocolLabel(protocol) }}，只保留基础地址</Btn>
+      <section class="group">
+        <p class="group-title">连接信息</p>
+        <Field label="名称" required :error="nameError">
+          <TextInput v-model="name" :invalid="Boolean(nameError)" />
+        </Field>
+        <Field label="地址" required hint="可以填域名、API 根路径，或完整调用路径（会自动拆分出接口路径）" :error="urlError">
+          <TextInput v-model="url" type="url" mono :invalid="Boolean(urlError)" />
+          <p v-if="urlChanged && parsed.path && !urlError" class="small c-green">已识别接口路径 {{ parsed.path }}</p>
+        </Field>
+        <Field label="协议" :hint="protocol !== 'anthropic' && channel.protocol === 'anthropic' ? '切换到 OpenAI 协议会自动关闭 CC 伪装；切换协议不会自动修改地址、密钥或模型。' : '切换协议不会自动修改地址、密钥或模型。'">
+          <Select v-model="protocol" :options="PROTOCOLS.map((p) => ({ value: p.value, label: p.label }))" />
+        </Field>
+        <div v-if="mismatch" class="warn">
+          <TriangleAlert />
+          <div>
+            <p class="small">
+              地址里的接口路径 <b class="mono">{{ effectivePath }}</b> 属于 {{ protocolLabel(mismatch) }}，与所选的 {{ protocolLabel(protocol) }} 不匹配，直接保存会被拒绝。
+            </p>
+            <div class="warn-actions">
+              <Btn size="sm" variant="primary" @click="adoptPathProtocol">改用 {{ protocolLabel(mismatch) }}</Btn>
+              <Btn size="sm" @click="dropPath">保持 {{ protocolLabel(protocol) }}，只保留基础地址</Btn>
+            </div>
           </div>
         </div>
-      </div>
-      <Field label="密钥" :hint="`当前：${channel.apiKeyMaskedHint || '未配置'}。留空表示不修改；新密钥保存后不会再显示。`" :error="keyError">
-        <TextInput v-model="apiKey" type="password" mono placeholder="不修改" :invalid="Boolean(keyError)" />
-      </Field>
-      <Field label="最大并发" hint="0 表示使用全局默认值；正整数表示同时最多 N 个在途请求，超出会排队">
-        <NumberInput v-model="maxConcurrent" :min="0" :max="100000" integer unit="个" />
-      </Field>
+        <Field label="密钥" :hint="`当前：${channel.apiKeyMaskedHint || '未配置'}。留空表示不修改；新密钥保存后不会再显示。`" :error="keyError">
+          <TextInput v-model="apiKey" type="password" mono placeholder="不修改" :invalid="Boolean(keyError)" />
+        </Field>
+        <Field label="最大并发" hint="0 表示使用全局默认值；正整数表示同时最多 N 个在途请求，超出会排队">
+          <NumberInput v-model="maxConcurrent" :min="0" :max="100000" integer unit="个" />
+        </Field>
+      </section>
       <div class="toggles">
+        <p class="group-title">请求选项</p>
         <Field inline label="CC 伪装" hint="以 Claude Code 客户端的身份请求上游，仅对 Anthropic 协议有意义">
           <Switch v-model="cc" label="CC 伪装" />
         </Field>
@@ -163,24 +167,40 @@ async function save(): Promise<void> {
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+}
+.group,
+.toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 78%, var(--hairline));
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), 0 8px 24px rgba(15, 23, 42, 0.04);
+  backdrop-filter: var(--glass-blur);
+}
+.group-title {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 .small {
   font-size: 12px;
   line-height: 1.5;
 }
 .toggles {
-  display: flex;
-  flex-direction: column;
-  padding: 0 12px;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
+  gap: 0;
 }
 .warn {
   display: flex;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--orange) 20%, transparent);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--orange) 12%, transparent);
 }
 .warn > svg {

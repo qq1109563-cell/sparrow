@@ -103,22 +103,47 @@ const cacheShare = computed(() => {
   grid-template-columns: var(--cols);
   align-items: center;
   column-gap: 14px;
-  padding: 12px 16px 12px 8px;
-  background: var(--surface);
-  border: 0.5px solid var(--border);
+  position: relative;
+  isolation: isolate;
+  padding: 13px 16px 13px 8px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 88%, white 12%), var(--glass-bg));
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background 0.2s var(--ease-out), transform 0.2s var(--ease-spring);
+  overflow: hidden;
+}
+.crow::before {
+  content: '';
+  position: absolute;
+  inset: 0 10% auto 10%;
+  height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, white 84%, var(--accent) 16%), transparent);
+  pointer-events: none;
 }
 .crow:hover {
-  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+  background: var(--surface-hover);
+  box-shadow: var(--glass-specular), var(--shadow-md), inset 0 0 0 0.5px var(--border-strong);
 }
 .crow.selected {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 68%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 36%, var(--surface));
+  box-shadow: var(--glass-specular), var(--shadow-sm), inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .crow.dragging {
-  opacity: 0.55;
+  opacity: 0.88;
+  transform: scale(0.985) rotate(-0.2deg);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-lg), inset 0 0 0 2px var(--accent);
+  cursor: grabbing;
+}
+.crow.dragging::before {
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
 }
 .crow.off .c-who,
 .crow.off .c-use {
@@ -130,6 +155,9 @@ const cacheShare = computed(() => {
 .grip {
   display: grid;
   place-items: center;
+  width: 28px;
+  height: 34px;
+  border-radius: var(--radius-xs);
   color: var(--text-3);
   cursor: grab;
   touch-action: none;
@@ -137,6 +165,10 @@ const cacheShare = computed(() => {
 .grip.disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+.grip:hover:not(.disabled) {
+  color: var(--text);
+  background: var(--accent-soft);
 }
 .grip svg {
   width: 15px;
@@ -168,7 +200,7 @@ const cacheShare = computed(() => {
 .badge {
   max-width: 100%;
   padding: 2px 9px;
-  border-radius: 6px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -252,7 +284,7 @@ const cacheShare = computed(() => {
   gap: 2px;
   height: 30px;
   padding: 0 8px 0 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-pill);
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -262,5 +294,14 @@ const cacheShare = computed(() => {
 .detail svg {
   width: 14px;
   height: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .crow {
+    transition: none;
+  }
+  .crow:hover,
+  .crow.dragging {
+    transform: none;
+  }
 }
 </style>

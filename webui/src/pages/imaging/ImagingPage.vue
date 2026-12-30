@@ -59,12 +59,12 @@ function refreshAll(): void {
       <Btn icon title="刷新" @click="refreshAll"><RefreshCw /></Btn>
     </template>
 
-    <div class="pair">
+    <div class="pair pair-settings">
       <MediaSettingsCard ref="img" kind="image" :model-choices="imageModels" />
       <MediaSettingsCard ref="vid" kind="video" :model-choices="videoModels" />
     </div>
 
-    <div class="pair">
+    <div class="pair pair-sources">
       <SourcesCard ref="imgSrc" kind="image" @changed="onSourcesChanged" />
       <SourcesCard ref="vidSrc" kind="video" @changed="onSourcesChanged" />
     </div>
@@ -79,8 +79,23 @@ function refreshAll(): void {
 .pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: 18px;
   align-items: stretch;
+}
+.pair-settings {
+  position: relative;
+}
+.pair-settings::before {
+  content: "";
+  position: absolute;
+  inset: -10px -14px;
+  z-index: -1;
+  border-radius: 30px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 62%);
+  pointer-events: none;
+}
+.pair-sources {
+  gap: 18px;
 }
 .pair > * {
   height: 100%;

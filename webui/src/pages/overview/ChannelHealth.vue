@@ -182,7 +182,7 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
   overflow-y: auto;
   overflow-x: hidden;
   margin: 0 -8px;
@@ -204,13 +204,16 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
 .item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 8px;
-  border-radius: var(--radius-md);
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
   text-align: left;
 }
 .item:hover {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--surface-hover) 82%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
 }
 .main {
   flex: 1;
@@ -246,6 +249,7 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   width: 48px;
   text-align: right;
   font-size: 13px;
+  letter-spacing: -0.01em;
   font-weight: 650;
   color: var(--text-3);
 }

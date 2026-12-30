@@ -21,15 +21,19 @@ withDefaults(
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 550;
   line-height: 1;
   white-space: nowrap;
   color: var(--tone);
   background: color-mix(in srgb, var(--tone) 14%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--tone) 28%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
 }
 .mono {
   font-family: var(--font-mono);
@@ -44,7 +48,8 @@ withDefaults(
 }
 .t-neutral {
   --tone: var(--text-2);
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--fill-2) 90%, transparent);
+  border-color: var(--border);
 }
 .t-blue { --tone: var(--blue); }
 .t-green { --tone: var(--green); }

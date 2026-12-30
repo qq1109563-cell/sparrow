@@ -313,7 +313,11 @@ function toggle(key: string): void {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
+  margin: 0 0 14px;
+  padding: 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--fill-3) 70%, transparent);
 }
 .spacer {
   flex: 1;
@@ -324,7 +328,11 @@ function toggle(key: string): void {
 }
 .chart-box {
   position: relative;
-  height: 280px;
+  height: 300px;
+  padding: 8px 6px 2px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-sunken) 58%, transparent);
   transition: opacity 0.2s;
 }
 .chart-box.dim {
@@ -337,7 +345,7 @@ function toggle(key: string): void {
 }
 .legend {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 14px 0 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -348,7 +356,10 @@ function toggle(key: string): void {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  height: 26px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--fill-3) 55%, transparent);
   font-size: 12px;
 }
 .legend li.off {

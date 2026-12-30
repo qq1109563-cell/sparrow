@@ -100,16 +100,16 @@ defineExpose({ reset, dirty, draft })
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 4px 6px 4px 4px;
+  min-height: 48px;
+  padding: 6px 8px 6px 6px;
   border-bottom: 0.5px solid var(--hairline);
-  border-radius: 0;
+  border-radius: 12px;
 }
 .item:last-child {
   border-bottom-color: transparent;
 }
 .item:hover {
-  background: var(--fill-3);
+  background: color-mix(in srgb, var(--accent) 5%, var(--fill-3));
 }
 .item.dragging {
   opacity: 0.4;
@@ -137,12 +137,12 @@ defineExpose({ reset, dirty, draft })
   height: 14px;
 }
 .rank {
-  min-width: 22px;
-  height: 20px;
+  min-width: 26px;
+  height: 24px;
   padding: 0 4px;
   display: grid;
   place-items: center;
-  border-radius: 5px;
+  border-radius: 8px;
   font-size: 11px;
   color: var(--text-2);
   background: var(--fill-2);
@@ -195,8 +195,9 @@ defineExpose({ reset, dirty, draft })
   justify-content: flex-end;
   gap: 8px;
   padding: 8px 10px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-radius: 14px;
+  border: 0.5px solid color-mix(in srgb, var(--accent) 18%, var(--hairline));
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
 }
 .note {
   flex: 1;

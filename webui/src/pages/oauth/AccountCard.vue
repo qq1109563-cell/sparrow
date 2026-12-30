@@ -113,19 +113,23 @@ const projection = computed(() => card.value?.weeklyProjection || null)
   gap: 9px;
   min-width: 0;
   padding: 13px 14px 10px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  border: 0.5px solid var(--border);
-  box-shadow: var(--card-highlight), var(--shadow-sm);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-raised) 76%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--border-strong) 72%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 58%, transparent), var(--shadow-sm);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  backdrop-filter: blur(22px) saturate(135%);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s var(--ease-out);
 }
 .ac:hover {
-  background: var(--surface-hover);
-  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--surface-hover) 84%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border-strong));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 68%, transparent), var(--shadow-md);
+  transform: translateY(-1px);
 }
 .ac.selected {
   border-color: color-mix(in srgb, var(--accent) 60%, transparent);
@@ -135,6 +139,10 @@ const projection = computed(() => card.value?.weeklyProjection || null)
   opacity: 0.55;
   border-style: dashed;
   border-color: var(--accent);
+}
+.ac:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  outline-offset: 3px;
 }
 .ac.dim .top,
 .ac.dim .usage,
@@ -263,8 +271,9 @@ const projection = computed(() => card.value?.weeklyProjection || null)
   flex-direction: column;
   gap: 3px;
   padding: 8px 10px;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--fill-3) 78%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 35%, transparent);
 }
 .lrow {
   display: flex;
@@ -340,6 +349,11 @@ const projection = computed(() => card.value?.weeklyProjection || null)
   .moves {
     display: flex;
     margin-left: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac {
+    transition: none;
   }
 }
 </style>

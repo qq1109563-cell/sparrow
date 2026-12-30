@@ -13,8 +13,12 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  border: 0.5px solid color-mix(in srgb, var(--glass-border) 68%, var(--border));
+  border-radius: 18px;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  overflow: hidden;
 }
 </style>

@@ -64,6 +64,10 @@ defineExpose({ states })
       </span>
       <Btn size="sm" variant="primary" :loading="runningAll" :disabled="busy || !models.length" @click="testAll"><Play /> 测试全部</Btn>
     </div>
+    <div class="progress-track" role="progressbar" :aria-valuenow="summary.ok + summary.fail" :aria-valuemax="models.length">
+      <span class="progress-fill ok" :style="{ width: `${models.length ? (summary.ok / models.length) * 100 : 0}%` }" />
+      <span class="progress-fill fail" :style="{ width: `${models.length ? (summary.fail / models.length) * 100 : 0}%` }" />
+    </div>
     <ul class="list">
       <li v-for="m in models" :key="m.real" :class="states[m.real]?.status || 'idle'">
         <div class="row">
@@ -76,6 +80,7 @@ defineExpose({ states })
           <button v-if="linkModels" type="button" class="name mono truncate link" @click="openModel(m.alias)">{{ m.alias }}</button>
           <span v-else class="name mono truncate">{{ m.alias }}</span>
           <span v-if="states[m.real]?.ms != null" class="ms mono">{{ states[m.real].ms }}ms</span>
+          <span class="status-pill" :class="states[m.real]?.status || 'idle'">{{ states[m.real]?.status === 'ok' ? '通过' : states[m.real]?.status === 'fail' ? '失败' : states[m.real]?.status === 'running' ? '探测中' : '待测试' }}</span>
           <Btn size="sm" variant="ghost" :disabled="busy" @click="test(m.real)">测试</Btn>
         </div>
         <p v-if="states[m.real]?.reason" class="reason">{{ states[m.real].reason }}</p>
@@ -98,10 +103,30 @@ defineExpose({ states })
   gap: 8px;
   font-size: 12px;
 }
+.progress-track {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--track);
+}
+.progress-fill {
+  display: block;
+  min-width: 0;
+  border-radius: inherit;
+  transition: width 220ms var(--ease-out);
+}
+.progress-fill.ok {
+  background: linear-gradient(90deg, var(--teal), var(--green));
+}
+.progress-fill.fail {
+  background: var(--red);
+}
 .list {
   list-style: none;
   margin: 0;
-  padding: 4px;
+  padding: 5px;
   border-radius: var(--radius-md);
   background: var(--fill-3);
   box-shadow: inset 0 0 0 0.5px var(--hairline);
@@ -109,8 +134,12 @@ defineExpose({ states })
   overflow-y: auto;
 }
 li {
-  padding: 3px 6px;
-  border-radius: 6px;
+  padding: 4px 7px;
+  border-radius: var(--radius-xs);
+  transition: background 160ms ease;
+}
+li:hover {
+  background: var(--surface-hover);
 }
 li + li {
   border-top: 0.5px solid var(--hairline);
@@ -160,6 +189,27 @@ li + li {
 .ms {
   font-size: 11.5px;
   color: var(--text-2);
+}
+.status-pill {
+  min-width: 42px;
+  padding: 3px 7px;
+  border-radius: var(--radius-pill);
+  text-align: center;
+  font-size: 10.5px;
+  color: var(--text-3);
+  background: var(--fill-2);
+}
+.status-pill.ok {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+}
+.status-pill.fail {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+}
+.status-pill.running {
+  color: var(--blue);
+  background: var(--accent-soft);
 }
 .reason,
 .note {

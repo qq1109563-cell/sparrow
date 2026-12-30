@@ -40,7 +40,7 @@ const parts = computed(() => {
 
 <style scoped>
 .wrap {
-  height: 262px;
+  height: 274px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -55,7 +55,8 @@ const parts = computed(() => {
   color: var(--text-3);
 }
 .total b {
-  font-size: 24px;
+  font-size: 28px;
+  letter-spacing: -0.04em;
   font-weight: 700;
   color: var(--text);
 }
@@ -92,8 +93,8 @@ const parts = computed(() => {
   color: var(--text-3);
 }
 .bar {
-  height: 6px;
-  border-radius: 3px;
+  height: 8px;
+  border-radius: 4px;
   background: var(--track);
   overflow: hidden;
 }

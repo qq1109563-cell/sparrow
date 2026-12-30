@@ -26,20 +26,35 @@ const tone = computed(() => {
 
 <style scoped>
 .meter {
-  height: 6px;
+  position: relative;
+  height: 8px;
   border-radius: 999px;
   background: var(--track);
+  box-shadow: inset 0 0 0 0.5px var(--border);
   overflow: hidden;
 }
 .meter span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  transition: width 0.6s var(--ease-out);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.28), 0 0 8px rgba(0, 122, 255, 0.14);
+  transition: width 0.65s var(--ease-out), background 0.25s var(--ease-out);
+}
+.meter span::after {
+  content: '';
+  display: block;
+  width: 34%;
+  height: 100%;
+  margin-left: auto;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18));
 }
 .ok span { background: linear-gradient(90deg, var(--teal), var(--blue)); }
 .left span { background: var(--green); }
 .warn span { background: linear-gradient(90deg, var(--yellow), var(--orange)); }
 .danger span { background: linear-gradient(90deg, var(--orange), var(--red)); }
 .idle span { background: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .meter span { transition: none; }
+}
 </style>

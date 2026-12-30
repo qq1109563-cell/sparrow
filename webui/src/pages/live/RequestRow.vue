@@ -191,20 +191,24 @@ const costKind = computed(() => {
   column-gap: 12px;
   row-gap: 6px;
   width: 100%;
-  padding: 9px 16px;
+  padding: 11px 16px;
   text-align: left;
   font-size: 13px;
-  background: var(--surface);
-  border: 0.5px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, var(--accent) 8%);
+  border: 0.5px solid color-mix(in srgb, var(--border) 78%, var(--accent) 22%);
   border-radius: var(--radius-lg);
-  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 8px 20px rgba(15, 23, 42, 0.035);
+  transition: border-color 0.18s, background 0.18s, box-shadow 0.18s, transform 0.18s;
 }
 .row:hover {
-  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
 }
 .row.selected {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 72%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent), 0 10px 24px rgba(15, 23, 42, 0.08);
 }
 .row.fresh {
   animation: fresh 1.6s var(--ease-out);
@@ -215,7 +219,8 @@ const costKind = computed(() => {
   }
 }
 .row.failed {
-  border-color: color-mix(in srgb, var(--red) 28%, var(--border));
+  border-color: color-mix(in srgb, var(--red) 34%, var(--border));
+  background: color-mix(in srgb, var(--surface) 94%, var(--red) 6%);
 }
 .row > span {
   min-width: 0;
@@ -325,8 +330,8 @@ const costKind = computed(() => {
   align-items: center;
   gap: 5px;
   align-self: flex-start;
-  height: 22px;
-  padding: 0 9px;
+  height: 24px;
+  padding: 0 10px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
@@ -435,7 +440,7 @@ const costKind = computed(() => {
 }
 .c-lat {
   position: relative;
-  padding-left: 10px;
+  padding-left: 12px;
   gap: 1px !important;
 }
 .c-lat::before {
@@ -475,7 +480,7 @@ const costKind = computed(() => {
   flex-direction: row !important;
   align-items: center;
   gap: 6px !important;
-  padding: 6px 10px;
+  padding: 7px 10px;
   border-radius: 8px;
   font-size: 12px;
   color: var(--text-red);

@@ -240,42 +240,71 @@ const emptyText = computed(() =>
   margin-bottom: 10px;
 }
 .list {
+  position: relative;
   list-style: none;
-  margin: 0;
-  padding: 0;
+  margin: 2px 0 0;
+  padding: 4px 0 4px 18px;
   transition: opacity 0.2s;
+}
+.list::before {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 5px;
+  width: 1px;
+  content: '';
+  background: color-mix(in srgb, var(--accent) 20%, var(--hairline));
 }
 .list.dim {
   opacity: 0.6;
 }
 .inc {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 0.5px solid var(--hairline);
+  gap: 14px;
+  min-height: 72px;
+  margin: 8px 0;
+  padding: 13px 14px 13px 16px;
+  border: 0.5px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-raised) 74%, transparent);
+  box-shadow: var(--glass-specular), 0 4px 14px color-mix(in srgb, #000 5%, transparent);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), border-color 0.18s;
 }
-.inc:last-child {
-  border-bottom: 0;
+.inc:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--glass-border));
+  box-shadow: var(--glass-specular), var(--shadow-md);
 }
 .imp {
-  align-self: stretch;
-  width: 3px;
+  position: relative;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
   border-radius: 2px;
   flex-shrink: 0;
+  border-radius: 50%;
   background: var(--text-3);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--text-3) 13%, transparent);
 }
 .imp.t-orange {
   background: var(--orange);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--orange) 15%, transparent);
 }
 .imp.t-red {
   background: var(--red);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 15%, transparent);
 }
 .imp.t-purple {
   background: var(--purple);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--purple) 15%, transparent);
 }
 .imp.t-blue {
   background: var(--blue);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 15%, transparent);
 }
 .main {
   flex: 1;
@@ -298,10 +327,13 @@ const emptyText = computed(() =>
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 12px;
-  margin-top: 4px;
+  gap: 4px 12px;
+  margin-top: 5px;
   font-size: 12px;
   color: var(--text-2);
+}
+.meta :deep(.badge) {
+  border-radius: var(--radius-pill);
 }
 .muted-tag {
   display: inline-flex;
@@ -353,8 +385,16 @@ const emptyText = computed(() =>
   gap: 8px;
 }
 @container (max-width: 640px) {
+  .list {
+    padding-left: 0;
+  }
+  .list::before {
+    display: none;
+  }
   .inc {
     flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px;
   }
   .name {
     white-space: normal;

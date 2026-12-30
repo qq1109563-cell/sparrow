@@ -96,21 +96,22 @@ const usage = computed(() => toUsage(props.k.monthStats))
 .kc {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 11px;
   height: 100%;
   min-width: 0;
-  padding: 14px 14px 14px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--card-highlight), inset 0 0 0 0.5px var(--border);
+  padding: 16px 16px 15px 18px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 93%, var(--accent-soft)), var(--surface));
+  box-shadow: var(--shadow-sm), inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 42%, transparent), inset 0 0 0 0.5px var(--border);
   cursor: pointer;
-  transition: background 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;
+  transition: background 0.2s ease, box-shadow 0.2s ease, opacity 0.15s, transform 0.2s var(--ease-out);
 }
 .kc:hover {
-  background: var(--surface-hover);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-hover) 92%, var(--accent-soft)), var(--surface-hover));
+  box-shadow: var(--shadow-md), inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 46%, transparent), inset 0 0 0 0.5px var(--accent-line);
 }
 .kc.selected {
-  box-shadow: var(--card-highlight), inset 0 0 0 1.5px var(--accent);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 13%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 46%, transparent), inset 0 0 0 1.5px var(--accent);
 }
 .kc.dragging {
   opacity: 0.75;
@@ -169,6 +170,10 @@ const usage = computed(() => toUsage(props.k.monthStats))
   flex-wrap: wrap;
   gap: 4px;
 }
+.kc :deep(.badge) {
+  border-radius: 999px;
+  padding-inline: 9px;
+}
 .limit {
   display: flex;
   gap: 8px;
@@ -187,7 +192,7 @@ const usage = computed(() => toUsage(props.k.monthStats))
 }
 .block {
   margin-top: auto;
-  padding-top: 9px;
   border-top: 0.5px solid var(--hairline);
+  padding-top: 11px;
 }
 </style>

@@ -137,6 +137,15 @@ const numOpts = [
   flex-direction: column;
   gap: 14px;
 }
+.form :deep(.field) {
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-sunken) 88%, var(--accent-soft));
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+}
+.form :deep(.field > .label) {
+  font-weight: 650;
+}
 .row {
   display: flex;
   flex-wrap: wrap;

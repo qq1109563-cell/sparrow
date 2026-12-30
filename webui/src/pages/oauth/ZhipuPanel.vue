@@ -223,11 +223,27 @@ function onProjectSaved(): void {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+.cards,
+.hist {
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  box-shadow: inset 0 1px 0 var(--card-highlight);
+}
+:deep(.sb) {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
 .card {
-  padding: 9px 11px;
-  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--card-highlight);
 }
 .k {
   font-size: 11px;

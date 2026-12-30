@@ -20,15 +20,27 @@ withDefaults(
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--tone);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 18%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 18%, transparent), 0 0 7px color-mix(in srgb, var(--tone) 38%, transparent);
 }
 .pulse::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: -2px;
   border-radius: 50%;
-  background: var(--tone);
-  animation: pulse-ring 1.8s var(--ease-out) infinite;
+  border: 1px solid color-mix(in srgb, var(--tone) 72%, transparent);
+  animation: status-dot-pulse 1.8s var(--ease-out) infinite;
+  pointer-events: none;
+}
+@keyframes status-dot-pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.72;
+  }
+  70%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
 }
 .t-green { --tone: var(--green); }
 .t-orange { --tone: var(--orange); }

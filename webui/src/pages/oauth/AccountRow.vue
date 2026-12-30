@@ -165,14 +165,24 @@ function tone(left: number | null): string {
   align-items: center;
   column-gap: 12px;
   padding: 12px 16px 12px 8px;
-  background: var(--surface);
-  border: 0.5px solid var(--border);
-  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-raised) 76%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--border-strong) 72%, transparent);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 58%, transparent), var(--shadow-sm);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  backdrop-filter: blur(20px) saturate(135%);
   cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s, transform 0.15s var(--ease-out);
 }
 .arow:hover {
-  box-shadow: var(--shadow-md);
+  background: color-mix(in srgb, var(--surface-hover) 84%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border-strong));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 68%, transparent), var(--shadow-md);
+  transform: translateY(-1px);
+}
+.arow:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  outline-offset: 3px;
 }
 .arow.selected {
   border-color: var(--accent);
@@ -300,7 +310,11 @@ function tone(left: number | null): string {
 .c-quota {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--fill-3) 72%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 30%, transparent);
 }
 .q {
   display: flex;
@@ -350,15 +364,15 @@ function tone(left: number | null): string {
   color: var(--text-3);
 }
 .bar {
-  height: 6px;
-  border-radius: 3px;
+  height: 8px;
+  border-radius: 999px;
   background: var(--track);
   overflow: hidden;
 }
 .bar span {
   display: block;
   height: 100%;
-  border-radius: 3px;
+  border-radius: inherit;
   background: var(--accent);
 }
 .bar .g { background: var(--green); }
@@ -443,5 +457,10 @@ function tone(left: number | null): string {
 }
 .spin {
   animation: spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arow {
+    transition: none;
+  }
 }
 </style>

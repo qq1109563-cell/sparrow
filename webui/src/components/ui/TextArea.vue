@@ -19,7 +19,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 <style scoped>
 .area {
   height: auto;
-  padding: 8px 10px;
+  min-height: 96px;
+  padding: 10px 12px;
   line-height: 1.5;
   resize: vertical;
 }

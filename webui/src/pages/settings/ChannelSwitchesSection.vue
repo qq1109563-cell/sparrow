@@ -87,6 +87,9 @@ async function save(): Promise<void> {
   color: var(--red);
   background: color-mix(in srgb, var(--red) 9%, transparent);
 }
+.warn {
+  border: 0.5px solid color-mix(in srgb, var(--red) 24%, transparent);
+}
 .warn svg {
   width: 14px;
   height: 14px;

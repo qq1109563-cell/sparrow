@@ -51,9 +51,9 @@ export function tooltipBase(c: ChartColors) {
     backgroundColor: c.tooltipBg,
     borderColor: c.tooltipBorder,
     borderWidth: 0.5,
-    padding: [8, 10],
-    textStyle: { color: c.text, fontSize: 12, fontFamily: 'inherit' },
-    extraCssText: 'border-radius:10px;box-shadow:0 10px 30px -10px rgba(0,0,0,.45);backdrop-filter:blur(20px);',
+    padding: [10, 12],
+    textStyle: { color: c.text, fontSize: 12, fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif', fontWeight: 500 },
+    extraCssText: 'border-radius:16px;box-shadow:0 18px 42px -18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.32);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);font-variant-numeric:tabular-nums;',
   }
 }
 
@@ -61,7 +61,7 @@ export function axisBase(c: ChartColors) {
   return {
     axisLine: { show: false },
     axisTick: { show: false },
-    axisLabel: { color: c.axis, fontSize: 10.5, fontFamily: 'inherit' },
-    splitLine: { lineStyle: { color: c.grid } },
+    axisLabel: { color: c.axis, fontSize: 10.5, fontFamily: 'SF Mono, SFMono-Regular, ui-monospace, Menlo, monospace', fontWeight: 500, fontVariantNumeric: 'tabular-nums' },
+    splitLine: { lineStyle: { color: c.grid, type: 'dashed', width: 0.7, opacity: 0.72 } },
   }
 }

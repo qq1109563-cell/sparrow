@@ -52,23 +52,32 @@ const rate = computed(() => (props.usage?.successRate == null ? null : props.usa
 .sl {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   margin: 0;
   font-size: 12.5px;
   min-width: 0;
 }
 .sl.dense {
   font-size: 12px;
-  gap: 2px;
+  gap: 4px;
 }
 .r {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
-  gap: 8px;
+  gap: 10px;
+  min-height: 20px;
+  padding-bottom: 4px;
+  border-bottom: 0.5px solid var(--hairline);
   align-items: baseline;
+}
+.r:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 dt {
   font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--text-3);
 }
 dd {
@@ -77,7 +86,7 @@ dd {
   overflow-wrap: anywhere;
 }
 .sep {
-  margin: 0 4px;
+  margin: 0 5px;
   color: var(--text-3);
 }
 b {

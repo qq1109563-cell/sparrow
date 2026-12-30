@@ -14,9 +14,15 @@ withDefaults(defineProps<{ size?: number }>(), { size: 26 })
 .mark {
   display: block;
   flex-shrink: 0;
-  border-radius: 24%;
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.28));
+  border-radius: 31%;
   object-fit: cover;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  background: var(--glass-bg, rgba(255, 255, 255, 0.12));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.12),
+    0 8px 16px -9px rgba(0, 0, 0, 0.5),
+    0 1px 2px rgba(0, 0, 0, 0.18);
   user-select: none;
 }
 </style>

@@ -356,6 +356,12 @@ async function save(): Promise<void> {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 78%, var(--hairline));
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), 0 8px 24px rgba(15, 23, 42, 0.04);
+  backdrop-filter: var(--glass-blur);
 }
 .st {
   display: flex;
@@ -383,27 +389,31 @@ async function save(): Promise<void> {
   gap: 6px;
   max-height: 196px;
   overflow-y: auto;
-  padding: 2px;
+  padding: 3px;
 }
 .prov {
   display: flex;
   align-items: center;
   gap: 7px;
-  min-height: 34px;
-  padding: 4px 8px;
-  border-radius: 8px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   font-size: 12.5px;
   text-align: left;
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  background: color-mix(in srgb, var(--fill-3) 76%, transparent);
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 .prov:hover {
-  background: var(--fill-2);
+  background: var(--surface-hover);
+  transform: translateY(-1px);
 }
 .prov.on {
   background: var(--accent-soft);
   color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  border-color: var(--accent-line);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 4px 12px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .custom {
   display: grid;
@@ -421,6 +431,7 @@ async function save(): Promise<void> {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  padding-top: 4px;
 }
 .pl {
   font-size: 12px;
@@ -430,15 +441,23 @@ async function save(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 30px;
-  padding: 0 10px;
-  border-radius: 999px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   font-size: 12px;
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--fill-2) 80%, transparent);
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.pchip:hover {
+  background: var(--surface-hover);
 }
 .pchip.on {
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-line);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .tag {
   font-size: 10.5px;
@@ -446,11 +465,12 @@ async function save(): Promise<void> {
 }
 .fixed {
   padding: 7px 10px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   font-size: 12px;
   word-break: break-all;
-  background: var(--fill-3);
+  background: var(--surface-sunken);
   color: var(--text-2);
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
 }
 .link {
   display: inline-flex;
@@ -468,7 +488,8 @@ async function save(): Promise<void> {
   display: flex;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--orange) 20%, transparent);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--orange) 12%, transparent);
 }
 .warn > svg {

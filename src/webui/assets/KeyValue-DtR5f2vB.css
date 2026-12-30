@@ -1,1 +1,0 @@
-.kv[data-v-bf17fb00]{grid-template-columns:repeat(var(--cols), minmax(0, 1fr));gap:10px 16px;margin:0;display:grid}.item[data-v-bf17fb00]{min-width:0}.item.full[data-v-bf17fb00]{grid-column:1/-1}dt[data-v-bf17fb00]{color:var(--text-3);font-size:11px}dd[data-v-bf17fb00]{word-break:break-word;margin:2px 0 0;font-size:12.5px}dd.mono[data-v-bf17fb00]{font-size:12px}

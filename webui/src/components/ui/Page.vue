@@ -22,10 +22,11 @@ withDefaults(defineProps<{ title?: string; subtitle?: string; width?: 'narrow' |
 .page {
   container-type: inline-size;
   margin: 0 auto;
-  padding: 22px 28px 40px;
+  width: 100%;
+  padding: 32px clamp(20px, 3vw, 48px) 56px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
 }
 .w-narrow { max-width: 900px; }
 .w-normal { max-width: 1200px; }
@@ -34,24 +35,27 @@ withDefaults(defineProps<{ title?: string; subtitle?: string; width?: 'narrow' |
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px 16px;
+  gap: 16px 24px;
 }
 .titles {
   min-width: 0;
 }
 h2 {
   font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--text);
 }
 .sub {
-  margin-top: 4px;
-  font-size: 13px;
+  margin-top: 7px;
+  font-size: 13.5px;
+  line-height: 1.5;
   color: var(--text-2);
-  max-width: 760px;
+  max-width: 680px;
 }
 .actions {
   display: flex;
@@ -63,21 +67,25 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 .body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   min-width: 0;
 }
 @media (max-width: 767px) {
   .page {
-    padding: 14px 12px 28px;
-    gap: 12px;
+    padding: 22px 14px 36px;
+    gap: 18px;
   }
   h2 {
-    font-size: 20px;
+    font-size: 24px;
+  }
+  .sub {
+    margin-top: 5px;
+    font-size: 13px;
   }
 }
 </style>

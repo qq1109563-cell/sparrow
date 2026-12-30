@@ -283,20 +283,23 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 </script>
 
 <template>
-  <Page title="模型中心" subtitle="所有可用模型的统一管理：启停与可见性、别名、压缩模型、元数据与价格、各来源的额度。" width="wide">
+  <Page class="models-page" title="模型中心" subtitle="所有可用模型的统一管理：启停与可见性、别名、压缩模型、元数据与价格、各来源的额度。" width="wide">
     <template #actions>
       <Segmented v-model="tab" :options="TABS" />
     </template>
 
     <template v-if="tab === 'list'" #toolbar>
-      <SearchField v-model="q" placeholder="搜索模型、别名、上游名或来源" width="240px" />
-      <Segmented v-model="kind" size="sm" :options="kindOptions" />
-      <Select v-model="statusFilter" :options="statusOptions" width="140px" />
-      <Select v-model="sourceFilter" :options="sourceOptions" width="200px" />
-      <Btn v-if="hasFilter" variant="ghost" size="sm" @click="clearFilters"><X /> 清除</Btn>
-      <span class="spacer" />
-      <Btn variant="ghost" size="sm" :loading="busy === 'syncAll'" title="刷新 models.dev 公共目录并重新匹配；人工匹配和手工字段保持" @click="syncAll"><RefreshCw /> 同步全部元数据</Btn>
-      <Btn icon size="sm" title="刷新" :loading="modelStore.loading" @click="loadModels(true)"><RefreshCw /></Btn>
+      <div class="filter-group">
+        <SearchField v-model="q" placeholder="搜索模型、别名、上游名或来源" width="260px" />
+        <Segmented v-model="kind" size="sm" :options="kindOptions" />
+        <Select v-model="statusFilter" :options="statusOptions" width="140px" />
+        <Select v-model="sourceFilter" :options="sourceOptions" width="200px" />
+        <Btn v-if="hasFilter" variant="ghost" size="sm" @click="clearFilters"><X /> 清除</Btn>
+      </div>
+      <div class="toolbar-actions">
+        <Btn variant="ghost" size="sm" :loading="busy === 'syncAll'" title="刷新 models.dev 公共目录并重新匹配；人工匹配和手工字段保持" @click="syncAll"><RefreshCw /> 同步全部元数据</Btn>
+        <Btn icon size="sm" title="刷新" :loading="modelStore.loading" @click="loadModels(true)"><RefreshCw /></Btn>
+      </div>
     </template>
 
     <template v-if="tab === 'list'">
@@ -372,6 +375,68 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 .spacer {
   flex: 1;
 }
+.models-page :deep(.toolbar) {
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 9px;
+  border: 0.5px solid var(--hairline);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--glass-bg) 82%, transparent);
+  box-shadow: var(--glass-specular), 0 3px 14px rgba(15, 23, 42, 0.035);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.filter-group,
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.filter-group {
+  min-width: 0;
+}
+.toolbar-actions {
+  margin-left: auto;
+}
+.models-page :deep(.sf) {
+  height: 34px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-solid) 76%, var(--fill-3));
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+}
+.models-page :deep(.sf:focus-within) {
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft);
+}
+.models-page :deep(.seg) {
+  border-radius: 999px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--fill-2) 72%, transparent);
+}
+.models-page :deep(.seg .thumb) {
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.13), inset 0 0 0 0.5px var(--hairline);
+}
+.models-page :deep(.seg button) {
+  min-height: 27px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  transition: color 0.18s var(--ease-out);
+}
+.models-page :deep(.trig) {
+  height: 34px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-solid) 76%, var(--fill-3));
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+}
+.models-page :deep(.trig:hover) {
+  background: var(--surface-hover);
+}
+.models-page :deep(.toolbar-actions .btn) {
+  height: 34px;
+  border-radius: 999px;
+}
 .compression-notice {
   display: flex;
   align-items: flex-start;
@@ -419,9 +484,11 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 }
 .table {
   container-type: inline-size;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--card-highlight), inset 0 0 0 0.5px var(--border);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--glass-bg) 84%, transparent);
+  box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--hairline), 0 10px 32px rgba(15, 23, 42, 0.045);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   overflow: hidden;
 }
 .rows {
@@ -433,13 +500,14 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   grid-template-columns: var(--cols);
   grid-template-areas: var(--areas);
   column-gap: 12px;
-  height: 34px;
+  height: 40px;
   align-items: center;
-  padding: 0 14px;
+  padding: 0 18px;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-3);
-  border-bottom: 0.5px solid var(--border);
+  border-bottom: 0.5px solid var(--hairline);
+  letter-spacing: 0.01em;
 }
 .head .c-check { grid-area: check; display: flex; }
 .head .c-model { grid-area: model; }
@@ -455,7 +523,7 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   accent-color: var(--accent);
 }
 .rows :deep(.row:last-child) {
-  border-bottom: 0;
+  border-bottom: 0.5px solid var(--hairline);
 }
 .sk-row {
   padding: 13px 14px;
@@ -504,6 +572,18 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   }
 }
 @media (max-width: 767px) {
+  .models-page :deep(.toolbar) {
+    align-items: stretch;
+    padding: 8px;
+  }
+  .filter-group,
+  .toolbar-actions {
+    width: 100%;
+  }
+  .toolbar-actions {
+    margin-left: 0;
+    justify-content: flex-end;
+  }
   .bulk {
     top: 0;
   }

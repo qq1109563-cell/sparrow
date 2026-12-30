@@ -124,15 +124,21 @@ function reset(): void {
   flex-direction: column;
   gap: 4px;
 }
+.cards li,
+:deep(.sb) {
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
 .cards li {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 40px;
   padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--card-highlight);
   cursor: pointer;
 }
 .cards li.off {
@@ -140,8 +146,9 @@ function reset(): void {
   opacity: 0.55;
 }
 .cards li.on {
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), var(--shadow-sm);
   background: var(--accent-soft);
+  border-color: var(--accent-line);
 }
 .dot {
   width: 14px;

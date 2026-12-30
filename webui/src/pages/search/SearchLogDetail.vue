@@ -87,6 +87,10 @@ function openSource(): void {
   flex-direction: column;
   gap: 18px;
 }
+/* Glass detail treatment */
+.badges { padding: 12px; border: 0.5px solid var(--border); border-radius: 16px; background: color-mix(in srgb, var(--surface-raised) 84%, var(--accent-soft) 16%); }
+.subject { border: 0.5px solid var(--border); background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft) 22%); }
+.kv { padding: 12px; border: 0.5px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--surface-raised) 76%, transparent); }
 .badges {
   display: flex;
   flex-wrap: wrap;
@@ -138,4 +142,5 @@ dd {
   font-size: 11.5px;
   color: var(--text-3);
 }
+.d .subject { background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft) 22%); }
 </style>

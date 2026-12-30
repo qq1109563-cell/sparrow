@@ -289,6 +289,25 @@ function goRecords(d: number): void {
   display: flex;
   flex-direction: column;
 }
+.pkgs,
+.records {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  box-shadow: inset 0 1px 0 var(--card-highlight);
+}
+.pkgs li,
+.records li {
+  border-color: var(--hairline);
+}
+:deep(.sb) {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
 .pkgs li {
   padding: 6px 0;
   border-bottom: 0.5px solid var(--hairline);

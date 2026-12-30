@@ -40,11 +40,16 @@ async function copy(): Promise<void> {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  padding: 3px 3px 3px 9px;
-  border-radius: 8px;
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  padding: 4px 4px 4px 11px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft));
+  box-shadow: inset 0 0 0 0.5px var(--border-strong), 0 1px 0 color-mix(in srgb, var(--text-inverse) 38%, transparent);
   cursor: default;
+  transition: box-shadow 0.18s ease, background 0.18s ease;
+}
+.ks:hover {
+  background: color-mix(in srgb, var(--accent-soft) 62%, var(--surface-sunken));
+  box-shadow: inset 0 0 0 0.5px var(--accent-line), 0 3px 10px color-mix(in srgb, var(--accent) 9%, transparent);
 }
 .v {
   flex: 1;
@@ -57,7 +62,9 @@ async function copy(): Promise<void> {
   user-select: all;
 }
 .md {
-  padding: 5px 5px 5px 12px;
+  padding: 6px 6px 6px 13px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-sunken) 74%, var(--accent-soft));
 }
 .md .v {
   font-size: 12.5px;
@@ -74,13 +81,18 @@ async function copy(): Promise<void> {
   justify-content: center;
   gap: 4px;
   min-width: 28px;
-  height: 26px;
+  height: 28px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: 8px;
   flex-shrink: 0;
   font-size: 12px;
   color: var(--accent);
   background: var(--accent-soft);
+  transition: transform 0.16s var(--ease-spring), background 0.16s ease, color 0.16s ease;
+}
+.b:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.03);
+  background: color-mix(in srgb, var(--accent) 17%, transparent);
 }
 .md .b {
   height: 30px;
@@ -93,9 +105,19 @@ async function copy(): Promise<void> {
 .b.done {
   color: var(--green);
   background: color-mix(in srgb, var(--green) 14%, transparent);
+  animation: copied-pop 0.28s var(--ease-spring);
 }
 .b svg {
   width: 13px;
   height: 13px;
+}
+@keyframes copied-pop {
+  0% { transform: scale(0.86); }
+  70% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .b { transition: none; }
+  .b.done { animation: none; }
 }
 </style>

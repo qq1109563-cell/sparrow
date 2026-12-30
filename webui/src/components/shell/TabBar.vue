@@ -58,15 +58,20 @@ function active(to: string): boolean {
 <style scoped>
 .tabbar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom));
   z-index: 40;
   display: flex;
-  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
-  background: var(--topbar);
-  border-top: 0.5px solid var(--border);
+  width: min(calc(100% - 24px), 430px);
+  height: 64px;
+  padding: 6px;
+  border: 0.5px solid color-mix(in srgb, var(--border) 78%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--topbar) 82%, transparent);
+  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.48), inset 0 1px 0 color-mix(in srgb, #fff 46%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--border) 70%, transparent);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  transform: translateX(-50%);
 }
 .tab {
   flex: 1;
@@ -75,9 +80,12 @@ function active(to: string): boolean {
   align-items: center;
   justify-content: center;
   gap: 3px;
+  min-width: 0;
+  border-radius: 999px;
   color: var(--text-3);
   font-size: 10.5px;
-  font-weight: 500;
+  font-weight: 550;
+  transition: color 0.2s, background 0.24s var(--ease-out), transform 0.24s var(--ease-out);
 }
 .tab svg {
   width: 21px;
@@ -85,6 +93,17 @@ function active(to: string): boolean {
 }
 .tab.on {
   color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 92%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 46%, transparent);
+  animation: dock-pop 0.34s var(--ease-out);
+}
+.tab:active {
+  transform: scale(0.9);
+}
+@keyframes dock-pop {
+  0% { transform: scale(0.86); }
+  65% { transform: scale(1.04); }
+  100% { transform: scale(1); }
 }
 .sheet-wrap {
   position: fixed;
@@ -99,9 +118,13 @@ function active(to: string): boolean {
   max-height: 82dvh;
   display: flex;
   flex-direction: column;
-  border-radius: 18px 18px 0 0;
-  background: var(--popover);
+  border-radius: 24px 24px 0 0;
+  background: color-mix(in srgb, var(--popover) 90%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--border) 72%, transparent);
+  border-bottom: 0;
   box-shadow: var(--shadow-lg);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
   padding-bottom: env(safe-area-inset-bottom);
 }
 .sheet-head {

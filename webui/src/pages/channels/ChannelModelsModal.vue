@@ -47,9 +47,18 @@ async function save(): Promise<void> {
 
 <template>
   <Modal :open="open" title="管理模型" :subtitle="channel.name" width="lg" :dismissible="!saving" @close="emit('close')">
-    <ModelPicker v-model="models" :discover="discover" />
-    <p v-if="!models.length" class="err">至少保留一个模型</p>
-    <p v-else-if="dupAlias" class="err">别名不能重复</p>
+    <section class="group">
+      <div class="group-head">
+        <div>
+          <p class="group-title">模型路由</p>
+          <p class="group-subtitle">选择上游模型，并按需设置下游别名。</p>
+        </div>
+        <span class="count">{{ models.length }} 个</span>
+      </div>
+      <ModelPicker v-model="models" :discover="discover" />
+      <p v-if="!models.length" class="err">至少保留一个模型</p>
+      <p v-else-if="dupAlias" class="err">别名不能重复</p>
+    </section>
     <template #footer>
       <Btn variant="ghost" :disabled="saving" @click="emit('close')">取消</Btn>
       <Btn variant="primary" :loading="saving" :disabled="!models.length || dupAlias || !changed" @click="save">保存（{{ models.length }} 个）</Btn>
@@ -62,5 +71,38 @@ async function save(): Promise<void> {
   margin-top: 8px;
   font-size: 12px;
   color: var(--red);
+}
+.group {
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 78%, var(--hairline));
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), 0 8px 24px rgba(15, 23, 42, 0.04);
+  backdrop-filter: var(--glass-blur);
+}
+.group-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.group-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+.group-subtitle {
+  margin: 4px 0 0;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.count {
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 11px;
+  white-space: nowrap;
 }
 </style>

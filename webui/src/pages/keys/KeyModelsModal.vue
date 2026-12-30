@@ -74,6 +74,7 @@ async function save(): Promise<void> {
   line-height: 1.6;
   color: var(--text-2);
 }
+.lead b { color: var(--text); }
 .small {
   font-size: 12px;
   margin-bottom: 8px;

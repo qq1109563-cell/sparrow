@@ -98,6 +98,7 @@ function sizeText(n: number): string {
 
 <template>
   <SettingsSection
+    class="media-setting-card"
     :title="`${noun}设置`"
     :description="kind === 'image' ? '图片生成 / 编辑接口与缓存。' : '视频生成接口、任务有效期与缓存。'"
     :loading="res.loading.value && !d"
@@ -172,7 +173,9 @@ function sizeText(n: number): string {
 
 <style scoped>
 .grp {
-  margin-top: 12px;
+  margin: 18px 0 4px;
+  padding-top: 12px;
+  border-top: 0.5px solid color-mix(in srgb, var(--border) 62%, transparent);
   font-size: 11px;
   font-weight: 650;
   color: var(--text-3);
@@ -184,7 +187,14 @@ function sizeText(n: number): string {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 6px 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--fill-3) 70%, transparent);
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+.prov:hover {
+  background: color-mix(in srgb, var(--accent) 5%, var(--fill-3));
+  transform: translateX(2px);
 }
 .pn {
   width: 76px;
@@ -243,7 +253,11 @@ function sizeText(n: number): string {
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 10px;
-  padding: 10px 0 2px;
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-sunken) 84%, transparent);
+  box-shadow: inset 0 0 0 0.5px var(--border);
   font-size: 12px;
 }
 .bar {
@@ -262,5 +276,13 @@ function sizeText(n: number): string {
 }
 .note {
   margin: 6px 0 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prov {
+    transition: none;
+  }
+  .prov:hover {
+    transform: none;
+  }
 }
 </style>

@@ -38,10 +38,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <style scoped>
 .inspector {
+  position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--bg-elev);
+  background: color-mix(in srgb, var(--bg-elev) 78%, transparent);
   z-index: 50;
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  overflow: hidden;
+}
+.inspector::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  left: 0;
+  bottom: 18px;
+  width: 1px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, #fff 76%, transparent) 18%, color-mix(in srgb, #fff 28%, transparent) 78%, transparent);
+  opacity: 0.9;
 }
 .inner {
   display: flex;
@@ -51,13 +67,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 .inspector.overlay {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  top: 14px;
+  right: 14px;
+  bottom: 14px;
   width: min(var(--inspector-w), 92vw);
-  border-left: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
-  transform: translateX(104%);
+  border: 0.5px solid color-mix(in srgb, var(--border-strong) 78%, transparent);
+  border-radius: 26px;
+  box-shadow: 0 30px 78px -22px rgba(0, 0, 0, 0.5), 0 12px 30px -18px rgba(0, 0, 0, 0.28), inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent);
+  transform: translateX(calc(100% + 28px));
   transition: transform 0.34s var(--ease-out);
 }
 .inspector.overlay.open {
@@ -65,24 +82,47 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 .inspector.sheet {
   position: fixed;
-  inset: 0;
-  top: env(safe-area-inset-top);
-  border-radius: 14px 14px 0 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: max(env(safe-area-inset-top), 7dvh);
+  border-radius: 26px 26px 0 0;
+  border: 0.5px solid color-mix(in srgb, var(--border-strong) 74%, transparent);
+  border-bottom: 0;
+  box-shadow: 0 -22px 60px -28px rgba(0, 0, 0, 0.52), inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent);
   transform: translateY(102%);
   transition: transform 0.36s var(--ease-out);
   padding-bottom: env(safe-area-inset-bottom);
+}
+.inspector.sheet::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 38px;
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-3) 42%, transparent);
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 .inspector.sheet.open {
   transform: none;
 }
 .head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 10px;
-  height: var(--topbar-h);
-  padding: 0 12px 0 18px;
+  height: calc(var(--topbar-h) + 4px);
+  padding: 0 14px 0 20px;
   flex-shrink: 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 0.5px solid color-mix(in srgb, var(--border) 74%, transparent);
+  background: color-mix(in srgb, var(--bg-elev) 62%, transparent);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 .titles {
   flex: 1;
@@ -120,13 +160,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   height: 18px;
 }
 .close {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   color: var(--text-2);
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--fill-2) 86%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 38%, transparent), 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 .close:hover {
   background: var(--fill);
@@ -144,7 +185,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   position: fixed;
   inset: 0;
   z-index: 45;
-  background: var(--overlay);
+  background: color-mix(in srgb, var(--overlay) 82%, transparent);
+  backdrop-filter: blur(10px) saturate(115%);
+  -webkit-backdrop-filter: blur(10px) saturate(115%);
 }
 .backdrop-enter-active,
 .backdrop-leave-active {
@@ -153,5 +196,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .backdrop-enter-from,
 .backdrop-leave-to {
   opacity: 0;
+}
+@media (max-width: 767px) {
+  .inspector::before {
+    top: 18px;
+    bottom: auto;
+    width: 42px;
+    height: 1px;
+    left: 50%;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 70%, transparent), transparent);
+    transform: translateX(-50%);
+  }
+  .head {
+    height: calc(var(--topbar-h) + 8px);
+    padding-top: 6px;
+  }
 }
 </style>

@@ -81,11 +81,13 @@ const RECOVERY: { key: RecKey; label: string; hint: string }[] = [
 
 <style scoped>
 .group {
-  margin: 14px 0 0;
-  padding-bottom: 4px;
+  margin: 16px 0 0;
+  padding: 7px 10px;
+  border-radius: 10px;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-3);
   border-bottom: 0.5px solid var(--hairline);
+  background: color-mix(in srgb, var(--fill-3) 68%, transparent);
 }
 </style>

@@ -274,9 +274,16 @@ async function addRule(rule: Rule): Promise<void> {
 .reg {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 .intro {
+  padding: 13px 16px;
+  border: 0.5px solid var(--hairline);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--glass-bg) 84%, transparent);
+  box-shadow: var(--glass-specular), 0 4px 16px rgba(15, 23, 42, 0.035);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   font-size: 12.5px;
   color: var(--text-2);
   line-height: 1.65;
@@ -286,13 +293,23 @@ async function addRule(rule: Rule): Promise<void> {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
   align-items: stretch;
-  gap: 16px;
+  gap: 14px;
+}
+.reg :deep(.card) {
+  border-color: var(--hairline);
+  background: color-mix(in srgb, var(--glass-bg) 86%, transparent);
+  box-shadow: var(--glass-specular), 0 6px 22px rgba(15, 23, 42, 0.045);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.reg :deep(.card-head) {
+  padding-top: 17px;
 }
 .item {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 10px 0;
+  padding: 12px 0;
   border-bottom: 0.5px solid var(--hairline);
 }
 .item:first-of-type {
@@ -355,9 +372,13 @@ async function addRule(rule: Rule): Promise<void> {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 42px;
-  padding: 6px 10px 6px 16px;
+  min-height: 46px;
+  padding: 7px 10px 7px 16px;
   border-bottom: 0.5px solid var(--hairline);
+  transition: background 0.18s var(--ease-out);
+}
+.rule:hover {
+  background: color-mix(in srgb, var(--fill-3) 78%, transparent);
 }
 .rule:last-child {
   border-bottom: 0;

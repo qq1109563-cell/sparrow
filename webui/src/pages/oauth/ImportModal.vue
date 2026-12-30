@@ -136,6 +136,11 @@ const ERROR_CODES: Record<string, string> = {
 
 <template>
   <Modal :open="open" title="导入账号" subtitle="先预览，确认后再写入；已存在的账号可以选择覆盖或跳过" width="lg" @close="emit('close')">
+    <nav class="sheet-steps" aria-label="导入步骤">
+      <span :class="{ current: !preview && !result, done: Boolean(preview || result) }">1 上传文件</span>
+      <span :class="{ current: Boolean(preview) && !result, done: Boolean(result) }">2 检查账号</span>
+      <span :class="{ current: Boolean(result) }">3 完成导入</span>
+    </nav>
     <!-- step 3: result -->
     <div v-if="result" class="result">
       <div class="stat"><b class="mono c-green">{{ result.added.length }}</b> 新增</div>
@@ -246,6 +251,22 @@ const ERROR_CODES: Record<string, string> = {
   flex-direction: column;
   gap: 14px;
 }
+.sheet-steps {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular);
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.sheet-steps span { flex: 1; text-align: center; padding: 4px 6px; border-radius: var(--radius-xs); }
+.sheet-steps span.current { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+.sheet-steps span.done { color: var(--text-green); }
 .form :deep(.seg) {
   max-width: 100%;
 }
@@ -255,9 +276,12 @@ const ERROR_CODES: Record<string, string> = {
   align-items: center;
   gap: 4px;
   padding: 26px 16px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   border: 1px dashed var(--border-strong);
-  background: var(--surface-sunken);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   text-align: center;
   font-size: 12.5px;
   cursor: pointer;
@@ -266,6 +290,7 @@ const ERROR_CODES: Record<string, string> = {
 .drop.over,
 .drop.has {
   border-color: var(--accent);
+  background: var(--accent-soft);
 }
 .drop svg {
   width: 22px;
@@ -309,8 +334,9 @@ const ERROR_CODES: Record<string, string> = {
   align-items: center;
   gap: 10px;
   padding: 6px 8px;
-  border-radius: 8px;
-  background: var(--fill-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 .who {
   flex: 1;

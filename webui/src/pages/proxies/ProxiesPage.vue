@@ -106,10 +106,14 @@ onMounted(() => {
               </span>
             </div>
             <p class="url mono truncate" :title="p.maskedUrl">{{ p.maskedUrl }}</p>
-            <p v-if="p.runtimeStats.requests" class="stats num">
-              {{ integer(p.runtimeStats.requests) }} 次 · 失败 {{ integer(p.runtimeStats.failures) }} · {{ compact(p.runtimeStats.totalTokens) }} tok · {{ bytes(p.runtimeStats.totalBytes) }}
-              · 连接 {{ ms(p.runtimeStats.avgConnectMilliseconds) }} · 首字 {{ ms(p.runtimeStats.avgFirstByteMilliseconds) }} · 总耗时 {{ ms(p.runtimeStats.avgTotalMilliseconds) }}
-            </p>
+            <div v-if="p.runtimeStats.requests" class="stats num">
+              <span class="stat-summary">{{ integer(p.runtimeStats.requests) }} 次 · 失败 {{ integer(p.runtimeStats.failures) }} · {{ compact(p.runtimeStats.totalTokens) }} tok · {{ bytes(p.runtimeStats.totalBytes) }}</span>
+              <span class="latency-pills">
+                <span class="latency-pill"><span>连接</span><b>{{ ms(p.runtimeStats.avgConnectMilliseconds) }}</b></span>
+                <span class="latency-pill"><span>首字</span><b>{{ ms(p.runtimeStats.avgFirstByteMilliseconds) }}</b></span>
+                <span class="latency-pill"><span>总耗时</span><b>{{ ms(p.runtimeStats.avgTotalMilliseconds) }}</b></span>
+              </span>
+            </div>
             <p v-else class="stats faint">暂无代理请求统计</p>
           </button>
         </div>
@@ -131,9 +135,14 @@ onMounted(() => {
               </span>
             </div>
             <p class="chain mono">{{ g.members.map(targetLabel).join(' → ') || '（没有成员）' }}</p>
-            <p v-if="g.runtimeStats.requests" class="stats num">
-              组内 {{ integer(g.runtimeStats.requests) }} 次 · {{ compact(g.runtimeStats.totalTokens) }} tok · {{ bytes(g.runtimeStats.totalBytes) }} · 连接 {{ ms(g.runtimeStats.avgConnectMilliseconds) }} · 首字 {{ ms(g.runtimeStats.avgFirstByteMilliseconds) }}
-            </p>
+            <div v-if="g.runtimeStats.requests" class="stats num">
+              <span class="stat-summary">组内 {{ integer(g.runtimeStats.requests) }} 次 · {{ compact(g.runtimeStats.totalTokens) }} tok · {{ bytes(g.runtimeStats.totalBytes) }}</span>
+              <span class="latency-pills">
+                <span class="latency-pill"><span>连接</span><b>{{ ms(g.runtimeStats.avgConnectMilliseconds) }}</b></span>
+                <span class="latency-pill"><span>首字</span><b>{{ ms(g.runtimeStats.avgFirstByteMilliseconds) }}</b></span>
+                <span class="latency-pill"><span>总耗时</span><b>{{ ms(g.runtimeStats.avgTotalMilliseconds) }}</b></span>
+              </span>
+            </div>
             <p v-else class="stats faint">暂无组内代理请求统计</p>
           </button>
         </div>
@@ -154,29 +163,47 @@ onMounted(() => {
   gap: 14px;
   align-items: start;
 }
+.split :deep(.card) {
+  overflow: hidden;
+  border-radius: 20px;
+  border-color: color-mix(in srgb, var(--glass-border) 76%, var(--border));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-raised) 92%, transparent), var(--glass-bg));
+  box-shadow: var(--glass-specular), var(--shadow-md);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.split :deep(.card-head) {
+  padding: 18px 18px 0;
+}
+.split :deep(.card-body) {
+  padding: 16px 18px 20px;
+}
 .list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .item {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 7px;
   width: 100%;
   min-width: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  border-radius: 16px;
   text-align: left;
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
-  transition: background 0.15s, box-shadow 0.15s;
+  background: color-mix(in srgb, var(--surface-sunken) 82%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-border) 52%, transparent), inset 0 0 0 0.5px var(--hairline);
+  transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 .item:hover {
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--accent-soft) 42%, var(--surface-sunken));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-border) 78%, transparent), 0 8px 18px -16px var(--accent);
+  transform: translateY(-1px);
 }
 .item.selected {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 58%, var(--surface-sunken));
+  box-shadow: inset 0 0 0 1px var(--accent-line), inset 0 1px 0 color-mix(in srgb, var(--glass-border) 82%, transparent), 0 8px 22px -18px var(--accent);
 }
 .i-top {
   display: flex;
@@ -185,11 +212,17 @@ onMounted(() => {
   min-width: 0;
 }
 .name {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 650;
   min-width: 0;
 }
 .rate {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
   font-size: 12px;
   font-weight: 600;
 }
@@ -202,9 +235,40 @@ onMounted(() => {
   word-break: break-all;
 }
 .stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 10px;
   font-size: 11.5px;
   color: var(--text-2);
   overflow-wrap: anywhere;
+}
+.stat-summary {
+  min-width: 0;
+}
+.latency-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.latency-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 22px;
+  padding: 0 8px;
+  border: 0.5px solid color-mix(in srgb, var(--blue) 20%, var(--hairline));
+  border-radius: 999px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--blue) 7%, var(--surface-sunken));
+  white-space: nowrap;
+}
+.latency-pill b {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .grow {
   flex: 1;

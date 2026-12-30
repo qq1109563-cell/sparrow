@@ -14,11 +14,12 @@ defineProps<{ status: PauseLines; title?: string }>()
 <style scoped>
 .pause-compact {
   min-width: 0;
-  padding: 5px 8px;
-  border: 1px solid var(--pause-border);
-  border-inline-start: 2.5px solid var(--pause-accent);
-  border-radius: 7px;
-  background: var(--pause-bg);
+  padding: 7px 10px;
+  border: 0.5px solid var(--pause-border);
+  border-inline-start: 2px solid var(--pause-accent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--pause-bg) 78%, var(--glass-bg));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent);
   --pause-accent: var(--text-3);
   --pause-title: var(--text);
   --pause-bg: var(--fill-3);

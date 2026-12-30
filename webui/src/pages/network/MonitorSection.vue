@@ -97,12 +97,12 @@ async function runNow(): Promise<void> {
         <Switch v-model="draft.dns" label="检测 DNS" />
       </Field>
 
-      <p class="group">核心目标</p>
+      <p class="group"><span>核心目标</span><small>基础连通性</small></p>
       <Field v-for="c in CORE" :key="c.key" :label="c.label" :hint="c.hint" inline>
         <Switch v-model="draft.core[c.key]" :label="c.label" />
       </Field>
 
-      <p class="group">API 渠道</p>
+      <p class="group"><span>API 渠道</span><small>按需探测</small></p>
       <Field label="检测 API 渠道" hint="对勾选的 API 渠道做 TCP 连接测试（OAuth 账号有单独的状态监控，不在这里）。" inline>
         <Switch v-model="draft.channels.enabled" label="检测 API 渠道" />
       </Field>
@@ -146,12 +146,21 @@ async function runNow(): Promise<void> {
   color: var(--accent);
 }
 .group {
-  margin: 14px 0 0;
-  padding-bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 20px 0 4px;
+  padding: 0 2px 8px;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-3);
   border-bottom: 0.5px solid var(--hairline);
+}
+.group small {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-3);
+  letter-spacing: 0.02em;
 }
 .chs {
   margin: 4px 0 6px;

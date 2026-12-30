@@ -89,24 +89,61 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
   gap: 10px;
   height: 100%;
   min-width: 0;
-  padding: 14px 14px 14px 16px;
+  position: relative;
+  isolation: isolate;
+  padding: 16px 16px 16px 18px;
   text-align: left;
   border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--card-highlight), inset 0 0 0 0.5px var(--border);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 88%, white 12%), var(--glass-bg));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   cursor: pointer;
-  transition: background 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;
+  transition: background 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), opacity 0.2s var(--ease-out), transform 0.2s var(--ease-spring);
+  overflow: hidden;
+}
+.cc::before {
+  content: '';
+  position: absolute;
+  inset: 0 12% auto 12%;
+  height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, white 82%, var(--accent) 18%), transparent);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.cc::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 140px;
+  height: 140px;
+  top: -82px;
+  right: -45px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  filter: blur(3px);
+  pointer-events: none;
 }
 .cc:hover {
   background: var(--surface-hover);
+  transform: translateY(-2px);
+  box-shadow: var(--glass-specular), var(--shadow-md), inset 0 0 0 0.5px var(--border-strong);
 }
 .cc.selected {
-  box-shadow: var(--card-highlight), inset 0 0 0 1.5px var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 36%, var(--surface));
+  box-shadow: var(--glass-specular), var(--shadow-sm), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 65%, transparent);
 }
 .cc.dragging {
-  opacity: 0.75;
-  transform: scale(0.985);
-  box-shadow: var(--shadow-md), inset 0 0 0 1.5px var(--accent);
+  opacity: 0.88;
+  transform: scale(0.975) rotate(-0.35deg);
+  box-shadow: var(--shadow-lg), inset 0 0 0 2px var(--accent);
+  cursor: grabbing;
+}
+.cc.dragging::before {
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 1;
 }
 .cc.off .name {
   color: var(--text-2);
@@ -142,7 +179,7 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
   flex-shrink: 0;
 }
 .handle:hover:not(.disabled) {
-  background: var(--fill-2);
+  background: var(--accent-soft);
   color: var(--text);
 }
 .handle.disabled {
@@ -189,7 +226,7 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-top: 10px;
+  padding-top: 12px;
   border-top: 0.5px solid var(--hairline);
 }
 .block:last-child {
@@ -199,5 +236,15 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
   font-size: 11px;
   font-weight: 600;
   color: var(--text-3);
+  letter-spacing: 0.02em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc {
+    transition: none;
+  }
+  .cc:hover,
+  .cc.dragging {
+    transform: none;
+  }
 }
 </style>

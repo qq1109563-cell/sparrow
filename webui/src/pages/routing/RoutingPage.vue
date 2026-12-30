@@ -308,7 +308,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
 
     <p v-if="loadError" class="err"><TriangleAlert /> {{ loadError }}</p>
 
-    <section class="modes">
+    <section class="modes bento-grid">
       <template v-if="mode === null && !loadError">
         <Skeleton v-for="i in 3" :key="i" h="150px" r="14px" />
       </template>
@@ -336,14 +336,14 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
 
     <p v-if="notPriority" class="hint"><TriangleAlert /> 下面的渠道顺序只在「优先级调度」下生效。现在可以先调好保存，切换到优先级调度后立即使用。</p>
 
-    <Card title="统一渠道顺序" subtitle="所有模型默认使用的顺序；模型没有专属顺序时按这里调度。越靠前越优先。">
+    <Card class="glass-card" title="统一渠道顺序" subtitle="所有模型默认使用的顺序；模型没有专属顺序时按这里调度。越靠前越优先。">
       <template #icon><Scale /></template>
       <OrderEditor v-if="globalOrder" :order="globalOrder.order" :saving="globalSaving" @save="saveGlobal" />
       <div v-else class="sk"><Skeleton v-for="i in 5" :key="i" h="36px" r="8px" /></div>
     </Card>
 
     <div ref="modelCard" class="anchor">
-      <Card title="按模型的渠道顺序" :subtitle="`模型专属顺序优先于统一渠道顺序 · ${customCount} 个模型已自定义`">
+      <Card class="glass-card" title="按模型的渠道顺序" :subtitle="`模型专属顺序优先于统一渠道顺序 · ${customCount} 个模型已自定义`">
         <template #icon><Shuffle /></template>
         <template #actions>
           <Btn size="sm" @click="bulkOpen = true"><ListChecks /> 批量设置</Btn>
@@ -400,7 +400,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
       </Card>
     </div>
 
-    <Card title="会话亲和" subtitle="同一段对话尽量留在同一个渠道上，以提高缓存命中、保持上下文一致">
+    <Card class="glass-card" title="会话亲和" subtitle="同一段对话尽量留在同一个渠道上，以提高缓存命中、保持上下文一致">
       <template #icon><Eraser /></template>
       <div class="aff">
         <p class="small">
@@ -445,24 +445,33 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
-  gap: 12px;
+  gap: 14px;
+  margin-bottom: 2px;
 }
 .mode {
   display: flex;
   flex-direction: column;
   gap: 8px;
   height: 100%;
-  padding: 14px 16px 16px;
-  border-radius: var(--radius-lg);
+  min-height: 178px;
+  padding: 18px 18px 20px;
+  border-radius: 22px;
   text-align: left;
-  background: var(--surface);
-  border: 0.5px solid var(--border);
-  box-shadow: var(--card-highlight), var(--shadow-sm);
+  background: color-mix(in srgb, var(--surface-raised) 78%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--border) 82%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 0 14px 30px color-mix(in srgb, #000 6%, transparent);
+  backdrop-filter: blur(18px);
   transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 .mode:hover:not(:disabled) {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface-raised));
   border-color: var(--border-strong);
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent), 0 18px 36px color-mix(in srgb, #000 9%, transparent);
+}
+.mode:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 .mode.on {
   border-color: transparent;
@@ -479,7 +488,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   height: 28px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 11px;
   color: var(--accent);
   background: var(--accent-soft);
 }
@@ -537,13 +546,17 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
 .per {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
-  gap: 16px;
-  min-height: 360px;
+  gap: 20px;
+  min-height: 380px;
 }
 .mlist {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding: 12px;
+  border: 0.5px solid var(--hairline);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--fill-3) 58%, transparent);
   min-width: 0;
 }
 .mscroll {
@@ -559,9 +572,9 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  padding: 0 8px;
-  border-radius: 7px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 11px;
   font-size: 12.5px;
   text-align: left;
 }
@@ -570,7 +583,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   min-width: 0;
 }
 .mitem:hover {
-  background: var(--fill-3);
+  background: color-mix(in srgb, var(--accent) 5%, var(--fill-3));
 }
 .mitem.on {
   background: var(--accent-soft);
@@ -586,7 +599,11 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
 .medit {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 0.5px solid var(--hairline);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
   min-width: 0;
 }
 .mhead {
@@ -611,7 +628,14 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
 .aff {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+  padding: 2px 0;
+}
+.glass-card {
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+  background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent), 0 16px 36px color-mix(in srgb, #000 5%, transparent);
+  backdrop-filter: blur(18px);
 }
 .aff-acts {
   display: flex;

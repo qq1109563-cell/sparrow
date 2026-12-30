@@ -247,7 +247,10 @@ function viewLogs(r: Row): void {
 .table {
   container-type: inline-size;
   --cols: minmax(190px, 2.2fr) repeat(12, minmax(58px, 0.75fr)) 128px;
-  border-top: 0.5px solid var(--hairline);
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface-sunken) 44%, transparent);
 }
 .head,
 .row {
@@ -262,7 +265,8 @@ function viewLogs(r: Row): void {
   font-size: 11px;
   font-weight: 600;
   color: var(--text-3);
-  border-bottom: 0.5px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--fill-3) 72%, transparent);
 }
 .head button {
   display: inline-flex;
@@ -284,14 +288,14 @@ function viewLogs(r: Row): void {
   height: 11px;
 }
 .row {
-  min-height: 42px;
+  min-height: 48px;
   font-size: 12.5px;
   border-bottom: 0.5px solid var(--hairline);
   cursor: pointer;
   transition: background 0.15s;
 }
 .row:hover {
-  background: var(--fill-3);
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--fill-3));
 }
 .row.open {
   background: var(--fill-3);

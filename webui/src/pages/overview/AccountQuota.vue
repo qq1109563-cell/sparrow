@@ -108,7 +108,7 @@ const rows = computed(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
   overflow-y: auto;
   overflow-x: hidden;
   margin: 0 -8px;
@@ -116,17 +116,19 @@ const rows = computed(() => {
 .item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px;
-  border-radius: var(--radius-md);
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
   text-align: left;
 }
 .item + .item {
-  border-top: 1px solid var(--hairline);
-  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  border-top: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
 }
 .item:hover {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--surface-hover) 82%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
 }
 .head {
   display: flex;
@@ -165,7 +167,8 @@ const rows = computed(() => {
   color: var(--text-3);
 }
 .use b {
-  font-size: 13px;
+  font-size: 15px;
+  letter-spacing: -0.02em;
   color: var(--text);
 }
 .tag {
@@ -192,7 +195,8 @@ const rows = computed(() => {
   grid-template-columns: 58px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 4px 8px;
-  padding-left: 30px;
+  padding: 8px 0 0 30px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 56%, transparent);
   font-size: 11.5px;
 }
 .q {

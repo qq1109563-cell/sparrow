@@ -560,6 +560,12 @@ const JSON_HINT: Record<string, string> = {
 
 <template>
   <Modal :open="open" :title="title" :subtitle="relogin ? '用原账号重新授权：凭据更新后，统计、调度顺序、代理和设置都保留' : step === 'pick' ? '选择要登录的平台' : providerMeta(provider).hint" width="md" :dismissible="!busy" @close="close">
+    <nav class="flow-steps" aria-label="添加账号步骤">
+      <span class="step" :class="{ active: step === 'pick', complete: ['options', 'manual', 'flow', 'done'].includes(step) }"><b>1</b><span>选择平台</span></span>
+      <span class="step" :class="{ active: step === 'options' || step === 'manual', complete: ['flow', 'done'].includes(step) }"><b>2</b><span>设置方式</span></span>
+      <span class="step" :class="{ active: step === 'flow', complete: step === 'done' }"><b>3</b><span>完成授权</span></span>
+      <span class="step" :class="{ active: step === 'done' }"><b>4</b><span>保存账号</span></span>
+    </nav>
     <!-- 1. platform -->
     <div v-if="step === 'pick'" class="providers">
       <button
@@ -584,6 +590,10 @@ const JSON_HINT: Record<string, string> = {
 
     <!-- 2. options -->
     <div v-else-if="step === 'options'" class="form">
+      <div class="provider-context">
+        <ProviderIcon :provider="provider" :size="28" />
+        <div><strong>{{ providerMeta(provider).label }}</strong><span>{{ providerMeta(provider).hint }}</span></div>
+      </div>
       <Field label="添加方式">
         <div class="seg-wrap"><Segmented v-model="method" :options="methodsFor(provider)" size="sm" /></div>
       </Field>
@@ -782,7 +792,8 @@ const JSON_HINT: Record<string, string> = {
 .providers {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
+  padding: 4px 0;
 }
 .prov {
   display: grid;
@@ -790,16 +801,23 @@ const JSON_HINT: Record<string, string> = {
   grid-template-rows: auto auto;
   column-gap: 10px;
   align-items: center;
-  padding: 10px;
+  padding: 12px;
   border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   text-align: left;
-  min-height: 56px;
+  min-height: 68px;
+  transition: transform 180ms var(--ease-spring), background 180ms var(--ease-out), border-color 180ms var(--ease-out);
 }
 .prov:hover {
-  background: var(--fill-2);
+  background: var(--surface-hover);
+  border-color: var(--accent-line);
+  transform: translateY(-1px);
 }
+.prov:active { transform: scale(.985); }
 .prov-disabled {
   opacity: 0.62;
 }
@@ -826,6 +844,59 @@ const JSON_HINT: Record<string, string> = {
   gap: 14px;
   min-width: 0;
 }
+.flow-steps,
+.sheet-steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular);
+}
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.step:not(:last-child)::after {
+  content: '';
+  width: 14px;
+  height: 1px;
+  margin-left: 2px;
+  background: var(--hairline);
+}
+.step b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--fill-2);
+  font-size: 10px;
+  font-weight: 650;
+}
+.step.active { color: var(--accent); font-weight: 600; }
+.step.active b { color: #fff; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.step.complete b { color: var(--text-green); background: color-mix(in srgb, var(--green) 16%, transparent); }
+.provider-context {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+}
+.provider-context > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.provider-context strong { font-size: 13px; }
+.provider-context span { color: var(--text-2); font-size: 11.5px; overflow-wrap: anywhere; }
 .seg-wrap {
   max-width: 100%;
   overflow-x: auto;
@@ -856,8 +927,11 @@ const JSON_HINT: Record<string, string> = {
   gap: 8px;
   padding: 12px;
   border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 0.5px var(--border-strong);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   min-width: 0;
 }
 .bt {
@@ -923,13 +997,16 @@ const JSON_HINT: Record<string, string> = {
   gap: 10px;
   min-height: 36px;
   padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--fill-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--card-highlight);
   font-size: 12.5px;
   text-align: left;
 }
 .choice:hover:not(:disabled) {
   background: var(--accent-soft);
+  border-color: var(--accent-line);
 }
 .waiting {
   display: flex;

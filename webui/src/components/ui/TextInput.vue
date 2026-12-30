@@ -43,8 +43,8 @@ const inputType = computed(() => (props.type === 'password' && !reveal.value ? '
 .wrap {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding-right: 4px;
+  gap: 6px;
+  padding-right: 5px;
 }
 input {
   flex: 1;
@@ -62,14 +62,16 @@ input::placeholder {
 .icon {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
   color: var(--text-3);
+  transition: color 0.15s var(--ease-out), background 0.15s var(--ease-out);
 }
 .icon:hover {
-  color: var(--text);
-  background: var(--fill-2);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 .icon svg {
   width: 13px;

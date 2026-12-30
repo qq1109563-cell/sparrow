@@ -203,14 +203,21 @@ async function execute(): Promise<void> {
 </template>
 
 <style scoped>
-.reset-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 9px; border-top: .5px solid var(--hairline); }
+.ag-reset {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.reset-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); box-shadow: inset 0 1px 0 var(--card-highlight); }
 .reset-info { min-width: 0; }
 .reset-name { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere; }
 .small { font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
 .muted { color: var(--text-3); }
 .message { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .warning { color: var(--orange); }
-.history { padding-top: 9px; border-top: .5px solid var(--hairline); }
+.history { margin-top: 2px; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-sunken); }
 summary { cursor: pointer; font-size: 11.5px; color: var(--text-2); }
 .record, .result { font-size: 12px; margin-top: 8px; line-height: 1.6; }
 .availability { font-size: 11.5px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-top: 7px; overflow-wrap: anywhere; }
@@ -218,5 +225,5 @@ summary { cursor: pointer; font-size: 11.5px; color: var(--text-2); }
 .confirm-facts { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; margin-bottom: 15px; font-size: 12px; }
 .confirm-facts dt { color: var(--text-3); }
 .confirm-facts dd { margin: 0; overflow-wrap: anywhere; }
-.confirm-warning { padding: 10px; background: var(--orange-soft); border-radius: var(--radius-md); font-size: 12px; line-height: 1.6; }
+.confirm-warning { padding: 10px; background: color-mix(in srgb, var(--orange) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--orange) 24%, var(--border)); border-radius: var(--radius-md); font-size: 12px; line-height: 1.6; }
 </style>

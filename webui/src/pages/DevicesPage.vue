@@ -75,12 +75,13 @@ async function revokeOthers(): Promise<void> {
   <div class="page">
     <header class="head">
       <div>
-        <h2>登录设备</h2>
-        <p class="muted">在这里登录过、且会话仍然有效的浏览器。3 天不使用会自动失效。</p>
+        <p class="eyebrow">APPLE ID 风格的安全管理</p>
+        <h2>受信任的设备</h2>
+        <p class="muted">管理登录过 Sparrow 的设备，会话将在 3 天不使用后自动失效。</p>
       </div>
       <div v-if="others.length" class="head-actions">
         <template v-if="!confirmOthers">
-          <Btn variant="danger" @click="confirmOthers = true"><LogOut /> 让其他设备下线</Btn>
+          <Btn variant="danger" @click="confirmOthers = true"><LogOut /> 移除其他设备</Btn>
         </template>
         <template v-else>
           <span class="confirm-text">确定让其他 {{ others.length }} 台设备下线？</span>
@@ -93,12 +94,13 @@ async function revokeOthers(): Promise<void> {
     <p v-if="error" class="err"><TriangleAlert /> {{ error }}</p>
     <div v-else-if="loading" class="list"><Skeleton v-for="i in 3" :key="i" h="76px" r="14px" /></div>
     <div v-else class="list stagger">
+      <p class="section-label">已登录的设备</p>
       <article v-for="s in sessions" :key="s.sessionId" class="item" :class="{ current: s.current }">
         <span class="dev"><component :is="isPhone(s) ? Smartphone : Laptop" /></span>
         <div class="info">
           <p class="title">
             {{ s.deviceSummary || s.clientName || '未知设备' }}
-            <Badge v-if="s.current" tone="blue">当前设备</Badge>
+            <Badge v-if="s.current" tone="blue" dot>此设备</Badge>
           </p>
           <p class="meta">
             <span class="method">
@@ -110,8 +112,8 @@ async function revokeOthers(): Promise<void> {
           </p>
           <p class="meta faint">登录于 {{ dateTime(s.issuedAt) }} · 最晚 {{ dateTime(s.expiresAt) }} 失效</p>
         </div>
-        <Btn :variant="s.current ? 'secondary' : 'danger'" size="sm" :loading="busy === s.sessionId" @click="revoke(s)">
-          {{ s.current ? '退出登录' : '下线' }}
+        <Btn class="revoke" :variant="s.current ? 'secondary' : 'danger'" size="sm" :loading="busy === s.sessionId" @click="revoke(s)">
+          {{ s.current ? '退出' : '移除' }}
         </Btn>
       </article>
     </div>
@@ -120,28 +122,37 @@ async function revokeOthers(): Promise<void> {
 
 <style scoped>
 .page {
-  max-width: 860px;
+  max-width: 820px;
   margin: 0 auto;
-  padding: 24px 24px 32px;
+  padding: 38px 28px 42px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 22px;
 }
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
 .head h2 {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+.eyebrow {
+  margin-bottom: 6px;
+  color: var(--accent);
+  font-size: 10px;
   font-weight: 700;
+  letter-spacing: 0.14em;
 }
 .head p {
   margin-top: 4px;
   font-size: 12.5px;
+  line-height: 1.6;
 }
 .head-actions {
   display: flex;
@@ -157,31 +168,50 @@ async function revokeOthers(): Promise<void> {
   flex-direction: column;
   gap: 10px;
 }
+.section-label {
+  padding: 0 14px 3px;
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
 .item {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--card-highlight), inset 0 0 0 0.5px var(--border);
+  min-height: 92px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  box-shadow: 0 12px 28px -22px rgba(14, 40, 78, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s, border-color 0.2s;
 }
 .item.current {
-  box-shadow: var(--card-highlight), inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 58%, var(--surface));
+  box-shadow: 0 16px 34px -24px color-mix(in srgb, var(--accent) 68%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.74);
+}
+.item:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 30px -22px rgba(14, 40, 78, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 .dev {
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   color: var(--accent);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent-soft) 82%, white 18%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 .dev svg {
-  width: 20px;
-  height: 20px;
+  width: 21px;
+  height: 21px;
 }
 .info {
   flex: 1;
@@ -191,7 +221,8 @@ async function revokeOthers(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 .meta {
   display: flex;
@@ -226,15 +257,24 @@ async function revokeOthers(): Promise<void> {
   height: 16px;
   color: var(--orange);
 }
+
+@media (prefers-color-scheme: dark) {
+  .item {
+    box-shadow: 0 12px 28px -22px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+}
 @media (max-width: 767px) {
   .page {
-    padding: 16px 12px 24px;
+    padding: 24px 14px 30px;
+  }
+  .head h2 {
+    font-size: 26px;
   }
   .item {
     flex-wrap: wrap;
   }
-  .item :deep(.btn) {
-    margin-left: 54px;
+  .item .revoke {
+    margin-left: 60px;
   }
 }
 </style>

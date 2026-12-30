@@ -82,6 +82,7 @@ defineExpose({ reload: () => res.load() })
 
 <template>
   <SettingsSection
+    class="media-setting-card xai-model-card"
     title="xAI 媒体模型"
     description="Grok 图片 / 视频可用的模型名称，以及 xAI 媒体任务的超时设置。"
     :loading="res.loading.value && !d"
@@ -132,8 +133,9 @@ defineExpose({ reload: () => res.load() })
   gap: 8px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  background: color-mix(in srgb, var(--surface-raised) 72%, var(--fill-3));
+  border: 0.5px solid color-mix(in srgb, var(--border) 72%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent), 0 8px 24px -22px rgba(0, 0, 0, 0.45);
 }
 header {
   display: flex;
@@ -171,9 +173,11 @@ li {
   min-height: 32px;
   padding-left: 4px;
   border-radius: 6px;
+  transition: background 0.18s ease, transform 0.18s ease;
 }
 li:hover {
-  background: var(--fill-3);
+  background: color-mix(in srgb, var(--accent) 6%, var(--fill-3));
+  transform: translateX(2px);
 }
 .nm {
   flex: 1;
@@ -185,5 +189,16 @@ li:hover {
 }
 .small {
   font-size: 12px;
+}
+.media-setting-card :deep(.head) {
+  padding-bottom: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  li {
+    transition: none;
+  }
+  li:hover {
+    transform: none;
+  }
 }
 </style>

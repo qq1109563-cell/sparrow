@@ -344,10 +344,30 @@ onBeforeUnmount(() => window.clearInterval(timer))
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   align-items: stretch;
-  gap: 12px;
+  gap: 14px;
+  padding: 2px;
+}
+.ctable {
+  padding: 2px;
+}
+.chead {
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+.clist {
+  gap: 10px;
 }
 .reorder-move {
   transition: transform 0.22s var(--ease-out);
+}
+.reorder-enter-active,
+.reorder-leave-active {
+  transition: opacity 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+}
+.reorder-enter-from,
+.reorder-leave-to {
+  opacity: 0;
+  transform: translateY(8px) scale(0.985);
 }
 .grow {
   flex: 1;
@@ -366,6 +386,13 @@ onBeforeUnmount(() => window.clearInterval(timer))
   width: 16px;
   height: 16px;
   color: var(--orange);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reorder-move,
+  .reorder-enter-active,
+  .reorder-leave-active {
+    transition: none;
+  }
 }
 @container (max-width: 640px) {
   .grid {

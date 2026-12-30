@@ -81,9 +81,23 @@ async function save(): Promise<void> {
   flex-direction: column;
   gap: 10px;
 }
+.form :deep(.field) {
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-sunken) 88%, var(--accent-soft));
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+}
+.form :deep(.cl) {
+  padding: 4px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-sunken) 72%, transparent);
+}
 .err {
+  padding: 9px 11px;
+  border-radius: 11px;
   font-size: 12px;
   color: var(--red);
+  background: color-mix(in srgb, var(--red) 9%, transparent);
 }
 .form :deep(.label) {
   font-family: inherit;

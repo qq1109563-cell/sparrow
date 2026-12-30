@@ -230,7 +230,9 @@ async function addRule(sec: Section): Promise<void> {
 
 <style scoped>
 .prio {
-  font-size: 12px;
+  margin: 2px 2px 0;
+  padding: 0 2px;
+  font-size: 11.5px;
   color: var(--text-2);
 }
 .cols {
@@ -246,6 +248,24 @@ async function addRule(sec: Section): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.stack > :deep(.card),
+.cols.three > :deep(.card) {
+  overflow: hidden;
+  border-radius: 20px;
+  border-color: color-mix(in srgb, var(--glass-border) 74%, var(--border));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-raised) 91%, transparent), var(--glass-bg));
+  box-shadow: var(--glass-specular), var(--shadow-md);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.stack > :deep(.card-head),
+.cols.three > :deep(.card-head) {
+  padding: 17px 18px 0;
+}
+.stack > :deep(.card-body),
+.cols.three > :deep(.card-body) {
+  padding: 14px 18px 18px;
 }
 .rows.grid2 {
   display: grid;
@@ -267,9 +287,27 @@ async function addRule(sec: Section): Promise<void> {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 42px;
-  padding: 4px 0;
+  min-height: 48px;
+  padding: 7px 0;
   border-bottom: 0.5px solid var(--hairline);
+}
+.row :deep(.ctl) {
+  min-height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-sunken) 78%, transparent);
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+}
+.row :deep(.switch) {
+  margin-right: 2px;
+  width: 40px;
+  height: 24px;
+}
+.row :deep(.switch .knob) {
+  width: 20px;
+  height: 20px;
+}
+.row :deep(.switch.on .knob) {
+  transform: translateX(16px);
 }
 .row:last-child {
   border-bottom: 0;
@@ -293,14 +331,24 @@ async function addRule(sec: Section): Promise<void> {
 .rules {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-height: 40px;
+  padding: 4px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-sunken) 88%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-border) 50%, transparent), inset 0 0 0 0.5px var(--hairline);
 }
 .rule {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 34px;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 8px;
+  border-radius: 11px;
+  transition: background 0.16s ease;
+}
+.rule:hover {
+  background: color-mix(in srgb, var(--accent-soft) 46%, transparent);
 }
 .r-key {
   flex: 1;
@@ -323,11 +371,18 @@ async function addRule(sec: Section): Promise<void> {
   background: color-mix(in srgb, var(--orange) 12%, transparent);
 }
 .to {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
   color: var(--text-3);
+  background: color-mix(in srgb, var(--fill-2) 70%, transparent);
   font-size: 12px;
 }
 button.to:hover {
   color: var(--accent);
+  background: var(--accent-soft);
 }
 .empty {
   font-size: 12px;
@@ -338,13 +393,17 @@ button.to:hover {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 12px;
+  padding: 12px 4px 0;
   border-top: 0.5px solid var(--hairline);
 }
 .add-row {
   display: flex;
   gap: 6px;
+}
+.add :deep(.ctl) {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-sunken) 72%, transparent);
 }
 .add-row > :first-child {
   flex: 1;

@@ -272,7 +272,8 @@ onBeforeUnmount(() => {
 .kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
+  margin-bottom: 2px;
 }
 .ktable {
   --cols: 18px 14px minmax(220px, 1.6fr) minmax(130px, 1fr) 120px 72px 110px 96px 104px 76px;
@@ -328,7 +329,7 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   align-items: stretch;
-  gap: 12px;
+  gap: 14px;
 }
 .reorder-move {
   transition: transform 0.22s var(--ease-out);

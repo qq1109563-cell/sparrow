@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ArrowDown, ArrowUp, ChevronRight, FlaskConical, GripVertical, Plus, SearchX, Waypoints } from '@lucide/vue'
+import { ArrowDown, ArrowUp, ChevronRight, FlaskConical, GripVertical, Plus, Search, SearchX, Waypoints } from '@lucide/vue'
 import { api } from '@/api/client'
 import { useResource, useSection } from '@/composables/useResource'
 import { inspector, openInspector } from '@/stores/ui'
@@ -80,6 +80,15 @@ const counts = computed(() => {
   const b = res.data.value?.backends || []
   return { total: b.length, ready: b.filter((x) => x.enabled && x.available).length, off: b.filter((x) => !x.enabled).length }
 })
+const spotlightQuery = ref('')
+const filteredOrder = computed(() => {
+  const q = spotlightQuery.value.trim().toLocaleLowerCase()
+  if (!q) return order.value
+  return order.value.filter((b) => `${b.name} ${TYPE_NAME[b.type] || b.type} ${credentialText(b)}`.toLocaleLowerCase().includes(q))
+})
+function sourcePosition(id: string): number {
+  return order.value.findIndex((x) => x.id === id)
+}
 
 function openBackend(b: Backend): void {
   openInspector(`search:${b.id}`, b.name, BackendDetail, { id: b.id }, `${TYPE_NAME[b.type] || b.type} · 搜索来源`)
@@ -201,6 +210,11 @@ onMounted(() => {
       <Btn variant="primary" @click="startCreate"><Plus /> 新增来源</Btn>
     </template>
 
+    <div class="spotlight-search">
+      <Search class="spotlight-icon" aria-hidden="true" />
+      <input v-model="spotlightQuery" type="search" placeholder="搜索来源、类型或凭据" aria-label="搜索来源、类型或凭据" />
+    </div>
+
     <p v-if="loadError" class="err">搜索设置加载失败：{{ loadError }}</p>
 
     <Card title="搜索来源" :subtitle="`共 ${counts.total} 个 · 可用 ${counts.ready} · 停用 ${counts.off} · 拖动或用箭头调整顺序，失败时按顺序切换下一个`" flush>
@@ -209,17 +223,17 @@ onMounted(() => {
         <Badge v-if="savingOrder" tone="blue">正在保存顺序…</Badge>
       </template>
       <div v-if="res.loading.value && !res.data.value" class="pad"><Skeleton v-for="i in 5" :key="i" h="36px" r="8px" /></div>
-      <Empty v-else-if="!order.length" title="还没有搜索来源" detail="点「新增来源」添加 Tavily、Exa 等 API Key，或使用已有的 OAuth 账户。">
+      <Empty v-else-if="!filteredOrder.length" :title="spotlightQuery ? '没有匹配的来源' : '还没有搜索来源'" :detail="spotlightQuery ? '换个关键词试试。' : '点「新增来源」添加 Tavily、Exa 等 API Key，或使用已有的 OAuth 账户。'">
         <template #icon><SearchX /></template>
         <Btn variant="primary" @click="startCreate"><Plus /> 新增来源</Btn>
       </Empty>
       <ol v-else class="blist">
         <li
-          v-for="(b, i) in order"
+          v-for="b in filteredOrder"
           :key="b.id"
           class="brow"
           :class="{ dragging: dragId === b.id, sel: selected === b.id, off: !b.enabled }"
-          draggable="true"
+          :draggable="!spotlightQuery.trim()"
           @dragstart="onDragStart($event, b)"
           @dragover="onDragOver($event, b)"
           @drop.prevent="onDragEnd"
@@ -227,7 +241,7 @@ onMounted(() => {
           @click="openBackend(b)"
         >
           <span class="grip" title="拖动调整顺序"><GripVertical /></span>
-          <span class="pos mono">{{ i + 1 }}</span>
+          <span class="pos mono">{{ sourcePosition(b.id) + 1 }}</span>
           <span class="main">
             <span class="nm">
               <span class="truncate">{{ b.name }}</span>
@@ -237,8 +251,8 @@ onMounted(() => {
             <span class="meta">{{ TYPE_NAME[b.type] || b.type }} · {{ kindLabel(b.type) }} · {{ credentialText(b) }}</span>
           </span>
           <span class="ops" @click.stop>
-            <Btn size="sm" variant="ghost" icon title="上移" :disabled="i === 0 || savingOrder" @click="move(i, -1)"><ArrowUp /></Btn>
-            <Btn size="sm" variant="ghost" icon title="下移" :disabled="i === order.length - 1 || savingOrder" @click="move(i, 1)"><ArrowDown /></Btn>
+            <Btn size="sm" variant="ghost" icon title="上移" :disabled="sourcePosition(b.id) === 0 || savingOrder" @click="move(sourcePosition(b.id), -1)"><ArrowUp /></Btn>
+            <Btn size="sm" variant="ghost" icon title="下移" :disabled="sourcePosition(b.id) === order.length - 1 || savingOrder" @click="move(sourcePosition(b.id), 1)"><ArrowDown /></Btn>
             <Btn size="sm" variant="ghost" class="test-btn" title="测试这个来源" @click="openBackend(b)"><FlaskConical /> 测试</Btn>
             <Switch :model-value="b.enabled" :label="b.enabled ? '停用' : '启用'" @update:model-value="(v: boolean) => toggle(b, v)" />
           </span>
@@ -376,6 +390,37 @@ onMounted(() => {
   background: color-mix(in srgb, var(--red) 10%, transparent);
   font-size: 12.5px;
 }
+.spotlight-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(620px, 100%);
+  min-height: 48px;
+  margin: -4px auto 4px;
+  padding: 0 10px 0 16px;
+  border: 0.5px solid color-mix(in srgb, var(--border) 64%, var(--accent) 36%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 82%, var(--accent-soft) 18%);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--text) 9%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 42%, transparent);
+  backdrop-filter: blur(18px);
+}
+.spotlight-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft), 0 14px 36px color-mix(in srgb, var(--text) 9%, transparent);
+}
+.spotlight-icon { width: 18px; height: 18px; color: var(--accent); flex-shrink: 0; }
+.spotlight-search input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+}
+.spotlight-search input::placeholder { color: var(--text-3); }
 .pad {
   display: flex;
   flex-direction: column;
@@ -386,30 +431,37 @@ onMounted(() => {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 0.5px solid var(--hairline);
+  display: grid;
+  gap: 8px;
 }
 .brow {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 52px;
-  padding: 6px 12px 6px 6px;
-  border-bottom: 0.5px solid var(--hairline);
+  min-height: 62px;
+  padding: 9px 12px 9px 8px;
+  border: 0.5px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-raised) 88%, var(--accent-soft) 12%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent);
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
 }
 .brow:last-child {
-  border-bottom: 0;
+  border-bottom: 0.5px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 .brow:hover {
-  background: var(--fill-3);
-}
-.brow.sel {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--surface-raised) 76%, var(--accent-soft) 24%);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  transform: translateY(-1px);
 }
 .brow.dragging {
   opacity: 0.5;
   background: var(--fill-2);
+}
+.brow.sel {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
 }
 .brow.off .nm > .truncate {
   color: var(--text-2);
@@ -516,6 +568,7 @@ onMounted(() => {
   gap: 14px;
 }
 @media (max-width: 767px) {
+  .spotlight-search { margin-top: 0; }
   .brow {
     gap: 6px;
     padding: 8px 10px;

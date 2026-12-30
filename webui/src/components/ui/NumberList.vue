@@ -55,17 +55,22 @@ function add(): void {
 .nl {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 }
 .item {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
+  min-height: 42px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--fill-3) 64%, transparent);
 }
 .lab {
-  width: 64px;
+  width: 68px;
   font-size: 12px;
+  font-weight: 500;
   color: var(--text-2);
   white-space: nowrap;
 }
@@ -77,10 +82,10 @@ function add(): void {
 .rm {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   margin-left: auto;
-  border-radius: 6px;
+  border-radius: 999px;
   color: var(--text-3);
 }
 .rm:hover:not(:disabled) {
@@ -94,11 +99,12 @@ function add(): void {
 .add {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   align-self: flex-start;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
   font-size: 12px;
   color: var(--accent);
 }

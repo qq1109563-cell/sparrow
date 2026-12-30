@@ -34,17 +34,24 @@ defineProps<{ tiles: UsageTile[] }>()
 .cells {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  border: 0.5px solid color-mix(in srgb, var(--glass-border) 68%, var(--border));
+  border-radius: 18px;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   overflow: hidden;
 }
 .cells > div {
   margin: -0.5px 0 0 -0.5px;
-  padding: 8px 11px;
+  padding: 10px 12px;
   min-width: 0;
   border-top: 0.5px solid var(--hairline);
   border-left: 0.5px solid var(--hairline);
+  transition: background 0.18s var(--ease-out);
+}
+.cells > div:hover {
+  background: color-mix(in srgb, var(--fill-2) 70%, transparent);
 }
 .ck {
   display: flex;

@@ -37,6 +37,15 @@ async function copy(): Promise<void> {
   gap: 4px;
   max-width: 100%;
   min-width: 0;
+  padding: 2px 3px 2px 8px;
+  border: 0.5px solid transparent;
+  border-radius: 999px;
+  background: var(--fill-3);
+  transition: background 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+}
+.ct:hover {
+  border-color: var(--border);
+  background: var(--fill-2);
 }
 .t {
   overflow: hidden;
@@ -46,21 +55,29 @@ async function copy(): Promise<void> {
 .b {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
-  border-radius: 5px;
+  border-radius: 999px;
   color: var(--text-3);
+  transition: color 0.18s var(--ease-out), background 0.18s var(--ease-out), transform 0.18s var(--ease-spring);
 }
 .b:hover {
-  color: var(--text);
-  background: var(--fill-2);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.b:active {
+  transform: scale(0.88);
 }
 .b.done {
   color: var(--green);
+  background: rgba(52, 199, 89, 0.12);
 }
 .b svg {
   width: 12px;
   height: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ct, .b { transition: none; }
 }
 </style>

@@ -22,11 +22,13 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 .sf {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 6px 0 9px;
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  gap: 7px;
+  height: 36px;
+  padding: 0 7px 0 13px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--border-strong) 82%, transparent),
+    inset 0 1px 0 color-mix(in srgb, white 30%, transparent), 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 .ic {
   width: 13px;
@@ -45,7 +47,17 @@ input {
 }
 .x {
   display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
   color: var(--text-3);
+  transition: color 0.15s var(--ease-out), background 0.15s var(--ease-out);
+}
+.x:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 .x svg {
   width: 13px;

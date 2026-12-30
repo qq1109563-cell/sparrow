@@ -240,6 +240,12 @@ const hasMaxCtx = (m: ModelData) => Boolean(m.maxContextWindow && m.contextWindo
   color: var(--text-2);
   text-align: left;
 }
+:deep(.model-list) {
+  padding: 6px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-raised) 62%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 36%, transparent);
+}
 .more {
   align-self: flex-start;
   font-size: 12px;

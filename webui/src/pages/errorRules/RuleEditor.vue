@@ -518,19 +518,24 @@ function save(): void {
 .editor {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 22px;
+  gap: 18px;
   align-items: start;
 }
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 .name-row {
   display: flex;
   align-items: flex-end;
-  gap: 16px;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 0.5px solid var(--glass-border, var(--hairline));
+  background: var(--glass-bg, var(--surface-raised));
+  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7));
 }
 .name-row .grow {
   flex: 1;
@@ -542,16 +547,19 @@ function save(): void {
 .step {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px 16px;
-  border-radius: 14px;
-  border: 0.5px solid var(--hairline);
-  background: var(--surface-raised, transparent);
+  gap: 14px;
+  padding: 16px 17px 18px;
+  border-radius: 18px;
+  border: 0.5px solid var(--glass-border, var(--hairline));
+  background: linear-gradient(145deg, var(--glass-bg-strong, var(--surface-raised)), var(--glass-bg, var(--surface-raised)));
+  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
 }
 .step-head {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 11px;
+  padding-bottom: 2px;
 }
 .step-head h4 {
   font-size: 14px;
@@ -565,9 +573,9 @@ function save(): void {
   line-height: 1.5;
 }
 .num {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -581,9 +589,10 @@ function save(): void {
   flex-shrink: 0;
 }
 .picker {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--fill-3, var(--fill-2));
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 0.5px solid var(--hairline);
+  background: color-mix(in srgb, var(--blue) 4%, var(--fill-3));
 }
 .picker-title {
   display: flex;
@@ -651,9 +660,10 @@ function save(): void {
   flex-direction: column;
   align-items: flex-start;
   gap: 3px;
-  padding: 10px 11px;
-  border-radius: 11px;
+  padding: 11px 12px;
+  border-radius: 14px;
   border: 0.5px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
   text-align: left;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
@@ -663,8 +673,8 @@ function save(): void {
 }
 .cat.on {
   border-color: var(--c);
-  background: color-mix(in srgb, var(--c) 12%, transparent);
-  box-shadow: 0 0 0 0.5px var(--c) inset;
+  background: color-mix(in srgb, var(--c) 13%, var(--glass-bg));
+  box-shadow: 0 0 0 0.5px var(--c) inset, var(--shadow-sm);
 }
 .cat-ico {
   width: 16px;
@@ -711,9 +721,10 @@ function save(): void {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
-  border-radius: 11px;
-  background: var(--fill-2);
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 0.5px solid var(--hairline);
+  background: color-mix(in srgb, var(--accent) 4%, var(--fill-2));
 }
 .final-label {
   font-size: 12.5px;
@@ -809,13 +820,13 @@ function save(): void {
   max-height: calc(min(86dvh, 860px) - 150px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  margin-right: -10px;
-  padding-right: 10px;
+  margin-right: -8px;
+  padding-right: 8px;
 }
 .side-inner {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 .side-title {
   display: flex;
@@ -833,10 +844,13 @@ function save(): void {
 .summary {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 13px;
-  border-radius: 12px;
-  background: var(--fill-2);
+  gap: 9px;
+  padding: 14px;
+  border-radius: 17px;
+  border: 0.5px solid var(--glass-border, var(--hairline));
+  background: linear-gradient(145deg, var(--glass-bg-strong, var(--surface-raised)), var(--glass-bg, var(--surface-raised)));
+  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
   font-size: 12.5px;
   line-height: 1.6;
 }
@@ -912,9 +926,12 @@ function save(): void {
 .try {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 0.5px solid var(--hairline);
+  gap: 9px;
+  padding: 14px;
+  border: 0.5px solid var(--glass-border, var(--hairline));
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--purple) 4%, var(--glass-bg, var(--surface-raised)));
+  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7));
 }
 .try-grid {
   display: grid;

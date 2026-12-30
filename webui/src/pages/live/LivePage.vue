@@ -446,6 +446,7 @@ const scopeNote = computed(() => {
     <section class="bar">
       <div class="bar-row">
         <Segmented
+          class="mode-switch"
           v-model="mode"
           :options="[
             { value: 'live', label: '实时' },
@@ -460,12 +461,12 @@ const scopeNote = computed(() => {
           <button v-if="mode === 'live' ? quick : hist.query" class="clear" aria-label="清除" @click.prevent="mode === 'live' ? (quick = '') : (hist.query = '')"><X /></button>
         </label>
         <template v-if="mode === 'live'">
-          <Segmented v-model="statusFilter" :options="statusOptions" />
+          <Segmented class="status-switch" v-model="statusFilter" :options="statusOptions" />
           <span class="spacer" />
-          <span class="conn" :class="eventLink.state === 'open' && !live.paused ? 'on' : ''">
+          <span class="conn pulse-status" :class="eventLink.state === 'open' && !live.paused ? 'on' : ''">
             <i />{{ eventLink.state === 'open' ? (live.paused ? '已暂停' : '实时接收中') : '正在连接…' }}
           </span>
-          <Btn :variant="live.paused ? 'primary' : 'secondary'" @click="togglePause">
+          <Btn class="pause-btn" :variant="live.paused ? 'primary' : 'secondary'" @click="togglePause">
             <component :is="live.paused ? Play : Pause" />
             {{ live.paused ? (missed > 0 ? `继续（${missed} 条新请求）` : '继续') : '暂停' }}
           </Btn>
@@ -585,10 +586,11 @@ const scopeNote = computed(() => {
   flex-direction: column;
   gap: 10px;
   padding: 12px 16px;
-  background: var(--surface);
-  border: 0.5px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 82%, var(--accent) 18%);
+  border: 0.5px solid color-mix(in srgb, var(--border) 72%, var(--accent) 28%);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-sm);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 26px rgba(15, 23, 42, 0.055);
+  backdrop-filter: blur(18px);
 }
 .bar-row {
   display: flex;
@@ -615,8 +617,8 @@ const scopeNote = computed(() => {
   height: 34px;
   padding: 0 10px 0 12px;
   border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-strong) 80%, transparent), 0 2px 8px rgba(15, 23, 42, 0.035);
   color: var(--text-3);
 }
 .field:focus-within {
@@ -649,8 +651,9 @@ const scopeNote = computed(() => {
   border-radius: 999px;
   font-size: 12.5px;
   color: var(--text-2);
-  background: var(--surface-sunken);
-  border: 0.5px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--border) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 .conn i {
   width: 7px;
@@ -666,6 +669,18 @@ const scopeNote = computed(() => {
 .conn.on i {
   background: var(--green);
   animation: pulse 1.6s ease-in-out infinite;
+}
+.pause-btn {
+  min-width: 84px;
+  border-radius: 999px !important;
+}
+.mode-switch,
+.status-switch {
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--border) 80%, transparent);
+}
+.status-switch {
+  background: color-mix(in srgb, var(--fill-2) 74%, transparent);
 }
 @keyframes pulse {
   50% {
@@ -721,7 +736,7 @@ const scopeNote = computed(() => {
   display: grid;
   grid-template-columns: var(--cols);
   column-gap: 12px;
-  padding: 2px 17px;
+  padding: 2px 18px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-3);

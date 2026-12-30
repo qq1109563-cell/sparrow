@@ -51,11 +51,21 @@ const cells = computed(() => {
 .strip {
   display: inline-flex;
   align-items: stretch;
+  padding: 3px 4px;
+  border: 0.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0.5px 1px rgba(0, 0, 0, 0.04);
   flex-shrink: 0;
 }
 i {
-  border-radius: 1.5px;
+  min-width: 2px;
+  border-radius: 999px;
   background: var(--fill-2);
+  transition: background 0.25s var(--ease-out), transform 0.2s var(--ease-spring);
+}
+i:hover {
+  transform: scaleY(1.08);
 }
 i.ok {
   background: var(--green);
@@ -69,5 +79,8 @@ i.bad {
 i.future {
   background: transparent;
   box-shadow: inset 0 0 0 0.5px var(--border);
+}
+@media (prefers-reduced-motion: reduce) {
+  i { transition: none; }
 }
 </style>

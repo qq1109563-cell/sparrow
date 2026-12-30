@@ -76,17 +76,27 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
 .trigger {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 1px 4px 1px 0;
-  border-radius: 6px;
+  gap: 5px;
+  padding: 3px 6px 3px 4px;
+  border: 0.5px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fill-2) 78%, transparent);
+  transition: background 0.18s, border-color 0.18s, transform 0.18s var(--ease-out);
 }
 .trigger:hover .tag,
 .trigger.on .tag {
   background: color-mix(in srgb, var(--orange) 24%, transparent);
 }
+.trigger:hover,
+.trigger.on {
+  border-color: color-mix(in srgb, var(--orange) 24%, transparent);
+}
+.trigger:active {
+  transform: scale(0.96);
+}
 .tag {
-  padding: 1px 6px;
-  border-radius: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
   font-size: 11.5px;
   color: var(--orange);
   background: color-mix(in srgb, var(--orange) 14%, transparent);
@@ -102,10 +112,13 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
   top: calc(100% + 8px);
   z-index: 60;
   width: 300px;
-  padding: 6px;
-  border-radius: var(--radius-md);
-  background: var(--popover);
+  padding: 7px;
+  border: 0.5px solid color-mix(in srgb, var(--glass-border) 72%, var(--border));
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--popover) 88%, transparent);
   box-shadow: var(--shadow-lg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   text-align: left;
   white-space: normal;
 }
@@ -130,12 +143,13 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
   align-items: flex-start;
   gap: 8px;
   width: 100%;
-  padding: 7px 8px;
-  border-radius: 7px;
+  padding: 8px 9px;
+  border-radius: 13px;
   text-align: left;
 }
 .opt:hover:not(:disabled) {
   background: var(--fill-2);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent);
 }
 .check {
   width: 16px;
@@ -169,7 +183,7 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
   justify-content: space-between;
   width: 100%;
   margin-top: 4px;
-  padding: 8px;
+  padding: 10px 8px 8px;
   border-top: 0.5px solid var(--hairline);
   font-size: 12px;
   color: var(--accent);

@@ -117,7 +117,8 @@ function goDevices(): void {
 
 <style scoped>
 .topbar {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 20;
   display: flex;
   align-items: center;
@@ -125,8 +126,11 @@ function goDevices(): void {
   height: var(--topbar-h);
   padding: 0 14px 0 20px;
   flex-shrink: 0;
-  background: var(--topbar);
-  border-bottom: 0.5px solid var(--border);
+  background: color-mix(in srgb, var(--topbar) 86%, transparent);
+  border-bottom: 0.5px solid color-mix(in srgb, var(--border) 72%, transparent);
+  box-shadow: 0 0.5px 0 color-mix(in srgb, #fff 32%, transparent), 0 10px 28px -24px rgba(0, 0, 0, 0.5);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 .left {
   display: flex;
@@ -197,12 +201,12 @@ function goDevices(): void {
   gap: 5px;
   height: 28px;
   padding: 0 9px;
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   color: var(--text-2);
   font-size: 12px;
   background: var(--fill-2);
   box-shadow: inset 0 0 0 0.5px var(--border);
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.18s, color 0.18s, transform 0.18s var(--ease-out), box-shadow 0.18s;
 }
 .privacy:hover {
   background: var(--fill);
@@ -212,6 +216,11 @@ function goDevices(): void {
   background: var(--accent);
   box-shadow: none;
 }
+.privacy:active,
+.search:active,
+.avatar:active {
+  transform: scale(0.94);
+}
 .privacy svg {
   width: 14px;
   height: 14px;
@@ -220,16 +229,19 @@ function goDevices(): void {
   display: flex;
   align-items: center;
   gap: 7px;
-  height: 28px;
-  padding: 0 6px 0 9px;
-  border-radius: var(--radius-sm);
-  background: var(--fill-2);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  height: 30px;
+  padding: 0 7px 0 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fill-2) 86%, transparent);
+  box-shadow: inset 0 0 0 0.5px var(--border), inset 0 1px 0 color-mix(in srgb, #fff 32%, transparent);
   color: var(--text-2);
   font-size: 12px;
+  transition: background 0.18s, color 0.18s, transform 0.18s var(--ease-out), box-shadow 0.18s;
 }
 .search:hover {
   background: var(--fill);
+  color: var(--text);
+  box-shadow: inset 0 0 0 0.5px var(--border-strong), inset 0 1px 0 color-mix(in srgb, #fff 38%, transparent);
 }
 .search svg {
   width: 13px;
@@ -242,8 +254,8 @@ function goDevices(): void {
 kbd {
   white-space: nowrap;
   padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--fill);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fill) 82%, transparent);
   font-size: 10.5px;
   color: var(--text-2);
 }

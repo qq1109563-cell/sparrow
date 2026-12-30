@@ -155,10 +155,15 @@ onBeforeUnmount(() => {
       <Btn @click="goLogs({ from: periodStart(period) })"><ListFilter /> 查看这段时间的请求</Btn>
     </template>
     <template #toolbar>
-      <Segmented v-model="period" :options="PERIODS" />
+      <div class="toolbar-cluster">
+        <span class="lab faint">时间范围</span>
+        <Segmented v-model="period" :options="PERIODS" />
+      </div>
       <span class="spacer" />
-      <span class="lab faint">重点指标</span>
-      <Segmented v-model="focus" size="sm" :options="FOCI" />
+      <div class="toolbar-cluster metric-cluster">
+        <span class="lab faint">重点指标</span>
+        <Segmented v-model="focus" size="sm" :options="FOCI" />
+      </div>
     </template>
 
     <p v-if="summaryError" class="err">统计加载失败：{{ summaryError }}</p>
@@ -185,8 +190,24 @@ onBeforeUnmount(() => {
 .spacer {
   flex: 1;
 }
+.toolbar-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 5px 8px 5px 14px;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 72%, var(--border));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--glass-bg) 86%, transparent);
+  box-shadow: var(--glass-specular), 0 5px 18px rgba(15, 23, 42, 0.04);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
 .lab {
   font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 .upd {
   font-size: 12px;
@@ -216,6 +237,44 @@ onBeforeUnmount(() => {
   gap: 16px;
   align-items: stretch;
 }
+/* Analytics uses one glass treatment for every card without changing the shared Card component. */
+:deep(.card) {
+  border-radius: 20px;
+  border-color: color-mix(in srgb, var(--glass-border) 78%, var(--border));
+  background: color-mix(in srgb, var(--glass-bg) 90%, var(--surface));
+  box-shadow: var(--glass-specular), 0 8px 26px rgba(15, 23, 42, 0.055);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+:deep(.card-head) {
+  padding: 18px 20px 0;
+}
+:deep(.card.flush .card-head) {
+  padding-bottom: 16px;
+}
+:deep(.card-body) {
+  padding: 16px 20px 20px;
+}
+:deep(.card.flush .card-body) {
+  padding: 0;
+}
+:deep(.card-title) {
+  font-size: 15px;
+  letter-spacing: -0.015em;
+}
+:deep(.card-title svg) {
+  width: 17px;
+  height: 17px;
+  padding: 6px;
+  box-sizing: content-box;
+  border-radius: 10px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+:deep(.card-sub) {
+  margin-top: 5px;
+  line-height: 1.45;
+}
 @container (max-width: 1100px) {
   .side {
   display: flex;
@@ -237,6 +296,14 @@ onBeforeUnmount(() => {
   .spacer,
   .lab {
     display: none;
+  }
+  .toolbar-cluster {
+    flex: 1 1 100%;
+    justify-content: center;
+    padding: 4px;
+  }
+  .metric-cluster {
+    flex-basis: auto;
   }
 }
 </style>

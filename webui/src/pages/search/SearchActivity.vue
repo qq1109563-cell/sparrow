@@ -219,6 +219,19 @@ const selected = computed(() => (inspector.open && inspector.key.startsWith('sea
   gap: 16px;
   align-items: stretch;
 }
+/* Spotlight activity surfaces */
+.act-grid :deep(.card) {
+  border-color: color-mix(in srgb, var(--border) 70%, var(--accent) 30%);
+  background: color-mix(in srgb, var(--surface) 90%, var(--accent-soft) 10%);
+  box-shadow: 0 18px 42px color-mix(in srgb, var(--text) 7%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 34%, transparent);
+}
+.stats { border-top: 0; padding: 10px; gap: 6px; }
+.sum { margin: 0 4px 4px; padding: 12px 14px; border: 0.5px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--surface-raised) 78%, var(--accent-soft) 22%); }
+.srow { border: 0.5px solid transparent; border-radius: 14px; background: color-mix(in srgb, var(--surface-raised) 74%, transparent); }
+.srow:hover, .srow.on { border-color: color-mix(in srgb, var(--accent) 38%, var(--border)); }
+.logs { border-top: 0; padding: 10px; }
+.lrow { margin-bottom: 5px; min-height: 42px; border: 0.5px solid transparent; border-radius: 12px; background: color-mix(in srgb, var(--surface-raised) 72%, transparent); }
+.lrow:hover, .lrow.sel { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
 @container (max-width: 1100px) {
   .act-grid {
     grid-template-columns: minmax(0, 1fr);

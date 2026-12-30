@@ -505,10 +505,11 @@ function bodyPurgedText(at: string | null | undefined): string {
       </section>
 
       <!-- bodies -->
-      <section class="sec">
+      <section class="sec body-section">
         <div class="sec-row">
           <p class="sec-title">正文</p>
           <Segmented
+            class="body-switch"
             v-model="bodyTab"
             size="sm"
             :options="[
@@ -537,7 +538,7 @@ function bodyPurgedText(at: string | null | undefined): string {
   padding: 16px 18px 28px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
   min-width: 0;
 }
 .pad {
@@ -559,7 +560,11 @@ function bodyPurgedText(at: string | null | undefined): string {
 .hero {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 11px;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 90%, var(--accent) 10%);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 18%, var(--border)), 0 7px 18px rgba(15, 23, 42, 0.045);
 }
 .hero-top {
   display: flex;
@@ -659,7 +664,11 @@ function bodyPurgedText(at: string | null | undefined): string {
 .facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 14px;
+  gap: 11px 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 94%, var(--fill-3));
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
   margin: 0;
 }
 .facts > div {
@@ -689,8 +698,8 @@ dd.ch {
 .metrics {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 82%, var(--accent) 18%);
   box-shadow: inset 0 0 0 0.5px var(--hairline);
   overflow: hidden;
 }
@@ -775,7 +784,15 @@ dd.ch {
   color: var(--text-2);
 }
 .kvs {
-  gap: 8px;
+  gap: 9px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 95%, var(--fill-3));
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+}
+.body-section {
+  background: color-mix(in srgb, var(--surface) 91%, var(--accent) 9%);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 18%, var(--hairline));
 }
 .kv {
   display: grid;

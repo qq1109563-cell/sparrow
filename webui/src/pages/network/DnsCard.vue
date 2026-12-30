@@ -107,7 +107,7 @@ async function syncSystem(): Promise<void> {
     </template>
 
     <div class="cur">
-      <span class="lab">当前</span>
+      <span class="lab"><span class="state-dot" /> 当前 DNS</span>
       <span class="chips">
         <code v-for="s in net.dns.servers" :key="s" class="chip">{{ s }}</code>
       </span>
@@ -139,11 +139,26 @@ async function syncSystem(): Promise<void> {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 10px;
-  margin-bottom: 12px;
+  margin: 2px 0 18px;
+  padding: 12px 14px;
+  border: 0.5px solid var(--hairline);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--fill-3) 72%, transparent);
 }
 .lab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
   font-size: 12px;
   color: var(--text-3);
+}
+.state-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--green);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 13%, transparent);
 }
 .chips {
   display: flex;
@@ -152,8 +167,8 @@ async function syncSystem(): Promise<void> {
   min-width: 0;
 }
 .chip {
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 4px 9px;
+  border-radius: 8px;
   font-size: 12px;
   background: var(--fill-2);
   overflow-wrap: anywhere;

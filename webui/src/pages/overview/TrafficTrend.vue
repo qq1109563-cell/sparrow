@@ -94,7 +94,7 @@ const option = computed(() => {
 
 <style scoped>
 .box {
-  height: 262px;
+  height: 274px;
 }
 .legend {
   display: inline-flex;

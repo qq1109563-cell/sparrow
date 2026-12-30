@@ -30,7 +30,7 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
   z-index: 4000;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   width: min(360px, calc(100vw - 28px));
   pointer-events: none;
 }
@@ -42,10 +42,14 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 11px 12px;
-  border-radius: var(--radius-md);
-  background: var(--popover);
-  box-shadow: var(--shadow-lg);
+  padding: 12px 13px;
+  border: 0.5px solid color-mix(in srgb, var(--text-1) 11%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--popover) 78%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: 0 14px 34px color-mix(in srgb, #000 18%, transparent), 0 3px 10px color-mix(in srgb, #000 9%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent);
+  transform-origin: top right;
 }
 .ic {
   width: 17px;
@@ -72,8 +76,18 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
   word-break: break-word;
 }
 .close {
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
   color: var(--text-3);
   display: flex;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.close:hover {
+  color: var(--text-1);
+  background: var(--fill-2);
 }
 .close svg {
   width: 14px;
@@ -81,21 +95,28 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
 }
 .toast-enter-active,
 .toast-leave-active {
-  transition: all 0.3s var(--ease-out);
+  transition: all 0.42s cubic-bezier(0.22, 1.25, 0.36, 1);
 }
 .toast-enter-from {
   opacity: 0;
-  transform: translateX(24px) scale(0.98);
+  transform: translateX(28px) scale(0.82);
 }
 .toast-leave-to {
   opacity: 0;
-  transform: scale(0.96);
+  transform: translateX(18px) scale(0.86);
 }
 @media (max-width: 767px) {
   .toasts {
     top: auto;
     bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px);
     right: 14px;
+    left: 14px;
+    width: auto;
+    align-items: center;
+  }
+  .toast {
+    width: min(100%, 420px);
+    transform-origin: bottom center;
   }
 }
 </style>

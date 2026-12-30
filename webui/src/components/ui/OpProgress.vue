@@ -62,11 +62,12 @@ const elapsed = computed(() => {
 .opp {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  gap: 9px;
+  padding: 11px 13px;
+  border: 0.5px solid color-mix(in srgb, var(--text-1) 8%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--fill-3) 78%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 34%, transparent), 0 4px 14px color-mix(in srgb, #000 6%, transparent);
 }
 .opp.succeeded {
   background: color-mix(in srgb, var(--green) 8%, transparent);
@@ -113,17 +114,19 @@ const elapsed = computed(() => {
 }
 .bar {
   position: relative;
-  height: 4px;
+  height: 7px;
   border-radius: 999px;
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--fill-2) 88%, transparent);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, #000 9%, transparent);
   overflow: hidden;
 }
 .bar span {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: var(--accent);
-  transition: width 0.4s var(--ease-out);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 38%, transparent);
+  transition: width 0.5s var(--ease-out);
 }
 .bar.indet span {
   width: 35%;

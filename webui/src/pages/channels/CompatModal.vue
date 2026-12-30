@@ -106,7 +106,10 @@ async function save(): Promise<void> {
 
 <template>
   <Modal :open="open" title="兼容性设置" :subtitle="channel.name" width="md" :dismissible="!saving" @close="emit('close')">
-    <p class="lead">这些设置只影响这个渠道发往上游的请求。「自动」表示原样透传下游的请求；「强制」表示由 Sparrow 为命中的模型主动开启。</p>
+    <section class="intro">
+      <span class="intro-mark">i</span>
+      <p class="lead">这些设置只影响这个渠道发往上游的请求。「自动」表示原样透传下游的请求；「强制」表示由 Sparrow 为命中的模型主动开启。</p>
+    </section>
     <p v-if="loadError" class="c-red">{{ loadError }}</p>
     <div v-else-if="!data" class="sk"><Skeleton h="80px" r="10px" /><Skeleton h="80px" r="10px" /></div>
     <template v-else>
@@ -149,10 +152,32 @@ async function save(): Promise<void> {
 
 <style scoped>
 .lead {
+  margin: 0;
   font-size: 12.5px;
   color: var(--text-2);
   line-height: 1.6;
+}
+.intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
   margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--hairline));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent-soft) 66%, var(--glass-bg));
+}
+.intro-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 700;
 }
 .sk {
   display: flex;
@@ -163,10 +188,12 @@ async function save(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 78%, var(--hairline));
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), 0 8px 24px rgba(15, 23, 42, 0.04);
+  backdrop-filter: var(--glass-blur);
 }
 .feat + .feat {
   margin-top: 10px;
@@ -180,6 +207,7 @@ async function save(): Promise<void> {
   gap: 8px;
 }
 .f-title {
+  margin: 0;
   font-weight: 650;
 }
 .f-desc {

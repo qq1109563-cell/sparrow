@@ -122,11 +122,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 <template>
   <Transition name="palette">
     <div v-if="ui.paletteOpen" class="wrap" @mousedown.self="ui.paletteOpen = false">
-      <div class="palette glass" role="dialog" aria-label="搜索">
+      <div class="palette glass" role="dialog" aria-modal="true" aria-label="搜索">
         <div class="field">
           <Search />
           <input ref="input" v-model="query" placeholder="搜索页面、操作，或粘贴请求 ID" spellcheck="false" autocomplete="off" />
-          <kbd>esc</kbd>
+          <kbd class="keycap">esc</kbd>
         </div>
         <div ref="listRef" class="list">
           <p v-if="!results.length" class="none">没有匹配的结果</p>
@@ -143,7 +143,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <span class="ic" :style="{ color: cmd.tint }"><component :is="cmd.icon" /></span>
               <span class="label">{{ cmd.label }}</span>
               <span v-if="cmd.hint" class="hint">{{ cmd.hint }}</span>
-              <CornerDownLeft v-if="index === cursor" class="enter" />
+              <kbd v-if="index === cursor" class="enter-key"><CornerDownLeft /></kbd>
             </button>
           </section>
         </div>
@@ -160,31 +160,48 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding-top: min(16vh, 140px);
-  background: var(--overlay);
+  padding-top: clamp(72px, 14vh, 150px);
+  background: color-mix(in srgb, var(--overlay) 78%, transparent);
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
 }
 .palette {
+  position: relative;
   width: min(600px, calc(100vw - 24px));
   max-height: min(520px, 70dvh);
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
-  background: var(--popover);
-  box-shadow: var(--shadow-lg);
+  border: 0.5px solid color-mix(in srgb, var(--border-strong) 82%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--popover) 78%, transparent);
+  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.48), 0 12px 28px -18px rgba(0, 0, 0, 0.32), inset 0 1px 0 color-mix(in srgb, #fff 54%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--border) 70%, transparent);
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
   overflow: hidden;
+}
+.palette::before {
+  content: '';
+  position: absolute;
+  inset: 0 16px auto;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 78%, transparent), transparent);
+  opacity: 0.8;
 }
 .field {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 52px;
-  padding: 0 16px;
-  border-bottom: 0.5px solid var(--border);
+  gap: 12px;
+  height: 64px;
+  padding: 0 18px;
+  border-bottom: 0.5px solid color-mix(in srgb, var(--border) 74%, transparent);
+  background: color-mix(in srgb, var(--fill-3) 42%, transparent);
 }
 .field svg {
-  width: 18px;
-  height: 18px;
-  color: var(--text-3);
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+  stroke-width: 2.2;
 }
 .field input {
   flex: 1;
@@ -193,23 +210,34 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   outline: 0;
   background: none;
   font-size: 16px;
+  letter-spacing: -0.01em;
 }
 .field input::placeholder {
   color: var(--text-3);
 }
 kbd {
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: var(--fill-2);
-  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 23px;
+  padding: 0 7px;
+  border: 0.5px solid color-mix(in srgb, var(--border-strong) 80%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--fill-2) 78%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 42%, transparent), 0 1px 2px rgba(0, 0, 0, 0.08);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--text-3);
 }
 .list {
   overflow-y: auto;
-  padding: 6px;
+  padding: 8px;
 }
 .g {
-  padding: 8px 10px 4px;
+  padding: 10px 12px 5px;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-3);
@@ -217,17 +245,19 @@ kbd {
 .row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   width: 100%;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 8px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 999px;
   text-align: left;
   font-size: 13.5px;
 }
 .row.on {
-  background: var(--accent);
+  background: color-mix(in srgb, var(--accent) 92%, #fff 8%);
   color: #fff;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 36%, transparent), 0 5px 14px -8px color-mix(in srgb, var(--accent) 72%, transparent);
+  transform: translateY(-1px);
 }
 .row.on .ic,
 .row.on .hint {
@@ -253,10 +283,19 @@ kbd {
   font-size: 11px;
   color: var(--text-3);
 }
-.enter {
-  width: 14px;
-  height: 14px;
-  opacity: 0.8;
+.enter-key {
+  min-width: 26px;
+  height: 22px;
+  padding: 0 5px;
+  border: 0;
+  background: color-mix(in srgb, #fff 18%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 32%, transparent);
+  color: #fff;
+}
+.enter-key svg {
+  width: 13px;
+  height: 13px;
+  opacity: 0.9;
 }
 .none {
   padding: 28px;
@@ -277,7 +316,21 @@ kbd {
 }
 .palette-enter-from .palette,
 .palette-leave-to .palette {
-  transform: scale(0.97) translateY(-6px);
+  transform: scale(0.96) translateY(-10px);
   opacity: 0;
+}
+@media (max-width: 640px) {
+  .wrap {
+    padding-top: max(56px, 8vh);
+  }
+  .palette {
+    width: min(100% - 16px, 600px);
+    max-height: min(620px, 78dvh);
+    border-radius: 20px;
+  }
+  .field {
+    height: 60px;
+    padding-inline: 16px;
+  }
 }
 </style>

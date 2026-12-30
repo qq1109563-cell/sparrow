@@ -68,10 +68,10 @@ defineExpose({ reload: () => load(1) })
       <div class="tbl">
         <div class="tr th"><span>域名</span><span>类型</span><span>解析结果</span><span>剩余</span></div>
         <div v-for="e in items" :key="e.host + e.family" class="tr">
-          <span class="host mono truncate" :title="e.host">{{ e.host }}</span>
-          <span class="fam">{{ e.family === 6 ? 'IPv6' : e.family === 4 ? 'IPv4' : '自动' }}</span>
+          <span class="host mono truncate" :title="e.host"><i class="cache-dot" />{{ e.host }}</span>
+          <span class="fam status-pill">{{ e.family === 6 ? 'IPv6' : e.family === 4 ? 'IPv4' : '自动' }}</span>
           <span class="ips mono">{{ e.ips.join(', ') || '—' }}</span>
-          <span class="ttl">{{ humanSeconds(e.ttlRemainingSeconds) }}</span>
+          <span class="ttl status-pill">{{ humanSeconds(e.ttlRemainingSeconds) }}</span>
         </div>
       </div>
       <Pager :page="page" :page-size="pageSize" :total="total" :disabled="loading" @update:page="load" />
@@ -89,10 +89,27 @@ defineExpose({ reload: () => load(1) })
   grid-template-columns: minmax(0, 1.4fr) 56px minmax(0, 2fr) 80px;
   align-items: center;
   column-gap: 12px;
-  min-height: 34px;
-  padding: 4px 0;
+  min-height: 44px;
+  padding: 6px 10px;
   font-size: 12.5px;
   border-bottom: 0.5px solid var(--hairline);
+  border-radius: 12px;
+}
+.tr:not(.th):hover {
+  background: color-mix(in srgb, var(--accent) 5%, var(--fill-3));
+}
+.host {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cache-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 99px;
+  background: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 12%, transparent);
 }
 .th {
   min-height: 26px;
@@ -104,6 +121,12 @@ defineExpose({ reload: () => load(1) })
   font-size: 12px;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
+}
+.status-pill {
+  width: fit-content;
+  padding: 3px 7px;
+  border-radius: 99px;
+  background: var(--fill-2);
 }
 .ips {
   font-size: 11.5px;

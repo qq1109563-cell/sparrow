@@ -120,20 +120,24 @@ onMounted(() => {
     <div v-if="discover" class="disc">
       <Btn size="sm" :loading="discovering" @click="runDiscover"><CloudDownload /> {{ discovered.length ? '重新获取' : '从上游获取模型' }}</Btn>
       <span v-if="discovering" class="faint small">正在获取模型列表…</span>
-      <span v-else-if="note" class="small" :class="note.tone === 'ok' ? 'c-green' : 'c-orange'">{{ note.text }}</span>
-      <span v-else-if="staticModels?.length" class="faint small">已列出 {{ staticModels.length }} 个内置参考模型</span>
+      <span v-else-if="note" class="discovery-note small" :class="note.tone === 'ok' ? 'ok' : 'warn'">{{ note.text }}</span>
+      <span v-else-if="staticModels?.length" class="discovery-note faint small">已列出 {{ staticModels.length }} 个内置参考模型</span>
+      <span class="selection-pill">已选 {{ modelValue.length }}</span>
     </div>
     <CheckList :model-value="selected" :options="options" max-height="260px" empty-text="还没有模型，可从上游获取或手动添加" @update:model-value="setSelected" />
-    <div class="manual">
+    <div class="manual glass-row">
       <TextInput v-model="manual" mono placeholder="手动添加：真实名[:别名]，多个用逗号分隔" @enter="addManual" />
       <Btn size="md" @click="addManual"><Plus /> 添加</Btn>
     </div>
     <p v-if="manualError" class="err">{{ manualError }}</p>
     <div v-if="modelValue.length" class="sel">
       <p class="faint small">已选 {{ modelValue.length }} 个 · 点击模型可设置别名（下游按别名请求，发往上游时用真实名）</p>
-      <div class="chips">
-        <button v-for="m in modelValue" :key="m.real" type="button" class="chip mono" @click="editAlias(m)">
-          {{ m.real }}<template v-if="m.alias !== m.real"> → <b>{{ m.alias }}</b></template>
+      <div class="selected-list">
+        <button v-for="m in modelValue" :key="m.real" type="button" class="selected-row" @click="editAlias(m)">
+          <span class="model-dot" />
+          <span class="model-real mono truncate">{{ m.real }}</span>
+          <span v-if="m.alias !== m.real" class="alias-pill mono truncate">{{ m.alias }}</span>
+          <span v-else class="alias-pill neutral">原名</span>
         </button>
       </div>
     </div>
@@ -152,6 +156,26 @@ onMounted(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-height: 32px;
+}
+.discovery-note {
+  flex: 1 1 220px;
+  min-width: 0;
+  line-height: 1.45;
+}
+.discovery-note.ok {
+  color: var(--green);
+}
+.discovery-note.warn {
+  color: var(--orange);
+}
+.selection-pill {
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 11px;
+  white-space: nowrap;
 }
 .small {
   font-size: 12px;
@@ -160,6 +184,14 @@ onMounted(() => {
 .manual {
   display: flex;
   gap: 8px;
+}
+.glass-row {
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 78%, var(--hairline));
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular);
+  backdrop-filter: var(--glass-blur);
 }
 .manual :deep(.ctl) {
   flex: 1;
@@ -173,26 +205,52 @@ onMounted(() => {
   flex-direction: column;
   gap: 6px;
 }
-.chips {
+.selected-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
   max-height: 120px;
   overflow-y: auto;
 }
-.chip {
-  max-width: 100%;
-  min-height: 24px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 11.5px;
+.selected-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
   text-align: left;
-  word-break: break-all;
   background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
 }
-.chip:hover {
+.selected-row:hover {
+  border-color: var(--accent-line);
   background: var(--accent-soft);
+}
+.model-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--green);
+}
+.model-real {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+}
+.alias-pill {
+  max-width: 42%;
+  padding: 3px 7px;
+  border-radius: var(--radius-pill);
   color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 10.5px;
+}
+.alias-pill.neutral {
+  color: var(--text-3);
+  background: var(--fill-2);
 }
 </style>

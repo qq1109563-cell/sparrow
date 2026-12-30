@@ -127,14 +127,23 @@ function localLine(it: UsageItem): string {
 .uv {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 12px;
   min-width: 0;
 }
 .win {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 7px;
+  padding: 9px 10px 10px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--fill-3) 72%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 32%, transparent);
   min-width: 0;
+}
+.win :deep(.meter) {
+  height: 9px;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, black 8%, transparent);
 }
 .wh {
   display: flex;
@@ -159,12 +168,13 @@ function localLine(it: UsageItem): string {
 .v {
   margin-left: auto;
   font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-3);
   text-align: right;
   min-width: 0;
 }
 .v b {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
   color: var(--text);
 }
@@ -188,6 +198,9 @@ function localLine(it: UsageItem): string {
   align-items: baseline;
   gap: 8px;
   font-size: 12px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--fill-3) 52%, transparent);
 }
 .compact .vrow {
   grid-template-columns: 78px minmax(0, 1fr);
@@ -207,16 +220,18 @@ function localLine(it: UsageItem): string {
   color: var(--text-3);
 }
 .uv:not(.compact) {
-  gap: 12px;
+  gap: 14px;
 }
 .sec {
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  padding: 11px 12px;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-raised) 64%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 42%, transparent), inset 0 0 0 0.5px var(--hairline);
+  -webkit-backdrop-filter: blur(16px) saturate(125%);
+  backdrop-filter: blur(16px) saturate(125%);
 }
 .st {
   font-size: 11.5px;

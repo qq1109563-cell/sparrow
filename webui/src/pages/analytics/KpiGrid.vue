@@ -196,7 +196,7 @@ function onClick(c: Cell): void {
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
   align-items: stretch;
   transition: opacity 0.2s;
 }
@@ -208,19 +208,24 @@ function onClick(c: Cell): void {
   flex-direction: column;
   gap: 4px;
   height: 100%;
-  padding: 13px 15px 14px;
+  padding: 16px 17px 15px;
   text-align: left;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--card-highlight), inset 0 0 0 0.5px var(--border);
-  transition: box-shadow 0.2s, background 0.2s;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 72%, var(--border));
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--glass-bg-strong) 66%, var(--surface));
+  box-shadow: var(--glass-specular), 0 5px 18px rgba(15, 23, 42, 0.045);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  transition: box-shadow 0.2s, background 0.2s, transform 0.2s var(--ease-out);
 }
 .kpi.clickable:hover {
   background: var(--surface-hover);
+  box-shadow: var(--glass-specular), 0 10px 24px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
 }
 .kpi.on {
-  box-shadow: var(--card-highlight), inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 70%, transparent);
-  background: color-mix(in srgb, var(--tint) 7%, var(--surface));
+  box-shadow: var(--glass-specular), inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 70%, transparent), 0 8px 24px color-mix(in srgb, var(--tint) 12%, transparent);
+  background: color-mix(in srgb, var(--tint) 9%, var(--surface));
 }
 .head {
   display: flex;
@@ -259,7 +264,7 @@ function onClick(c: Cell): void {
 }
 .v {
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -293,13 +298,13 @@ function onClick(c: Cell): void {
 @media (max-width: 767px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 10px;
   }
   .kpi {
-    padding: 10px 11px 11px;
+    padding: 12px 12px 13px;
   }
   .v {
-    font-size: 19px;
+    font-size: 22px;
   }
   .lines div {
     font-size: 11px;

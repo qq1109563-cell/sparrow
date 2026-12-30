@@ -234,28 +234,36 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
 
 <template>
   <Page title="版本更新" subtitle="检查新版本、一键备份并更新，失败自动回滚。" width="normal">
-    <Card>
-      <div class="ver">
-        <div class="vcol">
-          <span class="lab">当前版本</span>
-          <b v-if="current" class="mono big">{{ showVersion(current) }}</b>
-          <Skeleton v-else w="80px" h="26px" />
-        </div>
-        <CircleArrowUp class="arrow" :class="{ hot: newer && !ignored }" />
-        <div class="vcol">
-          <span class="lab">最新版本</span>
-          <b class="mono big">{{ latest ? showVersion(latest) : '—' }}</b>
-        </div>
+    <Card class="update-hero">
+      <div class="hero-kicker">
+        <span class="hero-icon"><CircleArrowUp /></span>
+        <span>软件更新</span>
+        <span class="hero-kicker-note">安全、可回滚</span>
+      </div>
+      <div class="hero-center">
         <div class="vstate">
           <Badge :tone="state.tone" dot>{{ state.label }}</Badge>
           <Badge v-if="check?.prerelease" tone="purple">预发布</Badge>
           <Badge v-if="stageBadge" :tone="stageBadge.tone">{{ stageBadge.label }}</Badge>
         </div>
-        <div class="vacts">
-          <Btn :loading="checking" @click="runCheck"><RefreshCw /> 检查更新</Btn>
-          <Btn v-if="latest && newer && !ignored" variant="ghost" :loading="ignoring" @click="ignore(latest)"><BellOff /> 忽略此版本</Btn>
-          <Btn v-if="latest && ignored" variant="ghost" :loading="ignoring" @click="unignore(latest)"><Bell /> 取消忽略</Btn>
+        <div class="ver">
+          <div class="vcol">
+            <span class="lab">当前版本</span>
+            <b v-if="current" class="mono big">{{ showVersion(current) }}</b>
+            <Skeleton v-else w="80px" h="26px" />
+          </div>
+          <CircleArrowUp class="arrow" :class="{ hot: newer && !ignored }" />
+          <div class="vcol candidate">
+            <span class="lab">最新版本</span>
+            <b class="mono big">{{ latest ? showVersion(latest) : '—' }}</b>
+          </div>
         </div>
+        <p class="hero-caption">{{ newer && !ignored ? '新版本已准备好，查看更新说明后即可开始备份。' : state.label }}</p>
+      </div>
+      <div class="vacts">
+        <Btn :loading="checking" @click="runCheck"><RefreshCw /> 检查更新</Btn>
+        <Btn v-if="latest && newer && !ignored" variant="ghost" :loading="ignoring" @click="ignore(latest)"><BellOff /> 忽略此版本</Btn>
+        <Btn v-if="latest && ignored" variant="ghost" :loading="ignoring" @click="unignore(latest)"><Bell /> 取消忽略</Btn>
       </div>
       <div v-if="upd" class="meta">
         <span>运行形态 <b>{{ MODE_LABEL[upd.mode] || upd.mode }}</b></span>
@@ -321,7 +329,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
       </template>
     </SettingsSection>
 
-    <Card title="备份" subtitle="清理本实例的备份归档和镜像标签。归属未知的标签只展示不删除；镜像仍被其他标签或容器引用时不会释放磁盘空间。">
+    <Card class="backup-card" title="备份与历史" subtitle="清理本实例的备份归档和镜像标签。归属未知的标签只展示不删除；镜像仍被其他标签或容器引用时不会释放磁盘空间。">
       <template #icon><Archive /></template>
       <template #actions>
         <Btn v-if="hasDeletableBackups" size="sm" variant="ghost" :loading="bDeleting === 'all'" :disabled="Boolean(bDeleting)" @click="clearAllBackups"><Trash2 /> 清空备份</Btn>
@@ -331,27 +339,33 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
       <div v-else-if="bLoading && !backups.length" class="sk"><Skeleton v-for="i in 2" :key="i" h="30px" /></div>
       <Empty v-else-if="!backups.length" title="还没有备份" detail="第一次通过这里更新时会自动创建。" />
       <template v-else>
-        <div v-for="b in backups" :key="b.ref" class="brow">
-          <span class="bv mono">{{ b.targetVersion ? `${showVersion(b.version)} → ${showVersion(b.targetVersion)}` : showVersion(b.version) }}</span>
-          <div class="btags">
-            <Badge>{{ MODE_LABEL[b.mode] || '其他方式' }}</Badge>
-            <Badge v-if="b.orphan" tone="neutral">历史镜像标签</Badge>
-            <Badge v-if="b.unowned" tone="orange">归属未知 · 不清理</Badge>
-            <Badge v-else-if="b.protected" tone="orange">当前回滚保护</Badge>
+        <div class="backup-heading">
+          <span>历史快照</span>
+          <span class="muted">{{ bTotal }} 份记录</span>
+        </div>
+        <div class="backup-list">
+          <div v-for="b in backups" :key="b.ref" class="brow">
+            <span class="bv mono">{{ b.targetVersion ? `${showVersion(b.version)} → ${showVersion(b.targetVersion)}` : showVersion(b.version) }}</span>
+            <div class="btags">
+              <Badge>{{ MODE_LABEL[b.mode] || '其他方式' }}</Badge>
+              <Badge v-if="b.orphan" tone="neutral">历史镜像标签</Badge>
+              <Badge v-if="b.unowned" tone="orange">归属未知 · 不清理</Badge>
+              <Badge v-else-if="b.protected" tone="orange">当前回滚保护</Badge>
+            </div>
+            <span class="bref"><CopyText :text="b.ref" /></span>
+            <span class="bt muted" :title="dateTime(b.createdAt)">{{ b.createdAt ? relative(b.createdAt) : '—' }}</span>
+            <Btn
+              size="sm"
+              variant="ghost"
+              :loading="bDeleting === b.ref"
+              :disabled="Boolean(bDeleting) || b.protected"
+              :title="b.unowned ? '无法确认实例归属，不允许删除' : b.protected ? '更新进行中，当前回滚备份不可删除' : `删除备份 ${b.ref}`"
+              :aria-label="`删除备份 ${b.ref}`"
+              @click="removeBackup(b)"
+            >
+              <Trash2 />
+            </Btn>
           </div>
-          <span class="bref"><CopyText :text="b.ref" /></span>
-          <span class="bt muted" :title="dateTime(b.createdAt)">{{ b.createdAt ? relative(b.createdAt) : '—' }}</span>
-          <Btn
-            size="sm"
-            variant="ghost"
-            :loading="bDeleting === b.ref"
-            :disabled="Boolean(bDeleting) || b.protected"
-            :title="b.unowned ? '无法确认实例归属，不允许删除' : b.protected ? '更新进行中，当前回滚备份不可删除' : `删除备份 ${b.ref}`"
-            :aria-label="`删除备份 ${b.ref}`"
-            @click="removeBackup(b)"
-          >
-            <Trash2 />
-          </Btn>
         </div>
         <Pager :page="bPage" :page-size="10" :total="bTotal" :disabled="bLoading || Boolean(bDeleting)" @update:page="loadBackups" />
       </template>
@@ -378,6 +392,55 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 20px;
+  justify-content: center;
+}
+.update-hero {
+  overflow: hidden;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 8%, var(--surface)), var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 16%, var(--border));
+}
+.hero-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 650;
+}
+.hero-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.hero-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.hero-kicker-note {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 450;
+}
+.hero-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0 18px;
+  text-align: center;
+}
+.hero-center .vstate {
+  justify-content: center;
+}
+.hero-caption {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-2);
 }
 .vcol {
   display: flex;
@@ -410,7 +473,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-left: auto;
+  justify-content: center;
 }
 .meta {
   display: flex;
@@ -516,6 +579,28 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   font-size: 12.5px;
   border-bottom: 0.5px solid var(--hairline);
 }
+.backup-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-2);
+}
+.backup-list {
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-sunken) 78%, transparent);
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+}
+.backup-list .brow {
+  padding: 8px 10px;
+  border-color: var(--hairline);
+}
+.backup-list .brow:last-child {
+  border-bottom: 0;
+}
 .btags {
   display: inline-flex;
   flex-wrap: wrap;
@@ -549,8 +634,13 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   gap: 8px;
 }
 @container (max-width: 640px) {
+  .hero-kicker-note {
+    display: none;
+  }
+  .hero-center {
+    margin: 18px 0 16px;
+  }
   .vacts {
-    margin-left: 0;
     width: 100%;
   }
   .brow {

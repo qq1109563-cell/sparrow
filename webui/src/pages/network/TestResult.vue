@@ -59,8 +59,8 @@ const rows = computed(() =>
 
 <style scoped>
 .tr-box {
-  border-radius: var(--radius-md);
-  padding: 10px 12px;
+  border-radius: 18px;
+  padding: 14px 16px;
   background: var(--fill-3);
   box-shadow: inset 0 0 0 0.5px var(--border);
 }

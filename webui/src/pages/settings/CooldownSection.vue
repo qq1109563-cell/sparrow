@@ -58,3 +58,9 @@ function setNum<K extends 'oauthGraceCount' | 'ladderMinIntervalSeconds' | 'perm
     </template>
   </SettingsSection>
 </template>
+
+<style scoped>
+:deep(.field.inline) {
+  min-height: 52px;
+}
+</style>

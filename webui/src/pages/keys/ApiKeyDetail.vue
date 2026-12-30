@@ -410,16 +410,20 @@ const mcpText = computed(() => {
 
 <style scoped>
 .d {
-  padding: 16px 18px 28px;
+  padding: 20px 20px 32px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 22px;
   min-width: 0;
 }
 .hero {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 94%, var(--accent-soft)), var(--surface));
+  box-shadow: var(--shadow-sm), inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 45%, transparent), inset 0 0 0 0.5px var(--border);
 }
 .top {
   display: flex;
@@ -461,12 +465,15 @@ const mcpText = computed(() => {
   flex-wrap: wrap;
   gap: 8px;
 }
+.actions {
+  padding-top: 4px;
+}
 .load,
 .mini {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-sunken) 88%, var(--accent-soft));
   box-shadow: inset 0 0 0 0.5px var(--hairline);
   overflow: hidden;
 }
@@ -478,6 +485,11 @@ const mcpText = computed(() => {
   padding: 9px 12px;
   border-right: 0.5px solid var(--hairline);
   border-bottom: 0.5px solid var(--hairline);
+}
+.load :deep(.meter) {
+  height: 8px;
+  background: color-mix(in srgb, var(--track) 80%, var(--surface));
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
 }
 .load > div:last-child,
 .mini > div:nth-child(3n) {
@@ -505,8 +517,8 @@ const mcpText = computed(() => {
 .rows {
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-sunken) 90%, var(--accent-soft));
   box-shadow: inset 0 0 0 0.5px var(--hairline);
 }
 .row {
@@ -514,8 +526,8 @@ const mcpText = computed(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 40px;
-  padding: 6px 12px;
+  min-height: 44px;
+  padding: 8px 14px;
   border-bottom: 0.5px solid var(--hairline);
   font-size: 12.5px;
 }
@@ -526,7 +538,7 @@ const mcpText = computed(() => {
   flex-direction: column;
   align-items: stretch;
   gap: 6px;
-  padding: 8px 12px;
+  padding: 11px 14px;
 }
 .r-head {
   display: flex;
@@ -566,7 +578,7 @@ const mcpText = computed(() => {
   max-width: 100%;
   min-height: 24px;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 999px;
   font-size: 11.5px;
   text-align: left;
   word-break: break-all;
@@ -597,8 +609,8 @@ const mcpText = computed(() => {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-sunken) 90%, var(--accent-soft));
   box-shadow: inset 0 0 0 0.5px var(--hairline);
 }
 .models li {
@@ -674,6 +686,13 @@ const mcpText = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+@media (max-width: 640px) {
+  .d { padding: 14px 14px 26px; gap: 18px; }
+  .hero { padding: 14px; border-radius: 17px; }
+  .top { flex-wrap: wrap; }
+  .top .grow { display: none; }
+  .top :deep(.switch) { margin-left: auto; }
 }
 
 .chip.ch {

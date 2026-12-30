@@ -46,16 +46,19 @@ defineEmits<{ click: [] }>()
   --c: var(--blue);
   position: relative;
   min-width: 0;
-  min-height: 112px;
+  min-height: 120px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px 18px 14px;
+  gap: 9px;
+  padding: 18px 20px 16px;
   overflow: hidden;
-  background: var(--surface);
-  border: 0.5px solid var(--border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-sm);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--border) 84%, transparent);
+  border-radius: var(--radius-lg, 20px);
+  box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.04), 0 10px 26px -18px rgba(0, 0, 0, 0.28),
+    var(--glass-specular);
+  -webkit-backdrop-filter: blur(16px) saturate(1.08);
+  backdrop-filter: blur(16px) saturate(1.08);
 }
 .t-green { --c: var(--green); }
 .t-orange { --c: var(--orange); }
@@ -115,16 +118,18 @@ defineEmits<{ click: [] }>()
 .value {
   position: relative;
   z-index: 1;
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 28px;
+  font-weight: 750;
   line-height: 1.15;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
 }
 .value small {
   margin-left: 2px;
   font-size: 13px;
   font-weight: 500;
+  letter-spacing: -0.01em;
   color: var(--text-3);
 }
 .v-green { color: var(--green); }
@@ -154,9 +159,9 @@ defineEmits<{ click: [] }>()
   padding-top: 2px;
 }
 .dense {
-  min-height: 94px;
+  min-height: 98px;
   gap: 6px;
-  padding: 12px 14px 10px;
+  padding: 14px 16px 12px;
 }
 .dense .ic {
   width: 24px;
@@ -171,6 +176,6 @@ defineEmits<{ click: [] }>()
   font-size: 12.5px;
 }
 .dense .value {
-  font-size: 21px;
+  font-size: 23px;
 }
 </style>

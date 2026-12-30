@@ -16,7 +16,14 @@ defineProps<{ title: string; note?: string }>()
 .ds {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 0.5px solid color-mix(in srgb, var(--glass-border) 74%, var(--border));
+  border-radius: 18px;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
 }
 header {
   display: flex;
@@ -25,8 +32,9 @@ header {
   gap: 8px;
 }
 .t {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 650;
+  letter-spacing: -0.01em;
 }
 .n {
   margin-left: 6px;
@@ -35,6 +43,7 @@ header {
 }
 .a {
   display: flex;
-  gap: 4px;
+  gap: 6px;
+  align-items: center;
 }
 </style>

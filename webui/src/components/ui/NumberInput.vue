@@ -65,7 +65,9 @@ function commit(raw: string): void {
 .wrap {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding-left: 12px;
+  padding-right: 8px;
 }
 input {
   flex: 1;
@@ -81,13 +83,17 @@ input {
   text-align: right;
 }
 .unit {
-  font-size: 12px;
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  font-weight: 500;
   color: var(--text-3);
   white-space: nowrap;
 }
 .err {
-  margin-top: 4px;
+  margin-top: 5px;
+  padding-left: 2px;
   font-size: 11.5px;
-  color: var(--red);
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--red) 78%, var(--text-2));
 }
 </style>

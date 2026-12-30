@@ -131,6 +131,20 @@ const COMPACTION: Record<string, string> = {
   not_needed: '无需压缩',
   failed: '压缩失败',
 }
+
+const storageSegments = computed(() => {
+  const savedBodies = Boolean(status.value?.logStoreBodies)
+  return savedBodies
+    ? [
+        { key: 'requests', label: '请求日志', width: 52, color: 'blue' },
+        { key: 'bodies', label: '完整正文', width: 28, color: 'purple' },
+        { key: 'index', label: '索引与统计', width: 20, color: 'mint' },
+      ]
+    : [
+        { key: 'requests', label: '请求摘要', width: 64, color: 'blue' },
+        { key: 'index', label: '索引与统计', width: 36, color: 'mint' },
+      ]
+})
 </script>
 
 <template>
@@ -138,6 +152,22 @@ const COMPACTION: Record<string, string> = {
     <template #actions>
       <Btn variant="ghost" @click="goLogs()">查看请求日志</Btn>
     </template>
+
+    <section v-if="status" class="storage-card" aria-label="留存内容构成">
+      <div class="storage-topline">
+        <div>
+          <span class="eyebrow">留存内容</span>
+          <h3>这台 Sparrow 保存什么</h3>
+        </div>
+        <span class="storage-note">策略预览 · 不代表实际磁盘占用</span>
+      </div>
+      <div class="storage-bar" role="img" aria-label="请求日志、完整正文和索引统计的策略构成">
+        <span v-for="segment in storageSegments" :key="segment.key" class="storage-segment" :class="`is-${segment.color}`" :style="{ flex: segment.width }"></span>
+      </div>
+      <div class="storage-legend">
+        <span v-for="segment in storageSegments" :key="segment.key"><i :class="`dot-${segment.color}`"></i>{{ segment.label }}</span>
+      </div>
+    </section>
 
     <div v-if="status" class="stats">
       <div class="kv">
@@ -170,26 +200,39 @@ const COMPACTION: Record<string, string> = {
       @reset="res.reset()"
     >
       <template v-if="draft">
-        <Field label="保存完整请求" hint="开启：保存请求 Headers、请求体和响应正文，便于排查。关闭：只保留摘要、Token、费用、重试和渠道统计。只影响之后的新请求，不会删除或补写历史正文。" inline>
-          <Switch v-model="draft.logStoreBodies" label="保存完整请求" />
-        </Field>
-
-        <Field label="请求日志保留" hint="到期后删除整条请求记录（摘要、原始请求 / 响应、重试、代理明细），对应的历史统计也不再可查。不影响图片日志和翻译缓存。" inline>
-          <div class="pol">
-            <Segmented :model-value="draft.mode" :options="MODES" size="sm" @update:model-value="setMode('requests', $event)" />
-            <NumberInput v-if="draft.mode === 'days'" :model-value="draft.days" :min="1" integer unit="天" width="110px" @update:model-value="$event !== null && (draft!.days = $event)" />
+        <div class="policy-stack">
+          <div class="policy-group">
+            <div class="policy-group-head">
+              <div><span class="policy-icon requests">⌁</span><b>请求日志</b></div>
+              <span class="policy-summary">{{ draft.mode === 'days' ? `最近 ${draft.days} 天` : '永久保留' }}</span>
+            </div>
+            <Field label="请求日志保留" hint="到期后删除整条请求记录（摘要、原始请求 / 响应、重试、代理明细），对应的历史统计也不再可查。不影响图片日志和翻译缓存。" inline>
+              <div class="pol">
+                <Segmented :model-value="draft.mode" :options="MODES" size="sm" @update:model-value="setMode('requests', $event)" />
+                <NumberInput v-if="draft.mode === 'days'" :model-value="draft.days" :min="1" integer unit="天" width="110px" @update:model-value="$event !== null && (draft!.days = $event)" />
+              </div>
+            </Field>
           </div>
-        </Field>
         <p v-if="reqDanger" class="notice"><Info /> 请求日志将从{{ data?.mode === 'days' ? ` ${data?.days} 天缩短为` : '永久保留改为保留' }} {{ draft.days }} 天。点击保存会先扫描并预览要删除的数据，不会立即删除。</p>
 
-        <Field label="完整正文保留" hint="到期后只清理请求 Headers、请求 / 响应正文和 MCP 返回内容；摘要、Token、费用、重试与代理统计永久保留。后台分批清理，不影响请求转发。" inline>
-          <div class="pol">
-            <Segmented :model-value="draft.bodyMode ?? 'forever'" :options="MODES" size="sm" @update:model-value="setMode('bodies', $event)" />
-            <NumberInput v-if="draft.bodyMode === 'days'" :model-value="draft.bodyDays" :min="1" integer unit="天" width="110px" @update:model-value="$event !== null && (draft!.bodyDays = $event)" />
+          <div class="policy-group">
+            <div class="policy-group-head">
+              <div><span class="policy-icon bodies">◌</span><b>完整正文</b></div>
+              <span class="policy-summary">{{ !draft.logStoreBodies ? '不保存' : draft.bodyMode === 'days' ? `最近 ${draft.bodyDays} 天` : '永久保留' }}</span>
+            </div>
+            <Field label="保存完整请求" hint="开启：保存请求 Headers、请求体和响应正文，便于排查。关闭：只保留摘要、Token、费用、重试和渠道统计。只影响之后的新请求，不会删除或补写历史正文。" inline>
+              <Switch v-model="draft.logStoreBodies" label="保存完整请求" />
+            </Field>
+            <Field label="完整正文保留" hint="到期后只清理请求 Headers、请求 / 响应正文和 MCP 返回内容；摘要、Token、费用、重试与代理统计永久保留。后台分批清理，不影响请求转发。" inline>
+              <div class="pol">
+                <Segmented :model-value="draft.bodyMode ?? 'forever'" :options="MODES" size="sm" @update:model-value="setMode('bodies', $event)" />
+                <NumberInput v-if="draft.bodyMode === 'days'" :model-value="draft.bodyDays" :min="1" integer unit="天" width="110px" @update:model-value="$event !== null && (draft!.bodyDays = $event)" />
+              </div>
+            </Field>
           </div>
-        </Field>
         <p v-if="bodyDanger" class="notice"><Info /> 正文将从{{ data?.bodyMode === 'days' ? ` ${data?.bodyDays} 天缩短为` : '永久保留改为保留' }} {{ draft.bodyDays }} 天。点击保存会先预览要清理的正文，不会立即删除。</p>
         <p v-if="data?.busy" class="notice warn"><TriangleAlert /> 有清理任务正在执行，完成前不能修改保留策略。</p>
+        </div>
       </template>
     </SettingsSection>
 
@@ -237,6 +280,82 @@ const COMPACTION: Record<string, string> = {
   background: var(--hairline);
   box-shadow: inset 0 0 0 0.5px var(--border);
 }
+.storage-card {
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border));
+  border-radius: var(--radius-xl);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), var(--surface));
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.storage-topline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 650;
+}
+.storage-topline h3 {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.storage-note {
+  padding-top: 3px;
+  color: var(--text-3);
+  font-size: 11px;
+  text-align: right;
+}
+.storage-bar {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+  margin: 18px 0 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--fill-3);
+  box-shadow: inset 0 0 0 0.5px var(--border);
+}
+.storage-segment {
+  min-width: 8px;
+  transition: flex 0.25s var(--ease-out);
+}
+.storage-segment:first-child {
+  border-radius: 999px 4px 4px 999px;
+}
+.storage-segment:last-child {
+  border-radius: 4px 999px 999px 4px;
+}
+.storage-segment.is-blue { background: #2f8cff; }
+.storage-segment.is-purple { background: #af7bf3; }
+.storage-segment.is-mint { background: #53c8a0; }
+.storage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  color: var(--text-2);
+  font-size: 11.5px;
+}
+.storage-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.storage-legend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.dot-blue { background: #2f8cff; }
+.dot-purple { background: #af7bf3; }
+.dot-mint { background: #53c8a0; }
 .kv {
   display: flex;
   flex-direction: column;
@@ -272,6 +391,51 @@ const COMPACTION: Record<string, string> = {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+}
+.policy-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.policy-group {
+  padding: 4px 0 8px;
+}
+.policy-group + .policy-group {
+  padding-top: 14px;
+  border-top: 0.5px solid var(--hairline);
+}
+.policy-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 2px;
+}
+.policy-group-head > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.policy-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+}
+.policy-icon.requests {
+  color: #2f8cff;
+  background: color-mix(in srgb, #2f8cff 14%, transparent);
+}
+.policy-icon.bodies {
+  color: #af7bf3;
+  background: color-mix(in srgb, #af7bf3 14%, transparent);
+}
+.policy-summary {
+  color: var(--text-3);
+  font-size: 12px;
 }
 .notice {
   display: flex;
@@ -335,5 +499,15 @@ const COMPACTION: Record<string, string> = {
   padding: 5px 0;
   font-size: 12px;
   border-top: 0.5px solid var(--hairline);
+}
+@media (max-width: 640px) {
+  .storage-topline {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .storage-note {
+    padding-top: 0;
+    text-align: left;
+  }
 }
 </style>

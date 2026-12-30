@@ -446,16 +446,64 @@ async function remove(): Promise<void> {
 
 <style scoped>
 .d {
-  padding: 16px 18px 28px;
+  padding: 18px 18px 32px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
   min-width: 0;
 }
 .hero {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 88%, white 12%), var(--glass-bg));
+  box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.d :deep(.ds) {
+  gap: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  overflow: hidden;
+}
+.d :deep(.ds > header) {
+  min-height: 48px;
+  padding: 15px 18px 9px;
+  border-bottom: 0.5px solid var(--hairline);
+}
+.d :deep(.ds > header .t) {
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+.d :deep(.ds > header .n) {
+  font-size: 11.5px;
+}
+.d :deep(.ds > :not(header)) {
+  margin-inline: 18px;
+}
+.d :deep(.ds > .settings),
+.d :deep(.ds > .panel),
+.d :deep(.ds > .maint),
+.d :deep(.ds > .small),
+.d :deep(.ds > .faint),
+.d :deep(.ds > .model-list) {
+  margin-bottom: 14px;
+}
+.d :deep(.ds > .settings:last-child),
+.d :deep(.ds > .panel:last-child),
+.d :deep(.ds > .maint:last-child),
+.d :deep(.ds > .small:last-child),
+.d :deep(.ds > .faint:last-child),
+.d :deep(.ds > .model-list:last-child) {
+  margin-bottom: 16px;
 }
 .top {
   display: flex;
@@ -495,10 +543,10 @@ async function remove(): Promise<void> {
   gap: 8px;
 }
 .panel {
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  background: color-mix(in srgb, var(--fill-3) 82%, transparent);
+  box-shadow: inset 0 0 0 0.5px var(--hairline), inset 0 1px 0 color-mix(in srgb, white 45%, transparent);
 }
 .inline-link:hover {
   color: var(--accent);
@@ -540,8 +588,8 @@ async function remove(): Promise<void> {
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  background: color-mix(in srgb, var(--fill-3) 84%, transparent);
+  box-shadow: inset 0 0 0 0.5px var(--hairline), inset 0 1px 0 color-mix(in srgb, white 42%, transparent);
   overflow: hidden;
 }
 .danger {

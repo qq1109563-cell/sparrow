@@ -275,6 +275,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
     <div class="cols">
       <div class="col">
         <SettingsSection
+          class="translation-section step-card step-one"
           title="翻译层"
           description="开启后，命中作用范围的请求会先经过翻译模型。"
           :loading="loading"
@@ -309,6 +310,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
         </SettingsSection>
 
         <SettingsSection
+          class="translation-section step-card step-two"
           title="数值设置"
           :loading="loading"
           :dirty="nums.dirty.value"
@@ -342,6 +344,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
         </SettingsSection>
 
         <SettingsSection
+          class="translation-section step-card step-three"
           title="作用范围"
           description="不选择任何项 = 对全部生效；勾选后只对选中的模型、渠道 / 账号启用翻译。两者同时设置时需要都命中。"
           :loading="loading"
@@ -378,7 +381,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
       </div>
 
       <div class="col">
-        <Card title="测试翻译" subtitle="只测试翻译层效果，不会发送给业务模型">
+        <Card class="translation-card translation-test-card" title="测试翻译" subtitle="只测试翻译层效果，不会发送给业务模型">
           <template #icon><FlaskConical /></template>
           <TextArea v-model="testText" :rows="4" placeholder="输入一段要翻译的文字" />
           <div class="row">
@@ -387,16 +390,22 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
           </div>
           <div v-if="testResult" class="result" :class="testResult.ok ? 'ok' : 'bad'">
             <template v-if="testResult.ok">
-              <p class="rk">译文 <Badge v-if="testResult.cached" tone="teal">命中缓存</Badge></p>
-              <p class="rv">{{ testResult.translated }}</p>
-              <p class="rk">原文</p>
-              <p class="rv faint">{{ testResult.original }}</p>
+              <div class="compare-grid">
+                <section class="compare-pane translated-pane">
+                  <p class="rk">译文 <Badge v-if="testResult.cached" tone="teal">命中缓存</Badge></p>
+                  <p class="rv">{{ testResult.translated }}</p>
+                </section>
+                <section class="compare-pane original-pane">
+                  <p class="rk">原文</p>
+                  <p class="rv faint">{{ testResult.original }}</p>
+                </section>
+              </div>
             </template>
             <p v-else class="rt"><TriangleAlert /> 翻译测试失败：{{ testResult.message }}</p>
           </div>
         </Card>
 
-        <Card title="翻译缓存">
+        <Card class="translation-card cache-card" title="翻译缓存">
           <template #icon><Database /></template>
           <template #actions>
             <Btn variant="danger" size="sm" :loading="clearing" :disabled="!cache" @click="clearCache"><Trash2 /> 清空缓存</Btn>
@@ -412,6 +421,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
         </Card>
 
         <SettingsSection
+          class="translation-section translation-debug-card"
           title="翻译模型参数"
           description="翻译层调用翻译模型时，附加到上游请求 body 的参数；不会影响业务模型的请求。"
           :loading="loading"
@@ -451,6 +461,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
         </SettingsSection>
 
         <SettingsSection
+          class="translation-section translation-prompt-card"
           title="翻译提示词"
           description="提示词里的 {target_language} 会被替换为目标语言。"
           :loading="loading"
@@ -469,7 +480,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
               <p v-if="!res.data.value?.prompt" class="faint small hint2">正在基于内置默认提示词修改，保存后改为使用自定义提示词。</p>
             </template>
             <template v-else>
-              <pre class="dp">{{ defaultPrompt || '（服务端没有返回内置默认提示词）' }}</pre>
+              <pre class="dp code-surface">{{ defaultPrompt || '（服务端没有返回内置默认提示词）' }}</pre>
               <div class="row">
                 <span class="faint small">当前使用内置默认提示词</span>
                 <Btn size="sm" :disabled="!defaultPrompt" @click="editFromDefault"><Pencil /> 基于默认修改</Btn>
@@ -674,4 +685,47 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
   margin-top: 14px;
   padding-bottom: 6px;
 }
+.translation-section,
+.translation-card {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface-raised) 78%, var(--surface));
+  border: 0.5px solid color-mix(in srgb, var(--border) 76%, transparent);
+  box-shadow: var(--card-highlight), 0 18px 42px -38px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.translation-section::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 68%, transparent), transparent 62%);
+  opacity: 0.72;
+}
+.step-card :deep(.head) { padding-top: 18px; }
+.step-card :deep(h3)::before {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  content: '';
+}
+.step-one :deep(h3)::before { content: '01'; }
+.step-two :deep(h3)::before { content: '02'; }
+.step-three :deep(h3)::before { content: '03'; }
+.translation-card :deep(.card-head) { padding-bottom: 8px; }
+.translation-test-card { background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 7%, var(--surface-raised)), var(--surface)); }
+.compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.compare-pane { min-width: 0; padding: 11px 12px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface-sunken) 86%, transparent); box-shadow: inset 0 0 0 0.5px var(--border); }
+.translated-pane { background: color-mix(in srgb, var(--accent) 7%, var(--surface-sunken)); }
+.original-pane { opacity: 0.84; }
+.code-surface { border: 0.5px solid color-mix(in srgb, var(--border) 76%, transparent); background: color-mix(in srgb, var(--surface-sunken) 90%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 0 12px 28px -26px rgba(0, 0, 0, 0.65); }
+@container (max-width: 560px) { .compare-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -114,20 +114,21 @@ table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
+  min-width: 1080px;
 }
 th {
-  padding: 10px 12px;
+  padding: 13px 12px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
   text-align: right;
   white-space: nowrap;
-  background: var(--surface-sunken);
+  background: color-mix(in srgb, var(--surface-sunken) 72%, transparent);
   border-top: 1px solid var(--hairline);
   border-bottom: 1px solid var(--hairline);
 }
 td {
-  padding: 12px;
+  padding: 16px 12px;
   text-align: right;
   white-space: nowrap;
   border-bottom: 1px solid var(--hairline);
@@ -148,7 +149,7 @@ td:last-child {
   padding-right: 20px;
 }
 tr.all td {
-  background: color-mix(in srgb, var(--accent) 4%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 .fam {
   display: flex;

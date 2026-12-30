@@ -12,7 +12,7 @@ defineProps<{ items: ProbeItem[] }>()
       <div class="body">
         <p class="line">
           <b v-if="r.name" class="mono">{{ targetLabel(r.name) }}</b>
-          <span v-if="r.ok">出口 IP <span class="mono">{{ r.ip || '未知' }}</span> · 延迟 <span class="mono">{{ r.latencyMilliseconds ?? '—' }}ms</span></span>
+          <span v-if="r.ok" class="probe-meta">出口 IP <span class="mono">{{ r.ip || '未知' }}</span> <span class="latency-readout">延迟 <b>{{ r.latencyMilliseconds ?? '—' }}ms</b></span></span>
           <span v-else>连接失败</span>
         </p>
         <p v-if="r.ok && r.traffic.totalBytes" class="sub">测试流量 {{ bytes(r.traffic.totalBytes) }}</p>
@@ -63,6 +63,30 @@ li.fail {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
+}
+.probe-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.latency-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 22px;
+  padding: 0 8px;
+  border: 0.5px solid color-mix(in srgb, var(--blue) 22%, var(--hairline));
+  border-radius: 999px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+}
+.latency-readout b {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .sub {
   font-size: 11.5px;

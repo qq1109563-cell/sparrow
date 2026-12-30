@@ -64,7 +64,7 @@ function pause(s: State) { return compactPause(s.restrictions || [], now.value) 
 </script>
 
 <template>
-  <Card title="GPT 生图账号" subtitle="OpenAI OAuth 账号是否参与图片生成；点账号查看详情" flush>
+  <Card class="media-account-card" title="GPT 生图账号" subtitle="OpenAI OAuth 账号是否参与图片生成；点账号查看详情" flush>
     <template #icon><ShieldCheck /></template>
     <p v-if="error" class="state">{{ error }}</p>
     <div v-else-if="!rows" class="pad"><Skeleton v-for="i in 2" :key="i" h="40px" r="8px" /></div>
@@ -123,7 +123,7 @@ function pause(s: State) { return compactPause(s.restrictions || [], now.value) 
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 0.5px solid var(--hairline);
+  border-top: 0.5px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 li {
   display: flex;
@@ -131,10 +131,14 @@ li {
   flex-wrap: wrap;
   gap: 10px 16px;
   padding: 10px 16px;
-  border-bottom: 0.5px solid var(--hairline);
+  border-bottom: 0.5px solid color-mix(in srgb, var(--border) 58%, transparent);
+  transition: background 0.2s ease;
 }
 li:last-child {
   border-bottom: 0;
+}
+li:hover {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
 }
 .m {
   flex: 1;
@@ -170,5 +174,13 @@ li:last-child {
   gap: 8px;
   font-size: 12px;
   color: var(--text-2);
+}
+.media-account-card :deep(.card-title) {
+  letter-spacing: -0.015em;
+}
+@media (prefers-reduced-motion: reduce) {
+  li {
+    transition: none;
+  }
 }
 </style>

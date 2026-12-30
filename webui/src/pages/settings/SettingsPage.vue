@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowUpRight } from '@lucide/vue'
+import {
+  Activity, ArrowUpRight, Bell, ChartNoAxesCombined, Clock3, Gauge, Globe2, KeyRound, Layers3,
+  Network, RotateCcw, Settings2, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles,
+  Timer, ToggleRight, UsersRound, Webhook,
+} from '@lucide/vue'
 import { goPage } from '@/links'
 import Page from '@/components/ui/Page.vue'
 import FieldsSection from './FieldsSection.vue'
@@ -23,40 +27,48 @@ import {
   WEBSOCKET_FIELDS,
 } from './fields'
 
-const NAV: { group: string; items: { id: string; label: string }[] }[] = [
+type NavIcon = typeof Settings2
+type NavItem = { id: string; label: string; icon: NavIcon }
+type NavGroup = { group: string; icon: NavIcon; items: NavItem[] }
+
+const NAV: NavGroup[] = [
   {
     group: '请求处理',
+    icon: SlidersHorizontal,
     items: [
-      { id: 'retry', label: '重试' },
-      { id: 'timeouts', label: '超时' },
-      { id: 'cooldown', label: '错误冷却' },
+      { id: 'retry', label: '重试', icon: RotateCcw },
+      { id: 'timeouts', label: '超时', icon: Clock3 },
+      { id: 'cooldown', label: '错误冷却', icon: Timer },
     ],
   },
   {
     group: '调度',
+    icon: Gauge,
     items: [
-      { id: 'scoring', label: '渠道评分' },
-      { id: 'affinity', label: '会话亲和' },
-      { id: 'cch', label: 'CCH 伪装' },
-      { id: 'channel-switches', label: '渠道开关' },
+      { id: 'scoring', label: '渠道评分', icon: ChartNoAxesCombined },
+      { id: 'affinity', label: '会话亲和', icon: UsersRound },
+      { id: 'cch', label: 'CCH 伪装', icon: Sparkles },
+      { id: 'channel-switches', label: '渠道开关', icon: ToggleRight },
     ],
   },
   {
     group: '并发与额度',
+    icon: Layers3,
     items: [
-      { id: 'concurrency', label: '渠道并发' },
-      { id: 'apikey', label: 'API Key 限流' },
-      { id: 'keyguard', label: 'API Key 异常保护' },
-      { id: 'quota', label: '额度监控' },
+      { id: 'concurrency', label: '渠道并发', icon: Network },
+      { id: 'apikey', label: 'API Key 限流', icon: KeyRound },
+      { id: 'keyguard', label: 'API Key 异常保护', icon: ShieldAlert },
+      { id: 'quota', label: '额度监控', icon: ShieldCheck },
     ],
   },
   {
     group: '其他',
+    icon: Settings2,
     items: [
-      { id: 'notifications', label: '通知' },
-      { id: 'websocket', label: 'OpenAI WebSocket' },
-      { id: 'webui', label: '网页控制台' },
-      { id: 'runtime', label: '运行状态' },
+      { id: 'notifications', label: '通知', icon: Bell },
+      { id: 'websocket', label: 'OpenAI WebSocket', icon: Webhook },
+      { id: 'webui', label: '网页控制台', icon: Globe2 },
+      { id: 'runtime', label: '运行状态', icon: Activity },
     ],
   },
 ]
@@ -105,8 +117,11 @@ onBeforeUnmount(() => io?.disconnect())
     <div ref="root" class="layout">
       <nav class="nav" aria-label="设置分组">
         <div v-for="g in NAV" :key="g.group" class="ng">
-          <p class="ngt">{{ g.group }}</p>
-          <button v-for="it in g.items" :key="it.id" type="button" :class="{ on: active === it.id }" @click="scrollTo(it.id)">{{ it.label }}</button>
+          <div class="ngt"><component :is="g.icon" /><span>{{ g.group }}</span></div>
+          <button v-for="it in g.items" :key="it.id" type="button" :class="{ on: active === it.id }" @click="scrollTo(it.id)">
+            <span class="nav-icon"><component :is="it.icon" /></span>
+            <span>{{ it.label }}</span>
+          </button>
         </div>
       </nav>
 
@@ -181,31 +196,54 @@ onBeforeUnmount(() => io?.disconnect())
 <style scoped>
 .layout {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: 206px minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
 }
 .nav {
   position: sticky;
-  top: 0;
+  top: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-top: 2px;
+  gap: 8px;
+  padding: 12px 8px;
+  border: 0.5px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  box-shadow: var(--card-highlight), 0 14px 36px -28px rgb(15 23 42 / 35%);
+  backdrop-filter: blur(22px) saturate(1.1);
+  -webkit-backdrop-filter: blur(22px) saturate(1.1);
 }
 .ng {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+  padding: 4px 0;
+}
+.ng + .ng {
+  border-top: 0.5px solid var(--hairline);
+  padding-top: 10px;
 }
 .ngt {
-  padding: 0 10px 2px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px 5px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--text-3);
+  letter-spacing: 0.01em;
+  color: var(--text-2);
+}
+.ngt svg {
+  width: 13px;
+  height: 13px;
+  color: var(--accent);
 }
 .nav button {
-  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
   text-align: left;
@@ -222,15 +260,35 @@ onBeforeUnmount(() => io?.disconnect())
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 500;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 7px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--fill-3) 78%, transparent);
+}
+.nav-icon svg {
+  width: 13px;
+  height: 13px;
+}
+.nav button.on .nav-icon {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 76%, var(--surface));
 }
 .secs {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
   min-width: 0;
 }
 .anchor {
-  scroll-margin-top: 16px;
+  scroll-margin-top: 22px;
 }
 .jump {
   display: inline-flex;
@@ -245,25 +303,63 @@ onBeforeUnmount(() => io?.disconnect())
   width: 13px;
   height: 13px;
 }
+
+/* Keep each settings group close to the native iOS Settings rhythm while
+   retaining the shared components and their existing save interactions. */
+.secs :deep(.sec) {
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  box-shadow: var(--card-highlight), inset 0 0 0 0.5px color-mix(in srgb, var(--border) 90%, transparent), 0 12px 32px -28px rgb(15 23 42 / 42%);
+  backdrop-filter: blur(18px) saturate(1.06);
+  -webkit-backdrop-filter: blur(18px) saturate(1.06);
+}
+.secs :deep(.head) {
+  padding: 19px 22px 7px;
+}
+.secs :deep(.head h3) {
+  font-size: 15px;
+  letter-spacing: -0.015em;
+}
+.secs :deep(.desc) {
+  max-width: 700px;
+  line-height: 1.55;
+}
+.secs :deep(.body) {
+  padding: 7px 22px 15px;
+}
+.secs :deep(.field.inline) {
+  min-height: 52px;
+  padding: 10px 0;
+}
+.secs :deep(.inline .label) {
+  font-size: 13.5px;
+}
+.secs :deep(.foot) {
+  padding: 11px 17px;
+  border-radius: 0 0 20px 20px;
+}
 @container (max-width: 860px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: 14px;
   }
   .nav {
     position: sticky;
     top: -16px;
     z-index: 4;
     flex-direction: row;
-    gap: 4px;
+    gap: 6px;
     margin: 0 -12px;
-    padding: 8px 12px;
+    padding: 8px 12px 9px;
     overflow-x: auto;
     scrollbar-width: none;
     background: color-mix(in srgb, var(--bg) 80%, transparent);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
+    border: 0;
     border-bottom: 0.5px solid var(--hairline);
+    border-radius: 0 0 16px 16px;
+    box-shadow: 0 10px 24px -22px rgb(15 23 42 / 50%);
   }
   .nav::-webkit-scrollbar {
     display: none;
@@ -271,16 +367,24 @@ onBeforeUnmount(() => io?.disconnect())
   .ng {
     flex-direction: row;
     gap: 4px;
+    padding: 0;
+  }
+  .ng + .ng {
+    border-top: 0;
+    padding-top: 0;
   }
   .ngt {
     display: none;
   }
   .nav button {
-    height: 32px;
+    min-height: 36px;
     flex-shrink: 0;
     background: var(--fill-3);
     border-radius: 999px;
     padding: 0 12px;
+  }
+  .nav-icon {
+    display: none;
   }
   .anchor {
     scroll-margin-top: 60px;

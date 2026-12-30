@@ -78,6 +78,7 @@ async function select(c: Record<string, unknown>): Promise<void> {
 
 <template>
   <Modal :open="open" title="切换团队 / 项目" subtitle="选择这个智谱账号要使用的组织和项目" width="md" @close="emit('close')">
+    <div class="sheet-hint"><span class="hint-index">1</span><div><strong>选择使用范围</strong><span>选择后会单独核验席位和订阅状态，账号凭据不会改变。</span></div></div>
     <p v-if="error" class="err">{{ error }}</p>
     <div v-else-if="busy && !choices.length" class="sk"><Skeleton v-for="i in 3" :key="i" h="38px" /></div>
     <p v-else-if="!choices.length" class="faint">没有查到可选择的项目。账号保持不变，可以稍后重新查询。</p>
@@ -104,18 +105,36 @@ async function select(c: Record<string, unknown>): Promise<void> {
   flex-direction: column;
   gap: 6px;
 }
+.sheet-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular);
+}
+.hint-index { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; background: var(--accent); font-size: 11px; font-weight: 700; flex: 0 0 auto; }
+.sheet-hint div { display: flex; flex-direction: column; gap: 2px; }
+.sheet-hint strong { font-size: 12.5px; }
+.sheet-hint span:not(.hint-index) { color: var(--text-2); font-size: 11.5px; line-height: 1.5; }
 .choice {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
   padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--fill-3);
+  border-radius: var(--radius-sm);
+  background: var(--glass-bg);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--card-highlight);
   text-align: left;
 }
 .choice:hover:not(:disabled) {
   background: var(--accent-soft);
+  border-color: var(--accent-line);
 }
 .t {
   flex: 1;

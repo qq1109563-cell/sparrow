@@ -143,23 +143,32 @@ const usageTitle = computed(() => {
   grid-template-areas: var(--areas);
   align-items: center;
   column-gap: 12px;
-  min-height: 46px;
-  padding: 5px 14px;
+  min-height: 52px;
+  margin: 5px 7px 0;
+  padding: 6px 12px;
   font-size: 12.5px;
-  border-bottom: 0.5px solid var(--hairline);
+  border: 0.5px solid var(--hairline);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 42%, transparent), 0 2px 8px rgba(15, 23, 42, 0.025);
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), transform 0.18s var(--ease-out);
   outline: 0;
 }
 .row:hover,
 .row:focus-visible {
-  background: var(--fill-3);
+  background: var(--surface-hover);
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--hairline));
+  box-shadow: var(--card-highlight), 0 6px 18px rgba(15, 23, 42, 0.07);
 }
 .row.checked {
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--hairline));
 }
 .row.selected {
   background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--hairline));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 45%, transparent), 0 5px 16px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .c-check {
   grid-area: check;
@@ -266,6 +275,7 @@ const usageTitle = computed(() => {
   grid-area: out;
   text-align: right;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 .c-ctx {
   grid-area: ctx;
@@ -273,6 +283,7 @@ const usageTitle = computed(() => {
   flex-direction: column;
   align-items: flex-end;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .c-ctx .cmp {
@@ -291,6 +302,8 @@ const usageTitle = computed(() => {
   grid-area: price;
   text-align: right;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
   white-space: nowrap;
 }
 .c-use {
@@ -301,6 +314,7 @@ const usageTitle = computed(() => {
   font-size: 12px;
   min-width: 0;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .use2 {
   font-size: 10.5px;

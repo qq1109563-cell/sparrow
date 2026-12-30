@@ -152,8 +152,8 @@ function setGroup(items: EventDef[], on: boolean): void {
 <style scoped>
 .groups {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 4px 28px;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
   transition: opacity 0.2s;
 }
 .groups.off {
@@ -161,13 +161,18 @@ function setGroup(items: EventDef[], on: boolean): void {
 }
 .grp {
   min-width: 0;
+  padding: 0 14px 5px;
+  border: 0.5px solid var(--hairline);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--fill-3) 62%, transparent);
 }
 .gh {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 12px;
-  padding-bottom: 4px;
+  min-height: 38px;
+  margin-top: 0;
+  padding: 4px 0;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-3);
@@ -181,6 +186,9 @@ function setGroup(items: EventDef[], on: boolean): void {
   font-weight: 400;
   color: var(--accent);
   min-height: 24px;
+}
+.groups :deep(.field.inline) {
+  min-height: 48px;
 }
 @container (max-width: 520px) {
   .groups {

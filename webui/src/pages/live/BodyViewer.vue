@@ -123,12 +123,12 @@ watch(query, (q) => {
 
 <template>
   <div class="viewer">
-    <div class="tools">
+    <div class="tools viewer-toolbar">
       <div class="search">
         <Search />
         <input v-model="query" placeholder="在正文中搜索" />
       </div>
-      <button class="order" @click="order = order === 'reverse' ? 'original' : 'reverse'">
+      <button class="order order-chip" @click="order = order === 'reverse' ? 'original' : 'reverse'">
         {{ order === 'reverse' ? '最新在前' : '最早在前' }}
       </button>
     </div>
@@ -145,15 +145,15 @@ watch(query, (q) => {
     <p v-else-if="!items.length" class="none">没有内容</p>
 
     <div class="items" :class="{ dim: loading }">
-      <div v-for="item in items" :key="key(item)" class="item" :class="{ open: open.has(key(item)) }">
+      <div v-for="item in items" :key="key(item)" class="item code-card" :class="{ open: open.has(key(item)) }">
         <button class="item-head" @click="toggle(item)">
           <ChevronRight class="chev" />
           <Badge :tone="kindTone(item.kind)">{{ kindLabel(item.kind) }}</Badge>
           <span class="summary truncate">{{ item.summary }}</span>
           <span class="size mono">{{ compact(item.size) }}</span>
         </button>
-        <div v-if="open.has(key(item))" class="item-body">
-          <pre>{{ textOf(item) }}</pre>
+        <div v-if="open.has(key(item))" class="item-body code-body">
+          <pre class="code-preview">{{ textOf(item) }}</pre>
           <div class="item-actions">
             <Btn v-if="truncated(item)" size="sm" variant="ghost" @click="loadFull(item)">显示完整内容</Btn>
             <Btn size="sm" variant="ghost" @click="copy(item)"><Copy /> 复制</Btn>
@@ -175,7 +175,8 @@ watch(query, (q) => {
 .viewer {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  min-width: 0;
 }
 .tools {
   display: flex;
@@ -189,8 +190,8 @@ watch(query, (q) => {
   height: 28px;
   padding: 0 9px;
   border-radius: var(--radius-sm);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  background: color-mix(in srgb, var(--surface) 72%, var(--fill-3));
+  box-shadow: inset 0 0 0 0.5px var(--border), 0 2px 8px rgba(15, 23, 42, 0.035);
 }
 .search svg {
   width: 13px;
@@ -212,6 +213,15 @@ watch(query, (q) => {
   font-size: 12px;
   color: var(--text-2);
   background: var(--fill-3);
+  box-shadow: inset 0 0 0 0.5px var(--border);
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+.order:hover {
+  color: var(--text);
+  background: var(--fill-2);
+}
+.order:active {
+  transform: scale(0.98);
 }
 .chips {
   display: flex;
@@ -246,18 +256,20 @@ watch(query, (q) => {
 }
 .item {
   border-radius: var(--radius-sm);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  background: color-mix(in srgb, var(--surface) 86%, var(--fill-3));
+  box-shadow: inset 0 0 0 0.5px var(--hairline), 0 2px 9px rgba(15, 23, 42, 0.025);
+  transition: background 0.18s, box-shadow 0.18s;
 }
 .item.open {
-  background: var(--surface-sunken);
+  background: color-mix(in srgb, var(--surface-sunken) 82%, var(--accent) 18%);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 28%, var(--hairline));
 }
 .item-head {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 34px;
+  min-height: 40px;
   padding: 0 10px 0 6px;
   text-align: left;
 }
@@ -281,18 +293,20 @@ watch(query, (q) => {
   color: var(--text-3);
 }
 .item-body {
-  padding: 0 10px 10px;
+  padding: 0 10px 12px;
 }
 pre {
   margin: 0;
   max-height: 420px;
   overflow: auto;
-  padding: 10px;
-  border-radius: 6px;
-  background: var(--bg);
+  padding: 14px 15px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 92%, var(--accent) 8%);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 15%, var(--border)), 0 5px 14px rgba(15, 23, 42, 0.05);
   font-family: var(--font-mono);
   font-size: 11.5px;
-  line-height: 1.55;
+  line-height: 1.65;
+  tab-size: 2;
   white-space: pre-wrap;
   word-break: break-word;
 }

@@ -84,4 +84,15 @@ function close(): void {
   flex-direction: column;
   gap: 14px;
 }
+.stack :deep(.sec) {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.stack :deep(.sec > *) {
+  position: relative;
+}
 </style>

@@ -32,8 +32,9 @@ const geometry = computed(() => {
       </linearGradient>
     </defs>
     <path :d="geometry.area" :fill="`url(#g${id})`" />
-    <path :d="geometry.line" fill="none" :style="{ stroke: color }" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
-    <circle v-if="highlightLast" :cx="geometry.last[0]" :cy="geometry.last[1]" r="2.4" :style="{ fill: color }" />
+    <path :d="geometry.line" class="line" fill="none" :style="{ stroke: color }" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" />
+    <circle v-if="highlightLast" class="halo" :cx="geometry.last[0]" :cy="geometry.last[1]" r="5.5" :style="{ fill: color }" />
+    <circle v-if="highlightLast" class="dot" :cx="geometry.last[0]" :cy="geometry.last[1]" r="2.6" :style="{ fill: color }" />
   </svg>
 </template>
 
@@ -42,5 +43,16 @@ const geometry = computed(() => {
   display: block;
   width: 100%;
   overflow: visible;
+}
+.line {
+  filter: drop-shadow(0 1px 2px rgba(0, 122, 255, 0.18));
+}
+.halo {
+  opacity: 0.14;
+}
+.dot {
+  stroke: var(--surface);
+  stroke-width: 1.4px;
+  vector-effect: non-scaling-stroke;
 }
 </style>

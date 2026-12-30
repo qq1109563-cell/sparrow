@@ -109,7 +109,7 @@ function open(c: Cell): void {
 
 <style scoped>
 .wrap {
-  height: 262px;
+  height: 274px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -135,7 +135,8 @@ function open(c: Cell): void {
 .counts {
   display: flex;
   justify-content: flex-end;
-  gap: 14px;
+  gap: 16px;
+  padding: 0 2px;
   font-size: 12px;
   color: var(--text-2);
 }
@@ -181,8 +182,9 @@ function open(c: Cell): void {
 .cell {
   position: relative;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: 5px;
   min-height: 14px;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--border) 42%, transparent);
 }
 .cell:not(:disabled):hover {
   outline: 2px solid var(--accent);

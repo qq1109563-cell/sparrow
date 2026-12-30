@@ -256,7 +256,7 @@ const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
     </template>
 
     <div class="sum">
-      <Card title="汇总" :subtitle="summary ? `共 ${integer(summary.total)} 条记录` : undefined">
+      <Card class="media-summary-card" title="汇总" :subtitle="summary ? `共 ${integer(summary.total)} 条记录` : undefined">
         <template #icon><ChartBar /></template>
         <p v-if="summaryError" class="faint small">{{ summaryError }}</p>
         <div v-else-if="!summary" class="skl"><Skeleton h="44px" r="10px" /><Skeleton h="30px" r="999px" /></div>
@@ -291,7 +291,7 @@ const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
           </div>
         </template>
       </Card>
-      <Card title="OAuth 账号 Top 3" subtitle="按调用次数，只含当前仍存在的账号">
+      <Card class="media-summary-card media-top-card" title="OAuth 账号 Top 3" subtitle="按调用次数，只含当前仍存在的账号">
         <template #icon><Users /></template>
         <p v-if="summaryError" class="faint small">{{ summaryError }}</p>
         <div v-else-if="!summary" class="skl"><Skeleton h="16px" /><Skeleton h="16px" w="80%" /></div>
@@ -311,7 +311,7 @@ const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
     </div>
 
     <p v-if="error" class="err">加载失败：{{ error }}</p>
-    <section class="table">
+    <section class="table media-log-table">
       <div class="head">
         <span class="c-time">时间</span><span class="c-status">状态</span><span class="c-type">类型</span><span class="c-model">模型</span>
         <span class="c-dims">规格</span><span class="c-dur">耗时</span><span class="c-cost">金额</span>
@@ -371,10 +371,23 @@ const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
   flex: 1;
 }
 .sum {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 16px;
   align-items: stretch;
+}
+.media-summary-card {
+  overflow: hidden;
+}
+.media-summary-card :deep(.card-head) {
+  padding-bottom: 8px;
+}
+.media-summary-card :deep(.card-body) {
+  padding-top: 8px;
+}
+.media-top-card {
+  background: color-mix(in srgb, var(--surface-raised) 82%, transparent);
 }
 @container (max-width: 860px) {
   .sum {
@@ -401,14 +414,16 @@ const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
   }
 }
 .kind {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 8px 10px;
   border-radius: var(--radius-md);
   text-align: left;
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  background: color-mix(in srgb, var(--surface-raised) 68%, var(--fill-3));
+  border: 0.5px solid color-mix(in srgb, var(--border) 68%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 42%, transparent), 0 8px 24px -22px rgba(0, 0, 0, 0.45);
 }
 button.kind:hover {
   background: var(--fill-2);
@@ -515,9 +530,13 @@ button.chip:hover {
 }
 .table {
   container-type: inline-size;
+  position: relative;
   border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--card-highlight), inset 0 0 0 0.5px var(--border);
+  background: color-mix(in srgb, var(--surface-raised) 78%, var(--surface));
+  border: 0.5px solid color-mix(in srgb, var(--border) 78%, transparent);
+  box-shadow: var(--card-highlight), 0 18px 50px -44px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   overflow: hidden;
   --cols: 150px 96px 150px minmax(150px, 1.6fr) minmax(120px, 1fr) 96px 76px;
   --areas: 'time status type model dims dur cost' 'err err err err err err err';
@@ -544,14 +563,24 @@ button.chip:hover {
   padding-top: 6px;
   padding-bottom: 6px;
   font-size: 12.5px;
-  border-bottom: 0.5px solid var(--hairline);
+  border-bottom: 0.5px solid color-mix(in srgb, var(--border) 54%, transparent);
   cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease;
 }
 .row:last-child {
   border-bottom: 0;
 }
 .row:hover {
-  background: var(--fill-3);
+  background: color-mix(in srgb, var(--accent) 6%, var(--fill-3));
+  transform: translateX(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    transition: none;
+  }
+  .row:hover {
+    transform: none;
+  }
 }
 .row.sel {
   background: var(--accent-soft);

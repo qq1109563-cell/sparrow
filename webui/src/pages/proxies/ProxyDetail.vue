@@ -361,14 +361,37 @@ async function remove(): Promise<void> {
   padding: 16px 18px 28px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 .hero {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  padding: 18px;
+  overflow: hidden;
+  border: 0.5px solid color-mix(in srgb, var(--glass-border) 76%, var(--border));
+  border-radius: 20px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-raised) 92%, transparent), var(--glass-bg));
+  box-shadow: var(--glass-specular), var(--shadow-md);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  top: -70px;
+  right: -44px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  filter: blur(12px);
+  pointer-events: none;
 }
 .top {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -385,6 +408,8 @@ async function remove(): Promise<void> {
   margin-left: auto;
 }
 .actions {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -393,9 +418,9 @@ async function remove(): Promise<void> {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-sunken) 88%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-border) 58%, transparent), inset 0 0 0 0.5px var(--hairline);
 }
 .members li {
   display: flex;
@@ -420,13 +445,13 @@ async function remove(): Promise<void> {
 .mini {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-sunken) 88%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-border) 58%, transparent), inset 0 0 0 0.5px var(--hairline);
   overflow: hidden;
 }
 .mini > div {
-  padding: 9px 12px;
+  padding: 12px 13px;
   border-right: 0.5px solid var(--hairline);
   border-bottom: 0.5px solid var(--hairline);
 }
@@ -446,6 +471,18 @@ async function remove(): Promise<void> {
   font-size: 15px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+}
+.d :deep(.ds) {
+  padding: 15px 16px 16px;
+  border: 0.5px solid color-mix(in srgb, var(--glass-border) 70%, var(--border));
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--glass-bg) 82%, transparent);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+.d :deep(.ds > header) {
+  padding-bottom: 2px;
 }
 .v.sm {
   font-size: 12px;
@@ -520,7 +557,7 @@ async function remove(): Promise<void> {
   gap: 4px;
   height: 30px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 999px;
   font-size: 12px;
   background: var(--fill-2);
 }

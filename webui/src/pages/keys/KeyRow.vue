@@ -155,13 +155,16 @@ async function toggle(): Promise<void> {
 
 <style scoped>
 .kwrap {
-  background: var(--surface);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--surface) 95%, var(--accent-soft)), var(--surface));
   border: 0.5px solid var(--border);
-  border-radius: var(--radius-lg);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 35%, transparent);
+  overflow: hidden;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
 .kwrap:hover {
-  box-shadow: var(--shadow-md);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--surface-hover) 94%, var(--accent-soft)), var(--surface-hover));
+  box-shadow: var(--shadow-md), inset 0 0 0 0.5px var(--accent-line);
 }
 .kwrap.selected {
   border-color: var(--accent);
@@ -177,7 +180,7 @@ async function toggle(): Promise<void> {
   grid-template-columns: var(--cols);
   align-items: center;
   column-gap: 14px;
-  padding: 12px 16px 12px 8px;
+  padding: 13px 16px 13px 8px;
   cursor: pointer;
 }
 .krow > * {
@@ -226,7 +229,7 @@ async function toggle(): Promise<void> {
 .badge {
   max-width: 100%;
   padding: 2px 9px;
-  border-radius: 6px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -290,12 +293,17 @@ async function toggle(): Promise<void> {
   gap: 2px;
   height: 30px;
   padding: 0 8px 0 10px;
-  border-radius: 8px;
+  border-radius: 999px;
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
   color: var(--accent);
   background: var(--accent-soft);
+  transition: transform 0.16s var(--ease-spring), background 0.16s ease;
+}
+.detail:hover {
+  transform: translateX(2px);
+  background: color-mix(in srgb, var(--accent) 17%, transparent);
 }
 .detail svg {
   width: 14px;
@@ -306,12 +314,14 @@ async function toggle(): Promise<void> {
   grid-template-columns: minmax(260px, 0.8fr) minmax(0, 2fr);
   gap: 12px;
   padding: 0 16px 16px 50px;
+  background: color-mix(in srgb, var(--surface-sunken) 55%, transparent);
 }
 .box {
   padding: 14px;
-  border-radius: var(--radius-lg);
+  border-radius: 14px;
   background: var(--surface-sunken);
   border: 0.5px solid var(--border);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 32%, transparent);
 }
 .bt {
   margin-bottom: 10px;

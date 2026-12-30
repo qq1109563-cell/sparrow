@@ -57,9 +57,11 @@ const PROTO: Record<string, string> = {
 
 <style scoped>
 .mc {
-  padding: 8px 14px 12px 40px;
-  border-bottom: 0.5px solid var(--hairline);
-  background: var(--fill-3);
+  margin: 0 14px 10px 40px;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--fill-3) 78%, transparent);
 }
 .t {
   font-size: 11px;

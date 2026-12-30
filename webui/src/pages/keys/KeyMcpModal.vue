@@ -72,4 +72,16 @@ async function save(): Promise<void> {
   line-height: 1.6;
   color: var(--text-2);
 }
+.lead b { color: var(--text); }
+.lead[role='alert'] {
+  padding: 11px 12px;
+  border-radius: 12px;
+  color: var(--text-orange);
+  background: color-mix(in srgb, var(--orange) 11%, transparent);
+}
+.lead[role='status'] {
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--fill-3);
+}
 </style>

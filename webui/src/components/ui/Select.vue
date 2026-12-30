@@ -166,8 +166,8 @@ onBeforeUnmount(() => {
 .trig {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 10px 0 12px;
+  gap: 9px;
+  padding: 0 11px 0 13px;
   text-align: left;
   cursor: pointer;
 }
@@ -200,11 +200,14 @@ onBeforeUnmount(() => {
   max-width: min(420px, calc(100vw - 16px));
   display: flex;
   flex-direction: column;
-  padding: 6px;
-  border-radius: var(--radius-lg);
-  background: var(--popover);
-  border: 0.5px solid var(--border);
-  box-shadow: var(--shadow-lg);
+  padding: 7px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--popover) 82%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--border-strong) 82%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  box-shadow: var(--shadow-lg), inset 0 0 0 0.5px color-mix(in srgb, white 36%, transparent),
+    inset 0 1px 0 color-mix(in srgb, white 24%, transparent);
   color: var(--text);
   font-size: 13px;
 }
@@ -215,12 +218,12 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  margin-bottom: 4px;
-  padding: 0 8px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--border);
+  height: 34px;
+  margin: 1px 1px 6px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fill-3) 80%, transparent);
+  box-shadow: inset 0 0 0 0.5px var(--border), inset 0 1px 0 color-mix(in srgb, white 24%, transparent);
   color: var(--text-3);
 }
 .sel-search svg {
@@ -244,14 +247,17 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
-  padding: 0 10px;
+  min-height: 36px;
+  padding: 0 11px;
+  border: 0.5px solid transparent;
+  transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
   border-radius: var(--radius-sm);
   text-align: left;
   color: var(--text);
 }
 .sel-pop .opt.act {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .sel-pop .opt.on {
   color: var(--accent);
@@ -272,8 +278,12 @@ onBeforeUnmount(() => {
   color: var(--text-3);
 }
 .sel-pop .ok {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
   flex-shrink: 0;
 }
 .sel-pop .none {

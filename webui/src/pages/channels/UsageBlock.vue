@@ -180,28 +180,35 @@ const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model
 .ub {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
   font-size: 12.5px;
   min-width: 0;
 }
 .ub.compact {
-  gap: 5px;
+  gap: 6px;
   font-size: 12px;
 }
 .row {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
+  padding-bottom: 6px;
+  border-bottom: 0.5px solid var(--hairline);
+}
+.row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 .line {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 .lbl {
   color: var(--text-2);
+  font-weight: 550;
   min-width: 0;
 }
 .val {
@@ -211,6 +218,7 @@ const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model
 }
 .sub {
   font-size: 11px;
+  line-height: 1.45;
   color: var(--text-3);
 }
 .sec {
@@ -218,6 +226,7 @@ const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model
   font-size: 11.5px;
   font-weight: 650;
   color: var(--text-2);
+  letter-spacing: 0.02em;
 }
 .dist {
   display: flex;
@@ -225,10 +234,11 @@ const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model
   gap: 4px;
 }
 .chip {
-  padding: 1px 6px;
-  border-radius: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
   font-size: 11px;
-  background: var(--fill-2);
+  background: var(--fill-3);
 }
 .empty {
   color: var(--text-3);

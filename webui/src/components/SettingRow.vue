@@ -20,9 +20,13 @@ defineProps<{ title: string; hint?: string }>()
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 10px 12px;
+  padding: 11px 13px;
   margin-top: -0.5px;
   border-top: 0.5px solid var(--hairline);
+  transition: background 0.18s var(--ease-out);
+}
+.sr:hover {
+  background: color-mix(in srgb, var(--fill-3) 72%, transparent);
 }
 .sr-txt {
   min-width: 0;

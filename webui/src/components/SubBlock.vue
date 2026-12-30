@@ -17,11 +17,14 @@ defineProps<{ title?: string; note?: string }>()
 .sb {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 11px 12px;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  gap: 10px;
+  padding: 13px 14px;
+  border: 0.5px solid color-mix(in srgb, var(--glass-border) 68%, var(--border));
+  border-radius: 18px;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   min-width: 0;
 }
 .sbh {

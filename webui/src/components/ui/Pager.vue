@@ -10,8 +10,10 @@ const pages = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)
 <template>
   <div v-if="pages > 1" class="pager">
     <span class="info">共 {{ total }} 条 · 第 {{ page }}/{{ pages }} 页</span>
-    <button type="button" :disabled="disabled || page <= 1" aria-label="上一页" @click="emit('update:page', page - 1)"><ChevronLeft /></button>
-    <button type="button" :disabled="disabled || page >= pages" aria-label="下一页" @click="emit('update:page', page + 1)"><ChevronRight /></button>
+    <div class="actions">
+      <button type="button" :disabled="disabled || page <= 1" aria-label="上一页" @click="emit('update:page', page - 1)"><ChevronLeft /></button>
+      <button type="button" :disabled="disabled || page >= pages" aria-label="下一页" @click="emit('update:page', page + 1)"><ChevronRight /></button>
+    </div>
   </div>
 </template>
 
@@ -20,30 +22,56 @@ const pages = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
-  padding: 8px 0 0;
+  gap: 10px;
+  padding: 10px 0 0;
 }
 .info {
   margin-right: auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
   font-size: 12px;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
+}
+.actions {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 0.5px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
 }
 button {
   display: grid;
   place-items: center;
   width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--fill-2);
+  height: 28px;
+  border-radius: 999px;
+  background: transparent;
   color: var(--text-2);
+  transition: color 0.18s var(--ease-out), background 0.18s var(--ease-out), transform 0.2s var(--ease-spring);
 }
 button:hover:not(:disabled) {
   background: var(--fill);
   color: var(--text);
 }
+button:active:not(:disabled) {
+  transform: scale(0.86);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+button:disabled {
+  opacity: 0.35;
+}
 button svg {
   width: 15px;
   height: 15px;
+}
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
 }
 </style>

@@ -68,43 +68,45 @@ onMounted(() => {
       <Btn variant="ghost" @click="goPage('/proxies')">代理与分流规则 <ArrowUpRight /></Btn>
     </template>
 
-    <p v-if="netError" class="err"><TriangleAlert /> {{ netError }} <Btn size="sm" @click="loadNet">重试</Btn></p>
-    <div v-else-if="!net" class="sk"><Skeleton h="72px" r="14px" /><Skeleton h="220px" r="14px" /></div>
-    <template v-else>
-      <div class="summary">
-        <div class="kv">
-          <span>DNS</span>
-          <b class="mono truncate">{{ net.dns.servers.join(', ') }}</b>
-        </div>
-        <button type="button" class="kv link" @click="goPage('/proxies')">
-          <span>代理</span>
-          <b>{{ net.proxySummary.proxyCount }} 个代理 · {{ net.proxySummary.groupCount }} 个代理组 · {{ net.proxySummary.ruleCount }} 条规则</b>
-        </button>
-        <div class="kv">
-          <span>默认出口</span>
-          <b>{{ net.proxySummary.defaultRoute === 'direct' ? '直连' : net.proxySummary.defaultRoute }}{{ net.proxySummary.directFallback ? '（失败时直连兜底）' : '' }}</b>
-        </div>
-      </div>
-
-      <DnsCard :net="net" @updated="onDnsUpdated" />
-      <DnsCacheCard ref="cache" />
-    </template>
-
-    <MonitorSection @ran="loadChecks(1)" />
-
-    <Card title="检测记录" subtitle="网络监控每个检测项最近一次的结果。">
-      <template #icon><History /></template>
-      <template #actions>
-        <Btn size="sm" variant="ghost" :loading="checksLoading" @click="loadChecks()"><RefreshCw /> 刷新</Btn>
-      </template>
-      <p v-if="checksError" class="err"><TriangleAlert /> {{ checksError }}</p>
-      <div v-else-if="checksLoading && !checks.length" class="sk"><Skeleton v-for="i in 3" :key="i" h="30px" /></div>
-      <Empty v-else-if="!checks.length" title="还没有检测记录" detail="自动监控开启后，定时检测和「立即运行」的结果都会记录在这里；总开关关闭时的手动检测只在上方显示。" />
+    <div class="network-content">
+      <p v-if="netError" class="err"><TriangleAlert /> {{ netError }} <Btn size="sm" @click="loadNet">重试</Btn></p>
+      <div v-else-if="!net" class="sk"><Skeleton h="96px" r="22px" /><Skeleton h="240px" r="22px" /></div>
       <template v-else>
-        <ChecksList :items="checks" />
-        <Pager :page="checksPage" :page-size="pageSize" :total="checksTotal" :disabled="checksLoading" @update:page="loadChecks" />
+        <div class="summary">
+          <div class="kv kv-primary">
+            <span class="kv-label">DNS <i class="status-dot" /></span>
+          <b class="mono truncate">{{ net.dns.servers.join(', ') }}</b>
+          </div>
+          <button type="button" class="kv link" @click="goPage('/proxies')">
+            <span class="kv-label">代理 <i class="status-dot status-dot-accent" /></span>
+            <b>{{ net.proxySummary.proxyCount }} 个代理 · {{ net.proxySummary.groupCount }} 个代理组 · {{ net.proxySummary.ruleCount }} 条规则</b>
+          </button>
+          <div class="kv">
+            <span class="kv-label">默认出口 <i class="status-dot status-dot-muted" /></span>
+            <b>{{ net.proxySummary.defaultRoute === 'direct' ? '直连' : net.proxySummary.defaultRoute }}{{ net.proxySummary.directFallback ? '（失败时直连兜底）' : '' }}</b>
+          </div>
+        </div>
+
+        <DnsCard :net="net" @updated="onDnsUpdated" />
+        <DnsCacheCard ref="cache" />
       </template>
-    </Card>
+
+      <MonitorSection @ran="loadChecks(1)" />
+
+      <Card title="检测记录" subtitle="网络监控每个检测项最近一次的结果。">
+        <template #icon><History /></template>
+        <template #actions>
+          <Btn size="sm" variant="ghost" :loading="checksLoading" @click="loadChecks()"><RefreshCw /> 刷新</Btn>
+        </template>
+        <p v-if="checksError" class="err"><TriangleAlert /> {{ checksError }}</p>
+        <div v-else-if="checksLoading && !checks.length" class="sk"><Skeleton v-for="i in 3" :key="i" h="30px" /></div>
+        <Empty v-else-if="!checks.length" title="还没有检测记录" detail="自动监控开启后，定时检测和「立即运行」的结果都会记录在这里；总开关关闭时的手动检测只在上方显示。" />
+        <template v-else>
+          <ChecksList :items="checks" />
+          <Pager :page="checksPage" :page-size="pageSize" :total="checksTotal" :disabled="checksLoading" @update:page="loadChecks" />
+        </template>
+      </Card>
+    </div>
   </Page>
 </template>
 
@@ -112,20 +114,53 @@ onMounted(() => {
 .summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1px;
-  border-radius: var(--radius-lg);
+  gap: 10px;
+  border-radius: 24px;
   overflow: hidden;
-  background: var(--hairline);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  background: transparent;
 }
 .kv {
   display: flex;
   flex-direction: column;
   gap: 3px;
   min-width: 0;
-  padding: 12px 16px;
-  background: var(--surface);
+  min-height: 88px;
+  justify-content: center;
+  padding: 16px 18px;
+  border: 0.5px solid color-mix(in srgb, var(--border) 84%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-raised) 74%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 0 12px 30px color-mix(in srgb, #000 5%, transparent);
+  backdrop-filter: blur(18px);
   text-align: left;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.kv:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+.kv-primary {
+  grid-column: span 1;
+}
+.kv-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--green);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 13%, transparent);
+}
+.status-dot-accent {
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.status-dot-muted {
+  background: var(--text-3);
+  box-shadow: 0 0 0 4px var(--fill-2);
 }
 .kv span {
   font-size: 11.5px;
@@ -137,7 +172,7 @@ onMounted(() => {
   min-width: 0;
 }
 .kv.link:hover {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface-raised));
 }
 .kv.link b {
   color: var(--accent);
@@ -158,5 +193,25 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.network-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.network-content :deep(.card),
+.network-content :deep(.settings-section) {
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+  background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent), 0 16px 36px color-mix(in srgb, #000 5%, transparent);
+  backdrop-filter: blur(18px);
+}
+@media (max-width: 640px) {
+  .summary {
+    grid-template-columns: 1fr;
+  }
+  .kv {
+    min-height: 76px;
+  }
 }
 </style>

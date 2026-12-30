@@ -39,21 +39,27 @@ const tile = computed(() => providerTile(props.provider))
   place-items: center;
   width: var(--s);
   height: var(--s);
-  border-radius: calc(var(--s) * 0.28);
-  background: var(--c);
+  border: 0.5px solid color-mix(in srgb, #fff 32%, var(--c));
+  border-radius: 32%;
+  background: linear-gradient(145deg, color-mix(in srgb, #fff 16%, var(--c)), var(--c));
   color: #fff;
   font-size: calc(var(--s) * 0.46);
   font-weight: 650;
   line-height: 1;
   user-select: none;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 46%, transparent), 0 2px 7px color-mix(in srgb, var(--c) 22%, transparent);
 }
 .pi.img {
-  background: transparent;
-  border-radius: calc(var(--s) * 0.22);
+  padding: calc(var(--s) * 0.1);
+  border-color: color-mix(in srgb, var(--border) 72%, transparent);
+  border-radius: 32%;
+  background: color-mix(in srgb, var(--surface-raised) 84%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent), var(--shadow-sm);
 }
 .pi img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  border-radius: 24%;
 }
 </style>

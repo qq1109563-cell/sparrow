@@ -98,10 +98,23 @@ async function save(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  padding: 2px;
+}
+.form :deep(.field) {
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-sunken) 88%, var(--accent-soft));
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+}
+.form :deep(.field > .label) {
+  font-weight: 650;
 }
 .hint {
+  padding: 10px 12px;
+  border-radius: 11px;
   font-size: 12px;
   color: var(--text-3);
   line-height: 1.5;
+  background: var(--fill-3);
 }
 </style>

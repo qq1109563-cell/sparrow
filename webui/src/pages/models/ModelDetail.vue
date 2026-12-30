@@ -594,15 +594,22 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
 
 <style scoped>
 .d {
-  padding: 16px 18px 28px;
+  padding: 18px 18px 30px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 .hero {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
+  padding: 15px 16px;
+  border: 0.5px solid var(--hairline);
+  border-radius: 21px;
+  background: color-mix(in srgb, var(--glass-bg) 86%, transparent);
+  box-shadow: var(--glass-specular), 0 6px 20px rgba(15, 23, 42, 0.045);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
 }
 .name {
   font-size: 15px;
@@ -656,10 +663,13 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
 .state {
   display: flex;
   flex-direction: column;
-  padding: 2px 12px;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  padding: 3px 14px;
+  border: 0.5px solid var(--hairline);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--glass-bg) 86%, transparent);
+  box-shadow: var(--glass-specular), 0 6px 20px rgba(15, 23, 42, 0.04);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
 }
 .state > :deep(.btn) {
   margin: 6px 0 8px;
@@ -670,7 +680,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 0;
+  padding: 10px 0;
   border-bottom: 0.5px solid var(--hairline);
 }
 .st-row:last-of-type {
@@ -695,6 +705,21 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   flex-direction: column;
   gap: 8px;
   transition: opacity 0.2s;
+}
+.d :deep(.ds) {
+  padding: 13px 14px 15px;
+  border: 0.5px solid var(--hairline);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--glass-bg) 84%, transparent);
+  box-shadow: var(--glass-specular), 0 5px 18px rgba(15, 23, 42, 0.035);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.d :deep(.ds > header) {
+  min-height: 26px;
+}
+.d :deep(.ds .t) {
+  font-size: 13px;
 }
 .stats-body.dim {
   opacity: 0.45;
@@ -767,9 +792,10 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 14px;
   margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
+  padding: 11px 12px;
+  border: 0.5px solid var(--hairline);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--surface-sunken) 78%, transparent);
 }
 .facts div {
   min-width: 0;
@@ -782,6 +808,7 @@ dd {
   margin: 1px 0 0;
   font-size: 12px;
   word-break: break-word;
+  font-variant-numeric: tabular-nums;
 }
 .manual {
   color: var(--accent);

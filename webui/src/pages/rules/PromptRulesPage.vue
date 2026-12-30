@@ -854,8 +854,12 @@ async function runTest(): Promise<void> {
 
 <style scoped>
 .meta-stat {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 12px;
-  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
   margin-right: 8px;
 }
 .presets {
@@ -863,6 +867,7 @@ async function runTest(): Promise<void> {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  padding-top: 4px;
 }
 .presets-label {
   display: inline-flex;
@@ -877,16 +882,34 @@ async function runTest(): Promise<void> {
 .rule-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 .rule-row {
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 0.5px solid var(--hairline);
-  background: var(--fill-3, transparent);
+  position: relative;
+  padding: 16px 16px 15px 20px;
+  border-radius: var(--radius-md);
+  border: 0.5px solid var(--glass-border);
+  background: color-mix(in srgb, var(--surface-raised) 72%, transparent);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 11px;
+  overflow: hidden;
+  transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
+}
+.rule-row::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  content: '';
+  background: var(--accent);
+  opacity: 0.72;
+}
+.rule-row:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--glass-specular), var(--shadow-md);
 }
 .rule-row.disabled {
   opacity: 0.58;
@@ -901,13 +924,14 @@ async function runTest(): Promise<void> {
 .rule-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   flex-wrap: wrap;
 }
 .ord {
+  min-width: 28px;
   font-size: 11.5px;
   color: var(--text-3);
-  min-width: 24px;
+  font-variant-numeric: tabular-nums;
 }
 .rid {
   font-size: 11.5px;
@@ -920,7 +944,9 @@ async function runTest(): Promise<void> {
 .rule-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 7px 16px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--hairline);
   font-size: 12px;
   color: var(--text-2);
 }
@@ -930,9 +956,10 @@ async function runTest(): Promise<void> {
 }
 .rule-preview {
   font-size: 12px;
-  padding: 6px 10px;
-  border-radius: 7px;
-  background: var(--fill-2);
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent-soft) 58%, var(--fill-2));
+  box-shadow: inset 0 0 0 0.5px var(--accent-line);
   color: var(--text-2);
   word-break: break-all;
 }
@@ -945,7 +972,13 @@ async function runTest(): Promise<void> {
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
+}
+.form-grid :deep(.field) {
+  min-width: 0;
+}
+.form-grid + .form-grid {
+  margin-top: 8px;
 }
 .test-inputs {
   margin-top: 10px;
@@ -976,9 +1009,10 @@ async function runTest(): Promise<void> {
   background: var(--fill-2);
 }
 .diff-box {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--fill-2);
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface-sunken) 72%, var(--fill-2));
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
 }
 .diff-label {
   font-size: 11.5px;
@@ -995,10 +1029,11 @@ async function runTest(): Promise<void> {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  padding: 2px 0;
 }
 .pill {
-  padding: 5px 10px;
-  border-radius: 7px;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
   border: 0.5px solid var(--border);
   background: transparent;
@@ -1013,15 +1048,15 @@ async function runTest(): Promise<void> {
 }
 .preview-line {
   font-size: 12px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--purple) 10%, transparent);
   color: var(--text);
 }
 .divider {
   height: 0.5px;
   background: var(--hairline);
-  margin: 12px 0;
+  margin: 16px 0;
 }
 .align-center {
   align-items: end;
@@ -1054,8 +1089,9 @@ async function runTest(): Promise<void> {
   gap: 5px;
   font-size: 11.5px;
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-pill);
   background: var(--fill-2);
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
 }
 .chip-tag {
   font-size: 10px;

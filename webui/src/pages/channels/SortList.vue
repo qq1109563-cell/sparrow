@@ -90,39 +90,45 @@ li {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 46px;
-  padding: 5px 6px 5px 2px;
-  border-bottom: 0.5px solid var(--hairline);
-  border-radius: 0;
-  transition: background 0.15s, box-shadow 0.15s, border-radius 0.15s;
+  min-height: 52px;
+  margin-bottom: 6px;
+  padding: 6px 8px 6px 6px;
+  border: 1px solid transparent;
+  border-bottom-color: var(--hairline);
+  border-radius: var(--radius-md);
+  transition: background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.18s var(--ease-spring);
 }
 li:last-child {
+  margin-bottom: 0;
   border-bottom-color: transparent;
 }
 li:hover {
-  background: var(--fill-3);
+  border-color: var(--hairline);
+  background: var(--glass-bg);
+  box-shadow: var(--card-highlight), var(--shadow-sm);
 }
 li.dragging {
   position: relative;
   z-index: 1;
-  border-radius: var(--radius-md);
+  transform: scale(1.012);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
   border-bottom-color: transparent;
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-md);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-specular), var(--shadow-lg), inset 0 0 0 1px var(--accent-soft);
 }
 .handle {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 36px;
-  border-radius: 6px;
+  width: 34px;
+  height: 38px;
+  border-radius: var(--radius-xs);
   color: var(--text-3);
   cursor: grab;
   touch-action: none;
   flex-shrink: 0;
 }
 .handle:hover {
-  background: var(--fill-2);
+  background: var(--accent-soft);
   color: var(--text);
 }
 .dragging .handle {
@@ -162,12 +168,20 @@ li.dragging {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   color: var(--text-2);
 }
 .moves button:hover:not(:disabled) {
-  background: var(--fill-2);
+  background: var(--accent-soft);
   color: var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  li {
+    transition: none;
+  }
+  li.dragging {
+    transform: none;
+  }
 }
 .moves button:disabled {
   opacity: 0.3;

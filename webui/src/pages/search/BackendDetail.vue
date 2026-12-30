@@ -455,6 +455,10 @@ function showLogs(): void {
   flex-direction: column;
   gap: 20px;
 }
+/* Glass inspector treatment */
+.hero { padding: 12px; border: 0.5px solid color-mix(in srgb, var(--border) 70%, var(--accent) 30%); border-radius: 16px; background: color-mix(in srgb, var(--surface-raised) 84%, var(--accent-soft) 16%); }
+.accs, .result { border: 0.5px solid var(--border); background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft) 22%); }
+.key { border: 0.5px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--surface-raised) 84%, var(--accent-soft) 16%); }
 .skl {
   display: flex;
   flex-direction: column;

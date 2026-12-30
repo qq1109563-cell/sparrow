@@ -683,7 +683,7 @@ function onPanelChanged(): void {
   padding: 16px 18px 28px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
   min-width: 0;
 }
 .hero {
@@ -691,6 +691,13 @@ function onPanelChanged(): void {
   align-items: center;
   gap: 12px;
   min-width: 0;
+  padding: 16px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-raised) 76%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--border-strong) 72%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 58%, transparent), var(--shadow-sm);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  backdrop-filter: blur(22px) saturate(135%);
 }
 .who {
   flex: 1;
@@ -875,9 +882,9 @@ function onPanelChanged(): void {
   gap: 8px 14px;
   margin: 0;
   padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface-raised) 64%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 35%, transparent), inset 0 0 0 0.5px var(--hairline);
 }
 .fact {
   min-width: 0;
@@ -941,8 +948,8 @@ function onPanelChanged(): void {
 .settings {
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface-raised) 64%, transparent);
   box-shadow: inset 0 0 0 0.5px var(--hairline);
   overflow: hidden;
 }
@@ -985,7 +992,7 @@ function onPanelChanged(): void {
   justify-content: space-between;
   gap: 12px;
   padding: 11px 12px;
-  border-radius: var(--radius-md);
+  border-radius: 18px;
   font-size: 13px;
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--red) 35%, transparent);
   background: color-mix(in srgb, var(--red) 4%, transparent);

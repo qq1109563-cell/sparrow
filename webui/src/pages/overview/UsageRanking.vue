@@ -77,7 +77,7 @@ function open(key: string): void {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   overflow-y: auto;
   overflow-x: hidden;
   margin: 0 -8px;
@@ -85,13 +85,16 @@ function open(key: string): void {
 .item {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 8px;
-  border-radius: var(--radius-md);
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
   text-align: left;
 }
 .item:hover {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--surface-hover) 82%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
 }
 .rank {
   display: grid;
@@ -139,7 +142,8 @@ function open(key: string): void {
   font-weight: 600;
 }
 .cost {
-  font-size: 13.5px;
+  font-size: 15px;
+  letter-spacing: -0.02em;
 }
 .bar {
   height: 5px;

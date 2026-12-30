@@ -103,6 +103,10 @@ const isSearch = computed(() => l.value.toolName === 'web_search' || l.value.too
   flex-direction: column;
   gap: 18px;
 }
+/* Glass detail treatment */
+.hero { padding: 12px; border: 0.5px solid color-mix(in srgb, var(--border) 70%, var(--accent) 30%); border-radius: 16px; background: color-mix(in srgb, var(--surface-raised) 84%, var(--accent-soft) 16%); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 32%, transparent); }
+.subject, .json { border: 0.5px solid var(--border); background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft) 22%); }
+.kv { padding: 12px; border: 0.5px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--surface-raised) 76%, transparent); }
 .hero {
   display: flex;
   align-items: center;
@@ -206,4 +210,5 @@ dd {
   font-size: 11.5px;
   color: var(--text-3);
 }
+.d .subject, .d .json { background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft) 22%); }
 </style>

@@ -54,6 +54,7 @@ onBeforeUnmount(() => popDialog(dialogId))
     <Transition name="modal">
       <div v-if="open" class="wrap" :style="{ zIndex: layer }" @mousedown.self="dismissible && emit('close')">
         <div class="modal glass" :class="`w-${width}`" role="dialog" aria-modal="true">
+          <div class="sheet-grabber" aria-hidden="true" />
           <header v-if="title || $slots.header" class="head">
             <slot name="header">
               <div class="titles">
@@ -80,17 +81,39 @@ onBeforeUnmount(() => popDialog(dialogId))
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: var(--overlay);
+  background: color-mix(in srgb, var(--overlay) 84%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  backdrop-filter: blur(18px) saturate(120%);
 }
 .modal {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
   max-height: min(86dvh, 860px);
-  border-radius: 16px;
-  background: var(--popover);
-  box-shadow: var(--shadow-lg);
+  border: 0.5px solid color-mix(in srgb, var(--text-1) 12%, transparent);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--popover) 82%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(145%);
+  backdrop-filter: blur(30px) saturate(145%);
+  box-shadow: 0 26px 80px color-mix(in srgb, #000 24%, transparent), 0 8px 24px color-mix(in srgb, #000 13%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 58%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--text-1) 8%, transparent);
   overflow: hidden;
+}
+.modal::before {
+  position: absolute;
+  inset: 0 12% auto;
+  height: 1px;
+  content: '';
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 72%, transparent), transparent);
+  pointer-events: none;
+}
+.sheet-grabber {
+  display: none;
+  width: 36px;
+  height: 4px;
+  margin: 9px auto 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-1) 25%, transparent);
 }
 .w-sm { max-width: 400px; }
 .w-md { max-width: 520px; }
@@ -100,7 +123,8 @@ onBeforeUnmount(() => popDialog(dialogId))
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 18px 18px 10px 22px;
+  padding: 21px 18px 13px 22px;
+  border-bottom: 0.5px solid color-mix(in srgb, var(--text-1) 9%, transparent);
   flex-shrink: 0;
 }
 .titles {
@@ -124,7 +148,13 @@ onBeforeUnmount(() => popDialog(dialogId))
   place-items: center;
   flex-shrink: 0;
   color: var(--text-2);
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--fill-2) 78%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--text-1) 9%, transparent);
+  transition: transform 0.2s var(--ease-out), background 0.2s var(--ease-out);
+}
+.close:hover {
+  background: color-mix(in srgb, var(--fill-2) 100%, transparent);
+  transform: scale(1.06);
 }
 .close svg {
   width: 14px;
@@ -142,16 +172,16 @@ onBeforeUnmount(() => popDialog(dialogId))
   flex-wrap: wrap;
   gap: 8px;
   padding: 12px 18px 16px;
-  border-top: 0.5px solid var(--hairline);
+  border-top: 0.5px solid color-mix(in srgb, var(--text-1) 9%, transparent);
   flex-shrink: 0;
 }
 .modal-enter-active,
 .modal-leave-active {
-  transition: opacity 0.2s;
+  transition: opacity 0.24s var(--ease-out);
 }
 .modal-enter-active .modal,
 .modal-leave-active .modal {
-  transition: transform 0.28s var(--ease-out), opacity 0.2s;
+  transition: transform 0.42s cubic-bezier(0.22, 1.25, 0.36, 1), opacity 0.24s var(--ease-out);
 }
 .modal-enter-from,
 .modal-leave-to {
@@ -159,7 +189,7 @@ onBeforeUnmount(() => popDialog(dialogId))
 }
 .modal-enter-from .modal,
 .modal-leave-to .modal {
-  transform: scale(0.97) translateY(6px);
+  transform: scale(0.92) translateY(14px);
   opacity: 0;
 }
 @media (max-width: 767px) {
@@ -170,8 +200,14 @@ onBeforeUnmount(() => popDialog(dialogId))
   .modal {
     max-width: none;
     max-height: 90dvh;
-    border-radius: 18px 18px 0 0;
+    border-radius: 24px 24px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
+  }
+  .sheet-grabber {
+    display: block;
+  }
+  .head {
+    padding-top: 14px;
   }
   .modal-enter-from .modal,
   .modal-leave-to .modal {

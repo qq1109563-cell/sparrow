@@ -34,7 +34,7 @@ function pause(s: Source) {
 </script>
 
 <template>
-  <Card :title="`${noun}来源`" :subtitle="`哪些账号和渠道可以用于${noun}生成；点名称查看详情`" flush>
+  <Card class="media-source-card" :title="`${noun}来源`" :subtitle="`哪些账号和渠道可以用于${noun}生成；点名称查看详情`" flush>
     <template #icon><component :is="kind === 'image' ? ImageIcon : Film" /></template>
     <p v-if="error" class="state">{{ error }}</p>
     <div v-else-if="!items" class="pad"><Skeleton v-for="i in 3" :key="i" h="30px" r="8px" /></div>
@@ -82,7 +82,7 @@ function pause(s: Source) {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 0.5px solid var(--hairline);
+  border-top: 0.5px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 li {
   display: flex;
@@ -90,10 +90,14 @@ li {
   gap: 12px;
   min-height: 52px;
   padding: 8px 16px;
-  border-bottom: 0.5px solid var(--hairline);
+  border-bottom: 0.5px solid color-mix(in srgb, var(--border) 58%, transparent);
+  transition: background 0.2s ease;
 }
 li:last-child {
   border-bottom: 0;
+}
+li:hover {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
 }
 .m {
   flex: 1;
@@ -119,5 +123,13 @@ li.off .lk {
   margin-top: 2px;
   font-size: 11.5px;
   color: var(--text-3);
+}
+.media-source-card :deep(.card-title) {
+  letter-spacing: -0.015em;
+}
+@media (prefers-reduced-motion: reduce) {
+  li {
+    transition: none;
+  }
 }
 </style>

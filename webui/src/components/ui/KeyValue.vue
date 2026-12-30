@@ -20,25 +20,46 @@ defineProps<{
 .kv {
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  gap: 10px 16px;
+  gap: 0 18px;
   margin: 0;
 }
 .item {
+  display: grid;
+  grid-template-columns: minmax(72px, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
   min-width: 0;
+  min-height: 40px;
+  padding: 10px 0;
+  border-bottom: 0.5px solid var(--hairline);
 }
 .item.full {
   grid-column: 1 / -1;
 }
 dt {
-  font-size: 11px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
   color: var(--text-3);
 }
 dd {
+  min-width: 0;
   margin: 2px 0 0;
   font-size: 12.5px;
+  line-height: 1.4;
+  text-align: right;
   word-break: break-word;
 }
 dd.mono {
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: -0.015em;
+}
+@media (max-width: 640px) {
+  .kv {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

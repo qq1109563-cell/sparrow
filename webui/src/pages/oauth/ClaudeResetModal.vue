@@ -605,9 +605,12 @@ const juniperReasonText = computed(() => {
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 0.5px var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
 }
 .sec-compact {
   gap: 8px;
@@ -669,9 +672,10 @@ const juniperReasonText = computed(() => {
   flex-direction: column;
   gap: 8px;
   padding: 11px 13px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--card-highlight);
   transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
 .gcard.selectable {
@@ -682,8 +686,9 @@ const juniperReasonText = computed(() => {
   box-shadow: var(--shadow-sm);
 }
 .gcard.selected {
-  border-color: color-mix(in srgb, var(--green) 55%, var(--border));
-  background: color-mix(in srgb, var(--green) 4%, var(--surface));
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--accent-line), var(--shadow-sm);
 }
 .gcard.disabled {
   opacity: 0.78;
@@ -706,8 +711,8 @@ const juniperReasonText = computed(() => {
   transition: border-color 0.15s, background 0.15s;
 }
 .radio.on {
-  border-color: var(--green);
-  background: var(--green);
+  border-color: var(--accent);
+  background: var(--accent);
   color: #fff;
 }
 .radio.busy {

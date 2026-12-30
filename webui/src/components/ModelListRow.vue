@@ -27,12 +27,16 @@ defineProps<{ id: string; off?: boolean; meta?: string; metaTitle?: string }>()
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
-  padding: 6px 10px;
+  min-height: 44px;
+  padding: 7px 11px;
   border-bottom: 0.5px solid var(--hairline);
+  transition: background 0.18s var(--ease-out);
 }
 .row:last-child {
   border-bottom: 0;
+}
+.row:hover {
+  background: color-mix(in srgb, var(--fill-2) 72%, transparent);
 }
 .row.off .main {
   opacity: 0.5;
@@ -51,7 +55,7 @@ defineProps<{ id: string; off?: boolean; meta?: string; metaTitle?: string }>()
   min-width: 0;
 }
 .mid {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--text);
   text-align: left;
@@ -59,7 +63,7 @@ defineProps<{ id: string; off?: boolean; meta?: string; metaTitle?: string }>()
 }
 .mid:hover {
   color: var(--accent);
-  text-decoration: underline;
+  text-decoration: none;
 }
 .meta,
 .main :slotted(.sub) {

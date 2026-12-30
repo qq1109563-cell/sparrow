@@ -77,17 +77,23 @@ const locked = computed(() => !!props.busy)
       </div>
     </div>
 
-    <p class="when">
-      <span class="lead">当</span>
-      <template v-for="(s, i) in sentence" :key="i"><b v-if="s.strong">{{ s.text }}</b><span v-else :class="{ muted: s.muted }">{{ s.text }}</span></template>
-    </p>
-    <p class="then">
-      <span class="arrow">→</span>
+    <div class="lane condition-lane">
+      <span class="lane-label">条件</span>
+      <p class="when">
+        <span class="lead">当</span>
+        <span class="condition-pill"><template v-for="(s, i) in sentence" :key="i"><b v-if="s.strong">{{ s.text }}</b><span v-else :class="{ muted: s.muted }">{{ s.text }}</span></template></span>
+      </p>
+    </div>
+    <div class="lane action-lane">
+      <span class="lane-label">动作</span>
+      <p class="then">
+      <span class="arrow" aria-hidden="true">→</span>
       <span v-for="(st, i) in rule.steps" :key="i" class="act" :style="{ '--t': STEP_META[st.type].tone }">
         <component :is="STEP_META[st.type].icon" class="a-ico" />{{ describeStep(st) }}
       </span>
       <span class="act last">{{ finalLabel(rule.final) }}<template v-if="rule.final !== 'pass' && rule.response.status">（客户端收到 {{ rule.response.status }}）</template></span>
-    </p>
+      </p>
+    </div>
     <p v-for="(t, i) in rule.thresholds" :key="i" class="th">累计：{{ describeThreshold(t) }}</p>
     <p v-if="rule.note" class="note">{{ rule.note }}</p>
   </article>
@@ -97,14 +103,16 @@ const locked = computed(() => !!props.busy)
 .rule {
   --c: var(--text-3);
   position: relative;
-  padding: 12px 14px 12px 16px;
-  border-radius: 12px;
-  border: 0.5px solid var(--hairline);
-  background: var(--surface-raised, var(--fill-3, transparent));
+  padding: 14px 16px 14px 18px;
+  border-radius: 18px;
+  border: 0.5px solid color-mix(in srgb, var(--c) 18%, var(--glass-border, var(--hairline)));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 5%, var(--glass-bg, var(--surface-raised))), var(--glass-bg, var(--surface-raised)));
+  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  transition: opacity 0.2s, border-color 0.15s;
+  gap: 10px;
+  transition: opacity 0.2s, border-color 0.15s, transform 0.18s var(--ease-out, ease), box-shadow 0.18s ease;
 }
 .rule::before {
   content: '';
@@ -117,7 +125,9 @@ const locked = computed(() => !!props.busy)
   background: var(--c);
 }
 .rule:hover {
-  border-color: var(--border);
+  border-color: color-mix(in srgb, var(--c) 38%, var(--border));
+  transform: translateY(-1px);
+  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), var(--shadow-md);
 }
 .rule.off {
   opacity: 0.55;
@@ -128,7 +138,7 @@ const locked = computed(() => !!props.busy)
 .head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   flex-wrap: wrap;
   min-height: 28px;
 }
@@ -171,8 +181,12 @@ const locked = computed(() => !!props.busy)
   gap: 2px;
 }
 .when {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
   font-size: 12.5px;
-  line-height: 1.6;
+  line-height: 1.5;
   color: var(--text-2);
 }
 .when b {
@@ -183,15 +197,43 @@ const locked = computed(() => !!props.busy)
   color: var(--text-3);
 }
 .lead {
-  margin-right: 4px;
+  flex: 0 0 auto;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.lane {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+.lane-label {
+  padding-top: 5px;
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+}
+.condition-pill {
+  flex: 1;
+  min-width: 0;
+  display: inline;
+  padding: 4px 9px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c) 8%, var(--fill-3));
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 .then {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 0;
-  font-size: 12.5px;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--text-2);
 }
 .arrow {
@@ -203,16 +245,23 @@ const locked = computed(() => !!props.busy)
   --t: var(--text-3);
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 5px;
+  min-height: 26px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--t) 10%, var(--fill-3));
+  border: 0.5px solid color-mix(in srgb, var(--t) 20%, transparent);
+  line-height: 1.3;
 }
 .act:not(:last-child)::after {
-  content: '›';
-  margin: 0 7px;
-  color: var(--text-3);
+  content: none;
 }
 .act.last {
+  --t: var(--c);
   color: var(--text);
-  font-weight: 550;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--c) 13%, var(--fill-3));
+  border-color: color-mix(in srgb, var(--c) 28%, transparent);
 }
 .a-ico {
   width: 12px;

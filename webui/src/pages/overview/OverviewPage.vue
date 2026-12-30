@@ -163,16 +163,50 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
 .ov {
   max-width: 1720px;
   margin: 0 auto;
-  padding: 20px 24px 40px;
+  --overview-gap: 18px;
+  --overview-radius: 24px;
+  padding: 24px 28px 48px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--overview-gap);
+}
+.ov :deep(.card),
+.ov :deep(.tile) {
+  border-radius: var(--overview-radius);
+  border-color: color-mix(in srgb, var(--glass-border) 72%, var(--border));
+  background: color-mix(in srgb, var(--glass-bg) 76%, var(--surface));
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
+}
+.ov :deep(.card-head) {
+  padding: 20px 22px 0;
+}
+.ov :deep(.card-body) {
+  padding: 18px 22px 22px;
+}
+.ov :deep(.card.flush .card-body) {
+  padding: 0;
+}
+.ov :deep(.card.flush .card-head) {
+  padding-bottom: 16px;
+}
+.ov :deep(.card-title) {
+  font-size: 15px;
+  letter-spacing: -0.018em;
+}
+.ov :deep(.card-sub) {
+  line-height: 1.5;
+}
+.ov :deep(.num) {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
 }
 .sec-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 4px;
+  gap: 14px;
+  margin-top: 2px;
 }
 .sec-row .sec {
   flex: 1;
@@ -187,8 +221,9 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   align-items: center;
   gap: 8px;
   margin-top: 4px;
-  font-size: 16px;
-  font-weight: 650;
+  font-size: 18px;
+  font-weight: 680;
+  letter-spacing: -0.025em;
 }
 .sec::before {
   content: '';
@@ -200,22 +235,51 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
 .kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--overview-gap);
+  align-items: stretch;
+}
+.kpis > :nth-child(1),
+.kpis > :nth-child(2) {
+  min-height: 146px;
+}
+.kpis > :nth-child(1) {
+  grid-column: span 2;
+}
+.kpis > :nth-child(2) {
+  grid-column: span 2;
+}
+.kpis > :nth-child(5),
+.kpis > :nth-child(6),
+.kpis > :nth-child(7),
+.kpis > :nth-child(8) {
+  min-height: 128px;
+}
+.kpis :deep(.tile) {
+  min-height: 100%;
+  padding: 20px 22px 18px;
+}
+.kpis :deep(.value) {
+  font-size: clamp(28px, 2.2vw, 36px);
+  letter-spacing: -0.04em;
+}
+.kpis :deep(.label) {
+  font-size: 13px;
+  font-weight: 560;
 }
 .kpis > :last-child {
   cursor: pointer;
 }
 .row {
   display: grid;
-  gap: 16px;
+  gap: var(--overview-gap);
 }
 .row.a {
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, 0.8fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(280px, 0.86fr);
 }
 /* One height for the three list cards; each list fills its card and scrolls, so the bottoms line up. */
 .row.b {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: 440px;
+  grid-auto-rows: 468px;
 }
 @media (max-width: 1279px) {
   .row.a,
@@ -231,12 +295,34 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
 }
 @media (max-width: 767px) {
   .ov {
-    padding: 12px 10px 28px;
-    gap: 12px;
+    --overview-gap: 12px;
+    --overview-radius: 20px;
+    padding: 14px 12px 32px;
+    gap: var(--overview-gap);
+  }
+  .ov :deep(.card-head) {
+    padding: 16px 16px 0;
+  }
+  .ov :deep(.card-body) {
+    padding: 14px 16px 18px;
+  }
+  .ov :deep(.card.flush .card-body) {
+    padding: 0;
   }
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: var(--overview-gap);
+  }
+  .kpis > :nth-child(1),
+  .kpis > :nth-child(2) {
+    grid-column: span 1;
+    min-height: 128px;
+  }
+  .kpis :deep(.tile) {
+    padding: 16px 14px 14px;
+  }
+  .kpis :deep(.value) {
+    font-size: 25px;
   }
   .row.a,
   .row.b {
@@ -245,6 +331,17 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   .st-right {
     width: 100%;
     justify-content: space-between;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ov :deep(.card),
+  .ov :deep(.tile) {
+    transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease;
+  }
+  .ov :deep(.card:hover),
+  .ov :deep(.tile:hover) {
+    border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+    box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-md);
   }
 }
 </style>

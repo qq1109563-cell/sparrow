@@ -66,7 +66,7 @@ const rows = computed(() => {
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 12px;
+  gap: 14px;
   align-items: stretch;
   transition: opacity 0.2s;
 }
@@ -78,10 +78,11 @@ const rows = computed(() => {
   flex-direction: column;
   gap: 10px;
   height: 100%;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 58%, var(--hairline));
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--fill-3) 78%, var(--glass-bg));
+  box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--hairline);
 }
 header {
   display: flex;

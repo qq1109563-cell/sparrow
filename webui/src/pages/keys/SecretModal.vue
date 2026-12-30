@@ -48,10 +48,10 @@ function copy(): void {
   line-height: 1.6;
 }
 .box {
-  padding: 12px 12px 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 0.5px var(--border-strong);
+  padding: 14px 14px 14px 16px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft));
+  box-shadow: inset 0 0 0 0.5px var(--border-strong), 0 6px 18px color-mix(in srgb, var(--accent) 7%, transparent);
 }
 .secret {
   width: 100%;

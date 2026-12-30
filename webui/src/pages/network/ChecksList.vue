@@ -30,7 +30,7 @@ function label(c: Check): string {
         <EntityLink v-if="channelId(c)" kind="channel" :id="channelId(c)!" :label="label(c)" />
         <template v-else>{{ label(c) }}</template>
       </span>
-      <span class="lat num">{{ c.latencyMilliseconds !== null && c.latencyMilliseconds !== undefined ? `${c.latencyMilliseconds} ms` : '—' }}</span>
+      <span class="lat num latency-pill">{{ c.latencyMilliseconds !== null && c.latencyMilliseconds !== undefined ? `${c.latencyMilliseconds} ms` : '—' }}</span>
       <span v-if="!compact" class="at num" :title="dateTime(c.checkedAt)">{{ c.checkedAt ? `${clock(c.checkedAt)} · ${relative(c.checkedAt)}` : '—' }}</span>
       <span class="dt" :class="{ bad: !c.ok }">{{ c.detail || (c.ok ? '正常' : '失败') }}</span>
     </div>
@@ -47,10 +47,14 @@ function label(c: Check): string {
   grid-template-columns: 16px 76px minmax(0, 1.2fr) 64px 130px minmax(0, 1.6fr);
   align-items: center;
   column-gap: 10px;
-  min-height: 34px;
-  padding: 4px 0;
+  min-height: 44px;
+  padding: 5px 10px;
   font-size: 12.5px;
   border-bottom: 0.5px solid var(--hairline);
+  border-radius: 12px;
+}
+.row:hover {
+  background: color-mix(in srgb, var(--accent) 5%, var(--fill-3));
 }
 .compact .row {
   grid-template-columns: 16px 76px minmax(0, 1.2fr) 64px minmax(0, 1.6fr);
@@ -81,6 +85,12 @@ function label(c: Check): string {
   color: var(--text-2);
   text-align: right;
   white-space: nowrap;
+}
+.latency-pill {
+  justify-self: end;
+  padding: 4px 7px;
+  border-radius: 99px;
+  background: var(--fill-2);
 }
 .at {
   text-align: left;

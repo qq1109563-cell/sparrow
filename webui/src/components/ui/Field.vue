@@ -22,7 +22,7 @@ withDefaults(defineProps<{ label?: string; hint?: string; error?: string; inline
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 .field.inline {
@@ -49,7 +49,8 @@ withDefaults(defineProps<{ label?: string; hint?: string; error?: string; inline
 }
 .label {
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--text);
 }
 .inline .label {
@@ -61,15 +62,28 @@ withDefaults(defineProps<{ label?: string; hint?: string; error?: string; inline
   color: var(--red);
 }
 .hint {
-  margin-top: 2px;
+  margin-top: 3px;
   font-size: 11.5px;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--text-3);
 }
 .error {
-  margin-top: 4px;
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 5px;
   font-size: 11.5px;
-  color: var(--red);
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--red) 78%, var(--text-2));
+}
+.error::before {
+  content: '';
+  flex: 0 0 5px;
+  width: 5px;
+  height: 5px;
+  margin-top: 0.45em;
+  border-radius: 999px;
+  background: var(--red);
 }
 @media (max-width: 560px) {
   .field.inline {

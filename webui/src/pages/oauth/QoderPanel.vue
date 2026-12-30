@@ -187,4 +187,11 @@ async function setAuto(on: boolean): Promise<void> {
 .small {
   font-size: 11.5px;
 }
+:deep(.sb) {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
 </style>

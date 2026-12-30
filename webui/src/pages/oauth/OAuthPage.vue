@@ -658,8 +658,10 @@ function onCreated(id: string | null): void {
   flex-wrap: wrap;
   gap: 6px;
   width: 100%;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--hairline);
+  padding: 5px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--fill-3) 72%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 36%, transparent);
 }
 .ptabs button {
   display: inline-flex;
@@ -667,7 +669,7 @@ function onCreated(id: string | null): void {
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  border-radius: 9px;
+  border-radius: 13px;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
@@ -714,6 +716,7 @@ function onCreated(id: string | null): void {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
+  padding: 2px;
 }
 .kpis > :not(:first-child) {
   cursor: pointer;
@@ -804,7 +807,8 @@ function onCreated(id: string | null): void {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   align-items: stretch;
-  gap: 12px;
+  gap: 14px;
+  padding: 2px;
 }
 .grid.sorting {
   cursor: grabbing;
