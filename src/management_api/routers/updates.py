@@ -59,7 +59,7 @@ _CHECK_EXAMPLE = {
     "data": {
         "currentVersion": "0.31.13",
         "candidateVersion": "0.32.0",
-        "candidateName": "Parrot 0.32.0",
+        "candidateName": "Sparrow 0.32.0",
         "changelog": "Release notes",
         "publishedAt": "2026-01-02T03:04:05Z",
         "prerelease": False,

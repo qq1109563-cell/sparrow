@@ -95,6 +95,7 @@ class QoderOAuthChannel(OpenAIApiChannel):
             raise common.QoderError("chat", kind="stale_generation")
         signer = dict(current, access_token=token)
         headers = {"Content-Type": "application/json", "Accept": "text/event-stream", "Cache-Control": "no-cache",
+                   "User-Agent": "Qoder",
                    "X-Model-Key": resolved_model, "X-Model-Source": str(record.get("qoderModelSource") or "")}
         request.url = common.site_of(current)["api"] + common.CHAT_PATH
         request.headers = headers

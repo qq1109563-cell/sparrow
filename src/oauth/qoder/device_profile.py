@@ -61,14 +61,14 @@ def generate(machine_id: str | None = None, *, platform: str = device_platforms.
         return _generate_windows(machine_id, platform)
     mac = "02" + secrets.token_hex(5)
     device_uuid = str(uuid.uuid4())
-    hostname = "parrot-" + secrets.token_hex(6)
+    hostname = "qoder-" + secrets.token_hex(6)
     fields = [""] * 43
     values = {
         0: "1000", 1: str(int(time.time() * 1000)), 2: "0", 3: "1", 4: "4",
-        5: "1.5.0", 6: "Linux", 7: "Linux version 6.1.0 (Parrot generated profile)",
+        5: "1.5.0", 6: "Linux", 7: "Linux version 6.1.0 (Qoder generated profile)",
         8: selected["process"], 11: mac, 12: mac, 14: mac[:8], 15: mac,
-        16: "Parrot\n1.0\n", 19: hostname, 21: "Parrot\n", 22: device_uuid,
-        23: device_uuid, 24: "Generated device\n", 25: "Parrot\n",
+        16: "Qoder\n1.0\n", 19: hostname, 21: "Qoder\n", 22: device_uuid,
+        23: device_uuid, 24: "Generated device\n", 25: "Qoder\n",
         28: "MemTotal: 8388608 kB\nMemFree: 4194304 kB\n", 32: "",
     }
     for key, value in values.items():

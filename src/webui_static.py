@@ -28,7 +28,7 @@ _READ_METHODS = frozenset({"GET", "HEAD"})
 ASSET_CACHE_CONTROL = "public, max-age=31536000, immutable"
 INDEX_CACHE_CONTROL = "no-cache"
 MISSING_BUILD_TEXT = (
-    "Parrot WebUI is enabled, but its build output (src/webui) is not installed.\n"
+    "Sparrow WebUI is enabled, but its build output (src/webui) is not installed.\n"
 )
 
 

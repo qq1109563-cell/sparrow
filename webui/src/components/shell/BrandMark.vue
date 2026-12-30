@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import full from '@/assets/brand/parrot.png'
-import head from '@/assets/brand/parrot-head.png'
+import full from '@/assets/brand/sparrow.png'
+import head from '@/assets/brand/sparrow-head.png'
 
 // Small marks (sidebar, top bar) show the head only, which stays readable at 24 px; larger ones the whole bird.
 withDefaults(defineProps<{ size?: number }>(), { size: 26 })

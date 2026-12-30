@@ -61,7 +61,7 @@ function note(it: UsageItem): string {
   if (it.note === 'resetsAt=最近到期') return '最近到期'
   return noteLabel(it.note)
 }
-/** What went through Parrot inside this upstream window: tokens, cache, speed and cost. */
+/** What went through Sparrow inside this upstream window: tokens, cache, speed and cost. */
 function tone(left: number): string {
   return left < 15 ? 'r' : left < 40 ? 'o' : ''
 }

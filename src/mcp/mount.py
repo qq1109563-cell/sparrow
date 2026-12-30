@@ -1,6 +1,6 @@
 """MCP 服务的 ASGI 装配：鉴权网关 + 挂载点。
 
-鉴权用纯 ASGI 网关而不是 SDK 的 OAuth 组件：客户手上拿的是 Parrot 的
+鉴权用纯 ASGI 网关而不是 SDK 的 OAuth 组件：客户手上拿的是 Sparrow 的
 API Key，不是 OAuth 客户端；MCP 规范里授权本身是可选的，未授权时返回
 401 并给出保护资源元数据地址即可。
 
@@ -226,7 +226,7 @@ def build_asgi_app(server) -> ASGIApp:
         # The gate enforces the live limit. Keep the SDK ceiling at the largest
         # supported setting so increasing it doesn't require rebuilding sessions.
         max_request_body_size=256 * 1024 * 1024,
-        # 明确交给 Parrot 自己判 Host/Origin：SDK 默认会在 host=127.0.0.1 时
+        # 明确交给 Sparrow 自己判 Host/Origin：SDK 默认会在 host=127.0.0.1 时
         # 只放行 localhost，导致生产域名访问被 421 拒绝。
         transport_security=_transport_security(),
         host="0.0.0.0",

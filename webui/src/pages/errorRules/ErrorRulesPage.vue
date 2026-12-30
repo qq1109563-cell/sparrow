@@ -364,7 +364,7 @@ function scrollTo(id: string): void {
 <template>
   <Page
     title="错误处理"
-    subtitle="上游出错时 Parrot 该怎么做：要不要重试、换不换渠道、暂停多久、给客户端回什么。修改立即生效，无需重启。"
+    subtitle="上游出错时 Sparrow 该怎么做：要不要重试、换不换渠道、暂停多久、给客户端回什么。修改立即生效，无需重启。"
     width="wide"
   >
     <template #actions>
@@ -495,7 +495,7 @@ function scrollTo(id: string): void {
       </div>
 
       <div id="er-presets" class="anchor">
-        <Card title="预置规则" subtitle="Parrot 自带的已知错误处理，随版本更新。可以停用；想改的话复制成我的规则再改，我的规则会先匹配。">
+        <Card title="预置规则" subtitle="Sparrow 自带的已知错误处理，随版本更新。可以停用；想改的话复制成我的规则再改，我的规则会先匹配。">
           <template #icon><Sparkles /></template>
           <div class="groups">
             <section v-for="g in presetGroups" :key="g.name" class="group">

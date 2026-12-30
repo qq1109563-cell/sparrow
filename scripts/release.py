@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fixed, resumable Parrot release entrypoint. Uses only the Python standard library."""
+"""Fixed, resumable Sparrow release entrypoint. Uses only the Python standard library."""
 from __future__ import annotations
 
 import argparse
@@ -123,7 +123,7 @@ class GitHub:
         self.opener = urllib.request.build_opener(NoRedirect())
 
     def request(self, path, *, method="GET", data=None):
-        headers = {"Accept": "application/vnd.github+json", "User-Agent": "Parrot-release",
+        headers = {"Accept": "application/vnd.github+json", "User-Agent": "Sparrow-release",
                    "X-GitHub-Api-Version": "2022-11-28"}
         if self.token:
             headers["Authorization"] = "Bearer " + self.token
@@ -174,8 +174,8 @@ class GitHub:
                 verify_jobs(self.jobs(run["id"]))
                 artifacts = self.artifacts(run["id"])
                 for arch in ("amd64", "arm64"):
-                    name = f"parrot-candidate-{commit}-{arch}"
-                    if not any(a.get("name") == name and not a.get("expired") for a in artifacts):
+                    names = {f"sparrow-candidate-{commit}-{arch}", f"parrot-candidate-{commit}-{arch}"}
+                    if not any(a.get("name") in names and not a.get("expired") for a in artifacts):
                         raise ReleaseError("cloud", f"Missing or expired candidate receipt: {name}; rebuild the candidate, not the publication")
                 return run
         raise ReleaseError("cloud", f"No successful candidate quality/build workflow for {commit}")
@@ -216,14 +216,14 @@ def ci_verify(repo, commit, output):
 def ci_record(repo, architecture, image_digest, repository, output):
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
     if (architecture not in ("amd64", "arm64") or not DIGEST_RE.fullmatch(image_digest)
-            or not SHA_RE.fullmatch(commit) or not re.fullmatch(r"ghcr\.io/[a-z0-9_.-]+/parrot", repository)):
+            or not SHA_RE.fullmatch(commit) or not re.fullmatch(r"ghcr\.io/[a-z0-9_.-]+/(?:parrot|sparrow)", repository)):
         raise ReleaseError("candidate", "Invalid candidate image receipt")
     write_json(output, {"commit": commit, "version": read_version(repo), "architecture": architecture,
                         "repository": repository, "digest": image_digest})
 
 
 def ci_publish(repo, images, commit, repository, tags_file, execute=subprocess.check_output, *, rehearsal=False):
-    if not SHA_RE.fullmatch(commit) or not re.fullmatch(r"ghcr\.io/[a-z0-9_.-]+/parrot", repository):
+    if not SHA_RE.fullmatch(commit) or not re.fullmatch(r"ghcr\.io/[a-z0-9_.-]+/(?:parrot|sparrow)", repository):
         raise ReleaseError("publication", "Invalid image repository or candidate SHA")
     version = read_version(repo)
     if rehearsal:
@@ -280,7 +280,7 @@ class ReleaseRun:
         self.local_process = None
         self.local_handle = None
         self.work = self.directory / "work"
-        self.auth_directory = tempfile.TemporaryDirectory(prefix="parrot-release-auth-")
+        self.auth_directory = tempfile.TemporaryDirectory(prefix="sparrow-release-auth-")
         self.askpass = Path(self.auth_directory.name) / "askpass.sh"
         self.askpass.write_text('#!/bin/sh\ncase "$1" in *Username*) printf "%s\\n" x-access-token ;; *) printf "%s\\n" "$PARROT_RELEASE_TOKEN" ;; esac\n')
         self.askpass.chmod(0o700)
@@ -869,10 +869,11 @@ sys.exit(bool(missing))'''
         owned = {tag for sha in commits for tag in
                  (f"candidate-{sha}-amd64", f"candidate-{sha}-arm64", f"rehearsal-{sha}")}
         owner = self.state["repository"].split('/')[0]
+        package = self.state["repository"].split('/')[-1]
         if self.state.get("owner_type") == "Organization":
-            base = f"/orgs/{owner}/packages/container/parrot"
+            base = f"/orgs/{owner}/packages/container/{package}"
         else:
-            base = f"/users/{owner}/packages/container/parrot"
+            base = f"/users/{owner}/packages/container/{package}"
         deleted = []
         # Collect before deletion so pagination cannot shift under our own deletes.
         selected = []

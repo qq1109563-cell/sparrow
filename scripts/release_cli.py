@@ -28,7 +28,7 @@ def main(argv=None, *, api):
     start.add_argument("--files", nargs="+", required=True, help="Explicitly reviewed release candidate files")
     start.add_argument("--python", default=None)
     start.add_argument("--workers", type=int, default=release_workers())
-    start.add_argument("--service", default="parrot.service")
+    start.add_argument("--service", default="sparrow.service")
     start.add_argument("--health-url", default=None)
     start.add_argument("--timeout", type=int, default=1800)
     start.add_argument("--approve-restart", action="store_true", help="Only with prior authorization for this release/service")
@@ -68,7 +68,7 @@ def main(argv=None, *, api):
             repository = github_repository(subprocess.check_output(["git", "remote", "get-url", "origin"], cwd=repo, text=True))
             gh = GitHub(repository, os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"))
             info = gh.request("") or {}
-            with tempfile.TemporaryDirectory(prefix="parrot-rehearsal-cleanup-") as tmp:
+            with tempfile.TemporaryDirectory(prefix="sparrow-rehearsal-cleanup-") as tmp:
                 runner = ReleaseRun(repo, tmp, {"repository": repository, "candidate": args.commit, "branch": branch,
                     "owner_type": info.get("owner", {}).get("type", "User")}, github=gh)
                 try:

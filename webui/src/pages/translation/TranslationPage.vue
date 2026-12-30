@@ -188,7 +188,7 @@ function savePrompt(): void {
 async function resetPrompt(): Promise<void> {
   const ok = await confirmAction({
     title: '恢复默认翻译提示词？',
-    detail: '自定义的提示词会被删除，改用 Parrot 内置的默认提示词。',
+    detail: '自定义的提示词会被删除，改用 Sparrow 内置的默认提示词。',
     confirmText: '恢复默认',
   })
   if (ok) await promptSec.save({ prompt: null })

@@ -16,7 +16,7 @@ def generate_fields() -> list[bytes]:
     values = {
         0: "1000", 1: now, 2: "0", 3: "1", 4: "4", 5: "1.1.2", 6: "MacOS",
         7: "Version 26.2 (Build 25C56)", 8: "runtime-info-darwin-arm64", 11: mac,
-        19: "parrot-" + secrets.token_hex(6) + ".local", 20: serial,
+        19: "qoder-" + secrets.token_hex(6) + ".local", 20: serial,
         23: str(uuid.uuid4()).upper(), 24: "Mac16,10", 25: "Apple", 26: "1920*1080",
         27: str(256 * 1024**3), 28: str(16 * 1024**3), 34: now, 37: "arm64", 41: now,
     }
@@ -40,7 +40,7 @@ def validate_fields(fields: list[bytes]) -> None:
         raise ValueError("Invalid generated macOS MAC")
     if not re.fullmatch(rb"[A-Z0-9]{10}", fields[20]):
         raise ValueError("Invalid generated macOS serial")
-    if not re.fullmatch(rb"parrot-[0-9a-f]{12}\.local", fields[19]):
+    if not re.fullmatch(rb"qoder-[0-9a-f]{12}\.local", fields[19]):
         raise ValueError("Invalid generated macOS hostname")
     uuid.UUID(fields[23].decode("ascii"))
     if any(not fields[index].isdigit() or not 0 < int(fields[index]) <= 2**53

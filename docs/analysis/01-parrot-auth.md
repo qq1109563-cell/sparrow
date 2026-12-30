@@ -1,4 +1,4 @@
-# Parrot — OpenAI OAuth 与 Codex 应用层身份生命周期
+# Sparrow — OpenAI OAuth 与 Codex 应用层身份生命周期
 
 > 当前实现说明。协议画像以本仓库配置选择的 `rust-v0.157.0-alpha.10` 为准；account、thread、turn 与 window 均由下述权威生命周期生成。
 
@@ -62,7 +62,7 @@ HTTP 和 WS 都从一个不可变 `RequestIdentitySnapshot` 生成 `session-id`�
 
 普通新 turn 获得新的 UUIDv7 `turn_id` 和空 turn-state。若 downstream 已通过现有 native carrier 明确给出 `turn_id`：
 
-- Parrot 只把 raw ID 哈希后用于 `(owner, logical session/thread, downstream turn digest)` lookup；
+- Sparrow 只把 raw ID 哈希后用于 `(owner, logical session/thread, downstream turn digest)` lookup；
 - 同一 downstream turn 的 HTTP/WS continuation 与 retry 复用同一 upstream UUIDv7 和 turn-state；
 - 新 downstream turn ID 结束同 thread 的旧活动映射并生成新 UUIDv7；
 - mapping 按 owner/session/thread 隔离，30 分钟 TTL，并有 4096 条硬上限；
@@ -97,7 +97,7 @@ context_window_id = UUIDv7
 
 失败响应、retry、请求 history 中已有 compaction、普通 history 截断和 model/session/owner 不匹配均不推进。相同成功结果重复或并发 finalization 只推进一次。
 
-Parrot 当前没有 `/responses/compact` transport/route；本包没有虚构 endpoint。上述 consumer 接在已有 Responses 成功终态中返回 compaction item 的真实路径。将来若 transport 包增加 remote compact endpoint，必须复用同一确认事务和旧-window→新-window边界。
+Sparrow 当前没有 `/responses/compact` transport/route；本包没有虚构 endpoint。上述 consumer 接在已有 Responses 成功终态中返回 compaction item 的真实路径。将来若 transport 包增加 remote compact endpoint，必须复用同一确认事务和旧-window→新-window边界。
 
 ## 6. Turn-state 生命周期
 

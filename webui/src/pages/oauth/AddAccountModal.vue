@@ -219,8 +219,8 @@ const pasteMode = computed<'url' | 'code' | 'none'>(() => {
 const INSTRUCTIONS: Record<string, string> = {
   workbuddy: '在浏览器里用对应账号登录并授权。授权完成后这里会自动检测并保存账号，无需粘贴任何内容。同一身份重新登录只更新授权，原有设置保留。',
   zhipu: '打开官方授权页完成授权，这里会自动检测并保存账号、配置专用模型 Key 并同步额度与模型，无需粘贴回调地址。',
-  qoder: '打开授权页面登录并授权此设备，这里每 3 秒自动检查一次，成功后自动保存。浏览器授权走浏览器自己的网络，不受 Parrot 代理设置影响。',
-  cursor: '在浏览器完成 Cursor 登录后，回到这里点「我已登录」。Parrot 会自动获取令牌、套餐额度和可用模型。',
+  qoder: '打开授权页面登录并授权此设备，这里每 3 秒自动检查一次，成功后自动保存。浏览器授权走浏览器自己的网络，不受 Sparrow 代理设置影响。',
+  cursor: '在浏览器完成 Cursor 登录后，回到这里点「我已登录」。Sparrow 会自动获取令牌、套餐额度和可用模型。',
 }
 
 const POLL_TEXT: Record<string, string> = {
@@ -630,13 +630,13 @@ const JSON_HINT: Record<string, string> = {
             />
           </Field>
         </template>
-        <Field label="本次新增使用的代理" hint="只影响 Parrot 服务端的请求（换取令牌、刷新、调用），浏览器出口不受控制。登录成功后，这里的选择会保存为该账号的代理；最好不要多个账号共用同一出口。">
+        <Field label="本次新增使用的代理" hint="只影响 Sparrow 服务端的请求（换取令牌、刷新、调用），浏览器出口不受控制。登录成功后，这里的选择会保存为该账号的代理；最好不要多个账号共用同一出口。">
           <Select v-model="proxyTarget" :options="proxyOptions" />
         </Field>
         <p v-if="INSTRUCTIONS[provider]" class="note">{{ INSTRUCTIONS[provider] }}</p>
       </template>
       <p v-else-if="method === 'json'" class="note">{{ JSON_HINT[provider] || '粘贴包含 email、access_token、refresh_token 的账号 JSON。' }}</p>
-      <p v-else-if="method === 'refreshToken'" class="note">已经有 refresh token 时直接粘贴，Parrot 会自动换取令牌并识别账号信息。</p>
+      <p v-else-if="method === 'refreshToken'" class="note">已经有 refresh token 时直接粘贴，Sparrow 会自动换取令牌并识别账号信息。</p>
       <button v-if="provider === 'openai'" type="button" class="link" @click="emit('import')"><FileUp /> 有 CPA / Sub2API 导出文件？改用批量导入</button>
     </div>
 

@@ -1,4 +1,4 @@
-# 02 · Parrot OpenAI 协议转换 + WebSocket + 图片链路分析
+# 02 · Sparrow OpenAI 协议转换 + WebSocket + 图片链路分析
 
 > 只读分析笔记。覆盖 chat ⇄ responses 双向翻译、上游请求字段白名单、SSE 事件全集、
 > WebSocket `/v1/responses` 中继、CapabilityGuard 拒绝矩阵、reasoning/response 双 Store。
@@ -8,7 +8,7 @@
 
 ## 0. 总览：四条链路 + 两种 transport
 
-Parrot 把「下游入口协议（ingress）」与「上游渠道协议（channel.protocol）」解耦，
+Sparrow 把「下游入口协议（ingress）」与「上游渠道协议（channel.protocol）」解耦，
 `OpenAIApiChannel.build_upstream_request` 按 `(ingress, protocol)` 二维分派
 （`channel/api_channel.py:79-115`）：
 
@@ -349,7 +349,7 @@ Codex `store=false` 下的 encrypted reasoning replay 使用由最终 OAuth owne
 不是协议翻译，但同属 OpenAI 家族。两个入口、同一管线。
 
 ### 7.1 两套入口
-- **Parrot 私有**（`images_simple.py`）：`POST /v1/images/generate`、`/v1/images/edit`，
+- **Sparrow 私有**（`images_simple.py`）：`POST /v1/images/generate`、`/v1/images/edit`，
   简化 schema {prompt, size?, image?}。
 - **OpenAI 兼容**（`images_openai_compat.py`）：`POST /v1/images/generations`、`/v1/images/edits`，
   完整解析 OpenAI 标准字段（JSON + multipart）。`n>1` 显式降为 1 并加 `parrot_warning`（Codex 一次一张）；

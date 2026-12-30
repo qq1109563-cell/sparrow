@@ -227,7 +227,7 @@ class OAuthUsageItemData(StrictSchema):
     unit: Literal["usd", "credits", "count"] | None = None
     resetsAt: datetime | None = None
     note: str | None = None
-    # Round 3 (windows section): local Parrot usage inside this upstream window.
+    # Round 3 (windows section): local Sparrow usage inside this upstream window.
     local: "OAuthLocalUsageStatsData | None" = None
 
 

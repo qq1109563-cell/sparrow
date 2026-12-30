@@ -35,8 +35,8 @@ function describe(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.code === 'RATE_LIMITED') return '请求太频繁了，请稍等一分钟再试。'
     if (err.code === 'ORIGIN_DENIED') return '当前访问地址未被允许，请检查反向代理配置。'
-    if (err.code === 'SERVICE_NOT_READY') return 'Parrot 管理服务尚未就绪，请稍后再试。'
-    if (err.status === 0) return '无法连接到 Parrot，请检查网络。'
+    if (err.code === 'SERVICE_NOT_READY') return 'Sparrow 管理服务尚未就绪，请稍后再试。'
+    if (err.status === 0) return '无法连接到 Sparrow，请检查网络。'
     return err.message
   }
   return '出现了意外错误，请重试。'
@@ -57,7 +57,7 @@ async function submitKey(): Promise<void> {
       grantType: 'managementKey',
       managementKey: keyValue.value.trim(),
       sessionTransport: 'cookie',
-      clientName: 'Parrot WebUI',
+      clientName: 'Sparrow WebUI',
       deviceSummary: deviceSummary(),
     })
     keyValue.value = ''
@@ -83,7 +83,7 @@ async function submitKey(): Promise<void> {
     <main class="panel glass">
       <header class="brand">
         <BrandMark :size="54" />
-        <h1>Parrot</h1>
+        <h1>Sparrow</h1>
         <p>控制台</p>
       </header>
 

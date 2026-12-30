@@ -44,7 +44,7 @@ router.beforeEach(async (to) => {
 })
 
 export function routeTitle(route: RouteLocationNormalizedLoaded): string {
-  return route.meta.title || 'Parrot'
+  return route.meta.title || 'Sparrow'
 }
 
 router.afterEach((to, from) => {
@@ -54,7 +54,7 @@ router.afterEach((to, from) => {
     document.querySelector('.content')?.scrollTo({ top: 0 })
   }
   const title = routeTitle(to)
-  document.title = title === 'Parrot' ? title : `${title} · Parrot`
+  document.title = title === 'Sparrow' ? title : `${title} · Sparrow`
 })
 
 setSignedOutHandler(() => {

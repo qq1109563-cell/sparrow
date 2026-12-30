@@ -3,10 +3,10 @@
 Google 会不定期要求 Antigravity OAuth 账号重新验证身份。撞上这道墙时：
 
 - 文本/图片请求返回 **HTTP 403**，报错是 `Verify your account to continue.`，`details[].reason = VALIDATION_REQUIRED`，`metadata.validation_url` 是一条一次性的 Google 登录续接链接；
-- TG「🔐 管理 OAuth」账户详情的模型配额一行显示「需完成 Google 账号验证」（查额度接口返回同一个 403，Parrot 只做分类，不缓存链接）；
+- TG「🔐 管理 OAuth」账户详情的模型配额一行显示「需完成 Google 账号验证」（查额度接口返回同一个 403，Sparrow 只做分类，不缓存链接）；
 - **token 刷新照常成功**，账户不会被标 `auth_error`，所以「🧨 移除失效」列表里不会出现它。
 
-这是 Google 侧的账号验证，不是 token 失效，也不是 Parrot 的问题。
+这是 Google 侧的账号验证，不是 token 失效，也不是 Sparrow 的问题。
 
 ## 不要做
 
@@ -18,18 +18,18 @@ Google 会不定期要求 Antigravity OAuth 账号重新验证身份。撞上这
 `scripts/antigravity_validation_link.py` 只读地打开 `logs/YYYY-MM.db`，按账户列出可完整提取的最新一条 `validation_url`（同一 URL 重复出现时保留最新时间），并把顶层查询参数 `authuser` 设为该账户邮箱，移除重复的同名参数，保留其他参数及 fragment 原样（不补的话，Google 会按浏览器里的默认账号去验证）。只用标准库，不联网、不读 config，以 SQLite `mode=ro` 打开，不修改业务记录。WAL 数据库读取时可能创建或更新 `-wal` / `-shm` 辅助文件，因此不保证目录中完全没有写入；同时仍会读取尚未 checkpoint 的最新日志。镜像里没有 `scripts/` 也能通过 stdin 运行：
 
 ```bash
-# Docker（容器名以 docker ps 为准；在 Parrot 源码目录或下载了该脚本的目录执行）
-docker exec -i parrot python3 - < scripts/antigravity_validation_link.py
+# Docker（容器名以 docker ps 为准；在 Sparrow 源码目录或下载了该脚本的目录执行）
+docker exec -i sparrow python3 - < scripts/antigravity_validation_link.py
 
 # 只看某个账户 / 列出全部记录 / JSON 输出
-docker exec -i parrot python3 - --email user@gmail.com < scripts/antigravity_validation_link.py
-docker exec -i parrot python3 - --all --json < scripts/antigravity_validation_link.py
+docker exec -i sparrow python3 - --email user@gmail.com < scripts/antigravity_validation_link.py
+docker exec -i sparrow python3 - --all --json < scripts/antigravity_validation_link.py
 
 # 宿主机读 Docker 挂载的数据目录（一键脚本默认安装目录）
-python3 scripts/antigravity_validation_link.py --data-dir /opt/parrot/data
+python3 scripts/antigravity_validation_link.py --data-dir /opt/sparrow/data
 
 # 源码部署：未设置数据目录环境变量时，数据默认在源码根目录
-python3 scripts/antigravity_validation_link.py --data-dir /opt/parrot
+python3 scripts/antigravity_validation_link.py --data-dir /opt/sparrow
 
 # 自定义了 logDir 时直接指定实际日志目录
 python3 scripts/antigravity_validation_link.py --log-dir /path/to/logs
@@ -52,7 +52,7 @@ python3 scripts/antigravity_validation_link.py --log-dir /path/to/logs
 
 实践中成功率最高的做法：
 
-- 代理开全局，固定一个节点，与 Parrot 出口在同一地区，验证过程中不要切换；
+- 代理开全局，固定一个节点，与 Sparrow 出口在同一地区，验证过程中不要切换；
 - 用**无痕窗口，只登录这一个 Google 账号**（多账号同时登录时会按默认账号走，页面上切换不了）；
 - 打开刚取出、还没用过的链接，按提示完成验证，直到页面显示成功。
 

@@ -37,6 +37,8 @@ def test_windows_fields_are_self_consistent_without_copied_host_inventory(monkey
     assert first[11] == first[16] == first[17] == first[45]
     assert first[23] == first[46] == first[96]
     assert all(first[index] != second[index] for index in (11, 12, 14, 15, 19, 20, 22, 23, 75, 80, 84))
+    assert first[12].startswith(b"QODER-") and first[19].startswith(b"QODER-")
+    assert b"parrot" not in b" ".join(first).lower()
     for index, (tag, data) in device_windows.TAGS.items():
         value = json.loads(first[index])
         assert value["Tag"] == tag

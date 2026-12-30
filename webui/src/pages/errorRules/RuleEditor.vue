@@ -300,7 +300,7 @@ function save(): void {
   <Modal
     :open="open"
     :title="editingId ? '编辑规则' : '新建规则'"
-    :subtitle="seed?.origin || '告诉 Parrot：遇到什么样的错误、它是什么问题、按什么步骤处理。'"
+    :subtitle="seed?.origin || '告诉 Sparrow：遇到什么样的错误、它是什么问题、按什么步骤处理。'"
     width="xl"
     @close="requestClose"
   >

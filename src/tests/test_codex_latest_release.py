@@ -20,7 +20,7 @@ from src.openai import codex_constants as constants, codex_identity
 from src.openai.responses_ws_runtime import build_oauth_responses_ws_frame
 from src.state_store import StateStore
 
-VERSION = "0.177.3"
+VERSION = "0.180.0"
 PROFILE = f"rust-v{VERSION}"
 OLD = {"codexCliVersion": "0.159.0", "codexProtocolProfile": "rust-v0.159.0"}
 PREV = {"codexCliVersion": "0.169.0", "codexProtocolProfile": "rust-v0.169.0"}
@@ -165,11 +165,11 @@ def test_latest_profile_matches_authoritative_release_source():
 
 @pytest.mark.parametrize("current,minimum,expected", [
     (VERSION, "0.177.0", True), ("0.169.0", "0.177.0", False),
-    (VERSION, "0.177.3", True), (VERSION, "0.177.3-alpha.11", True),
+    (VERSION, "0.180.0", True), (VERSION, "0.180.0-alpha.11", True),
     (VERSION, "0.178.0-alpha.1", False), (VERSION, VERSION, True),
     ("0.157.0-alpha.10", "0.157.0", False),
     ("0.157.0-alpha.10", "0.157.0-alpha.11", False),
-    ("0.177.3+build.1", VERSION, True), ("0.157.0-alpha.01", VERSION, None),
+    ("0.180.0+build.1", VERSION, True), ("0.157.0-alpha.01", VERSION, None),
     ("0.157.0-alpha..1", VERSION, None), ("01.157.0", VERSION, None),
 ])
 def test_semver_release_and_prerelease_gates(current, minimum, expected):
@@ -355,7 +355,7 @@ async def test_upgrade_refreshes_fresh_old_catalog_and_routes_remote_sol(
     monkeypatch.setattr(model_pricing, "refresh_metadata_after_model_sync", refresh_metadata)
     results = await oauth_manager.oauth_model_sync_once(notify_changes=False)
     assert len(results) == 1 and results[0]["action"] == "updated"
-    assert calls[0][0].endswith("client_version=0.177.3")
+    assert calls[0][0].endswith("client_version=0.180.0")
     assert "If-None-Match" not in calls[0][1]["headers"]
     config.reload()
     saved = config.get()["oauthAccounts"][0]
@@ -581,7 +581,7 @@ async def test_responses_installation_id_header_follows_trusted_endpoint_and_pro
     async def token(key): return "test-access"
     monkeypatch.setattr(oauth_manager, "ensure_valid_token", token)
 
-    # Latest 0.177.3 sends x-codex-installation-id on trusted OpenAI/ChatGPT HTTP & WS endpoints.
+    # Latest 0.180.0 sends x-codex-installation-id on trusted OpenAI/ChatGPT HTTP & WS endpoints.
     loaded = load({**PREV, "codexProfileAutoUpdate": True}, [account("gpt-6.3-astra")])
     channel = OpenAIOAuthChannel(loaded["oauthAccounts"][0])
     req = await channel.build_upstream_request(

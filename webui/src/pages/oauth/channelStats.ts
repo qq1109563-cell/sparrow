@@ -90,7 +90,7 @@ export function windowQuotaProjection(
   return { tokens, costTicks }
 }
 
-/** "↑37.0M ↓111.5K · 缓存 36.8M (99.4%) · 均 108 t/s · $11.226": what went through Parrot in a window. */
+/** "↑37.0M ↓111.5K · 缓存 36.8M (99.4%) · 均 108 t/s · $11.226": what went through Sparrow in a window. */
 export function localUsageLine(l: LocalUsage | null | undefined, item?: WindowQuotaContext): string {
   if (!l) return ''
   const prompt = promptTokens(l)

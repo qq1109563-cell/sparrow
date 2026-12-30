@@ -102,7 +102,7 @@ async function save(): Promise<void> {
 
 <template>
   <Modal :open="open" title="兼容性设置" :subtitle="channel.name" width="md" :dismissible="!saving" @close="emit('close')">
-    <p class="lead">这些设置只影响这个渠道发往上游的请求。「自动」表示原样透传下游的请求；「强制」表示由 Parrot 为命中的模型主动开启。</p>
+    <p class="lead">这些设置只影响这个渠道发往上游的请求。「自动」表示原样透传下游的请求；「强制」表示由 Sparrow 为命中的模型主动开启。</p>
     <p v-if="loadError" class="c-red">{{ loadError }}</p>
     <div v-else-if="!data" class="sk"><Skeleton h="80px" r="10px" /><Skeleton h="80px" r="10px" /></div>
     <template v-else>

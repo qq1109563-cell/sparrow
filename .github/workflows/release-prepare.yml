@@ -11,7 +11,7 @@ permissions:
 # Serialize candidate workflows, not parallel quality shards/build jobs.
 # This also prevents concurrent writers to the shared per-architecture cache.
 concurrency:
-  group: parrot-release-candidate
+  group: sparrow-release-candidate
   cancel-in-progress: false
 
 jobs:
@@ -57,7 +57,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: parrot-quality-${{ github.sha }}-${{ matrix.shard }}
+          name: sparrow-quality-${{ github.sha }}-${{ matrix.shard }}
           path: quality-logs
           if-no-files-found: warn
           overwrite: true
@@ -76,7 +76,7 @@ jobs:
         run: test "$SHARD_RESULT" = success
       - uses: actions/download-artifact@v4
         with:
-          pattern: parrot-quality-${{ github.sha }}-*
+          pattern: sparrow-quality-${{ github.sha }}-*
           path: quality-reports
       - name: Verify full collection with no omitted or duplicate tests
         run: python3 scripts/test_shards.py --count 2 quality-reports/*/shard-*.json
@@ -126,8 +126,8 @@ jobs:
         id: info
         run: |
           python3 scripts/release.py ci-info --output "$GITHUB_OUTPUT"
-          echo "repository=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/parrot" >> "$GITHUB_OUTPUT"
-          echo "cache=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/parrot-buildcache" >> "$GITHUB_OUTPUT"
+          echo "repository=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sparrow" >> "$GITHUB_OUTPUT"
+          echo "cache=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sparrow-buildcache" >> "$GITHUB_OUTPUT"
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Log in to GHCR
@@ -163,7 +163,7 @@ jobs:
       - name: Upload candidate digest receipt
         uses: actions/upload-artifact@v4
         with:
-          name: parrot-candidate-${{ github.sha }}-${{ matrix.arch }}
+          name: sparrow-candidate-${{ github.sha }}-${{ matrix.arch }}
           path: image-${{ matrix.arch }}.json
           if-no-files-found: error
           overwrite: true
@@ -181,7 +181,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: parrot-candidate-${{ github.sha }}-*
+          pattern: sparrow-candidate-${{ github.sha }}-*
           merge-multiple: true
           path: release-images
       - uses: docker/setup-buildx-action@v3
@@ -192,7 +192,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Verify and promote rehearsal manifest only
         run: |
-          python3 scripts/release.py ci-publish --rehearsal --images release-images --commit "$GITHUB_SHA" --repository "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/parrot"
+          python3 scripts/release.py ci-publish --rehearsal --images release-images --commit "$GITHUB_SHA" --repository "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sparrow"
 
   rehearsal-cleanup:
     if: ${{ startsWith(github.ref_name, 'release-candidate/rehearsal-') }}

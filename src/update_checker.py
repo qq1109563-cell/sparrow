@@ -36,7 +36,7 @@ def _cfg() -> dict:
         "includePrerelease": bool(uc.get("includePrerelease", True)),
         "autoUpdate": bool(uc.get("autoUpdate", False)),
         "silentUpdate": bool(uc.get("silentUpdate", False)),
-        "repo": str(uc.get("repo") or "danger-dream/Parrot").strip(),
+        "repo": str(uc.get("repo") or "qq1109563-cell/sparrow").strip(),
         "ignoredVersions": list(uc.get("ignoredVersions") or []),
         "apiBase": str(uc.get("apiBase") or "https://api.github.com").strip().rstrip("/"),
     }
@@ -213,7 +213,7 @@ def get_update_banner() -> Optional[str]:
         if st.get("silent_checked_from") == __version__ and verdict and not verdict.get("blocked"):
             return None
     return (
-        f"🆕 <b>Parrot 新版本可用</b>: <code>v{__version__}</code> → "
+        f"🆕 <b>Sparrow 新版本可用</b>: <code>v{__version__}</code> → "
         f"<code>{notifier.escape_html(latest)}</code> — "
         "进入「⚙ 系统设置 → 🆕 版本更新」查看详情"
     )
@@ -225,7 +225,7 @@ def get_update_banner() -> Optional[str]:
 def _http_get_json(url: str, timeout: int = 15):
     try:
         resp = network.get_sync(url, timeout=timeout, headers={
-            "User-Agent": "parrot-update-checker/0.1",
+            "User-Agent": "sparrow-update-checker/0.1",
             "Accept": "application/vnd.github+json",
         })
         resp.raise_for_status()
@@ -481,7 +481,7 @@ def _format_release(tag: str, release: dict) -> str:
     url = release.get("html_url") or ""
     published = release.get("published_at") or ""
     pre = " (pre-release)" if release.get("prerelease") else ""
-    head = f"🆕 <b>Parrot 新版本可用{notifier.escape_html(pre)}</b>\n"
+    head = f"🆕 <b>Sparrow 新版本可用{notifier.escape_html(pre)}</b>\n"
     head += f"当前: <code>v{__version__}</code> → 最新: <code>{notifier.escape_html(tag)}</code>\n"
     if name:
         head += f"标题: {notifier.escape_html(name)}\n"

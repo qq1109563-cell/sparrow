@@ -100,9 +100,9 @@ class TestCfg:
     def test_defaults_when_empty(self):
         config.update(lambda c: c.__setitem__("updateChecker", {}))
         cfg = updater._cfg()
-        assert cfg["repo"] == "danger-dream/Parrot"
-        assert cfg["composeService"] == "parrot"
-        assert cfg["containerName"] == "parrot"
+        assert cfg["repo"] == "qq1109563-cell/sparrow"
+        assert cfg["composeService"] == "sparrow"
+        assert cfg["containerName"] == "sparrow"
         assert cfg["keepBackups"] == 1
         assert cfg["healthTimeoutSeconds"] == 90
         assert cfg["updaterImage"] == "docker:cli"

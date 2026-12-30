@@ -74,7 +74,7 @@ const GROUPS: { title: string; items: EventDef[] }[] = [
       { key: 'operationCompleted', label: '操作已完成', hint: '后台批量操作完成时发送回执。' },
       { key: 'operationAttention', label: '操作部分未完成', hint: '后台操作部分失败、需要处理时通知。' },
       { key: 'statusAlert', label: '上游官网状态', hint: 'Claude / OpenAI / Cloudflare 官网发布故障事件时通知（详见「状态告警」）。' },
-      { key: 'appUpdate', label: '应用更新', hint: 'Parrot 有新版本可用时通知。' },
+      { key: 'appUpdate', label: '应用更新', hint: 'Sparrow 有新版本可用时通知。' },
       { key: 'networkMonitor', label: '网络健康', hint: '网络监控发现 DNS、代理或上游不可达时通知。' },
       { key: 'modelRegistry', label: '模型命名变化', hint: '上游模型命名或注册信息变化时通知。' },
       { key: 'translationFailed', label: '翻译层连续失败', hint: '翻译模型连续多次调用失败时通知，可及时换用可用的模型。' },

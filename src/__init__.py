@@ -1,4 +1,4 @@
-"""Parrot 🦜 多家族 AI 协议代理。
+"""Sparrow 🐦 多家族 AI 协议代理。
 
 单一版本号真相源。所有其他位置（server.py /health、TG 主菜单、TG /help、
 README 徽章、Dockerfile LABEL、docker-compose 注释、deploy.sh banner、

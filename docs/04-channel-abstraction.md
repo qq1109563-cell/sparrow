@@ -211,7 +211,7 @@ class ApiChannel(Channel):
 
 以 docs/05 的 v2.1.280 fixture-backed wire 规则为准：
 1. fingerprint 在注入 downstream `system` 之前从原始 user prompt 计算
-2. `system` 字段 → user+assistant("Understood.") 消息对注入，并保留 Parrot cache 管理
+2. `system` 字段 → user+assistant("Understood.") 消息对注入，并保留 Sparrow cache 管理
 3. system billing block（version / entrypoint / CCH / request-scoped prompt ID）；下游已带 `x-anthropic-billing-header` 时原样透传到 `system[0]`，不随 system 进入 messages
 4. 签名 thinking 历史原样回放；仅上游明确拒绝时才清理（见 docs/05 §5.4.1）
 5. `metadata.user_id` 包含稳定 device、空 account UUID、与 header 同值的 session ID
@@ -230,7 +230,7 @@ class ApiChannel(Channel):
 3. **不加** metadata / system_blocks / beta 头 / 工具混淆 / CCH
 4. 标准路径保持既有 `x-api-key` 行为；CC 路径的官方/第三方 auth 分界见上节
 
-两条 Anthropic 出站路径都会在最终序列化前按上游校验顺序 `tools → system → messages` 检查混合缓存 TTL。若客户端产生非法的“5m 在前、1h 在后”，Parrot 不重排任何内容，而是把最后一个 1h 之前的所有 5m（包括省略 `ttl` 的默认 5m）提升为 1h；合法的 `1h → 5m` 以及单一 TTL 请求保持原样。CC 路径在此修复之后才计算 CCH。
+两条 Anthropic 出站路径都会在最终序列化前按上游校验顺序 `tools → system → messages` 检查混合缓存 TTL。若客户端产生非法的“5m 在前、1h 在后”，Sparrow 不重排任何内容，而是把最后一个 1h 之前的所有 5m（包括省略 `ttl` 的默认 5m）提升为 1h；合法的 `1h → 5m` 以及单一 TTL 请求保持原样。CC 路径在此修复之后才计算 CCH。
 
 ## 4.5 registry 模块（`src/channel/registry.py`）
 

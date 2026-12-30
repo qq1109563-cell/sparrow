@@ -1,6 +1,6 @@
 # 15. WebUI 后端接口（第一阶段）
 
-本文是浏览器 WebUI 与 Parrot 后端之间的接口约定，前端以此为准。所有 HTTP 路径都相对
+本文是浏览器 WebUI 与 Sparrow 后端之间的接口约定，前端以此为准。所有 HTTP 路径都相对
 `/api/management/v1`，沿用管理 API 的 `DataEnvelope{data, meta}`、camelCase、RFC3339 UTC
 （`Z` 结尾）时间和错误码体系（错误体 `{"error": {code, message, fields, retryable, requestId}}`）。
 分层规则见 `docs/13-management-control-api-refactor.md`。
@@ -71,7 +71,7 @@ PATCH 请求体（稀疏，未知字段 422）：`{"enabled": true}`、`{"public
 
 - 关闭时的 404 与框架默认 404 完全相同（`{"detail":"Not Found"}`）。
 - 开启但 `src/webui/index.html` 不存在：404，`text/plain`，正文
-  `Parrot WebUI is enabled, but its build output (src/webui) is not installed.`
+  `Sparrow WebUI is enabled, but its build output (src/webui) is not installed.`
 - 只响应 GET/HEAD；其它方法一律 404（与之前无路由时一致）。路径穿越被拒（解析后必须位于
   `src/webui` 内，否则走 SPA 回退）。
 - 推理鉴权只在 `/v1/*` 等推理路由内执行；CORS、drain、管理 Origin 中间件都不拦截 `/ui`
@@ -188,7 +188,7 @@ sessions 表新增 `client_name`、`source_address`、`device_summary`（旧库�
     {
       "sessionId": "ms_…",
 
-      "clientName": "Parrot WebUI",
+      "clientName": "Sparrow WebUI",
       "deviceSummary": "Chrome on macOS",
       "sourceAddress": "203.0.113.7",
       "issuedAt": "2026-10-22T07:31:36.123456Z",
@@ -525,7 +525,7 @@ sessions 表新增 `client_name`、`source_address`、`device_summary`（旧库�
 - `getUpdateState` 返回：
   ```json
   {"stage": "staged", "mode": "git|docker|...", "fromVersion": null, "toVersion": "v0.36.0",
-   "targetVersion": "v0.36.0", "message": null, "repository": "danger-dream/Parrot",
+   "targetVersion": "v0.36.0", "message": null, "repository": "qq1109563-cell/sparrow",
    "currentVersion": "0.35.0", "busy": false, "activationAvailable": true, "revision": "..."}
   ```
 - `getCachedUpdateCheck` 返回上次检查的结果，形状与 `checkForUpdates` 相同，包含更新说明 `changelog`，不访问 GitHub。
@@ -739,7 +739,7 @@ sessions 表新增 `client_name`、`source_address`、`device_summary`（旧库�
 
 - `statusTag`：取值 `userDisabled` / `quotaDisabled` / `authFailed` / `providerRestricted`，或 `null`。
 - `plan`：套餐行，字段为 `label, status, billingType, startedAt, expiresAt, tier, access{state: ok|limited|blocked, grokCode}, textModelCount, imageModelCount, variantCount, workspaceLabel, resetCreditCount, credits{observedAt, source: official_usage|response_sample, stale}, globalDisabledModelCount, organizationId, projectId, site, credentialMode, entitlement, managementStatus, setupIncomplete, region, accountType, authMethod, deviceChat`。按平台各自取值，平台没有的字段为 `null`。
-- `usageSections`、`usageFetchedAt`：与 R2-10 相同。本轮补上 WorkBuddy 积分（企业 / 个人 / 资源包）和 Qoder 套餐与积分池。`windows` 段的 5 小时 / 7 天条目新增 `local`，即该上游窗口内经 Parrot 的本地用量。
+- `usageSections`、`usageFetchedAt`：与 R2-10 相同。本轮补上 WorkBuddy 积分（企业 / 个人 / 资源包）和 Qoder 套餐与积分池。`windows` 段的 5 小时 / 7 天条目新增 `local`，即该上游窗口内经 Sparrow 的本地用量。
 - `localPeriod`：`{source, label, moneyLabel, since, stats, statsLoading}`。周期规则同管理界面的 `_oauth_local_period`：
   - OpenAI / Claude：套餐本期；
   - Cursor：账单本期；
@@ -798,7 +798,7 @@ sessions 表新增 `client_name`、`source_address`、`device_summary`（旧库�
 
 - `ChannelData` 新增 `permanentCooldownCount`。
 - `listChannels` 每项新增：
-  - `monthStats`：管理界面「💎 Parrot 月度」，取共享的当月快照，不阻塞请求；
+  - `monthStats`：管理界面「💎 Sparrow 月度」，取共享的当月快照，不阻塞请求；
   - `monthStatsLoading`。
 - `ChannelMonthStatsData`（列表和详情）新增 `promptTokens`、`successRate`、`cacheReadRatio`、`costTicks`、`costedSuccess`、`unpricedSuccess`。
 

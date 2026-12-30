@@ -12,7 +12,7 @@ from .models import OAuthLoginFlow, OAuthLoginPoll, OAuthProvider
 from .workbuddy_flows import WorkBuddyFlows
 
 NOTICE = ("最好不要多个账户共用出口，可在设置代理中指定；不同代理名称不等于不同出口。"
-          "浏览器授权走浏览器自己的网络，不受 Parrot 代理设置控制。")
+          "浏览器授权走浏览器自己的网络，不受 Sparrow 代理设置控制。")
 
 
 class QoderFlows(WorkBuddyFlows):

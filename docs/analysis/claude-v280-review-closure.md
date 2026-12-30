@@ -40,10 +40,10 @@
 ### 明确未归一化 / 不跨主控额度所有权修改
 
 - 原报告提到的`seven_day_oauth_apps`、`seven_day_overage_included`不在`flatten_usage`返回列、`extract_utils_percent`、`reset_iso_for_hit_windows`自动处理范围；若上游提供，它们只留在raw_data。响应头`7d-overage-included-*`也不在被动patch内。不能据此宣称主动/被动额度全覆盖。新增专属窗口参与路由/禁用需主控统一判定作用域及reset证据，不可映射成全账号seven_day。
-- `grace-{5h,7d}-utilization`/grace-status：源码用于宽限收尾提示与状态；Parrot无该CLI交互，不新增自动宽限继续执行，保持现有quotaMonitor策略。用户自设阈值禁用不会因CC宽限能力被隐式撤销。
+- `grace-{5h,7d}-utilization`/grace-status：源码用于宽限收尾提示与状态；Sparrow无该CLI交互，不新增自动宽限继续执行，保持现有quotaMonitor策略。用户自设阈值禁用不会因CC宽限能力被隐式撤销。
 - `overage-{status,scope,in-use,utilization,reset,period,disabled-reason,...}`：涉及额外消费授权和费用提示；已有extra_usage主动展示不等价于新头族覆盖。不得因“对齐”自动消费额外额度。
 - `slow-{offer,status,budget-utilization,budget-reset,retry-after,max-wait}`：涉及选择低优先级续跑及长等待策略；本包不改请求延迟/调度/用户确认。
-- unified status/representative-claim/reset/fallback/upgrade-paths：客户端可据此精细呈现限制来源、升级路径；Parrot现有实际429错误处理不依赖克隆这些提示，但未解析字段若用于新自动禁用，须与窗口scope一致，不能直接扩大账号锁定。
+- unified status/representative-claim/reset/fallback/upgrade-paths：客户端可据此精细呈现限制来源、升级路径；Sparrow现有实际429错误处理不依赖克隆这些提示，但未解析字段若用于新自动禁用，须与窗口scope一致，不能直接扩大账号锁定。
 
 这是**解析覆盖边界与集成提醒**，不是已实现所有新额度路由策略。本包没有覆盖主控的OpenAI reset、原生WS或WHAM修改；收到389行更新报告后，Claude官方重置另按第六节完成。
 
@@ -56,19 +56,19 @@
 - **模型目录**：`oauth_model_discovery.discover_claude`已有OAuth `/v1/models?limit=1000`分页、版本/beta及能力读取；不能拿下载的静态签名目录替代账号可见权限。本包能力表仅选wire默认值，不向账号注入模型。
 - **reset_rate_limits**：旧266行报告的“客户端专属不需要”分类不再适用。更新389行报告3.7及主控确认明确它属于现有账号管理职责；本包已补Claude双机制的状态读取、详情展示、两阶段确认和手动执行，见第六节。
 - **遥测**event_logging/statsig/staging beacon：不复制采集、gate服务或外传。
-- **events WS/SSE、local_pairing、desktop下载**：属于云会话/设备配对/分发产品，没有Parrot相应会话生命周期；不是模型转发必需出站。
+- **events WS/SSE、local_pairing、desktop下载**：属于云会话/设备配对/分发产品，没有Sparrow相应会话生命周期；不是模型转发必需出站。
 - **file_upload/files、远程MCP、插件市场**：scope存在不等于要求代理实现存储、连接器或市场；现有下游请求/工具内容保持，新增上传及MCP会扩展访问和数据生命周期，明确不克隆。
 - **/api/hello、device_authorization限流配置**：前者是客户端隐私/连通性预检，后者是设备登录本地策略；现有代理网络处理/授权方式不依赖它们，不新增无业务请求。
 
 ## 五、验证与合并边界
 
 - 正式渠道回归：`test_cc_model_profiles.py`；原v280代表抓包/CCH/头/auth：`test_cc_v2_1_280_upgrade.py`；usage真实本地写回与fake网络：`test_claude_usage_auth_recovery.py`。
-- 定向执行统一使用`/opt/src-space/parrot/venv/bin/python src/tests/isolated_pytest.py`，config/state/logs/身份文件只写隔离临时目录；不跑全量、不真实请求。
+- 定向执行统一使用`/opt/src-space/sparrow/venv/bin/python src/tests/isolated_pytest.py`，config/state/logs/身份文件只写隔离临时目录；不跑全量、不真实请求。
 - 首次提交`18b0ce4`的`oauth_manager.py`合并点为Claude helper、Claude分派及bootstrap OAuth beta；后续Claude重置提交仅在本文件补organization.uuid提取及账号规范化保留，其业务放入`oauth/claude_reset.py`。不修改OpenAI reset/WHAM或通用quota evaluator。
 - 首次提交定向结果：**234 passed**（2.98s），`git diff --check`通过。命令：
 
 ```bash
-/opt/src-space/parrot/venv/bin/python src/tests/isolated_pytest.py -q \
+/opt/src-space/sparrow/venv/bin/python src/tests/isolated_pytest.py -q \
   src/tests/test_cc_model_profiles.py src/tests/test_cc_v2_1_280_upgrade.py \
   src/tests/test_claude_usage_auth_recovery.py src/tests/test_channel_compatibility.py \
   src/tests/test_m5.py src/tests/test_anthropic_passive_sampling.py \
@@ -111,7 +111,7 @@
 追加最终定向验证：**300 passed（8.72s）**，`git diff --check`通过。执行命令：
 
 ```bash
-/opt/src-space/parrot/venv/bin/python src/tests/isolated_pytest.py -q \
+/opt/src-space/sparrow/venv/bin/python src/tests/isolated_pytest.py -q \
   src/tests/test_claude_reset.py src/tests/test_claude_usage_auth_recovery.py \
   src/tests/test_management_oauth_contract_regressions.py src/tests/test_management_oauth_parity_fixes.py \
   src/tests/test_m7_oauth_menu.py src/tests/test_state_store_json.py src/tests/test_state_store_boundaries.py \

@@ -166,7 +166,7 @@ async function addRule(rule: Rule): Promise<void> {
 <template>
   <div class="reg">
     <p class="intro">
-      统一命名把不同账户、渠道里其实是同一个的模型归到一个名字下：客户端用统一的名字调用，Parrot 会把请求分给所有来源。
+      统一命名把不同账户、渠道里其实是同一个的模型归到一个名字下：客户端用统一的名字调用，Sparrow 会把请求分给所有来源。
       自动无法判断的会出现在「待确认」，你也可以手动写规则。
     </p>
     <p v-if="error" class="err"><TriangleAlert /> {{ error }}</p>

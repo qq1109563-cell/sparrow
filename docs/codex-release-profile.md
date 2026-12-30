@@ -28,7 +28,7 @@ python3 scripts/codex_release_profile.py /path/to/codex-rust-v0.177.3 --check
 - `0.177.3` 起认证 Responses HTTP 请求与 WebSocket 握手在发往受信任的 OpenAI / ChatGPT 官方 HTTPS/WSS 端点时（`protocol.responsesInstallationIdHeader=true`，对齐上游 `f20d485ea2`），除 `client_metadata["x-codex-installation-id"]` 外，还在请求头直接携带 `x-codex-installation-id`；发往非受信任/第三方自定义端点或旧 pin 档案（`0.153.4`、`0.157.0-alpha.10`、`0.159.0`、`0.169.0`）时不发送该直接请求头。
 - 账户目录显式 `supportVerbosity=false` 时删除 verbosity，保留 structured output；`supportsReasoningSummaryParameter=false` 时删除 summary。支持 summary 的模型对 `summary=none` 按官方方式省略该字段。旧 pin 中未声明能力仍保持旧透传边界。
 - Lite 继续使用 `additional_tools` + developer instructions prefix、确定性 ID、`reasoning.context=all_turns`，顶层省略 instructions/tools，关闭 parallel tool calls。`0.169.0` 起标准（非 Lite）Responses 请求也通过 `protocol.instructionsInInput=true` 对齐上游 `c9253c4977`：将 base instructions 移入 `msg_<uuid5>` developer input 前缀并省略顶层 `instructions`，同时保留顶层 `tools`；旧 pin 档案（`0.153.4`、`0.157.0-alpha.10`、`0.159.0`）保持顶层 `instructions` 原状不变。
-- `0.169.0+` 默认开启 `incremental_tools`（上游 `6326163b9a`）：工具目录随历史发送，空工具列表不再生成 `additional_tools` 前缀。官方客户端的 Lite 请求因此以 base instructions 消息开头，Parrot 把它与 `additional_tools` 开头同样视为权威前缀，不再补空工具项或重复注入 profile 指令；Parrot 自建前缀在无工具时只有 `msg_` 指令项（`protocol.omitEmptyLiteToolsPrefix`）。旧 pin 仍发送空 `additional_tools`。
+- `0.169.0+` 默认开启 `incremental_tools`（上游 `6326163b9a`）：工具目录随历史发送，空工具列表不再生成 `additional_tools` 前缀。官方客户端的 Lite 请求因此以 base instructions 消息开头，Sparrow 把它与 `additional_tools` 开头同样视为权威前缀，不再补空工具项或重复注入 profile 指令；Sparrow 自建前缀在无工具时只有 `msg_` 指令项（`protocol.omitEmptyLiteToolsPrefix`）。旧 pin 仍发送空 `additional_tools`。
 - 请求体按官方 serde 声明顺序序列化（`protocol.routingFieldsFirst`）：HTTP 以 `model`、`stream`、`service_tier` 开头再接 `input`，WS `response.create` 以 `type` 开头，末尾包含官方可选字段顺序（含 `request_country`）；其余未知字段保持原相对顺序排在后面。
 - `prompt_cache_options`（上游 `41cbd5b9b2`）在 `0.169.0+` profile 下透传，只保留 `ttl` 为 `30m` / `12h` 的官方形状，其它内容剥掉；旧 pin 没有该字段策略，仍整体剥掉。
 - WS 上游超过 1 MiB 的文本消息按不超过 1 MiB 的帧分片发送（上游 `d15bf1deb7`，`protocol.responsesWebsocketMaxFrameBytes`），分片落在 UTF-8 字符边界，消息内容不变；小消息与旧 pin 照旧整帧发送。
@@ -45,7 +45,7 @@ python3 scripts/codex_release_profile.py /path/to/codex-rust-v0.177.3 --check
 
 ## Ultrafast 与 Ultra
 
-`service_tier="ultrafast"` 是速度/服务档位，不是 `reasoning.effort="ultra"`。Parrot 已解析账户 service_tiers、透传 HTTP/WS 请求及 routing hint，并在模型详情和日志显示 Ultrafast；只有账户目录列出的档位才可选。现有 Fast 强制开关仍表示 `priority`，不擅自改成 Ultrafast。对一个账户只返回 priority 的观察不能推广为其他账户也无 Ultrafast。
+`service_tier="ultrafast"` 是速度/服务档位，不是 `reasoning.effort="ultra"`。Sparrow 已解析账户 service_tiers、透传 HTTP/WS 请求及 routing hint，并在模型详情和日志显示 Ultrafast；只有账户目录列出的档位才可选。现有 Fast 强制开关仍表示 `priority`，不擅自改成 Ultrafast。对一个账户只返回 priority 的观察不能推广为其他账户也无 Ultrafast。
 
 ## 请求/发现复核修正
 
@@ -58,8 +58,8 @@ python3 scripts/codex_release_profile.py /path/to/codex-rust-v0.177.3 --check
 
 以下既有兼容边界继续保留；数字形式 reasoning effort 可原生透传，新增 response.interrupt 由原生 WS 控制帧路径透传。它们不要求对普通新模型请求添加字段；跨协议/HTTP 回退不能据此宣称支持原生 WS 中断语义：
 
-- **响应流裁剪头（`x-codex-exclude` / `x-codex-exclude-stream-fields`）**：官方 `0.177.3` 在 `client.rs` 主动发送 `x-codex-exclude: tools,usage.attribution` 与 `x-codex-exclude-stream-fields: delta.sequence_number,reasoning.added.encrypted_content` 以减小客户端自身流量。Parrot 面向多种下游客户端和协议转换层（可能依赖 `sequence_number`、响应 `tools` 或 `reasoning.added.encrypted_content`），不主动注入这类裁剪头。
-- **`request_country`**：官方默认 `Omitted`（`skip_serializing_if = "is_omitted"`），仅在可信宿主显式配置 ISO 国家码时发送；Parrot 不主动伪造，若下游透传则排在官方字段顺序末尾。
-- **WS prewarm/复用/turn_state**：Parrot 已保留 `generate=false`、previous_response_id delta 和同一 native WS 上的连续 create；已有 turn/owner scoped 的响应 header/event 捕获与回放。自动主动预热、跨下游连接建上游池不是最新模型调用的硬门槛，本次不新增。
-- **HTTP zstd**：Parrot 当前不主动压缩请求。官方 `core/src/client.rs` 按 enable_request_compression、Codex auth、OpenAI provider 三重条件选择 Zstd/None；这是可关闭的传输优化，不是 Lite 或最新模型的强制 wire 门槛，不伪造 content-encoding 或增依赖。
-- **metadata mcp_attribution**：`0.177.3` 上游已移除该保留键；Parrot 不合成无真实上下文的归因数据，已有调用方 client_metadata 非身份键在 HTTP/WS 继续透传。
+- **响应流裁剪头（`x-codex-exclude` / `x-codex-exclude-stream-fields`）**：官方 `0.177.3` 在 `client.rs` 主动发送 `x-codex-exclude: tools,usage.attribution` 与 `x-codex-exclude-stream-fields: delta.sequence_number,reasoning.added.encrypted_content` 以减小客户端自身流量。Sparrow 面向多种下游客户端和协议转换层（可能依赖 `sequence_number`、响应 `tools` 或 `reasoning.added.encrypted_content`），不主动注入这类裁剪头。
+- **`request_country`**：官方默认 `Omitted`（`skip_serializing_if = "is_omitted"`），仅在可信宿主显式配置 ISO 国家码时发送；Sparrow 不主动伪造，若下游透传则排在官方字段顺序末尾。
+- **WS prewarm/复用/turn_state**：Sparrow 已保留 `generate=false`、previous_response_id delta 和同一 native WS 上的连续 create；已有 turn/owner scoped 的响应 header/event 捕获与回放。自动主动预热、跨下游连接建上游池不是最新模型调用的硬门槛，本次不新增。
+- **HTTP zstd**：Sparrow 当前不主动压缩请求。官方 `core/src/client.rs` 按 enable_request_compression、Codex auth、OpenAI provider 三重条件选择 Zstd/None；这是可关闭的传输优化，不是 Lite 或最新模型的强制 wire 门槛，不伪造 content-encoding 或增依赖。
+- **metadata mcp_attribution**：`0.177.3` 上游已移除该保留键；Sparrow 不合成无真实上下文的归因数据，已有调用方 client_metadata 非身份键在 HTTP/WS 继续透传。

@@ -60,7 +60,7 @@ const tools = computed(() => TOOLS.filter((t) => typeof data.value?.tools[t.name
 const enabledTools = computed(() => tools.value.filter((t) => data.value?.tools[t.name]).length)
 const endpoint = computed(() => `${window.location.origin}${data.value?.runtime.path || '/mcp'}`)
 const configJson = computed(() =>
-  JSON.stringify({ mcpServers: { parrot: { type: 'http', url: endpoint.value, headers: { Authorization: 'Bearer <Parrot API Key>' } } } }, null, 2),
+  JSON.stringify({ mcpServers: { parrot: { type: 'http', url: endpoint.value, headers: { Authorization: 'Bearer <Sparrow API Key>' } } } }, null, 2),
 )
 const bridgeCmd = computed(() => `npx -y mcp-remote ${endpoint.value} --header "Authorization: Bearer <Key>"`)
 
@@ -203,7 +203,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <Page title="MCP" subtitle="Parrot 自带的 MCP 服务：让 Claude Code、Cursor 等客户端直接调用搜索、抓取、图片和视频工具。">
+  <Page title="MCP" subtitle="Sparrow 自带的 MCP 服务：让 Claude Code、Cursor 等客户端直接调用搜索、抓取、图片和视频工具。">
     <template #actions>
       <Btn icon title="刷新" @click="refresh"><RefreshCw /></Btn>
     </template>
@@ -244,7 +244,7 @@ onMounted(() => {
         </template>
       </Card>
 
-      <Card title="接入方式" subtitle="在 MCP 客户端里填入以下配置，把 <Parrot API Key> 换成开启了 MCP 的 Key">
+      <Card title="接入方式" subtitle="在 MCP 客户端里填入以下配置，把 <Sparrow API Key> 换成开启了 MCP 的 Key">
         <template #icon><Puzzle /></template>
         <p class="lbl">HTTP 客户端（Claude Code / Cursor 等）</p>
         <div class="code">

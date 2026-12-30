@@ -41,7 +41,7 @@ def test_generator_and_four_block_roundtrip_without_host_samples():
     rebuilt = b"".join(blocks.encode_block(cmd, fields) for cmd, fields in zip(blocks.COMMANDS, decoded))
     assert blocks.decode_blocks(rebuilt) == decoded
     assert decoded[1][11] == decoded[1][12] == decoded[1][15]
-    assert decoded[1][22] == decoded[1][23] and decoded[1][21] == b"Parrot\n"
+    assert decoded[1][22] == decoded[1][23] and decoded[1][21] == b"Qoder\n"
     assert decoded[0] == [b""] and decoded[2] == [b""] * 5 and decoded[3] == [b"", b"####", b""]
     for bad in [blob[:-1], blob + b"x", b"bad" + blob, blob[:2] + struct.pack(">I", 2**32 - 1) + blob[6:]]:
         with pytest.raises(ValueError):
@@ -75,6 +75,14 @@ def test_umid_request_unpack_and_response_validation():
     for raw in [b"{}", b'{"ec":403}', b'{"ec":200,"dt":"AA=="}', response("bad\nheader"), b"x" * 65537]:
         with pytest.raises((ValueError, KeyError)):
             protocol.parse_response(raw)
+
+
+def test_legacy_umid_request_separates_user_agent_and_content_type():
+    wire = protocol.request_bytes("pum.m.alibaba.com", "fixture", process="runtime-info-win32-x64.exe")
+    assert (b"User-Agent: Mozilla/5.0 (Windows; U; Windows NT 5.1; zh-CN; rv:1.9.2.3) "
+            b"Gecko/20100401 Firefox/3.6.3 SG/1.0.0\r\n"
+            b"Content-Type: text/plain;charset=UTF-8\r\n") in wire
+    assert b"SG/1.0.0Content-Type:" not in wire
 
 
 @pytest.fixture

@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
     <div v-else-if="loading && !keys.length" class="grid">
       <Skeleton v-for="i in 6" :key="i" h="230px" r="14px" />
     </div>
-    <Empty v-else-if="!keys.length" title="还没有 API Key" detail="新建一个 Key 分发给客户端，客户端用它来调用 Parrot。">
+    <Empty v-else-if="!keys.length" title="还没有 API Key" detail="新建一个 Key 分发给客户端，客户端用它来调用 Sparrow。">
       <template #icon><KeyRound /></template>
       <Btn variant="primary" @click="createOpen = true"><Plus /> 新建 Key</Btn>
     </Empty>

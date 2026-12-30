@@ -276,13 +276,13 @@ attempt-usage 写入都携带同一个 `RowLogHandle`。因此跨过北京时间
 
 ## 按上游尝试结算
 
-`request_log` 继续作为向后兼容的下游请求摘要：Token 字段只描述 Parrot 对下游
+`request_log` 继续作为向后兼容的下游请求摘要：Token 字段只描述 Sparrow 对下游
 暴露的用量，不会改写为包含重试或故障转移的用量。费用单独结算到
 `upstream_attempt_usage`；每次真实上游 dispatch 对应一条不可变、可幂等 finalize
 的记录。dispatch 前发生的转换/guard 错误只留在 `retry_chain` 供排障，不作为账单事实。
 `retry_chain.dispatched_at` 在传输层开始发送时立即落盘：若进程随后在 finalize 前退出，
 聚合会把缺失结算的该次 dispatch 明确计为 `unpriced`，而不是回退请求摘要后漏算整次尝试。
-HTTP/WS 代理链只允许在尚未开始发送时切换下一条 route；一旦请求可能离开 Parrot 就不在
+HTTP/WS 代理链只允许在尚未开始发送时切换下一条 route；一旦请求可能离开 Sparrow 就不在
 同一 retry 行内重放，避免生成两次上游账单却只留下一个结算事实。
 
 每条尝试结算保存规范化 Token、是否真实观察到 Token usage、响应/出站 service tier、

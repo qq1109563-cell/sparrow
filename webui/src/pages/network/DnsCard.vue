@@ -100,7 +100,7 @@ async function syncSystem(): Promise<void> {
 </script>
 
 <template>
-  <Card title="DNS" subtitle="Parrot 访问上游时使用的域名解析服务器。修改前会先测试，测试通过才建议保存。">
+  <Card title="DNS" subtitle="Sparrow 访问上游时使用的域名解析服务器。修改前会先测试，测试通过才建议保存。">
     <template #icon><Server /></template>
     <template #actions>
       <Btn size="sm" variant="ghost" :loading="syncing" @click="syncSystem"><RefreshCcw /> 同步系统 DNS</Btn>

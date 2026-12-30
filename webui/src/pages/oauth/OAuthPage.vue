@@ -584,7 +584,7 @@ function onCreated(id: string | null): void {
       <div v-else-if="loading" :class="effView === 'table' ? 'sk-rows' : 'grid'">
         <Skeleton v-for="i in 6" :key="i" :h="effView === 'table' ? '92px' : '168px'" r="14px" />
       </div>
-      <Empty v-else-if="!accounts.length" title="还没有 OAuth 账号" detail="登录 Claude、OpenAI、智谱等订阅账号后，Parrot 会用它们转发请求。">
+      <Empty v-else-if="!accounts.length" title="还没有 OAuth 账号" detail="登录 Claude、OpenAI、智谱等订阅账号后，Sparrow 会用它们转发请求。">
         <template #icon><ShieldCheck /></template>
         <Btn variant="primary" @click="addOpen = true"><Plus /> 新增账号</Btn>
       </Empty>

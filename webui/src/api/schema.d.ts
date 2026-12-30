@@ -14006,7 +14006,7 @@ export interface operations {
                      *         {
                      *           "sessionId": "ms_example",
                      *           "authMethod": "managementKey",
-                     *           "clientName": "Parrot WebUI",
+                     *           "clientName": "Sparrow WebUI",
                      *           "deviceSummary": "Chrome on macOS",
                      *           "sourceAddress": "203.0.113.7",
                      *           "issuedAt": "2026-01-02T03:04:05Z",
@@ -31153,7 +31153,7 @@ export interface operations {
                      *       "data": {
                      *         "currentVersion": "0.31.13",
                      *         "candidateVersion": "0.32.0",
-                     *         "candidateName": "Parrot 0.32.0",
+                     *         "candidateName": "Sparrow 0.32.0",
                      *         "changelog": "Release notes",
                      *         "publishedAt": "2026-01-02T03:04:05Z",
                      *         "prerelease": false,
@@ -32428,7 +32428,7 @@ export interface operations {
                      *       "data": {
                      *         "currentVersion": "0.31.13",
                      *         "candidateVersion": "0.32.0",
-                     *         "candidateName": "Parrot 0.32.0",
+                     *         "candidateName": "Sparrow 0.32.0",
                      *         "changelog": "Release notes",
                      *         "publishedAt": "2026-01-02T03:04:05Z",
                      *         "prerelease": false,

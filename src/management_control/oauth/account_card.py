@@ -263,7 +263,7 @@ def _antigravity_group_models(account: dict, group_title: str, all_titles: list[
 
 
 def _with_window_local(sections, windows: dict) -> tuple:
-    """Attach local Parrot usage under each usage window."""
+    """Attach local Sparrow usage under each usage window."""
     out = []
     for section in sections:
         sec_id = str(section.get("id") or "")

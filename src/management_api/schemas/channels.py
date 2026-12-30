@@ -287,7 +287,7 @@ class ChannelModelStatsData(StrictSchema):
 
 
 class ChannelListItemData(ChannelData):
-    # Round 3: TG 「💎 Parrot 月度」 per list row (null while the shared month
+    # Round 3: TG 「💎 Sparrow 月度」 per list row (null while the shared month
     # snapshot is first computed → monthStatsLoading=true).
     monthStats: ChannelMonthStatsData | None = None
     monthStatsLoading: bool = False

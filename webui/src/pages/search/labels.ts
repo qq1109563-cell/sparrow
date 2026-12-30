@@ -28,7 +28,7 @@ export const ZHIPU_SITES = [
 ]
 
 export const MODES: { value: Mode; label: string; hint: string }[] = [
-  { value: 'managed', label: 'Parrot 接管', hint: '由 Parrot 按下方顺序调用搜索来源' },
+  { value: 'managed', label: 'Sparrow 接管', hint: '由 Sparrow 按下方顺序调用搜索来源' },
   { value: 'passthrough', label: '透传', hint: '原样交给上游模型自己处理' },
   { value: 'disabled', label: '禁用', hint: '直接返回错误，不会静默成功' },
 ]

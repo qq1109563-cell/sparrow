@@ -124,7 +124,7 @@ const emptyText = computed(() =>
   <Page title="状态告警" subtitle="订阅 Claude、OpenAI、Cloudflare 官方状态页，发生故障时发送通知。" width="normal">
     <SettingsSection
       title="订阅设置"
-      description="Parrot 会定时读取各官方状态页；新事件或事件更新达到推送门槛时发送通知。"
+      description="Sparrow 会定时读取各官方状态页；新事件或事件更新达到推送门槛时发送通知。"
       :dirty="dirty"
       :saving="saving"
       :loading="loading && !draft"

@@ -1,4 +1,4 @@
-"""Parrot 自更新执行器（源码 systemd / Docker 双形态）。
+"""Sparrow 自更新执行器（源码 systemd / Docker 双形态）。
 
 与 update_checker 的分工：
 - update_checker：只负责"发现新版"（拉 GitHub Release、比对版本、banner、推送通知）。
@@ -126,12 +126,12 @@ def _cfg() -> dict:
         "autoUpdate": bool(uc.get("autoUpdate", False)),
         "ignoredVersions": list(uc.get("ignoredVersions") or []),
         "silentUpdate": bool(uc.get("silentUpdate", False)),
-        "repo": str(uc.get("repo") or "danger-dream/Parrot").strip(),
-        "serviceName": str(uc.get("serviceName") or "parrot.service").strip(),
+        "repo": str(uc.get("repo") or "qq1109563-cell/sparrow").strip(),
+        "serviceName": str(uc.get("serviceName") or "sparrow.service").strip(),
         "composeDir": str(uc.get("composeDir") or "").strip(),
-        "composeService": str(uc.get("composeService") or "parrot").strip(),
-        "containerName": str(uc.get("containerName") or "parrot").strip(),
-        "image": str(uc.get("image") or "ghcr.io/danger-dream/parrot:latest").strip(),
+        "composeService": str(uc.get("composeService") or "sparrow").strip(),
+        "containerName": str(uc.get("containerName") or "sparrow").strip(),
+        "image": str(uc.get("image") or "ghcr.io/qq1109563-cell/sparrow:latest").strip(),
         "keepBackups": max(0, min(20, keep_backups)),
         "healthTimeoutSeconds": int(uc.get("healthTimeoutSeconds", 90) or 90),
         "gracefulStopSeconds": max(
@@ -910,7 +910,7 @@ def _compose_up_inner(backup_digest: str = "", health_port: int = 0) -> str:
 
     docker 自更新的两个固有难题，都在 sidecar 侧解决：
     1) 名字冲突：发起更新时旧容器仍在跑，compose up 会撞名 → 先发送 SIGTERM，
-       等待 Parrot 排空请求并完成 StateStore 快照收尾，再移除已停止的旧容器。
+       等待 Sparrow 排空请求并完成 StateStore 快照收尾，再移除已停止的旧容器。
     2) 新容器崩溃谁来回滚：新版若起不来，容器内的 resume 跑不了 → 由 sidecar 承担
        健康检查；失败则把 image tag 指回备份 digest 并重建旧版，写回滚标记到 data。
 
@@ -992,7 +992,7 @@ container_running() {{
 graceful_remove() {{
   if ! docker inspect "$NAME" >/dev/null 2>&1; then return 0; fi
   if container_running; then
-    logln "向容器发送 SIGTERM，等待 Parrot 优雅退出（最多 {stop_tries}s）…"
+    logln "向容器发送 SIGTERM，等待 Sparrow 优雅退出（最多 {stop_tries}s）…"
     if ! docker kill --signal=TERM "$NAME" >/dev/null 2>&1; then
       logln "❌ 无法向容器发送 SIGTERM；拒绝强制移除"
       return 1
@@ -1036,7 +1036,7 @@ resolve_service() {{
     logln "⚠️ composeService=$OLD_SVC 不存在，自动使用当前容器的 compose service：$SVC"
     return 0
   fi
-  for candidate in "$NAME" "parrot" "anthropic-proxy"; do
+  for candidate in "$NAME" "sparrow" "parrot" "anthropic-proxy"; do
     if [ -n "$candidate" ] && service_exists "$candidate"; then
       SVC="$candidate"
       logln "⚠️ composeService=$OLD_SVC 不存在，自动使用检测到的服务：$SVC"

@@ -37,15 +37,15 @@ def generate_fields() -> list[bytes]:
     values = {
         0: "1005", 1: milliseconds, 2: "0", 3: "1", 4: "4", 5: SDK.decode(), 6: "Windows",
         7: "11.22631.48", 8: PROCESS.decode(), 10: "0", 11: mac,
-        12: "PARROT-" + secrets.token_hex(4).upper(), 14: secrets.token_hex(4).upper(),
+        12: "QODER-" + secrets.token_hex(4).upper(), 14: secrets.token_hex(4).upper(),
         15: serial, 16: mac, 17: mac, 18: "0000000000000000",
-        19: "PARROT-" + secrets.token_hex(4).upper(), 20: secrets.token_hex(8).upper(),
-        21: "Parrot", 22: product_key, 23: machine_uuid, 24: "Generated Windows device", 25: "Parrot",
+        19: "QODER-" + secrets.token_hex(4).upper(), 20: secrets.token_hex(8).upper(),
+        21: "Qoder", 22: product_key, 23: machine_uuid, 24: "Generated Windows device", 25: "Qoder",
         27: "0", 28: "8192", 30: "0000", 34: milliseconds + ".000000", 35: milliseconds + ".000000",
         36: milliseconds + ".000000", 37: "64", 41: milliseconds + ".000000", 42: "1", 43: "2",
         45: mac, 46: machine_uuid, 47: serial, 75: str(uuid.uuid4()).upper(),
         80: str(uuid.uuid4()).upper(), 84: str(uuid.uuid4()).upper(), 89: serial,
-        93: "Parrot", 94: "Parrot", 95: "Generated Windows device", 96: machine_uuid, 97: serial,
+        93: "Qoder", 94: "Qoder", 95: "Generated Windows device", 96: machine_uuid, 97: serial,
     }
     for index, value in values.items():
         fields[index] = value.encode("ascii")
@@ -59,8 +59,8 @@ def generate_fields() -> list[bytes]:
 
 def validate_fields(fields: list[bytes]) -> None:
     fixed = {0: b"1005", 2: b"0", 3: b"1", 4: b"4", 5: SDK, 6: b"Windows", 7: b"11.22631.48",
-             8: PROCESS, 10: b"0", 21: b"Parrot", 24: b"Generated Windows device", 25: b"Parrot",
-             37: b"64", 42: b"1", 43: b"2", 93: b"Parrot", 94: b"Parrot", 95: b"Generated Windows device"}
+             8: PROCESS, 10: b"0", 21: b"Qoder", 24: b"Generated Windows device", 25: b"Qoder",
+             37: b"64", 42: b"1", 43: b"2", 93: b"Qoder", 94: b"Qoder", 95: b"Generated Windows device"}
     if len(fields) != 100 or any(not isinstance(value, bytes) for value in fields):
         raise ValueError("Invalid Windows device fields")
     if any(fields[index] != value for index, value in fixed.items()):
@@ -71,7 +71,7 @@ def validate_fields(fields: list[bytes]) -> None:
         raise ValueError("Unsupported generated Windows field")
     if not re.fullmatch(rb"02[0-9A-F]{10}", fields[11]) or any(fields[index] != fields[11] for index in (16, 17, 45)):
         raise ValueError("Inconsistent generated Windows MAC")
-    if not re.fullmatch(rb"PARROT-[0-9A-F]{8}", fields[19]):
+    if not re.fullmatch(rb"QODER-[0-9A-F]{8}", fields[19]):
         raise ValueError("Invalid generated Windows hostname")
     if not re.fullmatch(rb"[A-Z0-9]{5}(?:-[A-Z0-9]{5}){4}", fields[22]):
         raise ValueError("Invalid generated Windows product-key field")
@@ -83,7 +83,7 @@ def validate_fields(fields: list[bytes]) -> None:
         raise ValueError("Inconsistent generated Windows UUID")
     if not fields[1].isdigit() or not 0 < int(fields[1]) <= 2**53:
         raise ValueError("Invalid Windows profile timestamp")
-    if (not re.fullmatch(rb"PARROT-[0-9A-F]{8}", fields[12])
+    if (not re.fullmatch(rb"QODER-[0-9A-F]{8}", fields[12])
             or not re.fullmatch(rb"[0-9A-F]{8}", fields[14])
             or not re.fullmatch(rb"[0-9A-F]{16}", fields[20])
             or fields[18] != b"0000000000000000" or fields[27] != b"0" or fields[30] != b"0000"

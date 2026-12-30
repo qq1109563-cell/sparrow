@@ -23,13 +23,13 @@ const MESSAGES: Record<string, string> = {
   SERVICE_NOT_READY: '服务尚未就绪，请稍后再试',
   DEPENDENCY_UNAVAILABLE: '依赖的服务暂时不可用',
   UPSTREAM_TIMEOUT: '上游响应超时',
-  NETWORK_ERROR: '无法连接到 Parrot',
+  NETWORK_ERROR: '无法连接到 Sparrow',
 }
 
 function statusTitle(status: number): string | undefined {
   if (status === 500) return '服务器内部错误（多为上游请求失败）'
   if (status === 502 || status === 503 || status === 504) return '服务暂时不可用，请稍后再试'
-  if (status === 404) return '接口不存在，可能需要升级 Parrot'
+  if (status === 404) return '接口不存在，可能需要升级 Sparrow'
   return undefined
 }
 

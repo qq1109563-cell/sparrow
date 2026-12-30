@@ -100,7 +100,7 @@ async function save() {
 <template>
   <Modal :open="open" title="模型拦截" :subtitle="k.name" width="md" :dismissible="!saving" @close="emit('close')">
     <p class="lead">仅拦截这个 Key 的指定文本模型，不改变模型列表或原有权限。保存后对新请求（含 WebSocket 后续轮次）生效，不中断正在生成的回复。</p>
-    <div class="notice">本地拒绝，不调用上游、不计费，Parrot 不重试。常见 SDK 不自动重试；无法阻止第三方强制重发，但重发仍在本地拒绝。</div>
+    <div class="notice">本地拒绝，不调用上游、不计费，Sparrow 不重试。常见 SDK 不自动重试；无法阻止第三方强制重发，但重发仍在本地拒绝。</div>
     <p v-if="loading" class="load-status" role="status">正在加载模型列表…</p>
     <div v-else-if="loadError" class="load-error" role="alert">
       <p>模型列表加载失败：{{ loadError }}。仍保留已保存项，重试后可选择其他模型。</p>

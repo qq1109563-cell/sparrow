@@ -332,7 +332,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "intervalSeconds": 3600,
         "includePrerelease": True,
         "silentUpdate": False,
-        "repo": "danger-dream/Parrot",
+        "repo": "qq1109563-cell/sparrow",
         "ignoredVersions": [],
         "keepBackups": 1,
     },

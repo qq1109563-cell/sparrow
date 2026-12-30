@@ -1,6 +1,6 @@
-# Parrot WebUI
+# Sparrow WebUI
 
-Vue 3 + Vite + TypeScript single-page console served by Parrot at `/ui/`. The built bundle lives in
+Vue 3 + Vite + TypeScript single-page console served by Sparrow at `/ui/`. The built bundle lives in
 `../src/webui/` and is committed; `src/tests/test_webui_bundle.py` fails when `webui/` sources change
 without a rebuild (`pnpm build`).
 

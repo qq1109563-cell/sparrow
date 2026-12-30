@@ -12,7 +12,7 @@ on:
         type: string
 
 concurrency:
-  group: parrot-formal-publication
+  group: sparrow-formal-publication
   cancel-in-progress: false
 
 env:
@@ -57,7 +57,7 @@ jobs:
           SOURCE_SHA="$(git rev-parse HEAD)"
           echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
           # GHCR requires a lowercase owner, including on manually dispatched runs.
-          echo "repository=${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}/parrot" >> "$GITHUB_OUTPUT"
+          echo "repository=${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}/sparrow" >> "$GITHUB_OUTPUT"
 
       - name: Verify successful candidate gates for this commit
         id: candidate
@@ -72,7 +72,7 @@ jobs:
         with:
           run-id: ${{ steps.candidate.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          pattern: parrot-candidate-${{ steps.source.outputs.sha }}-*
+          pattern: sparrow-candidate-${{ steps.source.outputs.sha }}-*
           merge-multiple: true
           path: release-images
 

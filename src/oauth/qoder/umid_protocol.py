@@ -85,9 +85,9 @@ def request_bytes(host: str, body: str, *, process: str = "runtime-info-linux-x6
         return (f"POST {path} HTTP/1.1\r\nHost: {host}\r\n"
                 "Content-Type: text/plain;charset=UTF-8\r\n"
                 f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n{body}").encode("ascii")
-    # Native wire has this unusual combined UA/content-type line. Preserve it.
+    # Keep the native browser UA as its own header so it cannot join Content-Type.
     return (f"POST {path} HTTP/1.0\r\nHost: {host}\r\n"
-            "Mozilla/5.0 (Windows; U; Windows NT 5.1; zh-CN; rv:1.9.2.3) "
-            "Gecko/20100401 Firefox/3.6.3 SG/1.0.0"
+            "User-Agent: Mozilla/5.0 (Windows; U; Windows NT 5.1; zh-CN; rv:1.9.2.3) "
+            "Gecko/20100401 Firefox/3.6.3 SG/1.0.0\r\n"
             "Content-Type: text/plain;charset=UTF-8\r\n"
             f"Content-Length:{len(body)}\r\nConnection:close\r\n\r\n{body}").encode("ascii")

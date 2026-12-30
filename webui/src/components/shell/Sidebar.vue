@@ -46,7 +46,7 @@ const pulse = computed(() => {
   <aside class="sidebar glass" :class="{ rail }">
     <div class="brand">
       <BrandMark :size="rail ? 30 : 26" />
-      <span v-if="!rail" class="name">Parrot</span>
+      <span v-if="!rail" class="name">Sparrow</span>
     </div>
 
     <nav class="nav">

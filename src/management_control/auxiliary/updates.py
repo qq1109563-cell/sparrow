@@ -388,7 +388,7 @@ class UpdateControl(UpdateStateMixin, UpdateBackupMixin):
     def repository(self, context: ManagementContext) -> str:
         require(context, Capability.READ)
         raw = self._config.get().get("updateChecker") or {}
-        return str(raw.get("repo") or "danger-dream/Parrot")
+        return str(raw.get("repo") or "qq1109563-cell/sparrow")
 
     def cached_check(self, context: ManagementContext) -> UpdateCheckResult:
         require(context, Capability.READ)

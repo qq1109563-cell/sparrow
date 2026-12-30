@@ -74,7 +74,7 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
     </section>
 
     <section class="block">
-      <p class="bt">本月 Parrot 统计</p>
+      <p class="bt">本月 Sparrow 统计</p>
       <StatsLines :usage="usage" dense>
         <template #empty>{{ channel.monthStatsLoading && !channel.monthStats ? '统计初始化中…' : '暂无调用' }}</template>
       </StatsLines>

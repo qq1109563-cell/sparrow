@@ -154,7 +154,14 @@ PROVIDER_CATALOG: tuple[ProviderBrand, ...] = (
         _preset("api", "Claude API", "https://api.anthropic.com/v1/models?limit=1000", {
             "anthropic": "https://api.anthropic.com/v1/messages",
             "openai-chat": "https://api.anthropic.com/v1/chat/completions",
-        }, models_auth="anthropic-x-api-key"),
+        }, models_auth="anthropic-x-api-key", static_models=(
+            "claude-opus-4-0", "claude-opus-4-1", "claude-opus-4-5",
+            "claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8",
+            "claude-opus-5", "claude-opus-5-5", "claude-opus-5-6",
+            "claude-sonnet-4-0", "claude-sonnet-4-5", "claude-sonnet-4-6",
+            "claude-sonnet-5", "claude-sonnet-5-5", "claude-sonnet-5-6",
+            "claude-haiku-4-5", "claude-haiku-5-5",
+        )),
     )),
 
     # 3. 科大讯飞：星火、星辰 MaaS 与 Astron 套餐使用不同 key/hostname。

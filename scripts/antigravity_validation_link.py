@@ -12,9 +12,9 @@ no network, no application imports, no config access. SQLite may create/update
 WAL/SHM sidecars while reading a WAL database. Standard library only, so it also runs
 from stdin inside the container::
 
-    docker exec -i parrot python3 - < scripts/antigravity_validation_link.py
-    docker exec -i parrot python3 - --email user@gmail.com < scripts/antigravity_validation_link.py
-    python3 scripts/antigravity_validation_link.py --data-dir /opt/parrot/data
+    docker exec -i sparrow python3 - < scripts/antigravity_validation_link.py
+    docker exec -i sparrow python3 - --email user@gmail.com < scripts/antigravity_validation_link.py
+    python3 scripts/antigravity_validation_link.py --data-dir /opt/sparrow/data
 
 The printed link is a one-time sign-in continuation for that account; do not
 paste it into public places.

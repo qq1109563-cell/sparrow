@@ -17,7 +17,7 @@ from src.tests.webui_support import API, bearer, build_app, key_session
 def build_dir(tmp_path):
     root = tmp_path / "webui"
     (root / "assets").mkdir(parents=True)
-    (root / "index.html").write_text("<!doctype html><title>Parrot</title>", encoding="utf-8")
+    (root / "index.html").write_text("<!doctype html><title>Sparrow</title>", encoding="utf-8")
     (root / "assets" / "app-1234.js").write_text("console.log(1)", encoding="utf-8")
     (root / "favicon.svg").write_text("<svg/>", encoding="utf-8")
     (tmp_path / "secret.txt").write_text("outside", encoding="utf-8")
@@ -52,7 +52,7 @@ def test_enabled_ui_redirects_spa_fallback_and_cache_headers(build_dir):
         assert index.status_code == 200
         assert index.headers["content-type"].startswith("text/html")
         assert index.headers["cache-control"] == "no-cache"
-        assert "Parrot" in index.text
+        assert "Sparrow" in index.text
         asset = client.get("/ui/assets/app-1234.js")
         assert asset.status_code == 200
         assert asset.headers["cache-control"] == "public, max-age=31536000, immutable"
@@ -99,7 +99,7 @@ def test_real_server_stack_does_not_intercept_ui(build_dir, monkeypatch):
         assert client.get("/", headers=headers).status_code == 307
         assert client.get("/ui", headers=headers).headers["location"] == "/ui/"
         index = client.get("/ui/", headers=headers)
-        assert index.status_code == 200 and "Parrot" in index.text
+        assert index.status_code == 200 and "Sparrow" in index.text
         assert client.get("/ui/assets/app-1234.js").headers["cache-control"].endswith("immutable")
         assert client.get("/ui/some/route").text == index.text
         monkeypatch.setattr(config, "web_ui_enabled", lambda cfg=None: False)

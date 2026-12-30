@@ -402,7 +402,7 @@ async function quotaReset(creditId: string | null = null, cardLabel = ''): Promi
               `当前可用官方重置次数：${plan.creditCount ?? '未知'}`,
               `使用的卡：${cardLabel || (plan.creditId ? plan.creditId : '由 OpenAI 自动选择的默认卡')}`,
               '',
-              '• 这是 OpenAI / Codex 官方的重置次数，不是 Parrot 本地清缓存；执行后立刻消耗 1 次，不可撤销。',
+              '• 这是 OpenAI / Codex 官方的重置次数，不是 Sparrow 本地清缓存；执行后立刻消耗 1 次，不可撤销。',
               '• 如果 OpenAI 判断当前没有可重置的窗口，可能返回「无可用次数」或「无需重置」。',
               '• 成功后会立即刷新额度；只有最新额度确认低于阈值才会解除暂停。',
               '• 不会解除手动停用或认证失效。',
@@ -571,13 +571,13 @@ function onPanelChanged(): void {
         <div :id="`${scope}-quota`" class="slot stack" />
       </DetailSection>
 
-      <!-- 6. 本期用量: what went through Parrot -->
+      <!-- 6. 本期用量: what went through Sparrow -->
       <DetailSection title="本期用量" :note="compare?.previousComplete ? `${periodLabel} · 右上角对比前一段等长时间` : periodLabel">
         <UsageTiles v-if="tiles.length" :tiles="tiles" />
         <p v-else-if="stats?.requestCount" class="small">
           {{ integer(stats.requestCount) }} 次 · ↑{{ compact(stats.inputTokens) }} ↓{{ compact(stats.outputTokens) }} · {{ dollars(stats.costUsd) }}
         </p>
-        <p v-else class="faint small">这个周期还没有经过 Parrot 的请求。</p>
+        <p v-else class="faint small">这个周期还没有经过 Sparrow 的请求。</p>
 
         <div class="models-top">
           <div class="mt-row">

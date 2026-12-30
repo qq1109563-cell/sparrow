@@ -8,7 +8,7 @@
 antigravity/hub/2.36.0 (aidev_client; os_type=linux; arch=amd64; cl=1031268331)
 ```
 
-这是模拟的客户端身份，不随 Parrot 宿主架构自动改变，也不单独追踪 updater manifest 中的版本号。UA/版本/CL 由 `src/antigravity/client_profile.py` 统一维护。当前唯一启用的官方 Go TLS 档案为 `antigravity-ls-2.36.0`，仅提议 HTTP/1.1 ALPN。旧浏览器 `curl_cffi` / `chrome131` 路径已移除；配置中的缺失 `profile`、`chrome131` 和 `antigravity-ls-2.22.0` 会在加载时自动升级为 `antigravity-ls-2.36.0`。
+这是模拟的客户端身份，不随 Sparrow 宿主架构自动改变，也不单独追踪 updater manifest 中的版本号。UA/版本/CL 由 `src/antigravity/client_profile.py` 统一维护。当前唯一启用的官方 Go TLS 档案为 `antigravity-ls-2.36.0`，仅提议 HTTP/1.1 ALPN。旧浏览器 `curl_cffi` / `chrome131` 路径已移除；配置中的缺失 `profile`、`chrome131` 和 `antigravity-ls-2.22.0` 会在加载时自动升级为 `antigravity-ls-2.36.0`。
 
 升级加载配置时，仅与代码中列出的旧内置 UA（2.9.1、2.22.0、2.23.1、2.32.1）和完整旧内置 scope 字符串精确相等的值被更新并持久化；有意固定为这些旧值的配置也会迁移。其他自定义 UA/scope、账户凭证、账户已有 scope、项目、模型选择、回调地址与显式关闭的 TLS 开关（`enabled: false`）均保留。
 
@@ -116,7 +116,7 @@ HTTP200 JSON/SSE 中的 Google 错误由 decoder 保存为进程内受信观察�
 ./venv/bin/python scripts/check_go_tls.py --load
 ```
 
-若只需重新安装原生包，可执行 `./scripts/install_go_tls.sh ./venv/bin/python`。安装只校验、复制预编译库，不在用户机器编译，不重启或修改配置。每个库通过源码 SHA256、二进制 SHA256、ELF 架构及 Go `ParrotBuildInfo` 绑定；不匹配即失败。
+若只需重新安装原生包，可执行 `./scripts/install_go_tls.sh ./venv/bin/python`。安装只校验、复制预编译库，不在用户机器编译，不重启或修改配置。每个库通过源码 SHA256、二进制 SHA256、ELF 架构及 Go `SparrowBuildInfo` 绑定；不匹配即失败。
 
 当前产物支持 Linux amd64/arm64、glibc >=2.34；旧 glibc 系统可用发布的 Docker 镜像，不宣称 musl、Windows 或 macOS 原生支持。维护者构建脚本是 `scripts/build_go_tls.py`，普通安装不会调用它。交叉编译不是目标平台运行验收，正式候选在两架构 native runner 强制测试，缺库不能跳过。
 
@@ -124,9 +124,9 @@ HTTP200 JSON/SSE 中的 Google 错误由 decoder 保存为进程内受信观察�
 
 新 Go 档案覆盖 Antigravity 文本/图片传输，以及 token、用户信息、项目/配额和模型发现的控制面请求。其他 provider 不受影响。
 
-当前后端要求匹配的 `parrot-go-tls-client` 0.3.2 wrapper 与原生库，针对 HTTPS/HTTP/1.1。每个在途请求独占连接；上传成功且 Go 已完成最终响应的线级读取（到达 EOF，并非等待 HTTPX 调用方取完最后一块数据）后，同一账号和路由可复用健康的空闲连接。不隐式重定向或重放。默认声明 gzip，显式传入的请求头优先；响应保持原始压缩字节交给 HTTPX 解码一次，业务超时和 SSE 解析继续由 Parrot 管理。这不代表复刻了官方连接池行为。
+当前后端要求匹配的 `parrot-go-tls-client` 0.3.2 wrapper 与原生库，针对 HTTPS/HTTP/1.1。每个在途请求独占连接；上传成功且 Go 已完成最终响应的线级读取（到达 EOF，并非等待 HTTPX 调用方取完最后一块数据）后，同一账号和路由可复用健康的空闲连接。不隐式重定向或重放。默认声明 gzip，显式传入的请求头优先；响应保持原始压缩字节交给 HTTPX 解码一次，业务超时和 SSE 解析继续由 Sparrow 管理。这不代表复刻了官方连接池行为。
 
-遵守既有账号/模型/上游类型/用途的代理优先级，AG 控制面也传入账号 key，不再忽略无 `oauth:` 前缀的账号路由。控制面没有生成模型上下文，用途也有差别，因此不宣称不同用途始终使用同一条模型路由。SS2022 使用 Parrot 的认证 CONNECT 桥：桥只运送字节，TLS 由 Go 与目标端点建立。启用后缺少库或代理无法表示时应失败关闭，不能偷偷改用普通 TLS 或直连。
+遵守既有账号/模型/上游类型/用途的代理优先级，AG 控制面也传入账号 key，不再忽略无 `oauth:` 前缀的账号路由。控制面没有生成模型上下文，用途也有差别，因此不宣称不同用途始终使用同一条模型路由。SS2022 使用 Sparrow 的认证 CONNECT 桥：桥只运送字节，TLS 由 Go 与目标端点建立。启用后缺少库或代理无法表示时应失败关闭，不能偷偷改用普通 TLS 或直连。
 
 ## 证据边界
 

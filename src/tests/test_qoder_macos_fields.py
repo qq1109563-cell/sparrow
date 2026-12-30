@@ -42,6 +42,7 @@ def test_macos_fields_match_observed_shape_and_generate_independent_identities()
     assert first[37] == b"arm64"
     assert first[1] == first[34] == first[41]
     assert all(first[index] != second[index] for index in (11, 19, 20, 23))
+    assert first[19].startswith(b"qoder-") and b"parrot" not in b" ".join(first).lower()
     assert all(b"MemTotal" not in field for field in first)
     device_macos.validate_fields(first)
 

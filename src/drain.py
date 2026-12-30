@@ -180,7 +180,7 @@ def shutdown_timeout_seconds() -> int:
     """Configured max seconds to wait for active work during process stop.
 
     Default is intentionally below systemd's default TimeoutStopSec=90 so a
-    normal `systemctl restart parrot.service` gets a chance to exit cleanly
+    normal `systemctl restart sparrow.service` gets a chance to exit cleanly
     before systemd escalates to SIGKILL.
     """
 

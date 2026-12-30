@@ -1,4 +1,4 @@
-"""Parrot 主入口（多家族 AI 协议代理）。
+"""Sparrow 主入口（多家族 AI 协议代理）。
 
 启动时：
   - 加载配置、StateStore snapshots、logs/YYYY-MM.db
@@ -518,7 +518,7 @@ async def lifespan(app: FastAPI):
             memory_reclaim.freeze_startup()
             _background_tasks.append(asyncio.create_task(memory_reclaim.reclaim_loop()))
 
-        print(f"Parrot 🦜 v{__version__} (multi-family AI protocol proxy) ready")
+        print(f"[Sparrow] v{__version__} (multi-family AI protocol proxy) ready")
         print(f"  device_id: {DEVICE_ID[:16]}...")
         print(f"  listen: http://{cfg['listen']['host']}:{cfg['listen']['port']}/v1/messages")
         print(f"  api_keys: {len(cfg.get('apiKeys', {}))}")
@@ -573,7 +573,12 @@ async def lifespan(app: FastAPI):
             await _close_management_runtime(app)
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(
+    title="Sparrow",
+    description="Sparrow（麻雀）多家族 AI 协议代理。",
+    version=__version__,
+    lifespan=lifespan,
+)
 app.state.management_runtime = None
 app.state.management_controls = None
 app.state.management_controls_runtime = None
@@ -1171,56 +1176,56 @@ async def proxy_responses(request: Request):
 async def proxy_responses_websocket(websocket: WebSocket):
     """OpenAI/Codex Responses WebSocket 入口（非语音 Realtime）。"""
     if drain.is_draining():
-        await websocket.close(code=1013, reason="Parrot is draining for graceful restart")
+        await websocket.close(code=1013, reason="Sparrow is draining for graceful restart")
         return
     from src.openai.responses_ws import handle_responses_ws
     try:
         async with drain.active("ws /v1/responses"):
             await handle_responses_ws(websocket)
     except drain.AdmissionClosed:
-        await websocket.close(code=1013, reason="Parrot is restarting; please retry shortly")
+        await websocket.close(code=1013, reason="Sparrow is restarting; please retry shortly")
 
 
 @app.websocket("/v1/realtime")
 async def proxy_realtime_websocket(websocket: WebSocket):
     """Codex Realtime V1/V2 transparent WebSocket relay."""
     if drain.is_draining():
-        await websocket.close(code=1013, reason="Parrot is draining for graceful restart")
+        await websocket.close(code=1013, reason="Sparrow is draining for graceful restart")
         return
     from src.openai.realtime import handle_realtime_ws
     try:
         async with drain.active("ws /v1/realtime"):
             await handle_realtime_ws(websocket, path="/v1/realtime")
     except drain.AdmissionClosed:
-        await websocket.close(code=1013, reason="Parrot is restarting; please retry shortly")
+        await websocket.close(code=1013, reason="Sparrow is restarting; please retry shortly")
 
 
 @app.websocket("/v1/live")
 async def proxy_realtime_live_websocket(websocket: WebSocket):
     """Codex Realtime V3 transparent WebSocket relay."""
     if drain.is_draining():
-        await websocket.close(code=1013, reason="Parrot is draining for graceful restart")
+        await websocket.close(code=1013, reason="Sparrow is draining for graceful restart")
         return
     from src.openai.realtime import handle_realtime_ws
     try:
         async with drain.active("ws /v1/live"):
             await handle_realtime_ws(websocket, path="/v1/live")
     except drain.AdmissionClosed:
-        await websocket.close(code=1013, reason="Parrot is restarting; please retry shortly")
+        await websocket.close(code=1013, reason="Sparrow is restarting; please retry shortly")
 
 
 @app.websocket("/v1/live/{call_id}")
 async def proxy_realtime_live_sideband_websocket(websocket: WebSocket, call_id: str):
     """Codex Realtime V3 WebRTC sideband relay for an existing call."""
     if drain.is_draining():
-        await websocket.close(code=1013, reason="Parrot is draining for graceful restart")
+        await websocket.close(code=1013, reason="Sparrow is draining for graceful restart")
         return
     from src.openai.realtime import handle_realtime_ws
     try:
         async with drain.active("ws /v1/live/{call_id}"):
             await handle_realtime_ws(websocket, path=f"/v1/live/{call_id}", live_call_id=call_id)
     except drain.AdmissionClosed:
-        await websocket.close(code=1013, reason="Parrot is restarting; please retry shortly")
+        await websocket.close(code=1013, reason="Sparrow is restarting; please retry shortly")
 
 
 @app.post("/backend-api/codex/realtime/calls")
@@ -1232,14 +1237,14 @@ async def proxy_realtime_call(request: Request):
 
 @app.post("/v1/images/generate")
 async def proxy_images_generate(request: Request):
-    """Parrot 封装版图片生成入口：prompt + 可选 size。"""
+    """Sparrow 封装版图片生成入口：prompt + 可选 size。"""
     from src.openai.images_simple import handle_generate
     return await handle_generate(request)
 
 
 @app.post("/v1/images/edit")
 async def proxy_images_edit(request: Request):
-    """Parrot 封装版图片编辑入口：prompt + image + 可选 size。"""
+    """Sparrow 封装版图片编辑入口：prompt + image + 可选 size。"""
     from src.openai.images_simple import handle_edit
     return await handle_edit(request)
 
@@ -1579,11 +1584,11 @@ async def proxy_messages(request: Request):
 
 
 class _DrainAwareServer(uvicorn.Server):
-    """Uvicorn server whose signals are routed through Parrot drain first.
+    """Uvicorn server whose signals are routed through Sparrow drain first.
 
     Uvicorn 0.44 installs signal handlers through `capture_signals()`.  We
     override that path rather than `install_signal_handlers()` (removed in newer
-    uvicorn) so SIGTERM/SIGINT first enters Parrot drain and only flips
+    uvicorn) so SIGTERM/SIGINT first enters Sparrow drain and only flips
     `should_exit` after active requests have finished or timed out.
     """
 
@@ -1663,7 +1668,7 @@ class _DrainAwareServer(uvicorn.Server):
         except asyncio.TimeoutError:
             tasks = list(self.server_state.tasks)
             for task in tasks:
-                task.cancel("Parrot drain deadline exceeded")
+                task.cancel("Sparrow drain deadline exceeded")
             await asyncio.gather(*tasks, return_exceptions=True)
         await self.lifespan.shutdown()
 

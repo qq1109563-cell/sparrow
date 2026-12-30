@@ -52,7 +52,7 @@ _SESSION_GRANT_EXAMPLES = {
             "grantType": "managementKey",
             "managementKey": "<write-only>",
             "sessionTransport": "cookie",
-            "clientName": "Parrot WebUI",
+            "clientName": "Sparrow WebUI",
             "deviceSummary": "Chrome on macOS",
         },
     },

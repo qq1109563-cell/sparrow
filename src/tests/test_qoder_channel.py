@@ -89,6 +89,8 @@ def request_body(ingress, stream, *, tool=False):
 
 def unsigned(req: httpx.Request) -> dict:
     """The plaintext Qoder body, after checking the COSY signature over the wire body."""
+    assert req.headers["user-agent"] == "Qoder"
+    assert "python-httpx" not in req.headers["user-agent"].lower()
     wire = req.content.decode()
     _, payload, signature = req.headers["authorization"].removeprefix("Bearer ").split(".")
     expected = hashlib.md5(f"{payload}\n{req.headers['cosy-key']}\n{req.headers['cosy-date']}\n{wire}\n"

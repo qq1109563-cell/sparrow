@@ -30,9 +30,9 @@ from .. import apikey_guard, apikey_limiter, auth, config, drain, image_artifact
 from ..async_owned import await_owned
 from . import catalog, policy, request_adapter
 
-SERVER_NAME = "Parrot"
+SERVER_NAME = "Sparrow"
 SERVER_INSTRUCTIONS = (
-    "Parrot 提供的搜索与媒体工具。网络搜索、图片生成/编辑、视频生成均由 Parrot "
+    "Sparrow 提供的搜索与媒体工具。网络搜索、图片生成/编辑、视频生成均由 Sparrow "
     "统一代理；返回值中的 URL 可直接访问。"
 )
 
@@ -520,7 +520,7 @@ async def _run_image(tool_name: str, arguments: dict, *, key_name: Optional[str]
     payload: dict[str, Any] = {
         "model": _requested_model(arguments, kind="image", key_name=key_name),
         "prompt": arguments.get("prompt"),
-        # 统一走 URL 交付：既有处理器会把图片发布为 Parrot 资源 URL。
+        # 统一走 URL 交付：既有处理器会把图片发布为 Sparrow 资源 URL。
         "response_format": "url",
     }
     for key in ("size", "output_format", "background", "quality", "n"):
@@ -601,7 +601,7 @@ async def _run_video_create(arguments: dict, *, key_name: Optional[str],
 
 async def _publish_video(request_id: str, upstream_url: str, *, key_name: Optional[str],
                          base_url: str) -> Optional[str]:
-    """把已完成的视频转存为 Parrot 资源 URL；失败时返回 None 由调用方回退。"""
+    """把已完成的视频转存为 Sparrow 资源 URL；失败时返回 None 由调用方回退。"""
     if not upstream_url or not base_url:
         return None
     from .. import media_config, state_db
@@ -680,7 +680,7 @@ async def _run_video_status(arguments: dict, *, key_name: Optional[str],
         result["video_url"] = published or upstream_url
         result["delivery"] = "parrot_url" if published else "upstream_url"
         if not published:
-            result["note"] = "未能转存为 Parrot 资源 URL，返回的是上游地址，可能很快过期。"
+            result["note"] = "未能转存为 Sparrow 资源 URL，返回的是上游地址，可能很快过期。"
         extra["result_count"] = 1
         if published:
             extra["media_tokens"] = [image_artifacts.media_token(published)]
@@ -726,7 +726,7 @@ async def on_call_tool(ctx: ServerRequestContext, params: types.CallToolRequestP
         work = drain.enter_work()
     except drain.AdmissionClosed:
         return types.CallToolResult(
-            content=[types.TextContent(type="text", text="Parrot is restarting; please retry shortly.")],
+            content=[types.TextContent(type="text", text="Sparrow is restarting; please retry shortly.")],
             is_error=True,
         )
     try:

@@ -1,7 +1,7 @@
-# 🦜 Parrot
+# 🐦 Sparrow（麻雀）
 
-[![Docker Image](https://img.shields.io/badge/ghcr.io-parrot-blue?logo=docker)](https://github.com/danger-dream/Parrot/pkgs/container/parrot)
-[![Build](https://github.com/danger-dream/Parrot/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/danger-dream/Parrot/actions/workflows/docker-publish.yml)
+[![Docker Image](https://img.shields.io/badge/ghcr.io-sparrow-blue?logo=docker)](https://github.com/qq1109563-cell/sparrow/pkgs/container/sparrow)
+[![Build](https://github.com/qq1109563-cell/sparrow/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/qq1109563-cell/sparrow/actions/workflows/docker-publish.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **多家族、多渠道、故障转移的 AI 协议代理**
@@ -9,7 +9,7 @@
 > 像鹦鹉学舌一样，把下游客户端的请求转发到多个上游，自动挑最快的、故障切到备用。
 > 双家族（Anthropic / OpenAI）、三种入口协议、多种上游协议，还能家族内互转。
 
-Parrot 的核心价值：**一个进程管住所有 AI 家族的上游复用**。你手上有一堆 Claude OAuth 账号、ChatGPT Plus OAuth 账号、Cursor 订阅账号、第三方 GLM / Codex Coding Plan，不想维护多套代理、统计和配置；Parrot 把它们统一抽象成「渠道」，配上评分调度、故障转移、会话亲和与 OAuth 自动刷新。
+Sparrow 的核心价值：**一个进程管住所有 AI 家族的上游复用**。你手上有一堆 Claude OAuth 账号、ChatGPT Plus OAuth 账号、Cursor 订阅账号、第三方 GLM / Codex Coding Plan，不想维护多套代理、统计和配置；Sparrow 把它们统一抽象成「渠道」，配上评分调度、故障转移、会话亲和与 OAuth 自动刷新。
 
 ---
 
@@ -22,8 +22,8 @@ Parrot 的核心价值：**一个进程管住所有 AI 家族的上游复用**�
 | `POST /v1/messages` | Anthropic Messages API | Claude Code CLI、OpenClaw、任何 Anthropic SDK |
 | `POST /v1/chat/completions` | OpenAI Chat Completions | 大部分 OpenAI SDK / 三方工具 |
 | `POST /v1/responses` | OpenAI Responses API | Codex CLI、新版 OpenAI SDK |
-| `POST /v1/images/generate` | Parrot 图片生成 | 用 Parrot API Key 调 ChatGPT/Codex 图片生成 |
-| `POST /v1/images/edit` | Parrot 图片编辑 | 单图修改 / 重绘 / 风格化 |
+| `POST /v1/images/generate` | Sparrow 图片生成 | 用 Sparrow API Key 调 ChatGPT/Codex 图片生成 |
+| `POST /v1/images/edit` | Sparrow 图片编辑 | 单图修改 / 重绘 / 风格化 |
 | `POST /v1/images/generations`、`/v1/images/edits` | OpenAI Images API | 按模型分流到 GPT/Codex 或 xAI Grok Imagine |
 | `POST /v1/videos/*`、`GET /v1/videos/{request_id}` | xAI Imagine Videos API | 视频生成、编辑、延长与异步结果查询 |
 | `POST /mcp` | MCP (Streamable HTTP) | 任意 MCP 客户端：搜索、图片、视频工具 |
@@ -40,7 +40,7 @@ Parrot 的核心价值：**一个进程管住所有 AI 家族的上游复用**�
 
 **家族内互转**：`/v1/chat/completions` 下游请求可以打到 `openai-responses` 上游，反之亦然（SSE 双向状态机 + CapabilityGuard 兜底不兼容字段）。
 
-**图片 / 视频生成**：Parrot 简化图片接口仍走 ChatGPT Codex Responses + `image_generation` tool；标准 `/v1/images/generations`、`/v1/images/edits` 按 `model` 统一分流到 GPT/Codex、xAI Grok Imagine、Antigravity Gemini Image 或已配置的 OpenAI 兼容 API 渠道。Antigravity 编辑会把参考图与 mask 一并发送给 Gemini，并在本地再次执行遮罩边界保护。xAI 视频通过 `/v1/videos/generations|edits|extensions` 创建异步任务，再用 `GET /v1/videos/{request_id}` 查询；查询固定复用创建任务的 OAuth 账号。
+**图片 / 视频生成**：Sparrow 简化图片接口仍走 ChatGPT Codex Responses + `image_generation` tool；标准 `/v1/images/generations`、`/v1/images/edits` 按 `model` 统一分流到 GPT/Codex、xAI Grok Imagine、Antigravity Gemini Image 或已配置的 OpenAI 兼容 API 渠道。Antigravity 编辑会把参考图与 mask 一并发送给 Gemini，并在本地再次执行遮罩边界保护。xAI 视频通过 `/v1/videos/generations|edits|extensions` 创建异步任务，再用 `GET /v1/videos/{request_id}` 查询；查询固定复用创建任务的 OAuth 账号。
 
 **运行时保护**
 
@@ -51,7 +51,7 @@ Parrot 的核心价值：**一个进程管住所有 AI 家族的上游复用**�
 - **渠道并发限制**（v0.2.0）：每个渠道可配 `maxConcurrent`，同一时刻只放行这么多个在途请求；其余候选**进 FIFO 排队**直到有位置或 `queueWaitSeconds` 超时（429）；管理界面实时显示 `在途 / 排队 / 追踪渠道数`
 - **会话亲和**：双层指纹 = `hash(api_key | ip | 倒数两条消息)`；session 级 TTL 30min、client 级 soft 回退 TTL 120min（无历史也能命中最近用过的渠道）
 - **OAuth 配额监控**：Claude 账户拉 `/api/oauth/usage`；OpenAI 账户解析 Codex `rate-limit` 响应头；Cursor 拉 DashboardService 套餐/额度并区分 Cursor Models 与 Other Models 两个池，按池冷却/恢复对应模型，不粗暴禁用整个账号
-- **Cursor 实时用量**：每条请求独立使用 AgentService 返回并由 Parrot 实时记录的 input/output/cache/cost；上游未提供缓存拆分时如实记录为 0，不以延迟 Dashboard event 覆盖
+- **Cursor 实时用量**：每条请求独立使用 AgentService 返回并由 Sparrow 实时记录的 input/output/cache/cost；上游未提供缓存拆分时如实记录为 0，不以延迟 Dashboard event 覆盖
 - **评分调度**：滑动窗口 EMA 延迟 + 失败惩罚；带 20% 探索率避免赢家通吃
 - **模型映射 & 入口默认模型**：三条入口（anthropic / openai-chat / openai-responses）各自独立维护 `别名 → 真实模型` 表和默认模型；下游客户端发别名、代理改写成真实名再走调度，上游发新模型时**通过管理界面修改即可生效，无需重启客户端**
 - **出站网络设置**：支持在系统设置中配置 DNS 与 SOCKS5。DNS 默认 `8.8.8.8`，首次启动可从系统 DNS 同步一次；DNS 支持普通 IP/域名、DoT（`dot://...`）和 DoH（`https://.../dns-query`），DNS 服务器域名本身用系统 DNS 解析避免套娃。启用 SOCKS5 后所有出站 HTTP 请求走 SOCKS5，代理地址若为域名则使用配置 DNS 解析，保存前会检测并二次确认。内置「网络检测」后台监控，可按间隔检测 DNS / SOCKS5 / 渠道 TCP 连通性 / OpenAI、Claude、Cloudflare 核心上游，并在失败/恢复边沿各通知一次。
@@ -71,12 +71,12 @@ Parrot 的核心价值：**一个进程管住所有 AI 家族的上游复用**�
 ### 方式一：一键脚本（推荐）
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/danger-dream/Parrot/main/deploy.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/qq1109563-cell/sparrow/main/deploy.sh)
 ```
 
 脚本会：
 1. 显示项目信息 + 检查 / 引导安装 Docker + Docker Compose
-2. 交互式收集：安装目录（默认 `/opt/parrot`）/ 监听端口
+2. 交互式收集：安装目录（默认 `/opt/sparrow`）/ 监听端口
 3. 生成 `docker-compose.yml` + 最小 `data/config.json`
 4. `docker compose pull && up -d`，并验证 `/health` + 健康检查
 
@@ -84,10 +84,10 @@ bash <(curl -Ls https://raw.githubusercontent.com/danger-dream/Parrot/main/deplo
 ### 方式二：Docker Compose（手动）
 
 ```bash
-mkdir -p parrot/data && cd parrot
+mkdir -p sparrow/data && cd sparrow
 
 # 拿 compose 模板
-curl -Lo docker-compose.yml https://raw.githubusercontent.com/danger-dream/Parrot/main/docker-compose.yml
+curl -Lo docker-compose.yml https://raw.githubusercontent.com/qq1109563-cell/sparrow/main/docker-compose.yml
 
 # 写最小 config.json（首次启动 server 会自动补全其余默认字段）
 cat > data/config.json <<'EOF'
@@ -108,13 +108,13 @@ mkdir -p ./data
 # 先写 ./data/config.json（见方式二）
 
 docker run -d \
-  --name parrot \
+  --name sparrow \
   --restart unless-stopped \
   -p 22122:22122 \
   -e TZ=Asia/Shanghai \
   -e ANTHROPIC_PROXY_DATA_DIR=/app/data \
   -v "$PWD/data:/app/data" \
-  ghcr.io/danger-dream/parrot:latest
+  ghcr.io/qq1109563-cell/sparrow:latest
 ```
 
 > `ANTHROPIC_PROXY_DATA_DIR` 是老环境变量名，为向后兼容保留；后续会加 `PARROT_DATA_DIR` 别名。
@@ -122,8 +122,8 @@ docker run -d \
 ### 方式四：源码运行（开发用）
 
 ```bash
-git clone https://github.com/danger-dream/Parrot
-cd Parrot
+git clone https://github.com/qq1109563-cell/sparrow
+cd sparrow
 python3 -m venv venv
 ./venv/bin/pip install -r requirements.txt
 # 需要运行测试时再安装开发依赖
@@ -148,7 +148,7 @@ python3 -m venv venv
 
 ### Codex 协议 profile（OpenAI OAuth）
 
-Codex 的版本、User-Agent、端点、WS beta、模型能力和请求字段策略都来自 `src/openai/codex_profiles/`。Python 源码不保存会漂移的 CLI 版本或模型名单。`src/openai/codex_profiles/current.json` 是发布包的当前 profile 指针；默认 `codexProfileAutoUpdate=true`，升级 Parrot 后首次加载配置会自动把真实 `config.json` 的 `codexCliVersion` / `codexProtocolProfile` 迁移为该 profile 的配套值，既有 OAuth installation UUID 不会旋转。
+Codex 的版本、User-Agent、端点、WS beta、模型能力和请求字段策略都来自 `src/openai/codex_profiles/`。Python 源码不保存会漂移的 CLI 版本或模型名单。`src/openai/codex_profiles/current.json` 是发布包的当前 profile 指针；默认 `codexProfileAutoUpdate=true`，升级 Sparrow 后首次加载配置会自动把真实 `config.json` 的 `codexCliVersion` / `codexProtocolProfile` 迁移为该 profile 的配套值，既有 OAuth installation UUID 不会旋转。
 
 ```json
 {
@@ -219,7 +219,7 @@ curl http://<server>:22122/v1/images/edit \
   }'
 ```
 
-**官方 SDK 接入**：把 `baseURL` 指向 `http://<server>:22122/v1`，`apiKey` 填 Parrot 生成的下游 Key，即可直接用 `openai` / `anthropic` 官方 Python / Node SDK。图片同时提供 Parrot 简化接口 `/v1/images/generate`、`/v1/images/edit` 和 OpenAI 兼容接口 `/v1/images/generations`、`/v1/images/edits`；后者按模型选择 GPT/Codex、xAI、Antigravity 或 API 渠道。
+**官方 SDK 接入**：把 `baseURL` 指向 `http://<server>:22122/v1`，`apiKey` 填 Sparrow 生成的下游 Key，即可直接用 `openai` / `anthropic` 官方 Python / Node SDK。图片同时提供 Sparrow 简化接口 `/v1/images/generate`、`/v1/images/edit` 和 OpenAI 兼容接口 `/v1/images/generations`、`/v1/images/edits`；后者按模型选择 GPT/Codex、xAI、Antigravity 或 API 渠道。
 
 ---
 
@@ -286,7 +286,7 @@ curl http://<server>:22122/v1/images/edit \
 **完整兼容 OpenAI Responses API**。支持 `previous_response_id` 续写（本地 store）、`reasoning.effort`、Codex 工具调用等。
 
 ### `POST /v1/images/generate`
-**Parrot 简化图片生成接口**。鉴权通过 `Authorization: Bearer <key>` 或 `x-api-key`；该 API Key 必须开启 `allowImages`。
+**Sparrow 简化图片生成接口**。鉴权通过 `Authorization: Bearer <key>` 或 `x-api-key`；该 API Key 必须开启 `allowImages`。
 
 请求体：
 ```json
@@ -298,10 +298,10 @@ curl http://<server>:22122/v1/images/edit \
 
 字段说明：
 - `prompt`：必填，图片提示词。
-- `size`：选填；不传时 Parrot 不会给上游传 `size`，由上游默认决定。Parrot 不做固定白名单，按上游能力处理。
+- `size`：选填；不传时 Sparrow 不会给上游传 `size`，由上游默认决定。Sparrow 不做固定白名单，按上游能力处理。
 
 ### `POST /v1/images/edit`
-**Parrot 简化图片编辑接口**。用于单张图片修改 / 重绘 / 风格化；同样需要 API Key 开启 `allowImages`。
+**Sparrow 简化图片编辑接口**。用于单张图片修改 / 重绘 / 风格化；同样需要 API Key 开启 `allowImages`。
 
 JSON 请求体：
 ```json
@@ -525,7 +525,7 @@ otifications.events` 中显式新事件名优先，否则兼容旧 key。历史�
 
 > API Key 请求排队时，小于 `queuedBodySpoolThresholdBytes` 的待回放 body 保留在内存；超过阈值后自动转入数据目录下固定的 `queued-body-spool/` 私有临时目录。内存预算沿用 `defaultMaxQueuedBodyBytesPerKey` / `maxQueuedBodyBytes`；磁盘临时数据另由 `defaultMaxQueuedBodySpoolBytesPerKey` / `maxQueuedBodySpoolBytes` 约束，成功、失败、取消或断开后都会关闭并删除。
 
-> `images.cacheRetentionDays=0` 表示不按时间清理；`images.cacheMaxBytes=0` 表示不按空间清理。相对 `cachePath` 会落在数据目录下，Parrot 会阻止相对路径逃逸。
+> `images.cacheRetentionDays=0` 表示不按时间清理；`images.cacheMaxBytes=0` 表示不按空间清理。相对 `cachePath` 会落在数据目录下，Sparrow 会阻止相对路径逃逸。
 
 **不可热加载字段**（改后需重启容器）：`listen.host` / `listen.port` / `stateDbPath` / `runtimeStatePath` / `durableStatePath` / `openai.store.dbPath` / `logDir`。
 
@@ -631,7 +631,7 @@ systemd 模式通过 `systemd-run` 一次性 unit 让监护者不受被更新服
 ## 📁 目录结构
 
 ```
-Parrot/
+Sparrow/
 ├── README.md                    ← 本文档
 ├── DESIGN.md                    ← 设计方案总纲
 ├── docs/                        ← 12 篇 Anthropic 侧设计文档
@@ -698,7 +698,7 @@ Parrot/
     ├── cursor_bridge/           ← Cursor H2/protobuf AgentService 私有 bridge
     ├── openai/                  ← OpenAI 协议子树（4700+ 行）
     │   ├── handler.py           ← chat/completions + responses 入口
-    │   ├── images_simple.py     ← Parrot 简化图片生成/编辑接口
+    │   ├── images_simple.py     ← Sparrow 简化图片生成/编辑接口
     │   ├── store.py             ← previous_response_id 本地 store
     │   ├── channel/api_channel.py ← OpenAI 兼容第三方 API 渠道
     │   └── transform/           ← chat↔responses 双向 SSE 状态机 + guard
@@ -761,7 +761,7 @@ Parrot/
 refresh_token 已失效。通过管理界面或管理 API 刷新 Token；若还是失败则删除后重新添加。
 
 ### Antigravity 账户返回 403 `Verify your account to continue.`
-Google 要求该账户完成账号验证（`VALIDATION_REQUIRED`），管理界面会显示「需完成 Google 账号验证」。token 刷新照常成功，不会标 `auth_error`；删号重加、重新授权都解不开。用 `docker exec -i parrot python3 - < scripts/antigravity_validation_link.py` 只读取出该账户最新的验证链接（已补好 `authuser`），在只登录该账号的无痕窗口中打开。完整步骤见 [Antigravity 账号验证](docs/antigravity-validation-required.md)。
+Google 要求该账户完成账号验证（`VALIDATION_REQUIRED`），管理界面会显示「需完成 Google 账号验证」。token 刷新照常成功，不会标 `auth_error`；删号重加、重新授权都解不开。用 `docker exec -i sparrow python3 - < scripts/antigravity_validation_link.py` 只读取出该账户最新的验证链接（已补好 `authuser`），在只登录该账号的无痕窗口中打开。完整步骤见 [Antigravity 账号验证](docs/antigravity-validation-required.md)。
 
 ### OpenAI OAuth 请求老是 503 on-JSON response` ❓
 已修复（v0.x 起）。如升级后仍遇到，检查 OAuth 渠道的 `upstream_stream_only` 属性是否为 True（源码部署场景）。
@@ -774,10 +774,10 @@ Google 要求该账户完成账号验证（`VALIDATION_REQUIRED`），管理界�
 
 ## 📜 更名说明
 
-项目原名 `AnthropicProxy`，在支持 OpenAI 之后改名为 **Parrot**（取自「鹦鹉学舌」，贴切于协议代理的本质）。
+本项目派生自 `danger-dream/Parrot v0.36.18`（MIT），现以 **Sparrow（麻雀）** 继续开发。
 
-- 旧仓库 `danger-dream/AnthropicProxy` 已通过 GitHub 自动跳转到本仓库
-- 旧镜像 `ghcr.io/danger-dream/anthropicproxy` 暂时与新镜像并存（7-14 天后下线）
+- 上游仓库为 `danger-dream/Parrot`，本项目在其 MIT 许可基础上继续开发
+- 旧镜像 `ghcr.io/qq1109563-cell/anthropicproxy` 暂时与新镜像并存（7-14 天后下线）
 - 环境变量 `ANTHROPIC_PROXY_DATA_DIR` 为了向后兼容保持不变；后续会加 `PARROT_DATA_DIR` 别名
 
 ---
@@ -800,7 +800,7 @@ macOS 档案版本 `macos-generated-v1`：独立生成 MAC、序列号、UUID、
 
 Windows 档案版本 `windows-generated-v1`：100 字段按 Windows SDK 布局独立生成 MAC、序列号、UUID、主机名等，可选软硬件库存保持空集合，不复制采样机器数据。SDK `1.0.0`、`os=6`，四块字段数 `[2,100,5,3]`；`e=1005` 与档案字段一致，通过同一已选代理链使用明文 HTTP over 443。完整合成档案已在默认入口获得 `ec=200` 并解出 88 字符票据，同一不可变档案再次签发也已验证；无需复用 SDK 的本地 fallback Token 或机器缓存。此验证只覆盖 UMID 签发，不等于真实 Qoder 账户登录、模型或签到接受性验证。
 
-新 Linux 档案版本 `linux-generated-v2`：独立 machine_id、生成的本地管理 MAC/UUID/主机名与中性 Parrot 配置，不包含采样机器私密模板，不承诺防关联或绕过领取限制。结构校验不等于硬件真实性或服务接受性：四块字段数为 `[1,43,5,3]`，block3 的空辅助状态为 `['', '####', '']`，block0 保持原有正确密文常量。旧 v1 标记为需迁移，禁止自动换身份；必须预览确认并成功重授权后，仅修 block3/版本，保留原 machine_id、block1 身份、其余块与原设置，保存成功前原账户不变。UMID 配置 `runtime-info-1.5.0-default-v1` 默认 `pum.m.alibaba.com`；可用 `QODER_UMID_REGION=default|sg|us` 明确选择入口。仅默认入口有既有签发证据，SG/US 和生成档案的 IDE 业务接受性仍待真实账号联调，不做自动在线探测。传输沿用组件的明文 HTTP over 443，经 Parrot 原始字节流代理，不是 HTTPS。
+新 Linux 档案版本 `linux-generated-v2`：独立 machine_id、生成的本地管理 MAC/UUID/主机名与中性 Sparrow 配置，不包含采样机器私密模板，不承诺防关联或绕过领取限制。结构校验不等于硬件真实性或服务接受性：四块字段数为 `[1,43,5,3]`，block3 的空辅助状态为 `['', '####', '']`，block0 保持原有正确密文常量。旧 v1 标记为需迁移，禁止自动换身份；必须预览确认并成功重授权后，仅修 block3/版本，保留原 machine_id、block1 身份、其余块与原设置，保存成功前原账户不变。UMID 配置 `runtime-info-1.5.0-default-v1` 默认 `pum.m.alibaba.com`；可用 `QODER_UMID_REGION=default|sg|us` 明确选择入口。仅默认入口有既有签发证据，SG/US 和生成档案的 IDE 业务接受性仍待真实账号联调，不做自动在线探测。传输沿用组件的明文 HTTP over 443，经 Sparrow 原始字节流代理，不是 HTTPS。
 
 票据与档案分离，按账户、档案及实际 connector 配置绑定到私有 durable state，锁内复用一小时（本地策略）、失败退避。Type/Code 使用 XXHash64 确定性 mark，未检测分支为 90/0，不宣称检测为物理机；票据格式 v2 不复用旧随机三元组。UMID 保存失败时进程内复用同一候选；重启只保留已落盘票据或退避 intent，不保证恢复未落盘票据。普通模型 GET 不带 Encode 参数；对话保持已验证 codec/COSY 路线，设备头来自同一身份 provider；campaigns/usage 账户页继续保留原协议（包括 ClientType=10），不混用 IDE activity；桌面 ClientType=0/Version=1.24.2 用于已验证的普通 COSY 路线。国际 campaigns 仅从统一身份源取原有的 Token/Type 两头，CN campaigns 保留不带设备头行为。新容器不下载或运行 UMID SDK；已有 qoder-device 数据及可选 `scripts/qoder_runtime_info.py` 工具保留。
 

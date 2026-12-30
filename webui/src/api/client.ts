@@ -95,7 +95,7 @@ export async function request<T>(method: string, path: string, opts: RequestOpti
     })
   } catch (err) {
     if ((err as Error).name === 'AbortError') throw err
-    throw new ApiError(0, { message: '无法连接到 Parrot 服务' })
+    throw new ApiError(0, { message: '无法连接到 Sparrow 服务' })
   }
   if (response.status === 204) return { data: undefined as T, meta: {} }
   let payload: unknown = null

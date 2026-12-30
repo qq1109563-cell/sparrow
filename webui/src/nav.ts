@@ -273,7 +273,7 @@ export const navGroups: NavGroup[] = [
         tint: 'var(--green)',
         to: '/updates',
         phase: 3,
-        summary: '在线更新 Parrot。',
+        summary: '在线更新 Sparrow。',
         features: ['检查新版本', '下载、重启、自动健康检查', '失败自动回滚'],
       },
     ],

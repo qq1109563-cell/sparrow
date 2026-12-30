@@ -1,6 +1,6 @@
 # 05 — Claude Code v2.1.280 mimicry
 
-`src/transform/cc_mimicry.py` 是 Parrot 的 Claude Code（CC）messages 伪装实现。当前协议基线来自 v2.1.280 的本地 wire 语料与定稿验证器；旧 `cc-proxy` 只代表历史实现，**不再是 v2.1.280 oracle**。
+`src/transform/cc_mimicry.py` 是 Sparrow 的 Claude Code（CC）messages 伪装实现。当前协议基线来自 v2.1.280 的本地 wire 语料与定稿验证器；旧 `cc-proxy` 只代表历史实现，**不再是 v2.1.280 oracle**。
 
 ## 5.1 启用边界
 
@@ -93,16 +93,16 @@ Sonnet 5.5 同时识别 `claude-sonnet-5-5` 与 `claude-sonnet-5.5`，仅用于�
 
 ### Fable main
 
-v2.1.280 实证 wire model 是 `claude-fable-5.1`；Parrot 同时保留既有 `claude-fable-5` 兼容识别。
+v2.1.280 实证 wire model 是 `claude-fable-5.1`；Sparrow 同时保留既有 `claude-fable-5` 兼容识别。
 
 OAuth Fable main 已有本地权威样本，与 API-key main 使用相同模型默认值；OAuth 差异由 auth header 和 beta profile 表达。
 
-捕获到的 `fallbacks:"default"` 是客户端的跨模型策略，不是 Parrot 必须合成的身份。**无下游 fallback 意图不注入该字段，也不发送 server-side-fallback beta**；显式字符串、空列表、模型列表原样保留，同时携带 server-side-fallback 与 fallback-credit 能力 beta。并不把 default 偷换成固定 Opus 列表。fallback-credit beta 自身不构造 fallback body。
+捕获到的 `fallbacks:"default"` 是客户端的跨模型策略，不是 Sparrow 必须合成的身份。**无下游 fallback 意图不注入该字段，也不发送 server-side-fallback beta**；显式字符串、空列表、模型列表原样保留，同时携带 server-side-fallback 与 fallback-credit 能力 beta。并不把 default 偷换成固定 Opus 列表。fallback-credit beta 自身不构造 fallback body。
 
 
 ### Opus 4.8 与 Opus 5
 
-Opus 4.8 与 Opus 5 的 v2.1.280 profile 默认都不带 `context-1m` 或 advisor；Opus 5 stdin 样本保留 fallback-credit。下游显式 1M 信号与 Parrot 的有界 1M 降级逻辑仍保留。
+Opus 4.8 与 Opus 5 的 v2.1.280 profile 默认都不带 `context-1m` 或 advisor；Opus 5 stdin 样本保留 fallback-credit。下游显式 1M 信号与 Sparrow 的有界 1M 降级逻辑仍保留。
 
 ### Haiku side query
 
@@ -114,7 +114,7 @@ Opus 4.8 与 Opus 5 的 v2.1.280 profile 默认都不带 `context-1m` 或 adviso
 - 生成/保留 title JSON schema structured output
 - 不带 `fallbacks`、`diagnostics` 或 `cc_prompt_id`
 
-显式 downstream `thinking.type=disabled`、effort、temperature、stream 等语义优先，不为画像覆盖用户可见意图。Parrot 不复刻固定 12 tools 或完整私有 system prompt。
+显式 downstream `thinking.type=disabled`、effort、temperature、stream 等语义优先，不为画像覆盖用户可见意图。Sparrow 不复刻固定 12 tools 或完整私有 system prompt。
 
 ## 5.5 Header 与 auth
 
@@ -135,7 +135,7 @@ Opus 4.8 与 Opus 5 的 v2.1.280 profile 默认都不带 `context-1m` 或 adviso
 - OAuth messages 主链在 `claude-code-20250219` 后带 `oauth-2025-04-20`，保留显式 fallback 所需 beta；有 1h cache block 时带 `extended-cache-ttl-2025-04-11`。
 - API-key 主链不带 OAuth beta。
 
-Parrot 只声明 `Accept-Encoding: gzip, deflate`。在 Brotli/Zstandard 解码依赖与测试加入前，不声明 `br` / `zstd`。
+Sparrow 只声明 `Accept-Encoding: gzip, deflate`。在 Brotli/Zstandard 解码依赖与测试加入前，不声明 `br` / `zstd`。
 
 ## 5.6 Request / attempt 生命周期
 

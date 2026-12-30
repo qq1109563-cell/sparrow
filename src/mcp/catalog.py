@@ -28,7 +28,7 @@ MEDIA_TOOL_REQUIREMENTS: dict[str, str] = {
 }
 
 # 三个通用可选参数，六个工具语义一致：
-#   source           指定使用哪个来源/上游；auto = 按 Parrot 优先级自动选择
+#   source           指定使用哪个来源/上游；auto = 按 Sparrow 优先级自动选择
 #   timeout_seconds  覆盖本次超时（秒）
 #
 # source 的**可选值按当前配置实时计算**，因此这里只保留构造逻辑，静态常量会
@@ -92,7 +92,7 @@ def source_property(tool_name: str, key_name: str | None = None) -> dict[str, An
     """
     kind = source_kind(tool_name)
     options = live_options(tool_name, key_name)[0]
-    description = f"指定{_SOURCE_KIND_LABELS[kind]}；省略或 auto = 按 Parrot 当前配置自动选择。"
+    description = f"指定{_SOURCE_KIND_LABELS[kind]}；省略或 auto = 按 Sparrow 当前配置自动选择。"
     if tool_name == "web_search":
         x_source = x_search_source_id()
         description += (
@@ -116,7 +116,7 @@ def common_properties(tool_name: str) -> dict[str, dict[str, Any]]:
         properties["source"] = source_property(tool_name)
     properties["timeout_seconds"] = {
         "type": "number", "minimum": 0.1, "maximum": 600,
-        "description": "本次调用超时秒数（含排队）；省略则使用 Parrot 当前配置。",
+        "description": "本次调用超时秒数（含排队）；省略则使用 Sparrow 当前配置。",
     }
     return properties
 

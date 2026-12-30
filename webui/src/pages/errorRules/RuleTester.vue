@@ -135,7 +135,7 @@ async function run(): Promise<void> {
         <TraceView v-if="result" :result="result" :categories="data.categories" />
         <Empty v-else title="结果会显示在这里" detail="可以先点上面的示例看看效果。" />
         <div v-if="result && !result.matched" class="cta">
-          <p>想让 Parrot 换一种方式处理这类错误？</p>
+          <p>想让 Sparrow 换一种方式处理这类错误？</p>
           <Btn size="sm" @click="emit('createFrom', { ...form })">为它创建规则</Btn>
         </div>
       </div>

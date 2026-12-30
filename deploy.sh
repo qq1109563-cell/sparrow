@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Parrot 一键部署脚本 🦜
+# Sparrow 一键部署脚本 🐦
 #
 # 用法（远程一键）:
-#   bash <(curl -Ls https://raw.githubusercontent.com/danger-dream/Parrot/main/deploy.sh)
+#   bash <(curl -Ls https://raw.githubusercontent.com/qq1109563-cell/sparrow/main/deploy.sh)
 #
 # 行为:
 #   1. 显示项目信息
 #   2. 检查 / 引导安装 Docker + Docker Compose
-#   3. 交互式收集: 安装目录 / TG Bot Token / Admin User ID / 监听端口
+#   3. 交互式收集: 安装目录 / 监听端口
 #   4. 生成最小 docker-compose.yml + data/config.json
 #   5. docker compose pull && up -d
-#   6. 等待 /health 通过 + 验证 TG Bot polling
+#   6. 等待 /health 通过
 #
 # 全程英文 set -e；失败立即退出并提示原因。
 
@@ -66,14 +66,14 @@ confirm_tty() {
     done
 }
 
-# 已运行的 Parrot 必须先收到 SIGTERM 并完成数据库收尾。绝不使用 rm -f；
+# 已运行的 Sparrow 必须先收到 SIGTERM 并完成数据库收尾。绝不使用 rm -f；
 # 超时后中止部署，由管理员检查仍未退出的容器。
 graceful_remove_container() {
     local name="$1" timeout="${PARROT_GRACEFUL_STOP_SECONDS:-120}" stopped=0
     [[ -z "$name" ]] && return 0
     docker inspect "$name" >/dev/null 2>&1 || return 0
     if [[ "$(docker inspect -f '{{.State.Running}}' "$name" 2>/dev/null || true)" == "true" ]]; then
-        info "向旧容器发送 SIGTERM，等待 Parrot 优雅退出（最多 ${timeout}s）..."
+        info "向旧容器发送 SIGTERM，等待 Sparrow 优雅退出（最多 ${timeout}s）..."
         docker kill --signal=TERM "$name" >/dev/null 2>&1 || {
             err "无法向旧容器发送 SIGTERM，已中止；不会强制删除"
             return 1
@@ -111,13 +111,13 @@ print_banner() {
     cat <<'EOF'
 
   ╔═══════════════════════════════════════════════════════╗
-  ║                    🦜  Parrot  🦜                      ║
+  ║                    🐦  Sparrow  🐦                     ║
   ║   多家族 · 多渠道 · 故障转移的 AI 协议代理            ║
   ║   （Anthropic / OpenAI / 第三方 API 一网打尽）        ║
   ╚═══════════════════════════════════════════════════════╝
 
-  仓库 : https://github.com/danger-dream/Parrot
-  镜像 : ghcr.io/danger-dream/parrot:latest
+  仓库 : https://github.com/qq1109563-cell/sparrow
+  镜像 : ghcr.io/qq1109563-cell/sparrow:latest
   端口 : 22122 (默认)
   数据 : <安装目录>/data (config.json / runtime-cache.json / durable-state.json / state-migration.json / 旧 state.db / logs/)
 
@@ -136,7 +136,7 @@ check_docker() {
             systemctl enable --now docker || true
             ok "Docker 安装完成: $(docker --version)"
         else
-            err "AnthropicProxy 需要 Docker 才能部署，已退出"
+            err "Sparrow 需要 Docker 才能部署，已退出"
             exit 1
         fi
     fi
@@ -161,7 +161,7 @@ check_docker() {
 # ─── 收集配置 ──────────────────────────────────────────────────
 collect_config() {
     section "[2/6] 安装目录"
-    read_tty INSTALL_DIR "安装目录" "/opt/parrot"
+    read_tty INSTALL_DIR "安装目录" "/opt/sparrow"
     INSTALL_DIR="${INSTALL_DIR%/}"
 
     if [[ -d "$INSTALL_DIR" ]]; then
@@ -170,10 +170,10 @@ collect_config() {
         ls -la "$INSTALL_DIR" 2>/dev/null | sed 's/^/    /' | head -10
         echo
         if [[ -f "$INSTALL_DIR/data/config.json" ]]; then
-            # config.json 是可升级 Parrot 安装的业务状态边界。仅有一个预创建/空目录
-            # 不是升级；否则刚收集的 Telegram 配置会被 upgrade 分支静默丢弃。
+            # config.json 是可升级 Sparrow 安装的业务状态边界。仅有一个预创建/空目录
+            # 不是升级，避免把预创建的空目录误判为旧安装。
             local choice
-            read_tty choice "检测到现有 Parrot 配置，[U]pgrade 升级镜像 / [O]verwrite 覆盖配置 / [C]ancel 取消" "U"
+            read_tty choice "检测到现有 Sparrow 配置，[U]pgrade 升级镜像 / [O]verwrite 覆盖配置 / [C]ancel 取消" "U"
             case "${choice^^}" in
                 U) MODE="upgrade" ;;
                 O) MODE="overwrite" ;;
@@ -181,7 +181,7 @@ collect_config() {
             esac
         else
             local fresh_choice
-            read_tty fresh_choice "未检测到现有 Parrot 配置，[I]nstall 按全新安装初始化此目录 / [C]ancel 取消" "I"
+            read_tty fresh_choice "未检测到现有 Sparrow 配置，[I]nstall 按全新安装初始化此目录 / [C]ancel 取消" "I"
             case "${fresh_choice^^}" in
                 I) MODE="fresh" ;;
                 C|*) info "已取消"; exit 0 ;;
@@ -192,24 +192,11 @@ collect_config() {
     fi
     mkdir -p "$INSTALL_DIR/data"
 
-    section "[3/6] Telegram Bot 配置"
+    section "[3/6] 监听端口"
     if [[ "$MODE" == "upgrade" && -f "$INSTALL_DIR/data/config.json" ]]; then
-        info "检测到已有 config.json，升级模式跳过 Bot 配置（保留原值）"
-        TG_TOKEN=""; TG_ADMIN=""; PORT=""
+        info "检测到已有 config.json，升级模式保留现有配置"
+        PORT=""
     else
-        echo "  到 https://t.me/BotFather 创建 Bot 后获取 Token"
-        echo "  到 https://t.me/userinfobot 查询自己的 Telegram User ID"
-        echo
-        while [[ -z "${TG_TOKEN:-}" ]]; do
-            read_tty TG_TOKEN "Bot Token" ""
-            [[ -z "$TG_TOKEN" ]] && warn "Bot Token 不能为空"
-        done
-        while [[ -z "${TG_ADMIN:-}" || ! "$TG_ADMIN" =~ ^[0-9]+$ ]]; do
-            read_tty TG_ADMIN "Admin Telegram User ID（纯数字）" ""
-            [[ ! "$TG_ADMIN" =~ ^[0-9]+$ ]] && warn "必须是纯数字"
-        done
-
-        section "[4/6] 监听端口"
         read_tty PORT "监听端口" "22122"
         if ss -tlnp 2>/dev/null | grep -qE ":${PORT}\b"; then
             warn "端口 ${PORT} 已被占用："
@@ -244,11 +231,11 @@ write_files() {
 
     # compose 文件每次都重写（升级时也确保 image tag 拉到最新策略）
     cat > "$INSTALL_DIR/docker-compose.yml" <<EOF
-# Parrot compose (generated by deploy.sh) 🦜
+# Sparrow compose (generated by deploy.sh) 🐦
 services:
-  parrot:
-    image: ghcr.io/danger-dream/parrot:latest
-    container_name: parrot
+  sparrow:
+    image: ghcr.io/qq1109563-cell/sparrow:latest
+    container_name: sparrow
     restart: unless-stopped
     stop_grace_period: 150s
     ports:
@@ -285,19 +272,15 @@ EOF
   "apiKeys": {},
   "oauthAccounts": [],
   "channels": [],
-  "telegram": {
-    "botToken": "${TG_TOKEN}",
-    "adminIds": [${TG_ADMIN}]
-  },
   "updateChecker": {
     "enabled": true,
     "autoUpdate": false,
-    "repo": "danger-dream/Parrot",
+    "repo": "qq1109563-cell/sparrow",
     "runtimeMode": "docker",
     "composeDir": "${INSTALL_DIR}",
-    "composeService": "parrot",
-    "containerName": "parrot",
-    "image": "ghcr.io/danger-dream/parrot:latest",
+    "composeService": "sparrow",
+    "containerName": "sparrow",
+    "image": "ghcr.io/qq1109563-cell/sparrow:latest",
     "updaterImage": "docker:cli"
   }
 }
@@ -309,21 +292,6 @@ EOF
 }
 
 # ─── 启动 + 验证 ───────────────────────────────────────────────
-verify_telegram_polling() {
-    local tg_logs
-    tg_logs="$(docker compose logs --tail 200 2>&1 || true)"
-    if grep -Fq "[tg] bot started (polling ready)" <<<"$tg_logs"; then
-        ok "TG Bot polling 已启动"
-        return 0
-    fi
-    if grep -Fq "[tg] bot startup failed" <<<"$tg_logs"; then
-        err "Telegram Bot 初始化失败，部署未完成。请检查 data/config.json 中的 telegram.botToken、服务器到 api.telegram.org 的网络，然后执行 docker compose restart。"
-    else
-        err "容器 HTTP health 正常，但未确认 Telegram Bot polling 就绪，部署未完成。请运行 docker compose logs --tail 100 检查 Telegram 配置与网络。"
-    fi
-    return 1
-}
-
 start_and_verify() {
     section "[6/6] 拉镜像 + 启动 + 验证"
 
@@ -369,10 +337,6 @@ start_and_verify() {
         warn "/health 暂时拿不到，但容器已起，可稍后手动 curl 验证"
     fi
 
-    # TG Bot polling 必须由完成全部初始化后的精确 ready 标记确认。
-    # HTTP /health 不能掩盖无效或已撤销的 Bot Token。
-    verify_telegram_polling || exit 1
-
     cat <<EOF
 
 ${C_GREEN}${C_BOLD}╔════════════════════════════════════╗
@@ -382,13 +346,12 @@ ${C_GREEN}${C_BOLD}╔═══════════════════�
   安装目录: ${INSTALL_DIR}
   端口    : ${PORT:-见 docker-compose.yml}
   数据    : ${INSTALL_DIR}/data
-  容器名  : parrot
+  容器名  : sparrow
 
 下一步:
-  1. 去 Telegram 找你的 bot 发 /start
-  2. 在 [🔀 渠道管理] 添加第三方 API 渠道
-  3. 在 [🔐 管理 OAuth]  添加 Claude 官方账户（可粘贴已有 OAuth JSON）
-  4. 在 [🔑 管理 API Key] 创建下游调用用的 Key
+  1. 在 [🔀 渠道管理] 添加第三方 API 渠道
+  2. 在 [🔐 管理 OAuth] 添加 Claude 官方账户（可粘贴已有 OAuth JSON）
+  3. 在 [🔑 管理 API Key] 创建下游调用用的 Key
 
 常用命令:
   cd ${INSTALL_DIR}
@@ -416,7 +379,7 @@ cmd_update() {
     # 定位安装目录
     INSTALL_DIR="${1:-}"
     if [[ -z "$INSTALL_DIR" ]]; then
-        read_tty INSTALL_DIR "Parrot 安装目录" "/opt/parrot"
+        read_tty INSTALL_DIR "Sparrow 安装目录" "/opt/sparrow"
     fi
     INSTALL_DIR="${INSTALL_DIR%/}"
     if [[ ! -f "$INSTALL_DIR/docker-compose.yml" ]]; then
@@ -455,7 +418,7 @@ changed = False
 # 把 image 指向带自更新的最新版（老部署可能 pin 了旧 tag/旧镜像）
 import re as _re
 import os as _os
-img = _os.environ.get("PARROT_IMAGE", "ghcr.io/danger-dream/parrot:latest")
+img = _os.environ.get("PARROT_IMAGE", "ghcr.io/qq1109563-cell/sparrow:latest")
 new_s = _re.sub(r"(\n[ \t]*image:[ \t]*).*", lambda m: m.group(1)+img, s, count=1)
 if new_s != s:
     s = new_s; changed = True
@@ -501,19 +464,19 @@ PYEDIT
 
     # ③ 给 config.json 补 updateChecker 段（用 python，保留所有原有字段）
     if [[ -f "$cfg" ]]; then
-        # 从 compose 探测真实 container_name / service 名（老部署可能不叫 parrot）
+        # 从 compose 探测真实 container_name / service 名（兼容旧部署命名）
         local detected_cname detected_svc detected_cport
         detected_cname="$(grep -oP 'container_name:\s*\K\S+' "$compose" 2>/dev/null | head -1)"
         detected_svc="$(grep -oP '^\s{2}\K[a-zA-Z0-9_-]+(?=:\s*$)' "$compose" 2>/dev/null | head -1)"
         # The image and the migrated short-form mapping both use 22122.
         # Splitting on ':' would mistake host-bound IPv4/IPv6 for a port.
         detected_cport="22122"
-        python3 - "$cfg" "$INSTALL_DIR" "${detected_cname:-parrot}" "${detected_svc:-parrot}" "${detected_cport:-22122}" <<'PYEDIT'
+        python3 - "$cfg" "$INSTALL_DIR" "${detected_cname:-sparrow}" "${detected_svc:-sparrow}" "${detected_cport:-22122}" <<'PYEDIT'
 import sys, json
 import os
 path, install_dir = sys.argv[1], sys.argv[2]
-det_cname = sys.argv[3] if len(sys.argv) > 3 else "parrot"
-det_svc = sys.argv[4] if len(sys.argv) > 4 else "parrot"
+det_cname = sys.argv[3] if len(sys.argv) > 3 else "sparrow"
+det_svc = sys.argv[4] if len(sys.argv) > 4 else "sparrow"
 det_cport = sys.argv[5] if len(sys.argv) > 5 else "22122"
 try:
     c = json.load(open(path, encoding="utf-8"))
@@ -522,10 +485,10 @@ except Exception as e:
 uc = c.get("updateChecker") or {}
 # 只补缺失键，不覆盖用户已设的值
 defaults = {
-    "enabled": True, "autoUpdate": False, "repo": "danger-dream/Parrot",
+    "enabled": True, "autoUpdate": False, "repo": "qq1109563-cell/sparrow",
     "runtimeMode": "docker", "composeDir": install_dir,
     "composeService": det_svc, "containerName": det_cname,
-    "image": os.environ.get("PARROT_IMAGE", "ghcr.io/danger-dream/parrot:latest"),
+    "image": os.environ.get("PARROT_IMAGE", "ghcr.io/qq1109563-cell/sparrow:latest"),
     "updaterImage": "docker:cli",
 }
 for k, v in defaults.items():
@@ -583,7 +546,7 @@ PYEDIT
 
     cat <<EOF
 
-${C_GREEN}${C_BOLD}迁移完成${C_RESET}：现在去 Telegram 进入「⚙ 系统设置 → 🆕 版本更新」
+${C_GREEN}${C_BOLD}迁移完成${C_RESET}：现在进入「⚙ 系统设置 → 🆕 版本更新」
 即可看到「🚀 立即更新」按钮，后续升级一键完成（双重确认 + 自动备份）。
 
 回退：cp ${compose}.bak.${ts} ${compose} 并 docker compose up -d

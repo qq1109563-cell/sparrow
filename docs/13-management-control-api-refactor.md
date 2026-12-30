@@ -49,7 +49,7 @@ Management API Adapter┘                 │
 5. 第 15 节 API 清单的每个 operationId 均有可达性、schema/control 接线及与其语义相关的成功、校验和关键副作用测试；
 6. 完整测试套件不低于已知基线 `2524 passed`，且本轮新增功能门禁全部通过；不得把尚未执行的最终验收写成已完成事实；
 7. 每个新增源码文件不超过 1000 行，按领域维护性拆分；依赖门禁未发现 Adapter 直连业务模块或反向依赖；
-8. 实施、开发服务和测试均使用隔离副本、临时配置/数据库及 fake/专用凭据，不触碰生产 `/opt/src-space/parrot`、生产进程或生产数据。
+8. 实施、开发服务和测试均使用隔离副本、临时配置/数据库及 fake/专用凭据，不触碰生产 `/opt/src-space/sparrow`、生产进程或生产数据。
 
 
 
@@ -952,7 +952,7 @@ src/tests/fixtures/management_api/production-operation-ids.txt
 
 ### Gate E：全量与运行环境
 
-所有实现、开发服务、smoke 和测试均只在隔离 worktree/开发副本中进行，使用临时配置、临时数据库及 fake/专用凭据；不得读取或写入生产 `/opt/src-space/parrot`，不得连接、重启或改变生产进程与生产数据。
+所有实现、开发服务、smoke 和测试均只在隔离 worktree/开发副本中进行，使用临时配置、临时数据库及 fake/专用凭据；不得读取或写入生产 `/opt/src-space/sparrow`，不得连接、重启或改变生产进程与生产数据。
 
 
 

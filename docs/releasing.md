@@ -1,4 +1,4 @@
-# Parrot 固定发布入口
+# Sparrow 固定发布入口
 
 日常发布只调用 `scripts/release.py`。模型负责审阅改动、决定版本、编写面向用户的说明、取得必要授权；启动后由程序完成流程与等待。正常执行不逐阶段交给模型判断，不临时追加验证环境。
 
@@ -31,7 +31,7 @@
 
 `src/__init__.py`自动纳入正式候选；未列入 `--files` 的改动会阻止操作。说明原文冻结，不因外部说明文件后续修改而悄悄替换。版本只允许递增。
 
-默认解释器 `venv/bin/python`，可用 `--python /absolute/path` 指定；默认服务 `parrot.service`，默认健康地址来自本机config.json的监听端口。可用 `--service`、`--health-url` 显式指定。每个远端等待阶段默认1800秒，可用 `--timeout` 调整。调用工具的总超时应覆盖完整流程，不要用短超时反复杀掉脚本。
+默认解释器 `venv/bin/python`，可用 `--python /absolute/path` 指定；默认服务 `sparrow.service`，默认健康地址来自本机config.json的监听端口。可用 `--service`、`--health-url` 显式指定。每个远端等待阶段默认1800秒，可用 `--timeout` 调整。调用工具的总超时应覆盖完整流程，不要用短超时反复杀掉脚本。
 
 本机发布worker默认最多8且不超过CPU affinity，可显式 `--workers N`；CI使用两个独立runner，每片使用nproc和worksteal。用例按nodeid的固定SHA-256分片，新增用例自动纳入，无需模型挑选。每片上传完整收集/执行清单和失败日志，quality汇总任务拒绝缺片、重复、清单不一致或任何分片失败/取消/跳过。日常隔离测试入口仍默认全量，默认worker数不变。发布时不重复做worker调优。
 
