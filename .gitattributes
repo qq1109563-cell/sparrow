@@ -1,0 +1,2 @@
+# Codex profiles include byte-checked instruction assets. Keep repository bytes unchanged.
+src/openai/codex_profiles/** -text
