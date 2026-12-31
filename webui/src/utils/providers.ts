@@ -11,6 +11,7 @@ import geminiHead from '@/assets/rome/s_gemini_h.webp'
 import grokHead from '@/assets/rome/s_grok_h.webp'
 import glmHead from '@/assets/rome/s_glm_h.webp'
 import doubaoHead from '@/assets/rome/s_doubao_h.webp'
+import workbuddyHead from '@/assets/rome/s_workbuddy_h.webp'
 
 interface Tile {
   label: string
@@ -86,6 +87,7 @@ const ROME_FACES: Record<string, string> = {
   antigravity: geminiHead,
   xai: grokHead,
   zhipu: glmHead,
+  workbuddy: workbuddyHead,
   'volcengine-ark': doubaoHead,
 }
 

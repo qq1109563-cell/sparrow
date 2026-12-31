@@ -88,12 +88,8 @@ watch(
 )
 
 // ---- provider / preset / protocol ----
-const HIDDEN_CATALOG_PROVIDERS = new Set(['iflytek', 'tencent-cloud'])
 const providers = computed(() => {
-  const list = (catalog.value?.providers || [])
-    .filter((p) => !HIDDEN_CATALOG_PROVIDERS.has(p.id))
-    .slice()
-    .sort((a, b) => Number(Boolean(romeFaceUrl(b.id))) - Number(Boolean(romeFaceUrl(a.id))))
+  const list = (catalog.value?.providers || []).filter((p) => Boolean(romeFaceUrl(p.id)))
   const s = q.value.trim().toLowerCase()
   return s ? list.filter((p) => p.name.toLowerCase().includes(s) || p.id.includes(s)) : list
 })

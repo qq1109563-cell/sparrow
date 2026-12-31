@@ -14,6 +14,7 @@ import Select from '@/components/ui/Select.vue'
 import TextArea from '@/components/ui/TextArea.vue'
 import TextInput from '@/components/ui/TextInput.vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
+import { romeFaceUrl } from '@/utils/providers'
 import { goPage } from '@/links'
 import { IdentityConflict, errorLine, errorToast, notifyChanged, postKeepingConflict } from './oauthApi'
 import { pick, PROVIDER_ORDER, providerMeta, type LoginFlow, type LoginPoll, type Provider } from './meta'
@@ -569,7 +570,7 @@ const JSON_HINT: Record<string, string> = {
     <!-- 1. platform -->
     <div v-if="step === 'pick'" class="providers">
       <button
-        v-for="p in PROVIDER_ORDER"
+        v-for="p in PROVIDER_ORDER.filter((x) => Boolean(romeFaceUrl(x)))"
         :key="p"
         type="button"
         class="prov"

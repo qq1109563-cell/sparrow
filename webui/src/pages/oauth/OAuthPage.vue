@@ -903,6 +903,7 @@ function onCreated(id: string | null): void {
     flex: 1 1 140px;
     width: auto !important;
   }
+}
 
 /* Rome OAuth workspace: a soft plum control surface that works in both skies. */
 .ptabs {
@@ -964,6 +965,5 @@ function onCreated(id: string | null): void {
   color: var(--text-inverse);
   background: var(--rome-primary-solid);
   box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 22%, transparent);
-}
 }
 </style>
