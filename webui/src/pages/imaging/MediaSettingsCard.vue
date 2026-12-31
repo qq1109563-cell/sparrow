@@ -272,7 +272,7 @@ function sizeText(n: number): string {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--accent), var(--purple));
+  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
 }
 .note {
   margin: 6px 0 8px;
@@ -288,7 +288,7 @@ function sizeText(n: number): string {
 
 .media-setting-card {
   border-color: color-mix(in srgb, var(--accent) 14%, var(--border));
-  box-shadow: var(--glass-specular), 0 18px 38px -32px rgb(82 36 58 / 42%);
+  box-shadow: var(--glass-specular), 0 18px 38px -32px var(--accent-glow, color-mix(in srgb, var(--accent) 42%, transparent));
 }
 .media-setting-card :deep(.head) {
   background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 52%);
@@ -302,6 +302,6 @@ function sizeText(n: number): string {
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent);
 }
 .bar i {
-  background: linear-gradient(90deg, var(--accent), var(--purple));
+  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
 }
 </style>

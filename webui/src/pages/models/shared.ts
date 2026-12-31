@@ -282,7 +282,7 @@ export function unavailableReason(model: ModelData, s: ModelSource): string {
   return NOT_SCHEDULED.unavailable
 }
 
-export type Tone = 'neutral' | 'blue' | 'green' | 'orange' | 'red' | 'purple' | 'teal'
+export type Tone = 'neutral' | 'blue' | 'green' | 'orange' | 'red' | 'pink' | 'teal'
 
 const STATE: Record<string, { label: string; tone: Tone }> = {
   sourceOverride: { label: '来源例外启用', tone: 'orange' },

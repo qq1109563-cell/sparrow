@@ -76,8 +76,8 @@ function add(): void {
   padding: 3px 8px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--surface-solid) 72%, var(--fill-3));
-  border: 0.75px solid color-mix(in srgb, #ecd2dd 54%, var(--border-strong));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent), 0 2px 8px color-mix(in srgb, var(--shadow-color, #2b1220) 8%, transparent);
+  border: 0.75px solid color-mix(in srgb, var(--accent-line) 76%, var(--border-strong));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent), 0 2px 8px color-mix(in srgb, var(--text) 8%, transparent);
 }
 .lab {
   width: 68px;
@@ -137,8 +137,8 @@ function add(): void {
   outline-offset: 2px;
 }
 :root[data-theme='dark'] .item {
-  background: color-mix(in srgb, var(--surface-solid) 90%, #241526);
-  border-color: color-mix(in srgb, #f3b1c9 32%, var(--border-strong));
+  background: color-mix(in srgb, var(--surface-solid) 90%, var(--accent-soft));
+  border-color: color-mix(in srgb, var(--accent-line) 86%, var(--border-strong));
 }
 :root[data-theme='dark'] .cap {
   color: color-mix(in srgb, var(--text-2) 82%, white);

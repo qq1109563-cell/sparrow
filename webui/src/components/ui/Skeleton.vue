@@ -12,9 +12,9 @@ defineProps<{ w?: string; h?: string; r?: string }>()
   position: relative;
   display: block;
   overflow: hidden;
-  background: color-mix(in srgb, var(--rome-empty) 78%, var(--fill-2));
+  background: var(--skeleton-base);
   opacity: 0;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 20%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--skeleton-highlight) 20%, transparent);
   animation:
     sk-in 0.35s ease-out 0.3s forwards,
     sk-breathe 2.4s ease-in-out 0.65s infinite alternate;
@@ -23,21 +23,21 @@ defineProps<{ w?: string; h?: string; r?: string }>()
   position: absolute;
   inset: 0;
   content: '';
-  background: color-mix(in srgb, #fff 70%, var(--rome-empty));
+  background: var(--skeleton-highlight);
   opacity: 0.42;
 }
 :root[data-theme='dark'] .sk {
-  background: color-mix(in srgb, #3a2947 82%, var(--fill-2));
+  background: var(--skeleton-base);
 }
 :root[data-theme='dark'] .sk::before {
-  background: #4c3659;
+  background: var(--skeleton-highlight);
   opacity: 0.3;
 }
 .sk::after {
   position: absolute;
   inset: 0;
   content: '';
-  background: linear-gradient(105deg, transparent 20%, color-mix(in srgb, #fff 18%, transparent) 48%, transparent 75%);
+  background: linear-gradient(105deg, transparent 20%, color-mix(in srgb, var(--skeleton-highlight) 18%, transparent) 48%, transparent 75%);
   transform: translateX(-120%);
   animation: sk-shimmer 2.2s ease-in-out 0.65s infinite;
 }

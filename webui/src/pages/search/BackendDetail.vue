@@ -673,8 +673,7 @@ a.ht:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.hero { border-color: color-mix(in srgb, #d8a5bb 48%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--surface-raised) 84%, #ffe8f0 16%), color-mix(in srgb, var(--surface-raised) 92%, #eadcf0 8%)); }
-:root[data-theme='dark'] .hero { background: linear-gradient(135deg, #3b2548, #2b1d38); }
+.hero { border-color: color-mix(in srgb, var(--accent-line) 78%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--surface-raised) 84%, var(--accent-soft) 16%), color-mix(in srgb, var(--surface-raised) 92%, var(--accent-soft) 8%)); }
 .accs, .result { border-color: color-mix(in srgb, var(--border) 74%, var(--accent)); background: color-mix(in srgb, var(--surface-sunken) 82%, var(--accent-soft) 18%); }
 .accs li { border-radius: 10px; }
 .accs li:hover { background: color-mix(in srgb, var(--accent-soft) 68%, transparent); }

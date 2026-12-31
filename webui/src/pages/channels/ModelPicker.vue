@@ -198,7 +198,7 @@ onMounted(() => {
   padding: 4px 9px;
   border-radius: var(--radius-pill);
   color: var(--accent);
-  background: color-mix(in srgb, var(--rome-primary-solid) 24%, var(--rome-glass));
+  background: color-mix(in srgb, var(--accent-soft) 78%, var(--rome-glass));
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
   font-size: 11px;
   white-space: nowrap;
@@ -216,7 +216,7 @@ onMounted(() => {
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 78%, var(--hairline));
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--rome-glass) 92%, transparent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 8px 20px color-mix(in srgb, var(--rome-primary-solid) 8%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 8px 20px color-mix(in srgb, var(--accent) 8%, transparent);
   backdrop-filter: var(--glass-blur);
 }
 .manual :deep(.ctl) {
@@ -252,14 +252,15 @@ onMounted(() => {
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 68%, transparent);
 }
 .selected-row:hover {
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 72%, var(--rome-glass-border));
-  background: color-mix(in srgb, var(--rome-primary-solid) 20%, var(--rome-glass));
+  border-color: var(--accent-line);
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--rome-glass));
 }
 .selected-row:focus-visible,
 .manual :deep(button):focus-visible,
 .disc :deep(button):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--accent-glow, color-mix(in srgb, var(--focus-ring) 18%, transparent));
 }
 .model-dot {
   width: 6px;
@@ -278,7 +279,7 @@ onMounted(() => {
   padding: 3px 7px;
   border-radius: var(--radius-pill);
   color: var(--accent);
-  background: color-mix(in srgb, var(--rome-primary-solid) 24%, var(--rome-glass));
+  background: color-mix(in srgb, var(--accent-soft) 78%, var(--rome-glass));
   font-size: 10.5px;
 }
 .alias-pill.neutral {
@@ -288,7 +289,7 @@ onMounted(() => {
 .mp :deep(.cl) {
   border-color: color-mix(in srgb, var(--rome-glass-border) 82%, var(--hairline));
   background: color-mix(in srgb, var(--rome-glass) 88%, var(--surface));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 8px 20px color-mix(in srgb, var(--rome-primary-solid) 8%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 8px 20px color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .mp :deep(.bar) {
   background: color-mix(in srgb, var(--rome-glass) 72%, var(--surface-sunken));
@@ -299,22 +300,22 @@ onMounted(() => {
   background: color-mix(in srgb, var(--rome-glass) 72%, var(--bg-elev));
 }
 .mp :deep(.search:focus-within) {
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 72%, var(--border-strong));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rome-primary-solid) 18%, transparent);
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px var(--accent-glow, color-mix(in srgb, var(--focus-ring) 18%, transparent));
 }
 .mp :deep(.item.on) {
-  background: color-mix(in srgb, var(--rome-primary-solid) 22%, var(--rome-glass));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--rome-glass));
 }
 .mp :deep(.on .box) {
-  background: linear-gradient(145deg, var(--rome-primary-hover), var(--rome-primary-solid));
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 78%, transparent);
-  box-shadow: 0 3px 8px color-mix(in srgb, var(--rome-primary-solid) 22%, transparent);
+  background: var(--accent);
+  border-color: var(--accent-line);
+  box-shadow: 0 3px 8px var(--accent-glow, color-mix(in srgb, var(--accent) 22%, transparent));
 }
 .mp :deep(.bar button) {
   color: var(--accent);
 }
 .mp :deep(.bar button:hover) {
-  background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--rome-glass));
+  background: color-mix(in srgb, var(--accent-soft) 64%, var(--rome-glass));
 }
 @media (max-width: 520px) {
   .manual {

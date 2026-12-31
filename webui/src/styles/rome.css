@@ -28,9 +28,9 @@
   border: 1px solid var(--rome-glass-border);
   box-shadow:
     inset 0 1px 0 var(--rome-glass-highlight),
-    inset 0 -1px 0 rgb(74 60 110 / 8%),
-    0 18px 40px -22px rgb(74 60 110 / 40%),
-    0 1px 2px rgb(74 60 110 / 10%);
+    inset 0 -1px 0 var(--rome-glass-edge, rgb(74 60 110 / 8%)),
+    0 18px 40px -22px var(--rome-glass-shadow, rgb(74 60 110 / 40%)),
+    0 1px 2px var(--rome-glass-shadow-sm, rgb(74 60 110 / 10%));
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
@@ -48,8 +48,8 @@
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 10%),
     inset 0 -1px 0 rgb(0 0 0 / 28%),
-    0 18px 40px -22px rgb(10 4 18 / 58%),
-    0 1px 2px rgb(10 4 18 / 30%);
+    0 18px 40px -22px var(--rome-glass-shadow, rgb(10 4 18 / 58%)),
+    0 1px 2px var(--rome-glass-shadow-sm, rgb(10 4 18 / 30%));
 }
 
 .rome-title {

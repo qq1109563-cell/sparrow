@@ -16,6 +16,7 @@ import NotificationSection from './NotificationSection.vue'
 import ChannelSwitchesSection from './ChannelSwitchesSection.vue'
 import WebUiSection from './WebUiSection.vue'
 import RuntimeCard from './RuntimeCard.vue'
+import AppearanceSection from './AppearanceSection.vue'
 import {
   AFFINITY_FIELDS,
   API_KEY_CONCURRENCY_FIELDS,
@@ -32,6 +33,13 @@ type NavItem = { id: string; label: string; icon: NavIcon }
 type NavGroup = { group: string; icon: NavIcon; items: NavItem[] }
 
 const NAV: NavGroup[] = [
+  {
+    group: '界面',
+    icon: Settings2,
+    items: [
+      { id: 'appearance', label: '界面外观', icon: Sparkles },
+    ],
+  },
   {
     group: '请求处理',
     icon: SlidersHorizontal,
@@ -75,7 +83,7 @@ const NAV: NavGroup[] = [
 
 const route = useRoute()
 const router = useRouter()
-const active = ref('retry')
+const active = ref('appearance')
 const root = ref<HTMLElement | null>(null)
 
 function scrollTo(id: string, smooth = true): void {
@@ -129,6 +137,7 @@ onBeforeUnmount(() => io?.disconnect())
       </nav>
 
       <div class="secs">
+        <div id="set-appearance" data-sec="appearance" class="anchor"><AppearanceSection /></div>
         <div id="set-retry" data-sec="retry" class="anchor"><RetrySection /></div>
         <div id="set-timeouts" data-sec="timeouts" class="anchor">
           <FieldsSection path="/settings/timeouts" title="超时" description="向上游发请求时的各类等待上限，单位为秒，均需为正整数。" :fields="TIMEOUT_FIELDS" />
@@ -214,7 +223,7 @@ onBeforeUnmount(() => io?.disconnect())
   border: 0.5px solid color-mix(in srgb, var(--border) 82%, transparent);
   border-radius: 20px;
   background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 92%, transparent), color-mix(in srgb, var(--surface) 72%, transparent));
-  box-shadow: var(--card-highlight), 0 14px 36px -28px rgb(15 23 42 / 35%);
+  box-shadow: var(--card-highlight), 0 14px 36px -28px var(--accent-glow, color-mix(in srgb, var(--accent) 35%, transparent));
   backdrop-filter: blur(22px) saturate(1.1);
   -webkit-backdrop-filter: blur(22px) saturate(1.1);
 }
@@ -313,7 +322,7 @@ onBeforeUnmount(() => io?.disconnect())
 .secs :deep(.sec) {
   border-radius: 20px;
   background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 94%, transparent), color-mix(in srgb, var(--surface) 86%, transparent));
-  box-shadow: var(--card-highlight), inset 0 0 0 0.5px color-mix(in srgb, var(--border) 90%, transparent), 0 12px 32px -28px rgb(15 23 42 / 42%);
+  box-shadow: var(--card-highlight), inset 0 0 0 0.5px color-mix(in srgb, var(--border) 90%, transparent), 0 12px 32px -28px var(--accent-glow, color-mix(in srgb, var(--accent) 42%, transparent));
   backdrop-filter: blur(18px) saturate(1.06);
   -webkit-backdrop-filter: blur(18px) saturate(1.06);
 }
@@ -366,7 +375,7 @@ onBeforeUnmount(() => io?.disconnect())
     border: 0;
     border-bottom: 0.5px solid var(--hairline);
     border-radius: 0 0 16px 16px;
-    box-shadow: 0 10px 24px -22px rgb(15 23 42 / 50%);
+    box-shadow: 0 10px 24px -22px var(--accent-glow, color-mix(in srgb, var(--accent) 50%, transparent));
   }
   .nav::-webkit-scrollbar {
     display: none;

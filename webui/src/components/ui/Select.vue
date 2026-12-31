@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
   padding: 7px;
   border-radius: 16px;
   background: color-mix(in srgb, var(--popover) 94%, var(--surface-sunken));
-  border: 0.75px solid color-mix(in srgb, #ecd2dd 62%, var(--border-strong));
+  border: 0.75px solid color-mix(in srgb, var(--accent-line) 82%, var(--border-strong));
   -webkit-backdrop-filter: blur(22px) saturate(145%);
   backdrop-filter: blur(22px) saturate(145%);
   box-shadow: var(--shadow-lg), inset 0 0 0 0.5px color-mix(in srgb, white 36%, transparent),
@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
   padding: 0 10px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--surface-solid) 78%, var(--fill-3));
-  box-shadow: inset 0 0 0 0.75px color-mix(in srgb, #ecd2dd 52%, var(--border-strong)), inset 0 1px 0 color-mix(in srgb, white 24%, transparent);
+  box-shadow: inset 0 0 0 0.75px color-mix(in srgb, var(--accent-line) 72%, var(--border-strong)), inset 0 1px 0 color-mix(in srgb, white 24%, transparent);
   color: color-mix(in srgb, var(--accent) 72%, var(--text-2));
 }
 .sel-search svg {
@@ -336,8 +336,8 @@ onBeforeUnmount(() => {
   height: 13px;
   padding: 2px;
   border-radius: 999px;
-  background: var(--rome-primary-solid);
-  color: var(--rome-primary-contrast);
+  background: var(--accent);
+  color: var(--text-inverse);
   flex-shrink: 0;
 }
 .sel-pop .none {
@@ -353,12 +353,12 @@ onBeforeUnmount(() => {
   }
 }
 :root[data-theme='dark'] .sel-pop {
-  background: color-mix(in srgb, var(--surface-solid) 97%, #241526);
-  border-color: color-mix(in srgb, #f3b1c9 34%, var(--border-strong));
+  background: color-mix(in srgb, var(--surface-solid) 97%, var(--accent-soft));
+  border-color: color-mix(in srgb, var(--accent-line) 86%, var(--border-strong));
   box-shadow: var(--shadow-lg), inset 0 1px 0 color-mix(in srgb, white 14%, transparent);
 }
 :root[data-theme='dark'] .sel-pop .opt.act {
-  background: color-mix(in srgb, var(--accent-soft) 82%, #241526);
+  background: color-mix(in srgb, var(--accent-soft) 82%, var(--surface-sunken));
   border-color: color-mix(in srgb, var(--accent) 46%, var(--border));
 }
 :root[data-theme='dark'] .sel-pop .oh,

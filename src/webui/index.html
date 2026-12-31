@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta id="theme-color-dark" name="theme-color" content="#1e1530" media="(prefers-color-scheme: dark)" />
-    <meta id="theme-color-light" name="theme-color" content="#fffdfe" media="(prefers-color-scheme: light)" />
+    <meta id="theme-color-dark" name="theme-color" content="#0e1726" media="(prefers-color-scheme: dark)" />
+    <meta id="theme-color-light" name="theme-color" content="#f7fbff" media="(prefers-color-scheme: light)" />
     <meta name="robots" content="noindex" />
     <link rel="icon" type="image/png" sizes="16x16" href="/ui/assets/favicon-16-B0McLjDk.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/ui/assets/favicon-32-Dg1oBuwJ.png" />
@@ -16,13 +16,31 @@
         var root = document.documentElement
         var darkMeta = document.getElementById('theme-color-dark')
         var lightMeta = document.getElementById('theme-color-light')
+        var palettes = {
+          sky: ['#f7fbff', '#0e1726'],
+          lavender: ['#faf8ff', '#151228'],
+          mint: ['#f6fdfb', '#0d1e1d'],
+          neutral: ['#fafafa', '#121419'],
+          rose: ['#fffdfe', '#1e1530'],
+        }
 
         function syncThemeColor() {
           var dark = root.dataset.theme === 'dark'
+          var colors = palettes[root.dataset.palette] || palettes.sky
           if (darkMeta && lightMeta) {
+            darkMeta.content = colors[1]
+            lightMeta.content = colors[0]
             darkMeta.media = dark ? 'all' : 'not all'
             lightMeta.media = dark ? 'not all' : 'all'
           }
+        }
+
+        try {
+          var palette = localStorage.getItem('sparrow.palette')
+          if (!Object.prototype.hasOwnProperty.call(palettes, palette)) palette = 'sky'
+          root.dataset.palette = palette
+        } catch (e) {
+          root.dataset.palette = 'sky'
         }
 
         try {
@@ -35,13 +53,16 @@
         }
 
         syncThemeColor()
-        new MutationObserver(syncThemeColor).observe(root, { attributes: true, attributeFilter: ['data-theme'] })
+        new MutationObserver(syncThemeColor).observe(root, {
+          attributes: true,
+          attributeFilter: ['data-theme', 'data-palette'],
+        })
       })()
     </script>
-    <script type="module" crossorigin src="/ui/assets/index-BMsGm96D.js"></script>
-    <link rel="modulepreload" crossorigin href="/ui/assets/vendor-B87UVHbZ.js">
-    <link rel="modulepreload" crossorigin href="/ui/assets/_plugin-vue_export-helper-BoUkyvwV.js">
-    <link rel="stylesheet" crossorigin href="/ui/assets/index-CEZf1sde.css">
+    <script type="module" crossorigin src="/ui/assets/index-Bb4bRfEe.js"></script>
+    <link rel="modulepreload" crossorigin href="/ui/assets/vendor-BAaLePtl.js">
+    <link rel="modulepreload" crossorigin href="/ui/assets/_plugin-vue_export-helper-Be7NAPdg.js">
+    <link rel="stylesheet" crossorigin href="/ui/assets/index-DFju6iW1.css">
   </head>
   <body>
     <div id="app"></div>

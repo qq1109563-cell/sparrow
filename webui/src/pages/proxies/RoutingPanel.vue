@@ -238,17 +238,17 @@ async function addRule(sec: Section): Promise<void> {
   gap: 7px;
   width: fit-content;
   padding: 7px 10px;
-  border: 1px solid color-mix(in srgb, var(--pink) 18%, var(--hairline));
+  border: 1px solid var(--accent-line);
   border-radius: 999px;
   color: var(--text-2);
-  background: color-mix(in srgb, var(--pink) 7%, var(--glass-bg));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--glass-bg));
 }
 .prio-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--pink);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pink) 13%, transparent);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-line);
 }
 .cols {
   display: grid;

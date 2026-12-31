@@ -705,7 +705,7 @@ const mcpText = computed(() => {
 .hero {
   background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 88%, var(--accent-soft)), color-mix(in srgb, var(--surface) 92%, var(--accent-soft)));
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 82%, var(--accent-line));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 16px 38px -26px rgb(117 48 93 / 48%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 16px 38px -26px color-mix(in srgb, var(--accent) 42%, transparent);
 }
 .hero .sub {
   max-width: 72ch;
@@ -734,7 +734,7 @@ const mcpText = computed(() => {
 }
 .edit:hover:not(:disabled) { background: var(--accent-soft); }
 .load :deep(.meter) {
-  background: color-mix(in srgb, var(--purple) 18%, var(--surface-sunken));
+  background: color-mix(in srgb, var(--accent-soft) 76%, var(--surface-sunken));
 }
 .t-blue { color: var(--accent); }
 @media (max-width: 760px) {
@@ -791,14 +791,14 @@ const mcpText = computed(() => {
   }
 }
 :root[data-theme='dark'] .hero {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 82%, #17131d), color-mix(in srgb, var(--surface-solid) 92%, #211827));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 82%, var(--surface-sunken)), color-mix(in srgb, var(--surface-solid) 92%, var(--surface-sunken)));
   border-color: color-mix(in srgb, var(--accent-line) 64%, var(--border-strong));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent), 0 18px 42px -28px rgb(0 0 0 / 72%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 82%, transparent), 0 18px 42px -28px color-mix(in srgb, var(--accent) 24%, transparent);
 }
 :root[data-theme='dark'] .rows,
 :root[data-theme='dark'] .load,
 :root[data-theme='dark'] .models {
-  background: color-mix(in srgb, var(--surface-solid) 86%, #24192b);
+  background: color-mix(in srgb, var(--surface-solid) 86%, var(--surface-sunken));
   border-color: color-mix(in srgb, var(--accent-line) 54%, var(--border-strong));
 }
 </style>

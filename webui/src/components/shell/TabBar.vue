@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Activity, Ellipsis, LayoutDashboard, ShieldCheck, Waypoints, X } from '@lucide/vue'
 import { visibleNavGroups as navGroups } from '@/nav'
+import PalettePicker from '@/components/PalettePicker.vue'
 
 const route = useRoute()
 const moreOpen = ref(false)
@@ -70,6 +71,10 @@ function active(to: string): boolean {
           <button ref="moreClose" class="close" aria-label="关闭" @click="closeMore"><X /></button>
         </div>
         <div class="sheet-body">
+          <div class="sheet-appearance" aria-label="外观与配色">
+            <span class="appearance-label">配色</span>
+            <PalettePicker mode="inline" compact />
+          </div>
           <section v-for="g in navGroups" :key="g.label">
             <p class="g-label">{{ g.label }}</p>
             <div class="grid">
@@ -95,10 +100,10 @@ function active(to: string): boolean {
   width: min(calc(100% - 24px), 430px);
   height: 64px;
   padding: 6px;
-  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 88%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--topbar) 82%, transparent);
-  box-shadow: 0 18px 42px -18px rgb(74 60 110 / 44%), inset 0 1px 0 var(--rome-glass-highlight), inset 0 0 0 0.5px color-mix(in srgb, var(--border) 70%, transparent);
+  box-shadow: var(--shadow-lg), var(--glass-specular), inset 0 0 0 0.5px var(--accent-line);
   backdrop-filter: saturate(180%) blur(24px);
   -webkit-backdrop-filter: saturate(180%) blur(24px);
   transform: translateX(-50%);
@@ -122,9 +127,9 @@ function active(to: string): boolean {
   height: 21px;
 }
 .tab.on {
-  color: var(--rome-primary-contrast);
-  background: var(--rome-primary-solid);
-  box-shadow: 0 6px 14px -8px rgb(238 68 128 / 55%);
+  color: var(--text-inverse);
+  background: var(--accent);
+  box-shadow: 0 6px 14px -8px var(--accent-shadow, var(--accent));
   animation: dock-pop 0.34s var(--ease-out);
 }
 .tab:active {
@@ -152,7 +157,7 @@ function active(to: string): boolean {
   background: var(--popover);
   border: 1px solid color-mix(in srgb, var(--border-strong) 72%, transparent);
   border-bottom: 0;
-  box-shadow: 0 -24px 60px -26px rgb(74 60 110 / 46%), inset 0 1px 0 var(--rome-glass-highlight);
+  box-shadow: var(--shadow-lg), var(--glass-specular);
   padding-bottom: env(safe-area-inset-bottom);
 }
 .sheet-head {
@@ -170,7 +175,7 @@ function active(to: string): boolean {
   width: 40px;
   height: 5px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--rome-primary-solid) 62%, var(--text-3));
+  background: color-mix(in srgb, var(--accent) 62%, var(--text-3));
 }
 .close {
   position: absolute;
@@ -180,7 +185,7 @@ function active(to: string): boolean {
   border-radius: 12px;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--fill-2));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--fill-2));
   color: var(--text-2);
 }
 .close svg {
@@ -190,6 +195,24 @@ function active(to: string): boolean {
 .sheet-body {
   overflow-y: auto;
   padding: 0 14px 18px;
+}
+.sheet-appearance {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 4px 2px;
+  border-bottom: 0.5px solid var(--accent-line);
+}
+.appearance-label {
+  flex: 0 0 auto;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sheet-appearance :deep(*) {
+  min-width: 0;
+  max-width: 100%;
 }
 .g-label {
   margin: 12px 4px 8px;
@@ -210,7 +233,7 @@ function active(to: string): boolean {
   padding: 10px 4px;
   border-radius: 16px;
   color: var(--text);
-  background: color-mix(in srgb, var(--rome-primary-solid) 8%, var(--fill-3));
+  background: color-mix(in srgb, var(--accent-soft) 58%, var(--fill-3));
   position: relative;
 }
 .cell-ic {

@@ -1,11 +1,27 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { TimePoint } from '@/api/types'
+import { chartColors } from '@/components/charts/palette'
 import Card from '@/components/ui/Card.vue'
 import { goLogs } from '@/links'
+import { ui } from '@/stores/ui'
 import { integer, pct } from '@/utils/format'
 
 const props = defineProps<{ points: TimePoint[]; ready: boolean }>()
+
+const colors = computed(() => {
+  void ui.palette
+  void ui.dark
+  return chartColors()
+})
+
+const timelineStyle = computed(() => ({
+  '--timeline-success': colors.value.green,
+  '--timeline-failure': colors.value.red,
+  '--timeline-hover': colors.value.pink,
+  '--timeline-focus': colors.value.orange,
+  '--timeline-future': colors.value.purple,
+}))
 
 // Shade = how many requests the 10 minutes had (against today's busiest slot); a red corner tab = failures, larger for more.
 type Cell = { key: string; state: 'none' | 'busy' | 'future'; level: number; flag: '' | 's' | 'm' | 'l'; from: number; total: number; success: number; errors: number }
@@ -69,7 +85,7 @@ function open(c: Cell): void {
         {{ pct(totals.rate) }}
       </span>
     </template>
-    <div class="wrap">
+    <div class="wrap" :style="timelineStyle">
       <div class="counts">
         <span><i class="busy l4" />成功 {{ integer(totals.ok) }}</span>
         <span><i class="sample busy l4"><b class="flag m" /></i>失败 {{ integer(totals.errors) }}</span>
@@ -191,11 +207,11 @@ function open(c: Cell): void {
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--border) 42%, transparent);
 }
 .cell:not(:disabled):hover {
-  outline: 2px solid #ee4480;
+  outline: 2px solid var(--timeline-hover);
   outline-offset: 1px;
 }
 .cell:not(:disabled):focus-visible {
-  outline: 2px solid #f2ae45;
+  outline: 2px solid var(--timeline-focus);
   outline-offset: 2px;
 }
 .cell:disabled { cursor: default; }
@@ -203,23 +219,23 @@ function open(c: Cell): void {
   background: var(--track);
 }
 .busy.l1 {
-  background: color-mix(in srgb, #3fa796 28%, var(--track));
+  background: color-mix(in srgb, var(--timeline-success) 28%, var(--track));
 }
 .busy.l2 {
-  background: color-mix(in srgb, #3fa796 50%, var(--track));
+  background: color-mix(in srgb, var(--timeline-success) 50%, var(--track));
 }
 .busy.l3 {
-  background: color-mix(in srgb, #3fa796 75%, var(--track));
+  background: color-mix(in srgb, var(--timeline-success) 75%, var(--track));
 }
 .busy.l4 {
-  background: #3fa796;
+  background: var(--timeline-success);
 }
 /* Failure tab folded into the cell's top-right corner, like a spreadsheet's comment marker. */
 .flag {
   position: absolute;
   top: 0;
   right: 0;
-  background: linear-gradient(to bottom left, #ee4480 50%, transparent 50%);
+  background: linear-gradient(to bottom left, var(--timeline-failure) 50%, transparent 50%);
 }
 .flag.s {
   width: 6px;
@@ -245,7 +261,7 @@ function open(c: Cell): void {
 }
 .future {
   background: transparent;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #a48be0 55%, var(--border-strong));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--timeline-future) 55%, var(--border-strong));
 }
 .legend {
   display: flex;

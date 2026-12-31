@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowUpRight, CornerDownLeft, LogOut, Moon, RefreshCw, Search, Sun, SunMoon } from '@lucide/vue'
+import { ArrowUpRight, CornerDownLeft, LogOut, Moon, Palette, RefreshCw, Search, Sun, SunMoon } from '@lucide/vue'
 import { visibleNavItems as navItems } from '@/nav'
 import { logout } from '@/stores/session'
-import { setTheme, ui } from '@/stores/ui'
+import { PALETTES, setPalette, setTheme, ui, type PaletteId } from '@/stores/ui'
 import { openRequest } from '@/pages/live/openRequest'
 
 interface Cmd {
@@ -15,6 +15,7 @@ interface Cmd {
   icon: Component
   tint?: string
   run: () => void
+  keywords?: string[]
 }
 
 const router = useRouter()
@@ -42,6 +43,26 @@ const base = computed<Cmd[]>(() => [
   { id: 'theme:auto', label: '外观：跟随系统', group: '操作', icon: SunMoon, run: () => setTheme('auto') },
   { id: 'theme:light', label: '外观：浅色', group: '操作', icon: Sun, run: () => setTheme('light') },
   { id: 'theme:dark', label: '外观：深色', group: '操作', icon: Moon, run: () => setTheme('dark') },
+  ...PALETTES.map((palette) => ({
+    id: `palette:${palette.id}`,
+    label: `切换配色：${palette.name}`,
+    group: '操作',
+    icon: Palette,
+    tint: 'var(--accent)',
+    keywords: [
+      'palette',
+      'theme',
+      palette.name,
+      palette.shortName,
+      palette.id,
+      ...(palette.id === 'sky' ? ['blue', '蓝'] : []),
+      ...(palette.id === 'lavender' ? ['purple', 'violet', '紫'] : []),
+      ...(palette.id === 'mint' ? ['cyan', 'green', '青'] : []),
+      ...(palette.id === 'neutral' ? ['gray', 'grey', 'mono', '灰'] : []),
+      ...(palette.id === 'rose' ? ['pink', '粉'] : []),
+    ],
+    run: () => setPalette(palette.id as PaletteId),
+  })),
   { id: 'reload', label: '重新加载页面', group: '操作', icon: RefreshCw, run: () => location.reload() },
   {
     id: 'logout',
@@ -63,7 +84,7 @@ const results = computed<Cmd[]>(() => {
     out.push({ id: `req:${id}`, label: `打开请求 ${id.slice(0, 8)}…`, group: '请求', icon: ArrowUpRight, run: () => openRequest(id) })
   }
   if (!q) return [...out, ...base.value]
-  return [...out, ...base.value.filter((c) => c.label.toLowerCase().includes(q) || c.id.includes(q))]
+  return [...out, ...base.value.filter((c) => c.label.toLowerCase().includes(q) || c.id.includes(q) || c.keywords?.some((keyword) => keyword.toLowerCase().includes(q)))]
 })
 
 const grouped = computed(() => {
@@ -190,10 +211,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   max-height: min(520px, 70dvh);
   display: flex;
   flex-direction: column;
-  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 92%, transparent);
   border-radius: 26px;
   background: color-mix(in srgb, var(--popover) 88%, transparent);
-  box-shadow: 0 30px 84px -24px rgb(74 60 110 / 50%), 0 12px 30px -18px rgb(74 60 110 / 28%), inset 0 1px 0 var(--rome-glass-highlight), inset 0 0 0 0.5px color-mix(in srgb, var(--border) 70%, transparent);
+  box-shadow: var(--shadow-lg), var(--glass-specular), inset 0 0 0 0.5px var(--accent-line);
   backdrop-filter: saturate(180%) blur(28px);
   -webkit-backdrop-filter: saturate(180%) blur(28px);
   overflow: hidden;
@@ -204,7 +225,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   inset: 0 16px auto;
   height: 1px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 78%, transparent), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 24%, var(--surface-solid)), transparent);
   opacity: 0.8;
 }
 .field {
@@ -214,7 +235,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   height: 64px;
   padding: 0 18px;
   border-bottom: 0.5px solid color-mix(in srgb, var(--border) 74%, transparent);
-  background: color-mix(in srgb, var(--rome-primary-solid) 7%, var(--fill-3));
+  background: color-mix(in srgb, var(--accent-soft) 38%, var(--fill-3));
 }
 .field svg {
   width: 20px;
@@ -244,7 +265,7 @@ kbd {
   border: 0.5px solid color-mix(in srgb, var(--border-strong) 80%, transparent);
   border-radius: 8px;
   background: color-mix(in srgb, var(--popover) 72%, var(--fill-2));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 2px 5px rgb(74 60 110 / 16%);
+  box-shadow: var(--glass-specular), var(--shadow-md);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 600;
@@ -273,14 +294,14 @@ kbd {
   font-size: 13.5px;
 }
 .row.on {
-  background: color-mix(in srgb, var(--rome-primary-solid) 28%, var(--surface-raised));
-  color: var(--rome-primary-contrast);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 7px 18px -10px rgb(74 60 110 / 36%);
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface-raised));
+  color: var(--text);
+  box-shadow: var(--glass-specular), 0 7px 18px -10px var(--accent-shadow, var(--accent));
   transform: translateY(-1px);
 }
 .row.on .ic,
 .row.on .hint {
-  color: var(--rome-primary-contrast) !important;
+  color: var(--accent) !important;
 }
 .ic {
   display: grid;
@@ -307,9 +328,9 @@ kbd {
   height: 22px;
   padding: 0 5px;
   border: 0;
-  background: color-mix(in srgb, var(--rome-primary-solid) 28%, var(--popover));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
-  color: var(--rome-primary-contrast);
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--popover));
+  box-shadow: var(--glass-specular);
+  color: var(--accent);
 }
 .enter-key svg {
   width: 13px;

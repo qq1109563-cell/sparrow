@@ -27,7 +27,7 @@ function themeOption(option: EChartsCoreOption): EChartsCoreOption {
     textStyle: { color: c.text, fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif' },
     tooltip: {
       ...tooltipBase(c),
-      axisPointer: { lineStyle: { color: c.pink, opacity: 0.38, width: 1 } },
+      axisPointer: { lineStyle: { color: c.primary || c.pink, opacity: 0.38, width: 1 } },
     },
   }
   const opt = option as Record<string, unknown>
@@ -42,7 +42,7 @@ function themeOption(option: EChartsCoreOption): EChartsCoreOption {
       icon: 'roundRect',
       textStyle: { color: c.text2, fontSize: 11, fontWeight: 600 },
       pageTextStyle: { color: c.text2 },
-      pageIconColor: c.pink,
+      pageIconColor: c.primary || c.pink,
       pageIconInactiveColor: c.grid,
       ...(opt.legend as Record<string, unknown>),
     }
@@ -83,7 +83,7 @@ function showLoading(empty = false): void {
   if (!chart.value) return
   const c = chartColors()
   chart.value.showLoading('default', {
-    color: c.pink,
+    color: c.primary || c.pink,
     textColor: c.text2,
     text: empty ? '暂无数据' : undefined,
     maskColor: empty ? 'transparent' : ui.dark ? 'rgba(30,21,48,.42)' : 'rgba(255,253,254,.42)',
@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
 
 watch(() => props.option, () => render(), { deep: false })
 watch(
-  () => ui.dark,
+  [() => ui.dark, () => ui.palette],
   () => render(true),
 )
 </script>

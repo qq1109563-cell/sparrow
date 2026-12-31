@@ -46,7 +46,7 @@ const TILES: Record<string, Tile> = {
   'baidu-qianfan': { label: '百度智能云千帆', color: '#2932e1', glyph: '千' },
   'xiaomi-mimo': { label: 'Xiaomi MiMo', color: '#ff6900', glyph: 'M' },
   'ctyun-xirang': { label: '天翼云息壤', color: '#2b7cff', glyph: '翼' },
-  'ollama-cloud': { label: 'Ollama Cloud', color: '#52243a', glyph: 'O' },
+  'ollama-cloud': { label: 'Ollama Cloud', color: 'var(--accent)', glyph: 'O' },
   openrouter: { label: 'OpenRouter', color: '#6466f1', glyph: 'R' },
   iflytek: { label: '科大讯飞星火', color: '#2667ff', glyph: '讯' },
   'opencode-go': { label: 'OpenCode Go', color: '#19c3b8', glyph: 'G' },
@@ -130,7 +130,7 @@ export function providerTile(provider: string | null | undefined): Tile {
   const key = providerKey(provider)
   if (TILES[key]) return TILES[key]
   const raw = String(provider || '?')
-  return { label: raw, color: '#6e4258', glyph: raw.slice(0, 1).toUpperCase() }
+  return { label: raw, color: 'var(--accent)', glyph: raw.slice(0, 1).toUpperCase() }
 }
 
 /** Provider of a routing channel key: `oauth:<provider>:…` or an API channel's catalog provider. */

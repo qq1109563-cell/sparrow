@@ -30,12 +30,12 @@ const status = computed(() => {
   return { text: '闲置', tone: 'gray' as const }
 })
 const perms = computed(() => {
-  const out: { text: string; tone: 'neutral' | 'blue' | 'purple' | 'teal' | 'orange' }[] = [
+  const out: { text: string; tone: 'neutral' | 'blue' | 'teal' | 'orange' }[] = [
     { text: props.k.allowedModels.length ? `${props.k.allowedModels.length} 个模型` : '全部模型', tone: props.k.allowedModels.length ? 'blue' : 'neutral' },
   ]
   if ((props.k.allowedChannels || []).length) out.push({ text: props.k.channelBindingEnabled ? `绑定 ${props.k.allowedChannels!.length} 个渠道` : '渠道绑定已关闭', tone: props.k.channelBindingEnabled ? 'orange' : 'neutral' })
-  if (props.k.allowImages) out.push({ text: '图片', tone: 'purple' })
-  if (props.k.allowVideos) out.push({ text: '视频', tone: 'purple' })
+  if (props.k.allowImages) out.push({ text: '图片', tone: 'blue' })
+  if (props.k.allowVideos) out.push({ text: '视频', tone: 'blue' })
   if (props.k.allowMcp) out.push({ text: 'MCP', tone: 'teal' })
   return out
 })
@@ -209,15 +209,15 @@ const usage = computed(() => toUsage(props.k.monthStats))
   padding-top: 11px;
 }
 
-/* Rome key-card treatment: warm glass, plum text, and unmistakable state chips. */
+/* Rome key-card treatment: warm glass, accent text, and unmistakable state chips. */
 .kc {
   background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 88%, var(--accent-soft)), color-mix(in srgb, var(--surface) 92%, var(--accent-soft)));
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 82%, var(--accent-line));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 14px 34px -24px rgb(117 48 93 / 48%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 14px 34px -24px color-mix(in srgb, var(--accent) 42%, transparent);
 }
 .kc:hover {
   background: linear-gradient(145deg, color-mix(in srgb, var(--surface-hover) 82%, var(--accent-soft)), var(--surface-hover));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 18px 36px -22px rgb(117 48 93 / 54%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 18px 36px -22px color-mix(in srgb, var(--accent) 48%, transparent);
 }
 .kc.selected, .kc.dragging {
   border-color: var(--accent);

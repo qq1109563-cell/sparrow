@@ -307,7 +307,7 @@ function onProjectSaved(): void {
 }
 
 
-/* Rome glass alignment: pink edge and readable quota summaries. */
+/* Rome glass alignment: accent edge and readable quota summaries. */
 :deep(.faint),
 .faint { color: var(--text-2); }
 .cards,

@@ -228,7 +228,7 @@ onBeforeUnmount(() => {
 }
 .bell:hover,
 .bell.on {
-  background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--fill));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--fill));
   color: var(--text);
 }
 .bell:active {
@@ -246,13 +246,13 @@ onBeforeUnmount(() => {
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: #c4264a;
-  color: #fff;
+  background: var(--text-red);
+  color: var(--surface-solid);
   font-size: 10px;
   font-weight: 650;
   line-height: 16px;
   text-align: center;
-  box-shadow: 0 0 0 2px var(--topbar), 0 1px 5px rgb(196 38 74 / 45%);
+  box-shadow: 0 0 0 2px var(--topbar), 0 1px 5px var(--accent-shadow, var(--text-red));
 }
 .panel {
   position: absolute;
@@ -276,7 +276,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  background: color-mix(in srgb, var(--rome-glass) 68%, var(--fill-3));
+  background: color-mix(in srgb, var(--glass-bg) 68%, var(--fill-3));
   border-bottom: 0.5px solid var(--hairline);
 }
 .head-title {
@@ -332,7 +332,7 @@ onBeforeUnmount(() => {
   padding: 11px 10px 11px 14px;
   border-radius: 14px;
   min-height: 56px;
-  background: color-mix(in srgb, var(--rome-glass) 68%, var(--fill-3));
+  background: color-mix(in srgb, var(--glass-bg) 68%, var(--fill-3));
   border: 0.5px solid color-mix(in srgb, var(--glass-border) 72%, transparent);
   box-shadow: var(--glass-specular);
   transition: background 0.16s, transform 0.16s var(--ease-out);
@@ -341,7 +341,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .item:hover {
-  background: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--fill-2));
+  background: color-mix(in srgb, var(--accent-soft) 68%, var(--fill-2));
   transform: translateY(-1px);
 }
 .item.unread::before {
@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
   height: 24px;
   border-radius: 9px;
   color: var(--text-2);
-  background: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--fill-2));
+  background: color-mix(in srgb, var(--accent-soft) 68%, var(--fill-2));
 }
 .tone svg {
   width: 14px;

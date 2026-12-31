@@ -205,18 +205,18 @@ async function revokeOthers(): Promise<void> {
   min-height: 92px;
   padding: 16px 18px;
   border-radius: 22px;
-  background: color-mix(in srgb, var(--rome-glass) 88%, transparent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 16px 34px -24px rgb(74 60 110 / 44%);
+  background: color-mix(in srgb, var(--glass-bg) 88%, transparent);
+  box-shadow: var(--glass-specular), 0 16px 34px -24px var(--accent-shadow, var(--accent));
   transition: transform 0.2s var(--ease-out), box-shadow 0.2s, border-color 0.2s;
 }
 .item.current {
-  border-color: color-mix(in srgb, var(--accent) 52%, var(--rome-glass-border));
-  background: color-mix(in srgb, var(--accent-soft) 70%, var(--rome-glass));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 18px 36px -24px color-mix(in srgb, var(--accent) 72%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 70%, var(--glass-bg));
+  box-shadow: var(--glass-specular), 0 18px 36px -24px color-mix(in srgb, var(--accent) 72%, transparent);
 }
 .item:hover {
   transform: translateY(-1px);
-  box-shadow: 0 16px 30px -22px rgba(14, 40, 78, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  box-shadow: var(--glass-specular), 0 16px 30px -22px var(--accent-shadow, var(--accent));
 }
 .dev {
   width: 46px;
@@ -226,8 +226,8 @@ async function revokeOthers(): Promise<void> {
   place-items: center;
   flex-shrink: 0;
   color: var(--accent);
-  background: color-mix(in srgb, var(--accent-soft) 82%, white 18%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--accent-soft) 82%, var(--surface-solid) 18%);
+  box-shadow: var(--glass-specular);
 }
 .dev svg {
   width: 21px;
@@ -250,9 +250,9 @@ async function revokeOthers(): Promise<void> {
   color: var(--text);
 }
 .current-badge {
-  color: var(--rome-primary-contrast);
-  background: var(--rome-primary-solid);
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 80%, white);
+  color: var(--text-inverse);
+  background: var(--accent);
+  border-color: var(--border);
 }
 .meta {
   display: flex;
@@ -290,9 +290,9 @@ async function revokeOthers(): Promise<void> {
   flex-wrap: wrap;
   gap: 8px;
   padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--orange) 30%, var(--rome-glass-border));
+  border: 1px solid color-mix(in srgb, var(--orange) 30%, var(--border));
   border-radius: 18px;
-  background: color-mix(in srgb, var(--orange) 10%, var(--rome-glass));
+  background: var(--banner-overlay, color-mix(in srgb, var(--orange) 10%, var(--glass-bg)));
   color: var(--text-2);
 }
 .err > span {
@@ -338,11 +338,6 @@ async function revokeOthers(): Promise<void> {
   font-size: 12px;
 }
 
-@media (prefers-color-scheme: dark) {
-  .item {
-    box-shadow: 0 12px 28px -22px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  }
-}
 @media (max-width: 767px) {
   .page {
     padding: 24px 14px 30px;

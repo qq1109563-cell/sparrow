@@ -44,7 +44,7 @@ function pause(s: Source) {
         <div class="m">
           <p class="n">
             <button type="button" class="lk truncate" :title="s.sourceId" @click="openChannel(s.sourceId)">{{ s.label }}</button>
-            <Badge tone="purple">{{ PROVIDER_NAME[s.provider] || s.provider }}</Badge>
+            <Badge tone="blue">{{ PROVIDER_NAME[s.provider] || s.provider }}</Badge>
             <Badge v-if="s.enabled && s.effectiveAvailable && pause(s)" tone="orange" dot>部分模型受限</Badge>
             <Badge v-else-if="s.enabled && s.effectiveAvailable" tone="green" dot>可用</Badge>
             <Badge v-else-if="s.enabled" tone="orange" dot>暂不可用</Badge>
@@ -135,7 +135,7 @@ li.off .lk {
 
 .media-source-card {
   border-color: color-mix(in srgb, var(--accent) 12%, var(--border));
-  box-shadow: var(--glass-specular), 0 18px 38px -32px rgb(82 36 58 / 38%);
+  box-shadow: var(--glass-specular), 0 18px 38px -32px var(--accent-glow, color-mix(in srgb, var(--accent) 38%, transparent));
 }
 .media-source-card :deep(.card-head) {
   background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 54%);

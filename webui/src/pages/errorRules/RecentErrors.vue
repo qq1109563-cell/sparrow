@@ -129,7 +129,7 @@ function lastHandler(g: RecentGroup): string {
             </span>
             <span class="owner">
               <template v-if="g.currentRule">
-                <Badge :tone="g.currentRule.layer === 'preset' ? 'purple' : 'green'" :title="`现在由${g.currentRule.layer === 'preset' ? '预置规则' : '我的规则'}「${g.currentRule.name}」处理`">
+                <Badge :tone="g.currentRule.layer === 'preset' ? 'neutral' : 'green'" :title="`现在由${g.currentRule.layer === 'preset' ? '预置规则' : '我的规则'}「${g.currentRule.name}」处理`">
                   <span class="ellip">✓ {{ ruleText(g.currentRule.layer, g.currentRule.name) }}</span>
                 </Badge>
                 <small v-if="handledEarlier(g)" class="was" :title="`最近一次（${dateTime(g.lastAt)}）由${lastHandler(g)}处理，通常是这条规则创建之前发生的`">

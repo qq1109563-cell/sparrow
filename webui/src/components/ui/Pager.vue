@@ -56,12 +56,12 @@ button {
   transition: color 0.18s var(--ease-out), background 0.18s var(--ease-out), transform 0.2s var(--ease-spring);
 }
 button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--rome-primary-solid) 14%, transparent);
+  background: var(--accent-soft);
   color: var(--text);
 }
 button:active:not(:disabled) {
   transform: scale(0.86);
-  background: color-mix(in srgb, var(--rome-primary-solid) 20%, transparent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
   color: var(--accent);
 }
 button:disabled {

@@ -48,13 +48,13 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
   background: color-mix(in srgb, var(--rome-glass) 88%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(150%);
   backdrop-filter: blur(24px) saturate(150%);
-  box-shadow: 0 14px 34px color-mix(in srgb, #4b2d52 18%, transparent), 0 3px 10px color-mix(in srgb, #4b2d52 9%, transparent), inset 0 1px 0 var(--rome-glass-highlight);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--rome-glass-highlight);
   transform-origin: top right;
 }
 :root[data-theme='dark'] .toast {
-  border-color: color-mix(in srgb, #f7d9ff 20%, transparent);
-  background: color-mix(in srgb, #24172d 88%, #6f4a79 12%);
-  box-shadow: 0 18px 38px color-mix(in srgb, #09050d 42%, transparent), 0 4px 12px color-mix(in srgb, #09050d 24%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent);
+  border-color: var(--rome-glass-border);
+  background: var(--popover);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--rome-glass-highlight);
 }
 .ic {
   width: 17px;

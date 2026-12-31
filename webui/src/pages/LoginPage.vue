@@ -5,9 +5,10 @@ import { Eye, EyeOff, Moon, Sun, TriangleAlert } from '@lucide/vue'
 import { api, ApiError, type Schemas } from '@/api/client'
 import type { LoginOptions } from '@/api/types'
 import { deviceSummary, loadSession } from '@/stores/session'
-import { setTheme, ui } from '@/stores/ui'
+import { cycleTheme, ui } from '@/stores/ui'
 import trioImg from '@/assets/rome/trio.webp'
 import BrandMark from '@/components/shell/BrandMark.vue'
+import PalettePicker from '@/components/PalettePicker.vue'
 import Btn from '@/components/ui/Btn.vue'
 
 type Phase = 'idle' | 'approved'
@@ -25,10 +26,6 @@ const keyError = ref('')
 
 const expiredBanner = computed(() => route.query.expired === '1')
 const isDark = computed(() => ui.dark)
-
-function toggleTheme(): void {
-  setTheme(isDark.value ? 'light' : 'dark')
-}
 
 function toggleKeyVisibility(): void {
   keyVisible.value = !keyVisible.value
@@ -87,17 +84,20 @@ async function submitKey(): Promise<void> {
   <div class="login">
     <div class="scenery" aria-hidden="true" />
 
-    <button
-      type="button"
-      class="theme-toggle rome-glass"
-      :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'"
-      :title="isDark ? '切换到浅色模式' : '切换到深色模式'"
-      @click="toggleTheme"
-    >
-      <Sun v-if="isDark" />
-      <Moon v-else />
-      <span>{{ isDark ? '日间' : '夜间' }}</span>
-    </button>
+    <div class="appearance-controls rome-glass" aria-label="外观设置">
+      <PalettePicker mode="popover" align="right" compact />
+      <button
+        type="button"
+        class="theme-toggle"
+        :aria-label="isDark ? '当前夜间模式，切换日夜模式' : '当前日间模式，切换日夜模式'"
+        :title="isDark ? '当前夜间模式，点击切换' : '当前日间模式，点击切换'"
+        @click="cycleTheme"
+      >
+        <Sun v-if="isDark" aria-hidden="true" />
+        <Moon v-else aria-hidden="true" />
+        <span>{{ isDark ? '日间' : '夜间' }}</span>
+      </button>
+    </div>
 
     <div class="layout">
       <section class="rome-hero" aria-hidden="true">
@@ -190,27 +190,37 @@ async function submitKey(): Promise<void> {
   background-repeat: no-repeat;
 }
 .theme-toggle {
-  position: fixed;
-  top: clamp(16px, 3vw, 28px);
-  right: clamp(16px, 3vw, 32px);
-  z-index: 10;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 38px;
   padding: 0 13px 0 11px;
   border-radius: 999px;
-  color: var(--text);
   font-size: 13px;
   font-weight: 600;
-  border-color: color-mix(in srgb, var(--rome-glass-border) 86%, var(--accent));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 8px 20px -16px rgb(74 60 110 / 52%);
+  border: 0;
+  color: var(--text);
+  background: transparent;
   transition: transform 0.2s var(--ease-spring), background 0.2s ease, box-shadow 0.2s ease;
+}
+.appearance-controls {
+  position: fixed;
+  top: clamp(16px, 3vw, 28px);
+  right: clamp(16px, 3vw, 32px);
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 42px;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--border) 84%, var(--accent));
+  background: color-mix(in srgb, var(--glass-bg) 88%, transparent);
+  box-shadow: var(--glass-specular), 0 8px 20px -16px var(--accent-shadow, var(--accent));
 }
 .theme-toggle:hover {
   transform: translateY(-1px);
-  background: var(--surface-raised);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 24px -15px rgb(196 38 99 / 42%);
+  background: var(--accent-soft);
+  box-shadow: 0 10px 24px -15px var(--accent-shadow, var(--accent));
 }
 .theme-toggle svg {
   width: 15px;
@@ -236,14 +246,14 @@ async function submitKey(): Promise<void> {
 .hero-title {
   font-size: clamp(38px, 4.6vw, 68px);
   line-height: 1.18;
-  -webkit-text-stroke: clamp(5px, 0.55vw, 9px) var(--rome-title-edge);
-  text-shadow: 0 2px 0 color-mix(in srgb, var(--rome-title-edge) 75%, transparent), 0 12px 28px rgb(74 60 110 / 18%);
+  -webkit-text-stroke: clamp(5px, 0.55vw, 9px) var(--border);
+  text-shadow: 0 2px 0 color-mix(in srgb, var(--border) 75%, transparent), 0 12px 28px var(--accent-shadow, var(--accent));
 }
 .hero-art {
   width: min(100%, 620px);
   height: auto;
   object-fit: contain;
-  filter: drop-shadow(0 20px 30px rgb(74 60 110 / 24%));
+  filter: drop-shadow(0 20px 30px var(--accent-shadow, var(--accent)));
 }
 .panel {
   position: relative;
@@ -266,9 +276,9 @@ async function submitKey(): Promise<void> {
   height: 86px;
   margin-bottom: 8px;
   border-radius: 26px;
-  border: 1px solid var(--rome-glass-border);
+  border: 1px solid var(--border);
   background: var(--fill-2);
-  box-shadow: 0 14px 28px -16px rgb(238 68 128 / 42%), inset 0 1px 0 var(--rome-glass-highlight);
+  box-shadow: 0 14px 28px -16px var(--accent-glow, var(--accent)), var(--glass-specular);
 }
 .mark-wrap :deep(.mark) {
   border-radius: 24%;
@@ -300,7 +310,7 @@ async function submitKey(): Promise<void> {
   border-radius: var(--radius-md);
   font-size: 12.5px;
   color: var(--text-orange);
-  background: color-mix(in srgb, var(--orange) 16%, transparent);
+  background: var(--banner-overlay, color-mix(in srgb, var(--orange) 16%, transparent));
 }
 .banner svg {
   width: 15px;
@@ -331,7 +341,7 @@ async function submitKey(): Promise<void> {
   height: 42px;
   margin-bottom: 4px;
   border-radius: 50%;
-  color: #fff;
+  color: var(--text-inverse);
   background: var(--green);
   box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--green) 75%, transparent);
 }
@@ -404,23 +414,19 @@ async function submitKey(): Promise<void> {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-soft) 72%, transparent), 0 0 22px -6px color-mix(in srgb, var(--accent) 72%, transparent);
 }
 .key-row :deep(.btn.v-primary) {
-  color: var(--rome-primary-contrast);
-  background: var(--rome-primary-solid);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 48%), 0 8px 18px -8px rgb(196 38 99 / 58%);
+  color: var(--text-inverse);
+  background: var(--accent);
+  box-shadow: var(--glass-specular), 0 8px 18px -8px var(--accent-shadow, var(--accent));
 }
 .key-row :deep(.btn.v-primary:hover:not(:disabled)) {
-  color: var(--rome-primary-contrast);
-  background: var(--rome-primary-hover);
+  color: var(--text-inverse);
+  background: color-mix(in srgb, var(--accent) 84%, var(--surface-solid));
 }
 .key-row :deep(.btn.v-primary:disabled) {
   opacity: 1;
   color: color-mix(in srgb, var(--text) 76%, var(--text-2));
-  background: color-mix(in srgb, var(--rome-primary-solid) 42%, var(--surface-raised));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 32%, transparent), 0 4px 12px -10px rgb(74 60 110 / 45%);
-}
-:root[data-theme='dark'] .key-row :deep(.btn.v-primary:disabled) {
-  color: #f2dbe6;
-  background: color-mix(in srgb, #ff8fb4 28%, #3a2846);
+  background: color-mix(in srgb, var(--accent) 42%, var(--surface-raised));
+  box-shadow: var(--glass-specular), 0 4px 12px -10px var(--accent-shadow, var(--accent));
 }
 .key-row :deep(.btn) {
   width: 100%;
@@ -480,11 +486,13 @@ async function submitKey(): Promise<void> {
     padding: 70px 14px 24px;
   }
   .theme-toggle {
-    top: 14px;
-    right: 14px;
     min-height: 34px;
     padding-inline: 10px;
     font-size: 12px;
+  }
+  .appearance-controls {
+    top: 14px;
+    right: 14px;
   }
   .theme-toggle span {
     display: none;

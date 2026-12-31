@@ -365,7 +365,7 @@ async function save(): Promise<void> {
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 78%, var(--hairline));
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--rome-glass) 92%, transparent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px color-mix(in srgb, var(--rome-primary-solid) 10%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px color-mix(in srgb, var(--accent) 10%, transparent);
   backdrop-filter: var(--glass-blur);
 }
 .st {
@@ -415,10 +415,10 @@ async function save(): Promise<void> {
   transform: translateY(-1px);
 }
 .prov.on {
-  background: color-mix(in srgb, var(--rome-primary-solid) 24%, var(--rome-glass));
+  background: color-mix(in srgb, var(--accent-soft) 78%, var(--rome-glass));
   color: var(--accent);
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 72%, var(--rome-glass-border));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rome-primary-solid) 72%, transparent), 0 6px 16px color-mix(in srgb, var(--rome-primary-solid) 18%, transparent);
+  border-color: var(--accent-line);
+  box-shadow: inset 0 0 0 1px var(--accent-line), 0 6px 16px var(--accent-glow, color-mix(in srgb, var(--accent) 18%, transparent));
 }
 .custom {
   display: grid;
@@ -427,8 +427,8 @@ async function save(): Promise<void> {
   height: 26px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--rome-primary-solid) 20%, var(--surface-solid));
-  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 32%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface-solid));
+  border: 1px solid var(--accent-line);
   color: var(--accent);
 }
 .custom svg {
@@ -463,10 +463,10 @@ async function save(): Promise<void> {
   background: var(--surface-hover);
 }
 .pchip.on {
-  background: color-mix(in srgb, var(--rome-primary-solid) 24%, var(--rome-glass));
+  background: color-mix(in srgb, var(--accent-soft) 78%, var(--rome-glass));
   color: var(--accent);
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 72%, var(--rome-glass-border));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rome-primary-solid) 72%, transparent);
+  border-color: var(--accent-line);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
 }
 .tag {
   font-size: 10.5px;
@@ -524,7 +524,7 @@ async function save(): Promise<void> {
 }
 .sec :deep(.sf) {
   background: color-mix(in srgb, var(--rome-glass) 78%, var(--surface-solid));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 0 0 1px color-mix(in srgb, var(--rome-primary-solid) 20%, var(--rome-glass-border));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 0 0 1px var(--accent-line);
 }
 .sec :deep(.ctl),
 .sec :deep(select),
@@ -532,8 +532,8 @@ async function save(): Promise<void> {
   border-color: color-mix(in srgb, var(--rome-glass-border) 78%, var(--border-strong));
 }
 .sec :deep(.ctl:focus-within) {
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 72%, var(--border-strong));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rome-primary-solid) 18%, transparent);
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px var(--accent-glow, color-mix(in srgb, var(--focus-ring) 18%, transparent));
 }
 .grow {
   flex: 1;

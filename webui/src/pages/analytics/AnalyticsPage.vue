@@ -201,14 +201,14 @@ onBeforeUnmount(() => {
   border: 1px solid color-mix(in srgb, var(--glass-border) 72%, var(--border));
   border-radius: 18px;
   background: color-mix(in srgb, var(--glass-bg) 86%, transparent);
-  box-shadow: var(--glass-specular), 0 5px 18px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
 }
 .toolbar-cluster:focus-within {
   border-color: color-mix(in srgb, var(--rome-primary-solid) 36%, var(--glass-border));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 14px 30px -20px rgb(74 60 110 / 58%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
 }
 .lab {
   font-size: 12px;
@@ -249,7 +249,7 @@ onBeforeUnmount(() => {
   border-radius: 20px;
   border-color: color-mix(in srgb, var(--glass-border) 78%, var(--border));
   background: color-mix(in srgb, var(--glass-bg) 90%, var(--surface));
-  box-shadow: var(--glass-specular), 0 8px 26px rgba(15, 23, 42, 0.055);
+  box-shadow: var(--glass-specular), var(--shadow-md);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
@@ -320,7 +320,7 @@ onBeforeUnmount(() => {
   padding: 5px 9px 5px 14px;
   border-color: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--glass-border));
   background: color-mix(in srgb, var(--rome-glass) 82%, transparent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px -20px rgb(74 60 110 / 48%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
 }
 .toolbar-cluster :deep(.segmented) {
   border-color: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--glass-border));
@@ -334,7 +334,7 @@ onBeforeUnmount(() => {
 :deep(.card) {
   border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--glass-border));
   background: color-mix(in srgb, var(--rome-glass) 86%, var(--surface));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 18px 40px -22px rgb(74 60 110 / 40%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-lg);
 }
 :deep(.card-head) { padding: 20px 22px 0; }
 :deep(.card-body) { padding: 18px 22px 22px; }

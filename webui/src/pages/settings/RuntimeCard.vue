@@ -243,7 +243,7 @@ function jobName(id: string): string {
 }
 .tr :deep(.badge) {
   font-weight: 650;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 1px 3px rgb(74 60 110 / 10%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-glow, var(--accent)) 22%, transparent), 0 1px 3px color-mix(in srgb, var(--accent) 10%, transparent);
 }
 .c-mob {
   display: none;

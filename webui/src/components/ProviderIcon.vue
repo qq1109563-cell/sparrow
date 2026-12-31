@@ -55,7 +55,7 @@ const tile = computed(() => providerTile(props.provider))
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 55%, var(--c));
   border-radius: 50%;
-  background: linear-gradient(145deg, color-mix(in srgb, #fff 16%, var(--c)), var(--c));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-solid) 16%, var(--c)), var(--c));
   color: #fff;
   font-size: calc(var(--s) * 0.44);
   font-weight: 650;
@@ -74,26 +74,22 @@ const tile = computed(() => providerTile(props.provider))
   border: 1.5px solid var(--surface-solid);
   border-radius: 50%;
   background: var(--state-color, transparent);
-  box-shadow: 0 1px 4px rgb(30 12 24 / 28%);
+  box-shadow: 0 1px 4px var(--accent-glow, color-mix(in srgb, var(--accent) 28%, transparent));
   opacity: 0;
   transform: scale(0.65);
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 .pi.k-rome {
   padding: 0;
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 38%, var(--rome-glass-border));
-  background: color-mix(in srgb, var(--rome-primary-solid) 24%, var(--surface-solid));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 3px 10px -4px rgb(82 36 58 / 28%);
+  border-color: color-mix(in srgb, var(--accent-line) 38%, var(--rome-glass-border));
+  background: color-mix(in srgb, var(--accent-soft) 24%, var(--surface-solid));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 3px 10px -4px var(--accent-glow, color-mix(in srgb, var(--accent) 28%, transparent));
 }
 .pi.k-brand {
   padding: calc(var(--s) * 0.13);
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 24%, var(--border-strong));
+  border-color: color-mix(in srgb, var(--accent-line) 24%, var(--border-strong));
   background: color-mix(in srgb, var(--surface-solid) 92%, var(--accent-soft));
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
-}
-:root[data-theme='dark'] .pi.k-brand {
-  background: rgb(255 247 251 / 92%);
-  border-color: rgb(255 214 230 / 45%);
 }
 .pi img {
   width: 100%;
@@ -113,7 +109,7 @@ const tile = computed(() => providerTile(props.provider))
   --state-color: var(--text-3);
   filter: grayscale(0.82) opacity(0.68);
   border-color: color-mix(in srgb, var(--text-3) 56%, var(--border-strong));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 2px 6px rgb(30 12 24 / 12%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 2px 6px var(--accent-glow, color-mix(in srgb, var(--accent) 12%, transparent));
 }
 .pi[data-state='error'] {
   --state-color: var(--red);

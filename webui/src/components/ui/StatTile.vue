@@ -96,7 +96,7 @@ function onKeyActivate(): void {
 .t-teal { --c: var(--teal); }
 .t-cyan { --c: var(--rome-primary-solid); }
 .t-indigo { --c: var(--indigo); }
-.t-pink { --c: var(--pink); }
+.t-pink { --c: var(--accent); }
 /* The label is never squeezed by the change: on a narrow tile the change wraps to its own line. */
 .head {
   display: flex;

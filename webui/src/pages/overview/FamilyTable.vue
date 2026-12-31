@@ -98,10 +98,10 @@ const rows = computed(() => {
             </td>
           </tr>
           <tr v-if="!ready">
-            <td colspan="12" class="dim l">加载中…</td>
+            <td colspan="12" class="dim empty-cell">加载中…</td>
           </tr>
           <tr v-if="ready && !rows.length">
-            <td colspan="12" class="dim l">暂无协议家族数据</td>
+            <td colspan="12" class="dim empty-cell">暂无协议家族数据</td>
           </tr>
         </tbody>
       </table>
@@ -127,7 +127,7 @@ const rows = computed(() => {
   border-radius: 999px;
   color: var(--text-2);
   background: color-mix(in srgb, var(--surface-raised) 86%, transparent);
-  box-shadow: 0 4px 12px -8px rgb(70 34 80 / 45%);
+  box-shadow: var(--shadow-sm);
   font-size: 11px;
   pointer-events: none;
 }
@@ -144,23 +144,23 @@ th {
   color: var(--text-3);
   text-align: right;
   white-space: nowrap;
-  background: color-mix(in srgb, var(--purple) 12%, var(--surface-sunken));
-  border-top: 1px solid color-mix(in srgb, var(--purple) 42%, var(--hairline));
-  border-bottom: 2px solid color-mix(in srgb, var(--purple) 46%, var(--hairline));
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--pink) 18%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 44%, var(--surface-sunken));
+  border-top: 1px solid color-mix(in srgb, var(--accent-line) 76%, var(--hairline));
+  border-bottom: 2px solid color-mix(in srgb, var(--accent-line) 84%, var(--hairline));
+  box-shadow: inset 0 -1px 0 var(--accent-line);
   font-variant-numeric: tabular-nums;
 }
 td {
   padding: 16px 12px;
   text-align: right;
   white-space: nowrap;
-  border-bottom: 1px solid color-mix(in srgb, var(--purple) 16%, var(--hairline));
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-line) 48%, var(--hairline));
   vertical-align: middle;
   transition: background .18s ease, color .18s ease;
   font-variant-numeric: tabular-nums;
 }
 tbody tr:hover td {
-  background: color-mix(in srgb, var(--surface-hover) 88%, var(--pink) 8%);
+  background: color-mix(in srgb, var(--surface-hover) 88%, var(--accent-soft));
 }
 tr:last-child td {
   border-bottom: 0;
@@ -177,16 +177,20 @@ td:last-child {
   padding-right: 20px;
 }
 tr.all td {
-  background: color-mix(in srgb, var(--purple) 10%, var(--surface-raised));
+  background: color-mix(in srgb, var(--accent-soft) 48%, var(--surface-raised));
 }
 .fam {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.fam div {
+.fam > div {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+}
+.fam :deep(.pi) {
+  align-self: center;
 }
 .fam b {
   font-weight: 650;
@@ -206,6 +210,10 @@ tr.all td {
 }
 .dim {
   color: var(--text-3);
+}
+.empty-cell {
+  padding: 40px 12px;
+  text-align: center;
 }
 .tops {
   display: flex;

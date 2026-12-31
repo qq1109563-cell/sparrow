@@ -176,13 +176,13 @@ async function remove(m: Mapping): Promise<void> {
   min-height: 32px;
   padding: 0 4px 0 10px;
   border-radius: 7px;
-  background: color-mix(in srgb, var(--pink) 7%, var(--fill-3));
+  background: color-mix(in srgb, var(--accent) 7%, var(--fill-3));
   border: 0.5px solid transparent;
   transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out);
 }
 .al:hover {
-  background: color-mix(in srgb, var(--pink) 13%, var(--surface));
-  border-color: color-mix(in srgb, var(--pink) 26%, var(--hairline));
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
+  border-color: var(--accent-line);
 }
 .al:focus-within {
   border-color: color-mix(in srgb, var(--accent) 42%, var(--hairline));

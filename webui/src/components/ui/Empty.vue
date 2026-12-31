@@ -50,7 +50,7 @@ defineProps<{ title: string; detail?: string }>()
   display: grid;
   place-items: center;
   margin-bottom: 0;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), 0 10px 26px color-mix(in srgb, var(--accent) 15%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 26px color-mix(in srgb, var(--accent) 15%, transparent);
   position: relative;
 }
 .nap-wrap::after {
@@ -67,8 +67,8 @@ defineProps<{ title: string; detail?: string }>()
   height: 28px;
 }
 :root[data-theme='dark'] .empty {
-  border-color: rgb(255 214 230 / 18%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 0 26px rgb(184 120 190 / 14%);
+  border-color: var(--rome-glass-border);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 0 26px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .nap-img {
   width: 100%;

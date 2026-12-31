@@ -12,6 +12,7 @@ import { goPage } from '@/links'
 import LbModeMenu from '@/components/LbModeMenu.vue'
 import BrandMark from './BrandMark.vue'
 import NotificationBell from './NotificationBell.vue'
+import PalettePicker from '@/components/PalettePicker.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 import Segmented from '@/components/ui/Segmented.vue'
 
@@ -98,6 +99,7 @@ function goDevices(): void {
         <kbd>{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
       </button>
       <NotificationBell />
+      <PalettePicker class="topbar-palette" mode="popover" align="right" compact />
       <div ref="menuRef" class="menu-wrap">
         <button class="avatar" :class="{ on: menuOpen }" aria-label="账户菜单" aria-haspopup="menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
           <UserRound class="avatar-ic" />
@@ -113,6 +115,10 @@ function goDevices(): void {
             <div class="menu-sec">
               <p class="menu-label"><Monitor /> 外观</p>
               <Segmented :model-value="ui.theme" :options="themeOptions" size="sm" @update:model-value="setTheme" />
+            </div>
+            <div class="menu-sec palette-sec">
+              <p class="menu-label">主题配色</p>
+              <PalettePicker mode="inline" compact />
             </div>
             <button class="menu-item" @click="goDevices"><MonitorSmartphone /> 登录设备</button>
             <button class="menu-item danger" @click="signOut"><LogOut /> 退出登录</button>
@@ -210,6 +216,14 @@ function goDevices(): void {
   flex: 1;
   min-width: 0;
 }
+.topbar-palette {
+  flex: 0 0 auto;
+}
+.topbar-palette :deep(.palette-trigger) {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 9px 0 7px;
+}
 .privacy {
   display: flex;
   align-items: center;
@@ -219,6 +233,8 @@ function goDevices(): void {
   border-radius: 999px;
   color: var(--text-2);
   font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
   background: var(--fill-2);
   box-shadow: inset 0 0 0 0.5px var(--border);
   transition: background 0.18s, color 0.18s, transform 0.18s var(--ease-out), box-shadow 0.18s;
@@ -227,8 +243,8 @@ function goDevices(): void {
   background: var(--fill);
 }
 .privacy.on {
-  color: var(--rome-primary-contrast);
-  background: var(--rome-primary-solid);
+  color: var(--text-inverse);
+  background: var(--accent);
   box-shadow: var(--glass-specular);
 }
 .privacy:active,
@@ -247,6 +263,8 @@ function goDevices(): void {
   height: 30px;
   padding: 0 7px 0 11px;
   border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
   background: color-mix(in srgb, var(--glass-bg) 72%, var(--fill-2));
   box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--glass-border);
   color: var(--text-2);
@@ -270,7 +288,8 @@ kbd {
   white-space: nowrap;
   padding: 1px 5px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--surface-raised));
+  background: color-mix(in srgb, var(--accent-soft) 82%, var(--surface-raised));
+  border: 1px solid var(--accent-line);
   font-size: 10.5px;
   color: var(--text-2);
 }
@@ -343,6 +362,12 @@ kbd {
   padding: 10px;
   border-bottom: 0.5px solid var(--hairline);
 }
+.palette-sec {
+  align-items: center;
+}
+.palette-sec :deep(.palette-picker) {
+  min-width: 0;
+}
 .menu-label {
   display: flex;
   align-items: center;
@@ -368,7 +393,8 @@ kbd {
   text-align: left;
 }
 .menu-item:hover {
-  background: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--fill-2));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--fill-2));
+  box-shadow: inset 0 0 0 1px var(--accent-line);
 }
 .menu-item.danger {
   color: var(--red);

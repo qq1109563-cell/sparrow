@@ -187,12 +187,12 @@ dd {
 .fam {
   border-color: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--glass-border));
   background: color-mix(in srgb, var(--rome-glass) 70%, var(--fill-3));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 14px 30px -24px rgb(74 60 110 / 48%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
   transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), border-color 0.2s;
 }
 .fam:hover {
   transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--rome-primary-solid) 30%, var(--glass-border));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 18px 34px -22px rgb(74 60 110 / 52%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-lg);
 }
 </style>

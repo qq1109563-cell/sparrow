@@ -61,7 +61,7 @@ const cells = computed(() => {
 i {
   min-width: 2px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--surface-sunken));
+  background: var(--track);
   transition: background 0.25s var(--ease-out), transform 0.2s var(--ease-spring);
 }
 i:hover {

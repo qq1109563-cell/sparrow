@@ -90,7 +90,7 @@ function onFieldKeydown(event: KeyboardEvent, multiline = false): void {
   outline: 0;
   border-radius: 16px;
   background: color-mix(in srgb, var(--surface-sunken) 72%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 34%, transparent), 0 1px 2px color-mix(in srgb, #4b2d52 7%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 42%, transparent), 0 1px 2px color-mix(in srgb, var(--text-1) 7%, transparent);
   font-size: 13px;
   transition: box-shadow 0.2s var(--ease-out), border-color 0.2s var(--ease-out), background 0.2s var(--ease-out);
 }
@@ -100,7 +100,7 @@ function onFieldKeydown(event: KeyboardEvent, multiline = false): void {
 .field:focus {
   border-color: color-mix(in srgb, var(--accent) 65%, transparent);
   background: color-mix(in srgb, var(--surface-sunken) 92%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 32%, transparent), 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 40%, transparent), 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .area {
   height: auto;

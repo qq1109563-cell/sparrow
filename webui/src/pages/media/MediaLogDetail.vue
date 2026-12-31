@@ -121,7 +121,7 @@ const rows = computed(() => {
       <div class="hero detail-hero">
         <Badge :tone="statusTone(data.status) === 'neutral' ? 'neutral' : statusTone(data.status)" dot>{{ statusLabel(data.status) }}</Badge>
         <Badge>{{ mediaLabel(data.mediaType) }}{{ actionLabel(data.action) }}</Badge>
-        <Badge tone="purple">{{ providerLabel(data.provider) }}</Badge>
+        <Badge tone="blue">{{ providerLabel(data.provider) }}</Badge>
         <span class="spacer" />
         <Btn size="sm" variant="ghost" icon title="刷新" @click="load"><RefreshCw /></Btn>
       </div>
@@ -265,7 +265,7 @@ const rows = computed(() => {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--accent), var(--purple));
+  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
   transition: width 0.6s var(--ease-out);
 }
 .links {
@@ -527,7 +527,7 @@ figcaption {
 .links,
 .art {
   border-color: color-mix(in srgb, var(--accent) 12%, var(--border));
-  box-shadow: var(--glass-specular), 0 18px 38px -34px rgb(82 36 58 / 48%);
+  box-shadow: var(--glass-specular), 0 18px 38px -34px var(--accent-glow, color-mix(in srgb, var(--accent) 48%, transparent));
 }
 .art {
   position: relative;

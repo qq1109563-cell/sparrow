@@ -214,11 +214,8 @@ dd {
   color: var(--text-3);
 }
 .d .subject, .d .json { background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft) 22%); }
-.hero { border-color: color-mix(in srgb, #d8a5bb 48%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--surface-raised) 84%, #ffe8f0 16%), color-mix(in srgb, var(--surface-raised) 92%, #eadcf0 8%)); }
-:root[data-theme='dark'] .hero { background: linear-gradient(135deg, #3b2548, #2b1d38); }
-.ic { color: #bd356b; background: #ffe1ec; }
-:root[data-theme='dark'] .ic { color: #ffabc8; background: #5a304f; }
+.hero { border-color: color-mix(in srgb, var(--accent-line) 78%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--surface-raised) 84%, var(--accent-soft) 16%), color-mix(in srgb, var(--surface-raised) 92%, var(--accent-soft) 8%)); }
+.ic { color: var(--accent); background: var(--accent-soft); }
 .kv { border-color: color-mix(in srgb, var(--border) 74%, var(--accent)); background: color-mix(in srgb, var(--surface-raised) 80%, var(--accent-soft) 20%); }
-.json { border-color: #72527b; background: #fff5f7 !important; color: #241a30; box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%); }
-:root[data-theme='dark'] .json { background: #1b1525 !important; color: #f5eefa; border-color: #8f6aa0; box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%); }
+.json { border-color: var(--accent-line); background: color-mix(in srgb, var(--surface-sunken) 86%, var(--accent-soft) 14%) !important; color: var(--text); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent); }
 </style>

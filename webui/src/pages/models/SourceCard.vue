@@ -146,12 +146,12 @@ const diffs = computed(() => {
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--glass-bg) 78%, var(--fill-3));
   border: 0.5px solid var(--hairline);
-  box-shadow: var(--glass-specular), 0 5px 16px color-mix(in srgb, var(--purple) 10%, transparent);
+  box-shadow: var(--glass-specular), 0 5px 16px var(--accent-glow, color-mix(in srgb, var(--accent) 10%, transparent));
   transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.18s var(--ease-out);
 }
 .src:hover {
-  background: color-mix(in srgb, var(--pink) 9%, var(--glass-bg));
-  border-color: color-mix(in srgb, var(--pink) 30%, var(--hairline));
+  background: color-mix(in srgb, var(--accent) 9%, var(--glass-bg));
+  border-color: var(--accent-line);
   transform: translateY(-1px);
 }
 .src.movable {
@@ -200,7 +200,7 @@ const diffs = computed(() => {
 }
 :root[data-theme='dark'] .avatar {
   border-color: color-mix(in srgb, var(--accent) 34%, var(--hairline));
-  background: color-mix(in srgb, var(--accent-soft) 82%, #17151f);
+  background: color-mix(in srgb, var(--accent-soft) 82%, var(--surface-sunken));
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 16%, transparent);
 }
 .state-badge {
@@ -282,7 +282,7 @@ const diffs = computed(() => {
   color: var(--text-3);
 }
 .rate {
-  color: var(--purple);
+  color: var(--accent);
 }
 .diffs {
   display: flex;

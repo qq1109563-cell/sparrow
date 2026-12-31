@@ -384,8 +384,7 @@ const selected = computed(() => (inspector.open && inspector.key.startsWith('sea
     color: var(--text-3);
   }
 }
-.act-grid :deep(.card) { border-color: color-mix(in srgb, #d8a5bb 40%, var(--border)); background: color-mix(in srgb, var(--rome-glass, var(--surface)) 88%, #fff1f6 12%); }
-:root[data-theme='dark'] .act-grid :deep(.card) { background: color-mix(in srgb, #2f203c 88%, #5b3658 12%); }
+.act-grid :deep(.card) { border-color: color-mix(in srgb, var(--accent-line) 72%, var(--border)); background: color-mix(in srgb, var(--rome-glass, var(--surface)) 88%, var(--accent-soft) 12%); }
 .act-grid .sum { border-color: color-mix(in srgb, var(--border) 74%, var(--accent)); background: color-mix(in srgb, var(--surface-raised) 74%, var(--accent-soft) 26%); }
 .act-grid .srow, .act-grid .lrow { border-color: color-mix(in srgb, var(--border) 74%, var(--accent) 26%); background: color-mix(in srgb, var(--surface-raised) 76%, var(--accent-soft) 24%); }
 .act-grid .srow:hover, .act-grid .srow.on, .act-grid .lrow:hover, .act-grid .lrow.sel { border-color: color-mix(in srgb, var(--accent) 56%, var(--border)); background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface-raised)); }

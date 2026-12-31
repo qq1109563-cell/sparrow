@@ -313,7 +313,7 @@ const stepStates = computed(() => [
   border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 14%, var(--border));
   border-radius: 18px;
   background: color-mix(in srgb, var(--rome-glass) 62%, var(--surface));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 8%, transparent), 0 10px 24px -22px rgb(37 17 54 / 70%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 8%, transparent), 0 10px 24px -22px var(--accent-glow, color-mix(in srgb, var(--accent) 55%, transparent));
 }
 .flow-head {
   display: flex;

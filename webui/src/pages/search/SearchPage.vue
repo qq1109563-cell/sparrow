@@ -439,7 +439,7 @@ onMounted(() => {
 .spotlight-count { flex-shrink: 0; padding-inline: 4px; color: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .spotlight-clear { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 999px; color: var(--text-3); }
 .spotlight-clear:hover { color: var(--accent); background: var(--accent-soft); }
-.spotlight-clear:focus-visible, .brow:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.spotlight-clear:focus-visible, .brow:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 .spotlight-clear svg { width: 15px; height: 15px; }
 .pad {
   display: flex;
@@ -603,10 +603,8 @@ onMounted(() => {
     margin-left: 4px;
   }
 }
-.spotlight-search { border-color: color-mix(in srgb, #d8a5bb 54%, var(--border)); background: color-mix(in srgb, var(--surface-raised) 82%, #ffe8f0 18%); box-shadow: 0 16px 34px rgb(105 48 82 / 10%), inset 0 1px 0 rgb(255 255 255 / 68%); }
-:root[data-theme='dark'] .spotlight-search { background: color-mix(in srgb, #33233f 86%, #6d3e62 14%); box-shadow: 0 16px 34px rgb(8 2 16 / 34%), inset 0 1px 0 rgb(255 255 255 / 10%); }
-.spotlight-icon { color: #bd356b; }
-:root[data-theme='dark'] .spotlight-icon { color: #ffabc8; }
+.spotlight-search { border-color: color-mix(in srgb, var(--accent-line) 78%, var(--border)); background: color-mix(in srgb, var(--surface-raised) 82%, var(--accent-soft) 18%); box-shadow: 0 16px 34px -24px var(--accent-glow, color-mix(in srgb, var(--accent) 42%, transparent)), inset 0 1px 0 color-mix(in srgb, #fff 68%, transparent); }
+.spotlight-icon { color: var(--accent); }
 .brow { border-color: color-mix(in srgb, var(--border) 66%, var(--accent) 34%); background: color-mix(in srgb, var(--surface-raised) 82%, var(--accent-soft) 18%); }
 .brow:hover, .brow.sel { border-color: color-mix(in srgb, var(--accent) 58%, var(--border)); background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface-raised)); }
 .pos { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 78%, transparent); font-weight: 700; }

@@ -403,7 +403,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
       <p class="name mono">{{ id }}</p>
       <div class="badges">
         <template v-if="model">
-          <Badge tone="purple">{{ KIND_LABEL[model.identity.type] }}</Badge>
+          <Badge tone="pink">{{ KIND_LABEL[model.identity.type] }}</Badge>
           <Badge v-if="status" :tone="status.tone" dot>{{ status.label }}</Badge>
           <Badge v-if="model.visible === false" tone="orange">已对下游隐藏</Badge>
           <Badge v-if="isCompression" tone="teal">压缩模型</Badge>
@@ -607,7 +607,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   border: 0.5px solid var(--hairline);
   border-radius: 21px;
   background: color-mix(in srgb, var(--glass-bg) 86%, transparent);
-  box-shadow: var(--glass-specular), 0 6px 20px color-mix(in srgb, var(--purple) 12%, transparent);
+  box-shadow: var(--glass-specular), 0 6px 20px var(--accent-glow, color-mix(in srgb, var(--accent) 12%, transparent));
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
@@ -625,7 +625,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
 }
 .rate {
   font-size: 11.5px;
-  color: var(--purple);
+  color: var(--accent);
 }
 .alias-note,
 .notice {
@@ -669,7 +669,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   border: 0.5px solid var(--hairline);
   border-radius: 20px;
   background: color-mix(in srgb, var(--glass-bg) 86%, transparent);
-  box-shadow: var(--glass-specular), 0 6px 20px color-mix(in srgb, var(--purple) 11%, transparent);
+  box-shadow: var(--glass-specular), 0 6px 20px var(--accent-glow, color-mix(in srgb, var(--accent) 11%, transparent));
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
@@ -713,7 +713,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   border: 0.5px solid var(--hairline);
   border-radius: 20px;
   background: color-mix(in srgb, var(--glass-bg) 84%, transparent);
-  box-shadow: var(--glass-specular), 0 5px 18px color-mix(in srgb, var(--purple) 10%, transparent);
+  box-shadow: var(--glass-specular), 0 5px 18px var(--accent-glow, color-mix(in srgb, var(--accent) 10%, transparent));
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
@@ -722,7 +722,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   padding-inline: 8px;
   margin-inline: -8px;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--purple) 10%, transparent);
+  background: var(--accent-glow, color-mix(in srgb, var(--accent) 10%, transparent));
 }
 .d :deep(.ds .t) {
   font-size: 13px;
@@ -840,7 +840,7 @@ dd {
 :root[data-theme='dark'] .state,
 :root[data-theme='dark'] .d :deep(.ds) {
   border-color: color-mix(in srgb, var(--hairline) 88%, white 8%);
-  background: color-mix(in srgb, var(--glass-bg) 94%, #15131d);
+  background: color-mix(in srgb, var(--glass-bg) 94%, var(--surface-sunken));
 }
 
 @media (max-width: 560px) {

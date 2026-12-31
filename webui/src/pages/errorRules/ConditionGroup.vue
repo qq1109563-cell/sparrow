@@ -100,7 +100,7 @@ function removeAt(i: number): void {
   background: color-mix(in srgb, var(--accent) 4%, transparent);
 }
 .grp.d2 {
-  background: color-mix(in srgb, var(--purple) 5%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 28%, transparent);
 }
 .g-head {
   display: flex;
@@ -149,7 +149,7 @@ function removeAt(i: number): void {
   letter-spacing: 0.04em;
 }
 .grp.any > .items > .joiner span {
-  color: var(--purple);
+  color: var(--accent);
 }
 .g-foot {
   display: flex;
@@ -168,28 +168,28 @@ function removeAt(i: number): void {
   height: 13px;
 }
 .items { position: relative; padding-left: 12px; }
-.items::before { content: ''; position: absolute; left: 3px; top: 12px; bottom: 12px; width: 1px; border-radius: 999px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 72%, transparent), color-mix(in srgb, var(--purple) 68%, transparent), color-mix(in srgb, var(--teal) 62%, transparent)); opacity: .7; }
+.items::before { content: ''; position: absolute; left: 3px; top: 12px; bottom: 12px; width: 1px; border-radius: 999px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 72%, transparent), var(--accent-line), color-mix(in srgb, var(--teal) 62%, transparent)); opacity: .7; }
 .items > .cond, .items > .grp { position: relative; }
-.items > .cond::before, .items > .grp::before { content: ''; position: absolute; left: -9px; top: 16px; width: 9px; height: 1px; background: color-mix(in srgb, var(--purple) 62%, transparent); }
+.items > .cond::before, .items > .grp::before { content: ''; position: absolute; left: -9px; top: 16px; width: 9px; height: 1px; background: var(--accent-line); }
 .joiner { position: relative; z-index: 1; height: 20px; padding-left: 0; }
-.joiner::before { content: ''; position: absolute; left: -9px; right: 0; top: 50%; height: 1px; background: color-mix(in srgb, var(--purple) 46%, transparent); }
-.joiner span { position: relative; z-index: 1; min-width: 25px; padding: 2px 7px; border: 0.5px solid color-mix(in srgb, var(--purple) 36%, var(--hairline)); border-radius: 999px; background: var(--glass-bg, var(--surface-raised)); color: var(--purple); text-align: center; box-shadow: 0 2px 8px color-mix(in srgb, var(--purple) 12%, transparent); }
-.grp.any > .items > .joiner span { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 36%, var(--hairline)); }
+.joiner::before { content: ''; position: absolute; left: -9px; right: 0; top: 50%; height: 1px; background: var(--accent-line); }
+.joiner span { position: relative; z-index: 1; min-width: 25px; padding: 2px 7px; border: 0.5px solid var(--accent-line); border-radius: 999px; background: var(--glass-bg, var(--surface-raised)); color: var(--accent); text-align: center; box-shadow: 0 2px 8px var(--accent-glow, color-mix(in srgb, var(--accent) 12%, transparent)); }
+.grp.any > .items > .joiner span { color: var(--accent); border-color: var(--accent-line); }
 :root[data-theme='dark'] .grp.d1,
 :root[data-theme='dark'] .grp.d2 {
   border-color: color-mix(in srgb, var(--accent) 42%, var(--hairline));
   background: color-mix(in srgb, var(--accent) 10%, var(--surface-raised));
 }
 :root[data-theme='dark'] .grp.d2 {
-  border-color: color-mix(in srgb, var(--purple) 48%, var(--hairline));
-  background: color-mix(in srgb, var(--purple) 12%, var(--surface-raised));
+  border-color: color-mix(in srgb, var(--accent-line) 80%, var(--hairline));
+  background: color-mix(in srgb, var(--accent-soft) 38%, var(--surface-raised));
 }
 :root[data-theme='dark'] .joiner::before {
-  background: color-mix(in srgb, var(--purple) 68%, var(--hairline));
+  background: color-mix(in srgb, var(--accent-line) 88%, var(--hairline));
 }
 :root[data-theme='dark'] .joiner span {
-  background: color-mix(in srgb, var(--surface-raised) 86%, var(--purple) 14%);
-  border-color: color-mix(in srgb, var(--purple) 54%, var(--hairline));
+  background: color-mix(in srgb, var(--surface-raised) 86%, var(--accent-soft) 14%);
+  border-color: color-mix(in srgb, var(--accent-line) 92%, var(--hairline));
   box-shadow: 0 3px 10px rgb(0 0 0 / 22%);
 }
 @media (max-width: 560px) {

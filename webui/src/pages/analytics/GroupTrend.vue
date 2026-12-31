@@ -5,6 +5,7 @@ import { api, type Schemas } from '@/api/client'
 import { axisNumber, clock, compact, dayLabel, integer, ms, pctValue, TICKS_PER_USD, usd } from '@/utils/format'
 import { errorTitle } from '@/utils/errors'
 import { goLogs } from '@/links'
+import { ui } from '@/stores/ui'
 import { axisBase, chartColors, tooltipBase } from '@/components/charts/palette'
 import Card from '@/components/ui/Card.vue'
 import EChart from '@/components/charts/EChart.vue'
@@ -130,9 +131,20 @@ function seriesName(s: TimeSeries): string {
   return entityName(group.value, s.key)
 }
 
-const colors = computed(() => chartColors().series)
+function cssColor(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+}
+
+const chartPalette = computed(() => {
+  void ui.palette
+  const c = chartColors()
+  const primary = cssColor('--chart-primary', cssColor('--accent', c.pink || c.series[0]))
+  return { ...c, series: [primary, ...c.series.slice(1)] }
+})
+const colors = computed(() => chartPalette.value.series)
 function colorOf(i: number, key: string): string {
-  return key === '__other__' ? chartColors().axis : colors.value[i % colors.value.length]
+  return key === '__other__' ? chartPalette.value.axis : colors.value[i % colors.value.length]
 }
 
 /** One legend entry per series with its window total (or average for ratio metrics). */
@@ -155,7 +167,7 @@ const legend = computed(() =>
 )
 
 const option = computed(() => {
-  const c = chartColors()
+  const c = chartPalette.value
   const base = axisBase(c)
   const all = data.value?.series || []
   const x = (all[0]?.points || []).map((p) => label(p.t))

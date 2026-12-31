@@ -129,7 +129,7 @@ onMounted(() => {
           <button v-for="g in visibleGroups" :key="g.groupId" type="button" class="item" :class="{ selected: selected === `pgroup:${g.groupId}` }" @click="openProxy('group', g.groupId)">
             <div class="i-top">
               <span class="name mono truncate">{{ g.name }}</span>
-              <Badge tone="purple">{{ g.members.length }} 个成员</Badge>
+              <Badge class="group-badge" tone="neutral">{{ g.members.length }} 个成员</Badge>
               <span class="health" :class="g.runtimeStats.requests && g.runtimeStats.failures / g.runtimeStats.requests > 0.05 ? 'warn' : 'good'"><span class="health-dot" />{{ g.runtimeStats.requests ? '运行中' : '待使用' }}</span>
               <span class="grow" />
               <span v-if="g.runtimeStats.requests" class="rate num" :class="g.runtimeStats.failures / g.runtimeStats.requests > 0.05 ? 'c-orange' : 'c-green'">
@@ -327,6 +327,12 @@ onMounted(() => {
   width: 16px;
   height: 16px;
   color: var(--orange);
+}
+.group-badge {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  box-shadow: inset 0 1px 0 var(--accent-line);
 }
 @container (max-width: 980px) {
   .split {

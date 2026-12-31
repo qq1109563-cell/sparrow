@@ -162,7 +162,7 @@ async function select(c: Record<string, unknown>): Promise<void> {
 }
 
 
-/* Rome glass alignment: project choices use a consistent pink focus edge. */
+/* Rome glass alignment: project choices use a consistent accent focus edge. */
 :deep(.faint),
 .faint { color: var(--text-2); }
 :deep(.modal) { border-color: color-mix(in srgb, var(--accent) 24%, var(--glass-border)); }

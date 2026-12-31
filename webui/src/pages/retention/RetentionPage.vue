@@ -137,7 +137,7 @@ const storageSegments = computed(() => {
   return savedBodies
     ? [
         { key: 'requests', label: '请求日志', width: 52, color: 'blue' },
-        { key: 'bodies', label: '完整正文', width: 28, color: 'purple' },
+        { key: 'bodies', label: '完整正文', width: 28, color: 'accent' },
         { key: 'index', label: '索引与统计', width: 20, color: 'mint' },
       ]
     : [
@@ -334,7 +334,7 @@ const storageSegments = computed(() => {
   border-radius: 4px 999px 999px 4px;
 }
 .storage-segment.is-blue { background: var(--blue); }
-.storage-segment.is-purple { background: var(--purple); }
+.storage-segment.is-accent { background: var(--accent); }
 .storage-segment.is-mint { background: var(--green); }
 .storage-legend {
   display: flex;
@@ -354,7 +354,7 @@ const storageSegments = computed(() => {
   border-radius: 50%;
 }
 .dot-blue { background: var(--blue); }
-.dot-purple { background: var(--purple); }
+.dot-accent { background: var(--accent); }
 .dot-mint { background: var(--green); }
 .kv {
   display: flex;
@@ -441,8 +441,8 @@ const storageSegments = computed(() => {
   background: color-mix(in srgb, var(--blue) 14%, transparent);
 }
 .policy-icon.bodies {
-  color: var(--purple);
-  background: color-mix(in srgb, var(--purple) 14%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 64%, transparent);
 }
 .policy-summary {
   color: var(--text-3);

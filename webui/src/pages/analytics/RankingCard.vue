@@ -334,7 +334,7 @@ function viewLogs(r: Row): void {
   border-radius: 7px;
   background: color-mix(in srgb, var(--fill-2) 76%, transparent);
 }
-.rank-1 { color: var(--rome-primary-solid); background: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--fill-2)); }
+.rank-1 { color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 62%, var(--fill-2)); }
 .rank-2 { color: var(--purple); background: color-mix(in srgb, var(--purple) 14%, var(--fill-2)); }
 .rank-3 { color: var(--teal); background: color-mix(in srgb, var(--teal) 14%, var(--fill-2)); }
 .nm {
@@ -366,8 +366,8 @@ function viewLogs(r: Row): void {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--rome-primary-solid), var(--teal));
-  box-shadow: 0 0 8px color-mix(in srgb, var(--rome-primary-solid) 30%, transparent);
+  background: linear-gradient(90deg, var(--chart-primary, var(--accent)), var(--teal));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--chart-primary, var(--accent)) 30%, transparent);
   transition: width 0.4s var(--ease-out);
 }
 .num {
@@ -468,19 +468,17 @@ function viewLogs(r: Row): void {
 }
 
 .table {
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--glass-border));
-  background: color-mix(in srgb, var(--rome-glass) 58%, var(--surface-sunken));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
+  border-color: color-mix(in srgb, var(--accent-line) 54%, var(--glass-border));
+  background: color-mix(in srgb, var(--glass-bg) 58%, var(--surface-sunken));
+  box-shadow: var(--glass-specular), var(--shadow-sm);
 }
 .head {
   height: 36px;
-  background: color-mix(in srgb, var(--rome-primary-solid) 7%, var(--fill-3));
-  border-bottom-color: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 22%, var(--fill-3));
+  border-bottom-color: color-mix(in srgb, var(--accent-line) 70%, var(--border));
 }
 .row { min-height: 52px; }
-.row:hover { background: color-mix(in srgb, var(--rome-primary-solid) 9%, var(--fill-3)); }
-.row.open { background: color-mix(in srgb, var(--rome-primary-solid) 11%, var(--fill-3)); }
-.bar { height: 4px; background: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--fill-2)); }
-.bar i { background: linear-gradient(90deg, #ee4480, #a48be0, #4f9fd6); }
-:root[data-theme='dark'] .bar i { background: linear-gradient(90deg, #ff7aa8, #b9a3f0, #74b8e6); }
+.row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--fill-3)); }
+.row.open { background: color-mix(in srgb, var(--accent-soft) 68%, var(--fill-3)); }
+.bar { height: 4px; background: color-mix(in srgb, var(--accent-soft) 38%, var(--fill-2)); }
 </style>

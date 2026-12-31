@@ -142,7 +142,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
         :sub="m ? `总耗时 ${ms(m.averageTotalMilliseconds)} · 连接 ${ms(m.averageConnectMilliseconds)}` : ''" :spark="sparks.firstToken" :delta="change.firstToken" />
       <StatTile label="生成速度" :icon="Zap" tone="indigo" :loading="!ov.ready" :value="m ? tpsText(m.averageTokensPerSecond) : null"
         :sub="m ? `峰值 ${tpsText(m.maximumTokensPerSecond)} · 最低 ${tpsText(m.minimumTokensPerSecond)}` : ''" :spark="sparks.tps" :delta="change.tps" />
-      <StatTile label="当前负载" :icon="Activity" tone="pink" :value="integer(perMinute)" unit="次/分"
+      <StatTile label="当前负载" :icon="Activity" tone="blue" :value="integer(perMinute)" unit="次/分"
         :sub="`进行中 ${live.inFlight.size} · 排队 ${waiting}`" :spark="minuteSpark" @click="goPage('/live')" />
     </section>
 
@@ -215,7 +215,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   border: 1px solid var(--rome-glass-border);
   border-radius: 16px;
   background: color-mix(in srgb, var(--rome-glass) 88%, transparent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 28px -24px rgb(74 60 110 / 52%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 28px -24px color-mix(in srgb, var(--purple) 42%, transparent);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }

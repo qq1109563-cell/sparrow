@@ -30,14 +30,14 @@ function open(): void {
   white-space: nowrap;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--rome-glass));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--rome-glass));
   color: var(--accent);
   text-align: left;
   transition: background 0.2s var(--ease-out), border-color 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.18s var(--ease-spring);
 }
 .lnk:hover {
   border-color: var(--rome-glass-highlight);
-  background: color-mix(in srgb, var(--rome-primary-solid) 24%, var(--rome-glass));
+  background: color-mix(in srgb, var(--accent-soft) 88%, var(--rome-glass));
 }
 .lnk:active {
   transform: scale(0.96);

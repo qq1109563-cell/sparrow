@@ -48,9 +48,9 @@ const inputType = computed(() => (props.type === 'password' && !reveal.value ? '
   cursor: text;
 }
 .wrap:hover {
-  box-shadow: inset 0 0 0 0.85px color-mix(in srgb, var(--rome-primary-solid) 52%, var(--border-strong)),
+  box-shadow: inset 0 0 0 0.85px color-mix(in srgb, var(--accent-line) 78%, var(--border-strong)),
     inset 0 1px 0 color-mix(in srgb, white 34%, transparent),
-    0 3px 8px color-mix(in srgb, var(--rome-primary-solid) 10%, transparent);
+    0 3px 8px color-mix(in srgb, var(--accent-line) 32%, transparent);
 }
 .wrap.disabled {
   cursor: not-allowed;
@@ -84,8 +84,8 @@ input::placeholder {
   transition: color 0.15s var(--ease-out), background 0.15s var(--ease-out);
 }
 .icon:hover {
-  color: var(--rome-primary-solid);
-  background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--accent-soft));
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 .icon svg {
   width: 13px;

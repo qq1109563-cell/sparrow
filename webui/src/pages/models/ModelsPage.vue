@@ -383,7 +383,7 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   border: 0.5px solid var(--hairline);
   border-radius: 18px;
   background: color-mix(in srgb, var(--glass-bg) 82%, transparent);
-  box-shadow: var(--glass-specular), 0 3px 14px color-mix(in srgb, var(--purple) 10%, transparent);
+  box-shadow: var(--glass-specular), 0 3px 14px var(--accent-glow, color-mix(in srgb, var(--accent) 10%, transparent));
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
@@ -422,7 +422,7 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 }
 .models-page :deep(.seg .thumb) {
   border-radius: 999px;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--purple) 18%, transparent), inset 0 0 0 0.5px var(--hairline);
+  box-shadow: 0 1px 3px var(--accent-glow, color-mix(in srgb, var(--accent) 18%, transparent)), inset 0 0 0 0.5px var(--hairline);
 }
 .models-page :deep(.seg button) {
   min-height: 27px;
@@ -498,7 +498,7 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   container-type: inline-size;
   border-radius: 22px;
   background: color-mix(in srgb, var(--glass-bg) 84%, transparent);
-  box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--hairline), 0 10px 32px color-mix(in srgb, var(--purple) 12%, transparent);
+  box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--hairline), 0 10px 32px var(--accent-glow, color-mix(in srgb, var(--accent) 12%, transparent));
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   overflow: hidden;
@@ -520,8 +520,8 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   color: var(--text-3);
   border-bottom: 0.5px solid var(--hairline);
   letter-spacing: 0.01em;
-  background: color-mix(in srgb, var(--purple) 18%, var(--glass-bg));
-  color: color-mix(in srgb, var(--text) 82%, var(--purple));
+  background: color-mix(in srgb, var(--accent) 18%, var(--glass-bg));
+  color: color-mix(in srgb, var(--text) 82%, var(--accent));
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 30%, transparent);
 }
 .head .c-check { grid-area: check; display: flex; }

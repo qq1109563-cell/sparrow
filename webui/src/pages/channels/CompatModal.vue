@@ -167,9 +167,9 @@ async function save(): Promise<void> {
   gap: 9px;
   margin-bottom: 12px;
   padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 28%, var(--hairline));
+  border: 1px solid var(--accent-line);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--rome-glass));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--rome-glass));
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
 }
 .intro-mark {
@@ -180,7 +180,7 @@ async function save(): Promise<void> {
   flex: 0 0 auto;
   border-radius: 50%;
   color: var(--accent);
-  background: color-mix(in srgb, var(--rome-primary-solid) 28%, var(--rome-glass));
+  background: color-mix(in srgb, var(--accent-soft) 82%, var(--rome-glass));
   font-size: 12px;
   font-weight: 700;
 }
@@ -197,7 +197,7 @@ async function save(): Promise<void> {
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 78%, var(--hairline));
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--rome-glass) 92%, transparent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px color-mix(in srgb, var(--rome-primary-solid) 10%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px color-mix(in srgb, var(--accent) 10%, transparent);
   backdrop-filter: var(--glass-blur);
 }
 .feat + .feat {

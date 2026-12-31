@@ -299,7 +299,7 @@ const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
         <ol v-else class="top">
           <li v-for="(a, i) in summary.topAccounts" :key="a.accountKey">
             <span class="rk mono">{{ i + 1 }}</span>
-            <Badge :tone="a.provider === 'xai' ? 'purple' : 'teal'">{{ providerLabel(a.provider) }}</Badge>
+            <Badge :tone="a.provider === 'xai' ? 'blue' : 'teal'">{{ providerLabel(a.provider) }}</Badge>
             <button type="button" class="lk truncate" :title="a.accountKey" @click="openAccount(a.accountKey, a.accountEmail || undefined)">
               {{ a.accountEmail || a.accountKey }}
             </button>
@@ -679,7 +679,7 @@ button.chip:hover {
 .media-top-card,
 .table {
   border-color: color-mix(in srgb, var(--accent) 12%, var(--border));
-  box-shadow: var(--glass-specular), 0 20px 48px -42px rgb(82 36 58 / 48%);
+  box-shadow: var(--glass-specular), 0 20px 48px -42px var(--accent-glow, color-mix(in srgb, var(--accent) 48%, transparent));
 }
 .kind,
 .chip {

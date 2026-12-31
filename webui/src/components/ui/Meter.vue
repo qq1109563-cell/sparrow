@@ -37,7 +37,7 @@ const tone = computed(() => {
   display: block;
   height: 100%;
   border-radius: inherit;
-  box-shadow: inset 0 0.5px 0 var(--rome-glass-highlight), 0 0 8px color-mix(in srgb, var(--rome-primary-solid) 20%, transparent);
+  box-shadow: inset 0 0.5px 0 var(--rome-glass-highlight), 0 0 8px color-mix(in srgb, var(--chart-primary, var(--accent)) 20%, transparent);
   transition: width 0.65s var(--ease-out), background 0.25s var(--ease-out);
 }
 .meter span::after {
@@ -49,7 +49,7 @@ const tone = computed(() => {
   border-radius: inherit;
   background: linear-gradient(90deg, transparent, var(--rome-glass-highlight));
 }
-.ok span { background: linear-gradient(90deg, var(--teal), var(--rome-primary-solid)); }
+.ok span { background: var(--green); }
 .left span { background: var(--green); }
 .warn span { background: linear-gradient(90deg, var(--yellow), var(--orange)); }
 .danger span { background: linear-gradient(90deg, var(--orange), var(--red)); }

@@ -67,8 +67,9 @@ onBeforeUnmount(() => window.clearInterval(timer))
   padding: 9px 14px;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-pill, 999px);
-  color: var(--rome-primary-contrast);
-  background: var(--rome-primary-solid);
+  color: var(--text-inverse);
+  background: var(--accent);
+  border-color: var(--accent-line);
   box-shadow: var(--glass-specular), var(--shadow-md);
   transform: translate(-50%, -180%);
   transition: transform 0.2s var(--ease-out);
@@ -82,7 +83,12 @@ onBeforeUnmount(() => window.clearInterval(timer))
   z-index: -1;
   pointer-events: none;
   background-color: var(--bg);
-  background-image: var(--rome-scene);
+  background-image:
+    radial-gradient(ellipse 46% 42% at 8% 8%, var(--bg-glow-1, transparent), transparent 72%),
+    radial-gradient(ellipse 42% 46% at 92% 12%, var(--bg-glow-2, transparent), transparent 74%),
+    radial-gradient(ellipse 54% 42% at 50% 96%, var(--bg-glow-3, transparent), transparent 78%),
+    var(--rome-scene),
+    var(--bg-gradient);
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;

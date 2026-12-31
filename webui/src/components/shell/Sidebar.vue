@@ -224,8 +224,8 @@ const pulse = computed(() => {
   padding: 0;
 }
 .item:hover {
-  background: color-mix(in srgb, var(--rome-primary-solid) 22%, transparent);
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 24%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 76%, transparent);
+  border-color: var(--accent-line);
   transform: translateX(2px);
 }
 .item:focus-visible {
@@ -237,7 +237,7 @@ const pulse = computed(() => {
   border-color: transparent;
   color: var(--rome-primary-contrast);
   font-weight: 650;
-  box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--rome-primary-solid) 55%, transparent);
+  box-shadow: 0 8px 18px -12px var(--accent-glow, color-mix(in srgb, var(--accent) 55%, transparent));
 }
 .item.on .ic {
   color: var(--rome-primary-contrast) !important;
@@ -310,12 +310,12 @@ const pulse = computed(() => {
   transition: transform 0.24s var(--ease-spring), border-color 0.2s ease, background 0.2s ease;
 }
 .rail-dot:hover {
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 42%, var(--rome-glass-border));
-  background: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--rome-glass));
+  border-color: color-mix(in srgb, var(--accent-line) 72%, var(--rome-glass-border));
+  background: color-mix(in srgb, var(--accent-soft) 64%, var(--rome-glass));
   transform: translateY(-1px);
 }
 .rail-dot:focus-visible {
-  outline: 2px solid var(--rome-title);
+  outline: 2px solid var(--accent-line);
   outline-offset: 3px;
 }
 .status-card {
@@ -338,15 +338,15 @@ const pulse = computed(() => {
     transform 0.3s var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
 }
 .status-card:hover {
-  background: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--rome-glass));
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 28%, var(--rome-glass-border));
+  background: color-mix(in srgb, var(--accent-soft) 58%, var(--rome-glass));
+  border-color: color-mix(in srgb, var(--accent-line) 82%, var(--rome-glass-border));
   box-shadow:
     inset 0 1px 0 var(--rome-glass-highlight),
     var(--shadow-lg);
   transform: translateY(-1px);
 }
 .status-card:focus-visible {
-  outline: 2px solid var(--rome-title);
+  outline: 2px solid var(--accent-line);
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -395,11 +395,11 @@ const pulse = computed(() => {
   border-radius: var(--radius-md, 10px);
   font-size: 10.5px;
   color: var(--text-2);
-  background: color-mix(in srgb, var(--rome-primary-solid) 8%, var(--rome-glass));
+  background: color-mix(in srgb, var(--accent-soft) 52%, var(--rome-glass));
 }
 .sc-ver:hover {
-  color: var(--rome-primary-contrast);
-  background: color-mix(in srgb, var(--rome-primary-solid) 28%, transparent);
+  color: var(--text-inverse);
+  background: var(--accent);
 }
 .sc-new {
   position: absolute;

@@ -31,7 +31,7 @@ withDefaults(
   color: var(--tone);
   background: color-mix(in srgb, var(--tone) 14%, transparent);
   border: 0.5px solid color-mix(in srgb, var(--tone) 28%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  box-shadow: var(--glass-specular);
   -webkit-backdrop-filter: blur(14px) saturate(150%);
   backdrop-filter: blur(14px) saturate(150%);
 }
@@ -53,20 +53,12 @@ withDefaults(
   background: color-mix(in srgb, var(--fill-2) 90%, transparent);
   border-color: var(--border);
 }
-.t-blue { --tone: #1d5f91; }
-.t-green { --tone: #096451; }
-.t-orange { --tone: #874600; }
-.t-red { --tone: #a51f3c; }
-.t-purple { --tone: #5a3d91; }
-.t-teal { --tone: #0e665f; }
-.t-yellow { --tone: #6c5000; }
-.t-pink { --tone: #9d2857; }
-:root[data-theme='dark'] .t-blue { --tone: #9cd2f2; }
-:root[data-theme='dark'] .t-green { --tone: #7be0c9; }
-:root[data-theme='dark'] .t-orange { --tone: #ffd17e; }
-:root[data-theme='dark'] .t-red { --tone: #ffabb4; }
-:root[data-theme='dark'] .t-purple { --tone: #d0bfff; }
-:root[data-theme='dark'] .t-teal { --tone: #8be0d3; }
-:root[data-theme='dark'] .t-yellow { --tone: #f4d779; }
-:root[data-theme='dark'] .t-pink { --tone: #ff9bbd; }
+.t-blue { --tone: var(--blue); }
+.t-green { --tone: var(--text-green); }
+.t-orange { --tone: var(--text-orange); }
+.t-red { --tone: var(--text-red); }
+.t-purple { --tone: var(--purple); }
+.t-teal { --tone: var(--teal); }
+.t-yellow { --tone: var(--yellow); }
+.t-pink { --tone: var(--accent); }
 </style>

@@ -102,10 +102,10 @@ defineExpose({ reset, dirty, draft })
   width: fit-content;
   margin: 0;
   padding: 6px 10px;
-  border: 1px solid color-mix(in srgb, var(--pink) 24%, var(--hairline));
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--hairline));
   border-radius: 999px;
-  color: color-mix(in srgb, var(--pink) 72%, var(--text-2));
-  background: color-mix(in srgb, var(--pink) 9%, var(--glass-bg));
+  color: color-mix(in srgb, var(--accent) 72%, var(--text-2));
+  background: color-mix(in srgb, var(--accent) 9%, var(--glass-bg));
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent);
   font-size: 11px;
   line-height: 1.2;
@@ -113,10 +113,10 @@ defineExpose({ reset, dirty, draft })
 .drag-hint svg {
   width: 13px;
   height: 13px;
-  color: var(--pink);
+  color: var(--accent);
 }
 .drag-hint-sep {
-  color: color-mix(in srgb, var(--pink) 34%, var(--text-3));
+  color: color-mix(in srgb, var(--accent) 34%, var(--text-3));
 }
 .empty {
   font-size: 12.5px;
@@ -148,8 +148,8 @@ defineExpose({ reset, dirty, draft })
   bottom: -2px;
   height: 3px;
   border-radius: 999px;
-  background: var(--pink);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--pink) 64%, transparent);
+  background: var(--accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 64%, transparent);
   pointer-events: none;
 }
 .item.drag-target::before {
@@ -160,8 +160,8 @@ defineExpose({ reset, dirty, draft })
   top: -2px;
   height: 3px;
   border-radius: 999px;
-  background: var(--pink);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--pink) 64%, transparent);
+  background: var(--accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 64%, transparent);
   pointer-events: none;
 }
 .item:last-child {
@@ -172,8 +172,8 @@ defineExpose({ reset, dirty, draft })
 }
 .item.dragging {
   opacity: 0.72;
-  background: color-mix(in srgb, var(--pink) 13%, var(--surface-raised));
-  box-shadow: 0 12px 28px -16px color-mix(in srgb, var(--pink) 55%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--pink) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface-raised));
+  box-shadow: 0 12px 28px -16px color-mix(in srgb, var(--accent) 55%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
   transform: scale(1.01);
   z-index: 1;
 }

@@ -236,12 +236,12 @@ async function addRule(rule: Rule): Promise<void> {
           <Btn size="sm" variant="primary" @click="ruleOpen = true"><Plus /> 新增规则</Btn>
         </template>
         <div class="legend">
-          <span><Badge tone="purple">合并</Badge> 把一个模型名并入另一个，旧名字变成别名，仍可调用。</span>
+          <span><Badge tone="pink">合并</Badge> 把一个模型名并入另一个，旧名字变成别名，仍可调用。</span>
           <span><Badge tone="teal">指定</Badge> 某个账户/渠道的某个上游模型，固定归到指定的模型名下。</span>
         </div>
         <Empty v-if="!data.rules.length" title="还没有人工规则" detail="自动归并不准确时，在这里新增规则。" />
         <div v-for="(r, i) in data.rules" :key="i" class="rule">
-          <Badge :tone="r.type === 'merge' ? 'purple' : 'teal'">{{ r.type === 'merge' ? '合并' : '指定' }}</Badge>
+          <Badge :tone="r.type === 'merge' ? 'pink' : 'teal'">{{ r.type === 'merge' ? '合并' : '指定' }}</Badge>
           <p v-if="r.type === 'merge'" class="rule-t">
             <button class="lnk mono" @click="openModel(r.model)">{{ r.model }}</button>
             <span class="faint">并入</span>
@@ -281,7 +281,7 @@ async function addRule(rule: Rule): Promise<void> {
   border: 0.5px solid var(--hairline);
   border-radius: 18px;
   background: color-mix(in srgb, var(--glass-bg) 84%, transparent);
-  box-shadow: var(--glass-specular), 0 4px 16px color-mix(in srgb, var(--purple) 10%, transparent);
+  box-shadow: var(--glass-specular), 0 4px 16px var(--accent-glow, color-mix(in srgb, var(--accent) 10%, transparent));
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   font-size: 12.5px;
@@ -298,7 +298,7 @@ async function addRule(rule: Rule): Promise<void> {
 .reg :deep(.card) {
   border-color: var(--hairline);
   background: color-mix(in srgb, var(--glass-bg) 86%, transparent);
-  box-shadow: var(--glass-specular), 0 6px 22px color-mix(in srgb, var(--purple) 12%, transparent);
+  box-shadow: var(--glass-specular), 0 6px 22px var(--accent-glow, color-mix(in srgb, var(--accent) 12%, transparent));
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
@@ -320,7 +320,7 @@ async function addRule(rule: Rule): Promise<void> {
   transition: background 0.18s var(--ease-out);
 }
 .item:hover {
-  background: color-mix(in srgb, var(--purple) 7%, transparent);
+  background: var(--accent-glow, color-mix(in srgb, var(--accent) 7%, transparent));
 }
 .item:first-of-type {
   padding-top: 0;
@@ -378,7 +378,7 @@ async function addRule(rule: Rule): Promise<void> {
   font-size: 12px;
   color: var(--text-2);
   border-bottom: 0.5px solid var(--border);
-  background: color-mix(in srgb, var(--purple) 10%, transparent);
+  background: var(--accent-glow, color-mix(in srgb, var(--accent) 10%, transparent));
 }
 .legend span {
   display: inline-flex;
@@ -397,7 +397,7 @@ async function addRule(rule: Rule): Promise<void> {
   margin: 2px 6px;
 }
 .rule:hover {
-  background: color-mix(in srgb, var(--pink) 10%, var(--fill-3));
+  background: color-mix(in srgb, var(--accent) 10%, var(--fill-3));
 }
 .rule:last-child {
   border-bottom: 0;

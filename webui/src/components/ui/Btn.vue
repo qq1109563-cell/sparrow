@@ -103,28 +103,28 @@ withDefaults(
   background: var(--rome-primary-solid);
   color: var(--rome-primary-contrast);
   font-weight: 650;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), 0 4px 12px -4px rgb(238 68 128 / 38%);
+  box-shadow: var(--glass-specular), 0 4px 12px -4px color-mix(in srgb, var(--accent) 38%, transparent);
 }
 .v-primary:hover:not(:disabled) {
   background: var(--rome-primary-hover);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 55%), 0 6px 16px -4px rgb(238 68 128 / 48%);
+  box-shadow: var(--glass-specular), 0 6px 16px -4px color-mix(in srgb, var(--accent) 48%, transparent);
 }
 .v-secondary {
   background: color-mix(in srgb, var(--fill-2) 88%, transparent);
   color: var(--text);
   border: 0.5px solid color-mix(in srgb, var(--rome-primary-solid) 22%, var(--border));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 38%), 0 1px 2px rgb(74 60 110 / 8%);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
 }
 .v-secondary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--fill-2));
   border-color: color-mix(in srgb, var(--rome-primary-solid) 42%, var(--border-strong));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 48%), 0 4px 10px -5px rgb(238 68 128 / 32%);
+  box-shadow: var(--glass-specular), 0 4px 10px -5px color-mix(in srgb, var(--accent) 32%, transparent);
 }
 .v-ghost {
   color: var(--text-2);
   background: color-mix(in srgb, var(--rome-primary-solid) 7%, transparent);
   border: 0.5px solid color-mix(in srgb, var(--rome-primary-solid) 24%, var(--border));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%);
+  box-shadow: var(--glass-specular);
 }
 .v-ghost:hover:not(:disabled) {
   background: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--fill-2));
@@ -135,12 +135,12 @@ withDefaults(
   background: linear-gradient(180deg, color-mix(in srgb, var(--red) 12%, transparent), color-mix(in srgb, var(--red) 18%, transparent));
   color: var(--text-red, var(--red));
   border: 0.5px solid color-mix(in srgb, var(--red) 38%, var(--border));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%);
+  box-shadow: var(--glass-specular);
 }
 .v-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--red) 24%, transparent);
   border-color: color-mix(in srgb, var(--red) 58%, var(--border-strong));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%), 0 4px 10px -5px color-mix(in srgb, var(--red) 32%, transparent);
+  box-shadow: var(--glass-specular), 0 4px 10px -5px color-mix(in srgb, var(--red) 32%, transparent);
 }
 .loading {
   color: transparent !important;

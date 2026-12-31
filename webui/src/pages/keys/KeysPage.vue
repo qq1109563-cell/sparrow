@@ -209,7 +209,7 @@ onBeforeUnmount(() => {
 
     <section v-if="keys.length" class="kpis" aria-label="API Key 汇总">
       <StatTile dense label="本月请求" :icon="Inbox" tone="blue" :value="integer(summary.calls)" :sub="`${summary.active} 个活跃 · ${summary.idle} 个闲置`" :delta="change.requests" :spark="trend.requests" />
-      <StatTile dense label="读入 ↑ / 写出 ↓" :icon="Layers" tone="purple" :value="`${tokens(summary.prompt)} / ${tokens(summary.output)}`" sub="本月 Token" :delta="change.tokens" :spark="trend.tokens" />
+      <StatTile dense label="读入 ↑ / 写出 ↓" :icon="Layers" tone="blue" :value="`${tokens(summary.prompt)} / ${tokens(summary.output)}`" sub="本月 Token" :delta="change.tokens" :spark="trend.tokens" />
       <StatTile dense label="本月金额" :icon="Coins" tone="orange" :value="usd(summary.cost)" :sub="`共 ${summary.all} 个 Key`" :delta="change.cost" :spark="trend.cost" />
       <StatTile dense label="进行中" :icon="Activity" tone="green" :value="summary.inFlight" :sub="summary.disabled ? `${summary.disabled} 个已停用` : '实时'" />
     </section>

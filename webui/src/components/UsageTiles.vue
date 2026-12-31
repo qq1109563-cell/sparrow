@@ -101,7 +101,7 @@ defineProps<{ tiles: UsageTile[] }>()
 }
 @media (prefers-reduced-transparency: reduce) {
   .cells {
-    background: color-mix(in srgb, var(--glass-bg) 92%, var(--fill-1));
+    background: color-mix(in srgb, var(--glass-bg) 92%, var(--surface-solid));
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }

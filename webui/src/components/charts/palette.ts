@@ -6,6 +6,7 @@ function cssVar(name: string): string {
 }
 
 export interface ChartColors {
+  primary?: string
   blue: string
   green: string
   orange: string
@@ -21,14 +22,17 @@ export interface ChartColors {
   text2: string
   tooltipBg: string
   tooltipBorder: string
+  tooltipShadow?: string
   series: string[]
 }
 
 export function chartColors(): ChartColors {
   // Read after the theme attribute flips so both palettes stay in sync with CSS.
   void ui.dark
+  void ui.palette
   const dark = ui.dark
   const c = {
+    primary: cssVar('--chart-primary') || cssVar('--accent'),
     blue: cssVar('--blue'),
     green: cssVar('--green'),
     orange: cssVar('--orange'),
@@ -42,17 +46,14 @@ export function chartColors(): ChartColors {
     axis: cssVar('--chart-axis'),
     text: cssVar('--text'),
     text2: cssVar('--text-2'),
-    tooltipBg: dark ? 'rgb(42 29 56 / 94%)' : 'rgb(255 255 255 / 94%)',
-    tooltipBorder: dark ? 'rgb(255 122 168 / 42%)' : 'rgb(238 68 128 / 32%)',
+    tooltipBg: cssVar('--tooltip-bg') || (dark ? 'rgb(20 26 38 / 94%)' : 'rgb(255 255 255 / 94%)'),
+    tooltipBorder: cssVar('--tooltip-border') || cssVar('--border-strong'),
+    tooltipShadow: cssVar('--tooltip-shadow') || '0 18px 42px -18px rgba(15,23,42,.35)',
   }
-  const series = [
-    c.pink || (dark ? '#ff7aa8' : '#ee4480'),
-    c.green || (dark ? '#4cc3ab' : '#3fa796'),
-    c.purple || (dark ? '#b9a3f0' : '#a48be0'),
-    c.orange || '#f2ae45',
-    c.blue || (dark ? '#74b8e6' : '#4f9fd6'),
-  ]
-  return { ...c, series: [...series, c.pink, c.indigo, c.yellow] }
+  const series = [c.primary || c.pink || c.blue, c.green, c.purple, c.orange, c.blue, c.pink, c.indigo, c.yellow]
+    .filter((color): color is string => Boolean(color))
+    .filter((color, index, colors) => colors.indexOf(color) === index)
+  return { ...c, series }
 }
 
 export function tooltipBase(c: ChartColors) {
@@ -65,7 +66,7 @@ export function tooltipBase(c: ChartColors) {
     textStyle: { color: c.text, fontSize: 12, fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif', fontWeight: 500 },
     extraCssText: [
       'border-radius:16px',
-      'box-shadow:0 18px 42px -18px rgba(74,60,110,.42),inset 0 1px 0 rgba(255,255,255,.38)',
+      `box-shadow:${c.tooltipShadow || '0 18px 42px -18px rgba(15,23,42,.35)'},inset 0 1px 0 rgba(255,255,255,.38)`,
       'backdrop-filter:blur(24px) saturate(180%)',
       '-webkit-backdrop-filter:blur(24px) saturate(180%)',
       'font-variant-numeric:tabular-nums',

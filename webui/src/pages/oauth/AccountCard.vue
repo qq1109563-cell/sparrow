@@ -229,8 +229,8 @@ const projection = computed(() => card.value?.weeklyProjection || null)
   background: color-mix(in srgb, var(--orange) 11%, transparent);
 }
 .t-blue {
-  color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 10%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 .facts {
   display: flex;
@@ -364,7 +364,7 @@ const projection = computed(() => card.value?.weeklyProjection || null)
     transition: none;
   }
 }
-/* Account cards use the same candy-glass language as the Rome shell. */
+/* Account cards use the same glass language as the Rome shell. */
 .ac {
   position: relative;
   overflow: hidden;

@@ -204,7 +204,7 @@ li:hover {
 
 .xai-model-card {
   border-color: color-mix(in srgb, var(--accent) 12%, var(--border));
-  box-shadow: var(--glass-specular), 0 18px 38px -32px rgb(82 36 58 / 38%);
+  box-shadow: var(--glass-specular), 0 18px 38px -32px var(--accent-glow, color-mix(in srgb, var(--accent) 38%, transparent));
 }
 .ml {
   background: color-mix(in srgb, var(--surface-raised) 82%, var(--fill-3));

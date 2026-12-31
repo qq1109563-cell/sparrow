@@ -223,9 +223,9 @@ function actionLabel(t: ActionType): string {
   return ACTION_OPTIONS.find((o) => o.value === t)?.label || t
 }
 
-function actionTone(t: ActionType): 'purple' | 'pink' | 'teal' | 'orange' {
-  if (t === 'wrap') return 'purple'
-  if (t === 'replace') return 'pink'
+function actionTone(t: ActionType): 'neutral' | 'teal' | 'orange' {
+  if (t === 'wrap') return 'neutral'
+  if (t === 'replace') return 'neutral'
   if (t === 'prepend_system') return 'teal'
   return 'orange'
 }
@@ -884,9 +884,9 @@ async function runTest(): Promise<void> {
   flex-direction: column;
   gap: 12px;
 }
-.engine-card { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--surface-raised)), color-mix(in srgb, var(--purple) 5%, var(--surface-raised))); }
+.engine-card { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--surface-raised)), color-mix(in srgb, var(--accent-soft) 32%, var(--surface-raised))); }
 .rules-card { background: color-mix(in srgb, var(--surface-raised) 88%, var(--accent) 12%); }
-.test-card { background: linear-gradient(145deg, color-mix(in srgb, var(--purple) 8%, var(--surface-raised)), color-mix(in srgb, var(--accent) 5%, var(--surface-raised))); }
+.test-card { background: linear-gradient(145deg, color-mix(in srgb, var(--accent-soft) 38%, var(--surface-raised)), color-mix(in srgb, var(--accent) 5%, var(--surface-raised))); }
 .rule-row {
   position: relative;
   padding: 16px 16px 15px 20px;
@@ -1056,7 +1056,7 @@ async function runTest(): Promise<void> {
   font-size: 12px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--purple) 10%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 42%, transparent);
   color: var(--text);
 }
 .divider {
@@ -1120,14 +1120,14 @@ async function runTest(): Promise<void> {
   color: var(--red);
   font-size: 13px;
 }
-.rule-preview { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--fill-2)), color-mix(in srgb, var(--purple) 7%, var(--fill-2))); box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 30%, var(--hairline)), inset 0 1px 0 color-mix(in srgb, white 38%, transparent); }
+.rule-preview { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--fill-2)), color-mix(in srgb, var(--accent-soft) 44%, var(--fill-2))); box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 30%, var(--hairline)), inset 0 1px 0 color-mix(in srgb, white 38%, transparent); }
 .pill.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 14%, transparent); }
-.preview-line { border: 0.5px solid color-mix(in srgb, var(--purple) 28%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--purple) 12%, transparent), color-mix(in srgb, var(--accent) 7%, transparent)); }
+.preview-line { border: 0.5px solid var(--accent-line); background: linear-gradient(135deg, color-mix(in srgb, var(--accent-soft) 48%, transparent), color-mix(in srgb, var(--accent) 7%, transparent)); }
 .chip { border: 0.5px solid color-mix(in srgb, var(--accent) 18%, var(--hairline)); background: color-mix(in srgb, var(--accent) 7%, var(--fill-2)); }
-:root[data-theme='dark'] .engine-card { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 15%, var(--surface-raised)), color-mix(in srgb, var(--purple) 10%, var(--surface-raised))); }
+:root[data-theme='dark'] .engine-card { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 15%, var(--surface-raised)), color-mix(in srgb, var(--accent-soft) 38%, var(--surface-raised))); }
 :root[data-theme='dark'] .rules-card { background: color-mix(in srgb, var(--surface-raised) 92%, var(--accent) 8%); }
-:root[data-theme='dark'] .test-card { background: linear-gradient(145deg, color-mix(in srgb, var(--purple) 16%, var(--surface-raised)), color-mix(in srgb, var(--accent) 10%, var(--surface-raised))); }
-:root[data-theme='dark'] .rule-row { background: color-mix(in srgb, var(--surface-raised) 90%, var(--purple) 10%); border-color: color-mix(in srgb, var(--purple) 26%, var(--glass-border)); }
+:root[data-theme='dark'] .test-card { background: linear-gradient(145deg, color-mix(in srgb, var(--accent-soft) 46%, var(--surface-raised)), color-mix(in srgb, var(--accent) 10%, var(--surface-raised))); }
+:root[data-theme='dark'] .rule-row { background: color-mix(in srgb, var(--surface-raised) 90%, var(--accent-soft) 10%); border-color: color-mix(in srgb, var(--accent-line) 72%, var(--glass-border)); }
 @media (max-width: 720px) {
   .test-grid,
   .test-inputs,

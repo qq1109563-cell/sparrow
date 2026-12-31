@@ -255,7 +255,6 @@ a.ht:hover {
 .small {
   font-size: 11.5px;
 }
-.body { border: 1px solid color-mix(in srgb, #be8cba 45%, var(--border)); background: #fff5f7; color: #241a30; box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%); }
-:root[data-theme='dark'] .body { background: #1b1525; color: #f5eefa; border-color: #8f6aa0; box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%); }
+.body { border: 1px solid var(--accent-line); background: color-mix(in srgb, var(--surface-sunken) 86%, var(--accent-soft) 14%); color: var(--text); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent); }
 .hits li { padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent)); border-radius: 12px; background: color-mix(in srgb, var(--surface-raised) 76%, var(--accent-soft) 24%); }
 </style>

@@ -243,7 +243,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
       <div class="hero-center">
         <div class="vstate">
           <Badge :tone="state.tone" dot>{{ state.label }}</Badge>
-          <Badge v-if="check?.prerelease" tone="purple">预发布</Badge>
+          <Badge v-if="check?.prerelease" tone="pink">预发布</Badge>
           <Badge v-if="stageBadge" :tone="stageBadge.tone">{{ stageBadge.label }}</Badge>
         </div>
         <div class="ver">
@@ -629,7 +629,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
 :deep(.backup-card),
 :deep(.sec) {
   border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--border));
-  box-shadow: var(--glass-specular), 0 16px 38px -30px rgb(48 24 63 / 44%);
+  box-shadow: var(--glass-specular), 0 16px 38px -30px var(--accent-glow, color-mix(in srgb, var(--accent) 44%, transparent));
 }
 :deep(.sec .head h3) {
   font-family: var(--font-rome);

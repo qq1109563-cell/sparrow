@@ -108,8 +108,8 @@ const list = computed(() => {
   transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.18s var(--ease-out);
 }
 .opt:hover {
-  background: color-mix(in srgb, var(--pink) 11%, var(--fill-3));
-  border-color: color-mix(in srgb, var(--pink) 26%, var(--hairline));
+  background: color-mix(in srgb, var(--accent) 11%, var(--fill-3));
+  border-color: var(--accent-line);
   transform: translateX(2px);
 }
 .opt:focus-visible {

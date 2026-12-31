@@ -37,7 +37,7 @@ export type Op = Cond['op']
 export type StepType = Step['type']
 export type Phase = 'http' | 'stream' | 'transport'
 export type PauseMode = NonNullable<Step['mode']>
-export type Tone = 'neutral' | 'blue' | 'green' | 'orange' | 'red' | 'purple' | 'teal' | 'yellow' | 'pink'
+export type Tone = 'neutral' | 'blue' | 'green' | 'orange' | 'red' | 'teal' | 'yellow'
 
 export interface EditorSample {
   provider: string
@@ -59,10 +59,10 @@ export interface EditorSeed {
 export const CATEGORY_LOOK: Record<Category, { tone: Tone; color: string; icon: Component }> = {
   rate_limit: { tone: 'yellow', color: 'var(--yellow)', icon: Gauge },
   quota_exhausted: { tone: 'orange', color: 'var(--orange)', icon: BatteryLow },
-  plan_excluded: { tone: 'purple', color: 'var(--purple)', icon: PackageX },
+  plan_excluded: { tone: 'orange', color: 'var(--orange)', icon: PackageX },
   account_blocked: { tone: 'red', color: 'var(--red)', icon: UserX },
-  request_invalid: { tone: 'pink', color: 'var(--accent)', icon: FileWarning },
-  content_blocked: { tone: 'pink', color: 'var(--pink)', icon: ShieldX },
+  request_invalid: { tone: 'orange', color: 'var(--accent)', icon: FileWarning },
+  content_blocked: { tone: 'red', color: 'var(--red)', icon: ShieldX },
   upstream_busy: { tone: 'teal', color: 'var(--teal)', icon: ServerCrash },
   observe: { tone: 'neutral', color: 'var(--text-3)', icon: Eye },
 }
@@ -232,7 +232,7 @@ export const STEP_META: Record<StepType, { label: string; icon: Component; hint:
   pause: { label: '暂停', icon: PauseCircle, hint: '暂停期间调度会跳过它，到时间自动恢复', tone: 'var(--orange)' },
   deprioritize: { label: '降低调度优先级', icon: TrendingDown, hint: '智能调度按各渠道最近的成功率和速度排序。记一次失败，这个渠道会暂时排得靠后、少被选中，之后成功了会慢慢回升', tone: 'var(--teal)' },
   disable: { label: '停用账号', icon: UserX, hint: 'OAuth 账号会被停用，处理好后在「OAuth 账户」里手动启用；API 渠道会停用整个渠道', tone: 'var(--red)' },
-  notify: { label: '发通知', icon: Bell, hint: '通过通知中心提醒', tone: 'var(--purple)' },
+  notify: { label: '发通知', icon: Bell, hint: '通过通知中心提醒', tone: 'var(--accent)' },
 }
 
 export const MODE_OPTIONS: { value: PauseMode; label: string; hint: string }[] = [

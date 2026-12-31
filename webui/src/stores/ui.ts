@@ -2,6 +2,28 @@ import { markRaw, reactive, type Component } from 'vue'
 
 export type ThemePref = 'auto' | 'light' | 'dark'
 
+export type PaletteId = 'sky' | 'lavender' | 'mint' | 'neutral' | 'rose'
+
+export interface PaletteOption {
+  id: PaletteId
+  name: string
+  shortName: string
+  desc: string
+  lightSwatches: [string, string]
+  darkSwatches: [string, string]
+  themeColors: [string, string]
+}
+
+export const DEFAULT_PALETTE: PaletteId = 'sky'
+
+export const PALETTES: readonly PaletteOption[] = [
+  { id: 'sky', name: '晴空蓝', shortName: '晴空', desc: '清爽冰川蓝，与蓝天星空自然融合', lightSwatches: ['#2563eb', '#dbeafe'], darkSwatches: ['#6cb8ff', '#17263d'], themeColors: ['#f7fbff', '#0e1726'] },
+  { id: 'lavender', name: '星海紫', shortName: '星海', desc: '柔和薰衣草紫与夜空靛光', lightSwatches: ['#6d4aff', '#ede9fe'], darkSwatches: ['#b69dff', '#221c38'], themeColors: ['#faf8ff', '#151228'] },
+  { id: 'mint', name: '薄荷青', shortName: '薄荷', desc: '通透翡翠青绿，护眼工具感', lightSwatches: ['#0f7a68', '#d9f5ee'], darkSwatches: ['#4fd4b8', '#142a28'], themeColors: ['#f6fdfb', '#0d1e1d'] },
+  { id: 'neutral', name: '极简灰', shortName: '极简', desc: '克制暖白与深石墨，突出头像与数据', lightSwatches: ['#334155', '#e2e8f0'], darkSwatches: ['#cbd5e1', '#22262e'], themeColors: ['#fafafa', '#121419'] },
+  { id: 'rose', name: '樱花粉', shortName: '樱粉', desc: '经典罗马糖果粉与梅紫夜色', lightSwatches: ['#ee4480', '#ffe4ed'], darkSwatches: ['#ff7aa8', '#33233f'], themeColors: ['#fffdfe', '#1e1530'] },
+]
+
 let media: MediaQueryList | null = null
 try {
   media = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -28,8 +50,22 @@ function readPrivacy(): boolean {
   }
 }
 
+function isPaletteId(value: string | null): value is PaletteId {
+  return value !== null && PALETTES.some((palette) => palette.id === value)
+}
+
+function readPalette(): PaletteId {
+  try {
+    const value = localStorage.getItem('sparrow.palette')
+    return isPaletteId(value) ? value : DEFAULT_PALETTE
+  } catch {
+    return DEFAULT_PALETTE
+  }
+}
+
 export const ui = reactive({
   theme: readPref() as ThemePref,
+  palette: readPalette() as PaletteId,
   /** Mask e-mails, phone numbers, API keys and IPs everywhere (see utils/privacy). */
   privacy: readPrivacy(),
   dark: typeof document === 'undefined' ? false : document.documentElement.dataset.theme !== 'light',
@@ -52,6 +88,29 @@ function applyTheme(): void {
   if (typeof document !== 'undefined') document.documentElement.dataset.theme = dark ? 'dark' : 'light'
 }
 
+export function currentPaletteOption(): PaletteOption {
+  return PALETTES.find((palette) => palette.id === ui.palette) ?? PALETTES[0]
+}
+
+function applyPalette(): void {
+  if (typeof document !== 'undefined') document.documentElement.dataset.palette = ui.palette
+}
+
+export function setPalette(palette: PaletteId): void {
+  ui.palette = palette
+  try {
+    localStorage.setItem('sparrow.palette', palette)
+  } catch {
+    /* storage unavailable */
+  }
+  applyPalette()
+}
+
+export function cyclePalette(): void {
+  const index = PALETTES.findIndex((palette) => palette.id === ui.palette)
+  setPalette(PALETTES[(index + 1) % PALETTES.length].id)
+}
+
 export function setTheme(pref: ThemePref): void {
   ui.theme = pref
   try {
@@ -61,6 +120,8 @@ export function setTheme(pref: ThemePref): void {
   }
   applyTheme()
 }
+
+applyPalette()
 
 export function setPrivacy(on: boolean): void {
   ui.privacy = on

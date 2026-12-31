@@ -81,7 +81,7 @@ async function save(): Promise<void> {
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 78%, var(--hairline));
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--rome-glass) 92%, transparent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px color-mix(in srgb, var(--rome-primary-solid) 10%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px color-mix(in srgb, var(--accent) 10%, transparent);
   backdrop-filter: var(--glass-blur);
 }
 .group-head {
@@ -105,13 +105,13 @@ async function save(): Promise<void> {
   padding: 4px 8px;
   border-radius: var(--radius-pill);
   color: var(--accent);
-  background: color-mix(in srgb, var(--rome-primary-solid) 24%, var(--rome-glass));
+  background: color-mix(in srgb, var(--accent-soft) 78%, var(--rome-glass));
   font-size: 11px;
   white-space: nowrap;
 }
 .group :deep(.cl) {
   border-color: color-mix(in srgb, var(--rome-glass-border) 82%, var(--hairline));
   background: color-mix(in srgb, var(--rome-glass) 88%, var(--surface));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 8px 20px color-mix(in srgb, var(--rome-primary-solid) 8%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 8px 20px color-mix(in srgb, var(--accent) 8%, transparent);
 }
 </style>

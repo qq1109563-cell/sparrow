@@ -149,7 +149,7 @@ function onPick(id: string): void {
 .form :deep(.seg) {
   border-radius: 999px;
   padding: 3px;
-  background: color-mix(in srgb, var(--purple) 12%, var(--fill-2));
+  background: color-mix(in srgb, var(--accent) 12%, var(--fill-2));
 }
 .form :deep(.seg button) {
   border-radius: 999px;
@@ -164,7 +164,7 @@ function onPick(id: string): void {
   gap: 6px;
   padding: 5px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--pink) 6%, var(--fill-3));
+  background: color-mix(in srgb, var(--accent) 6%, var(--fill-3));
   border: 0.5px solid var(--hairline);
 }
 .pick:focus-within {

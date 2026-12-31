@@ -88,7 +88,7 @@ onBeforeUnmount(() => {
 }
 .b:hover {
   color: var(--accent);
-  background: color-mix(in srgb, var(--rome-primary-solid) 20%, transparent);
+  background: var(--accent-soft);
 }
 .b:active {
   transform: scale(0.88);

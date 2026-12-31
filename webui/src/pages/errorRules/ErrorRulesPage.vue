@@ -690,7 +690,7 @@ function scrollTo(id: string): void {
   color: var(--rome-primary-contrast);
 }
 .st-ico.preset {
-  background: var(--purple);
+  background: var(--accent);
   color: var(--text-inverse);
 }
 .st-ico.builtin {

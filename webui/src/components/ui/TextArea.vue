@@ -26,13 +26,13 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
   resize: vertical;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--rome-primary-solid) 48%, var(--border-strong)) transparent;
+  scrollbar-color: color-mix(in srgb, var(--accent-line) 78%, var(--border-strong)) transparent;
   -webkit-text-size-adjust: 100%;
 }
 .area:hover {
-  box-shadow: inset 0 0 0 0.85px color-mix(in srgb, var(--rome-primary-solid) 52%, var(--border-strong)),
+  box-shadow: inset 0 0 0 0.85px color-mix(in srgb, var(--accent-line) 78%, var(--border-strong)),
     inset 0 1px 0 color-mix(in srgb, white 34%, transparent),
-    0 3px 8px color-mix(in srgb, var(--rome-primary-solid) 10%, transparent);
+    0 3px 8px color-mix(in srgb, var(--accent-line) 32%, transparent);
 }
 .area.mono {
   tab-size: 2;
@@ -46,11 +46,11 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 .area::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--rome-primary-solid) 48%, var(--border-strong));
+  background: color-mix(in srgb, var(--accent-line) 78%, var(--border-strong));
   background-clip: padding-box;
 }
 .area::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--rome-primary-solid) 70%, var(--border-strong));
+  background: color-mix(in srgb, var(--accent) 70%, var(--border-strong));
   background-clip: padding-box;
 }
 :root[data-theme='dark'] .area::placeholder {

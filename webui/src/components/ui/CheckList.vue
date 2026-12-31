@@ -108,7 +108,7 @@ function invertVisible(): void {
 }
 .search:focus-within {
   border-color: var(--accent-line);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rome-primary-solid) 24%, transparent);
+  box-shadow: 0 0 0 3px var(--accent-line);
 }
 .search svg {
   width: 13px;
@@ -140,7 +140,7 @@ function invertVisible(): void {
   transition: background 0.18s var(--ease-out), transform 0.18s var(--ease-spring);
 }
 .bar button:hover {
-  background: color-mix(in srgb, var(--rome-primary-solid) 20%, transparent);
+  background: var(--accent-soft);
 }
 .bar button:active {
   transform: scale(0.94);
@@ -173,7 +173,7 @@ function invertVisible(): void {
   transform: scale(0.985);
 }
 .item.on {
-  background: color-mix(in srgb, var(--rome-primary-solid) 18%, transparent);
+  background: var(--accent-soft);
 }
 .item:disabled {
   opacity: 0.45;
@@ -187,13 +187,13 @@ function invertVisible(): void {
   place-items: center;
   flex-shrink: 0;
   background: color-mix(in srgb, var(--rome-glass-highlight) 52%, transparent);
-  color: var(--rome-primary-contrast);
+  color: var(--text-inverse);
   transition: background 0.2s var(--ease-out), border-color 0.2s var(--ease-out), transform 0.2s var(--ease-spring);
 }
 .on .box {
   border-color: transparent;
-  background: linear-gradient(145deg, var(--rome-primary-hover), var(--rome-primary-solid));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 3px 10px color-mix(in srgb, var(--rome-primary-solid) 24%, transparent);
+  background: linear-gradient(145deg, var(--accent), var(--chart-primary, var(--accent)));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 3px 10px color-mix(in srgb, var(--accent) 24%, transparent);
   transform: scale(1.04);
 }
 .box svg {

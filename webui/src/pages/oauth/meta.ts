@@ -25,7 +25,7 @@ export const PROVIDERS: Record<string, ProviderMeta> = {
   antigravity: { label: 'Antigravity', color: '#4285f4', glyph: 'G', hint: 'Google Antigravity 账号' },
   workbuddy: { label: 'WorkBuddy', color: '#14b8a6', glyph: 'W', hint: '腾讯 WorkBuddy（中国区 / 国际区）' },
   zhipu: { label: '智谱', color: '#3c6cff', glyph: '智', hint: '智谱 BigModel / Z.ai Coding Plan' },
-  qoder: { label: 'Qoder', color: '#a259ff', glyph: 'Q', hint: 'Qoder（国际区 / 中国区）' },
+  qoder: { label: 'Qoder', color: 'var(--accent)', glyph: 'Q', hint: 'Qoder（国际区 / 中国区）' },
 }
 
 export const PROVIDER_ORDER: Provider[] = ['claude', 'openai', 'xai', 'cursor', 'antigravity', 'workbuddy', 'zhipu', 'qoder']

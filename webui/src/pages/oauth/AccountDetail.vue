@@ -1074,7 +1074,7 @@ function onPanelChanged(): void {
   }
 }
 
-/* Detail inspector surfaces are layered glass panels with plum text contrast. */
+/* Detail inspector surfaces are layered glass panels with accent text contrast. */
 .d {
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 18%, transparent), transparent 28%);
 }

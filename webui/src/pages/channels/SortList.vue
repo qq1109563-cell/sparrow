@@ -127,10 +127,10 @@ li.dragging {
   position: relative;
   z-index: 1;
   transform: scale(1.012);
-  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 72%, transparent);
+  border: 1px solid var(--accent-line);
   border-bottom-color: transparent;
   background: color-mix(in srgb, var(--accent-soft) 55%, var(--glass-bg-strong));
-  box-shadow: var(--glass-specular), var(--shadow-lg), 0 0 0 4px color-mix(in srgb, var(--rome-primary-solid) 12%, transparent), inset 0 0 0 1px var(--rome-primary-solid);
+  box-shadow: var(--glass-specular), var(--shadow-lg), 0 0 0 4px var(--accent-glow, color-mix(in srgb, var(--accent) 12%, transparent)), inset 0 0 0 1px var(--accent);
 }
 .handle {
   display: grid;
@@ -144,9 +144,9 @@ li.dragging {
   flex-shrink: 0;
 }
 .handle:hover {
-  background: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--accent-soft));
-  color: color-mix(in srgb, var(--text) 76%, var(--rome-primary-solid) 24%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rome-primary-solid) 34%, transparent);
+  background: var(--accent-soft);
+  color: color-mix(in srgb, var(--text) 76%, var(--accent) 24%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
 }
 .dragging .handle {
   cursor: grabbing;
@@ -159,7 +159,7 @@ li.dragging {
   width: 22px;
   text-align: right;
   font-size: 11.5px;
-  color: color-mix(in srgb, var(--text-2) 80%, var(--rome-primary-solid) 20%);
+  color: color-mix(in srgb, var(--text-2) 80%, var(--accent) 20%);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -194,8 +194,8 @@ li.dragging {
   color: var(--text);
 }
 .sl li:focus-within {
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 48%, var(--hairline));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rome-primary-solid) 16%, transparent);
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 3px var(--accent-line);
 }
 @media (prefers-reduced-motion: reduce) {
   li {

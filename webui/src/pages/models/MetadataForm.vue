@@ -370,8 +370,8 @@ function close(): void {
   padding: 12px 12px 0;
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--glass-bg) 78%, var(--fill-3));
-  border: 0.5px solid color-mix(in srgb, var(--pink) 24%, var(--hairline));
-  box-shadow: var(--glass-specular), 0 8px 24px color-mix(in srgb, var(--purple) 11%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 24%, var(--hairline));
+  box-shadow: var(--glass-specular), 0 8px 24px var(--accent-glow, color-mix(in srgb, var(--accent) 11%, transparent));
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
@@ -474,7 +474,7 @@ function close(): void {
   transition: background 0.18s var(--ease-out);
 }
 .row:hover {
-  background: color-mix(in srgb, var(--pink) 8%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .row:focus-within {
   background: color-mix(in srgb, var(--accent-soft) 58%, transparent);

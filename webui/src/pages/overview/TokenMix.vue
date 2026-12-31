@@ -11,7 +11,7 @@ const parts = computed(() => {
   const rows = [
     { key: 'read', label: '缓存读', value: m?.cacheReadTokens ?? 0, color: 'var(--orange)' },
     { key: 'input', label: '输入（未缓存）', value: m?.inputTokens ?? 0, color: 'var(--blue)' },
-    { key: 'write', label: '缓存写', value: m?.cacheCreationTokens ?? 0, color: 'var(--purple)' },
+    { key: 'write', label: '缓存写', value: m?.cacheCreationTokens ?? 0, color: 'var(--chart-primary, var(--accent))' },
     { key: 'output', label: '输出', value: m?.outputTokens ?? 0, color: 'var(--green)' },
   ]
   const total = rows.reduce((a, r) => a + r.value, 0)

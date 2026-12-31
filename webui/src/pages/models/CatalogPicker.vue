@@ -198,8 +198,8 @@ function go(d: number): void {
   background: color-mix(in srgb, var(--accent-soft) 78%, var(--surface));
 }
 .opt:hover {
-  background: color-mix(in srgb, var(--pink) 11%, var(--fill-3));
-  border-color: color-mix(in srgb, var(--pink) 26%, var(--hairline));
+  background: color-mix(in srgb, var(--accent) 11%, var(--fill-3));
+  border-color: var(--accent-line);
   transform: translateX(2px);
 }
 .opt.on {

@@ -201,7 +201,7 @@ async function save(): Promise<void> {
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 78%, var(--hairline));
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--rome-glass) 92%, transparent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px color-mix(in srgb, var(--rome-primary-solid) 10%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px color-mix(in srgb, var(--accent) 10%, transparent);
   backdrop-filter: var(--glass-blur);
 }
 @media (max-width: 520px) {
@@ -251,7 +251,7 @@ async function save(): Promise<void> {
   border-color: color-mix(in srgb, var(--rome-glass-border) 78%, var(--border-strong));
 }
 .group :deep(.ctl:focus-within) {
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 72%, var(--border-strong));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rome-primary-solid) 18%, transparent);
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px var(--accent-glow, color-mix(in srgb, var(--focus-ring) 18%, transparent));
 }
 </style>

@@ -78,7 +78,7 @@ const elapsed = computed(() => {
   background: color-mix(in srgb, var(--rome-glass) 86%, var(--fill-3));
   -webkit-backdrop-filter: blur(18px) saturate(145%);
   backdrop-filter: blur(18px) saturate(145%);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 4px 14px color-mix(in srgb, #4b2d52 9%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
 }
 .opp.succeeded {
   background: color-mix(in srgb, var(--green) 8%, transparent);
@@ -128,7 +128,7 @@ const elapsed = computed(() => {
   height: 7px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--fill-2) 88%, transparent);
-  box-shadow: inset 0 1px 2px color-mix(in srgb, #000 9%, transparent);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--text-1) 9%, transparent);
   overflow: hidden;
 }
 .bar span {

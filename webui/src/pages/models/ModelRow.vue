@@ -158,16 +158,16 @@ const usageTitle = computed(() => {
   border: 0.5px solid var(--hairline);
   border-radius: 15px;
   background: color-mix(in srgb, var(--surface) 88%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 42%, transparent), 0 2px 8px color-mix(in srgb, var(--purple) 7%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 42%, transparent), 0 2px 8px var(--accent-glow, color-mix(in srgb, var(--accent) 7%, transparent));
   cursor: pointer;
   transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), transform 0.18s var(--ease-out);
   outline: 0;
 }
 .row:hover,
 .row:focus-visible {
-  background: color-mix(in srgb, var(--pink) 11%, var(--surface-hover));
-  border-color: color-mix(in srgb, var(--pink) 34%, var(--hairline));
-  box-shadow: var(--card-highlight), 0 8px 20px color-mix(in srgb, var(--purple) 14%, transparent);
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface-hover));
+  border-color: var(--accent-line);
+  box-shadow: var(--card-highlight), 0 8px 20px var(--accent-glow, color-mix(in srgb, var(--accent) 14%, transparent));
   transform: translateY(-1px);
 }
 .row.checked {
@@ -258,7 +258,7 @@ const usageTitle = computed(() => {
   color: var(--text-2);
 }
 .rate {
-  color: var(--purple);
+  color: var(--accent);
   white-space: nowrap;
 }
 .c-src {

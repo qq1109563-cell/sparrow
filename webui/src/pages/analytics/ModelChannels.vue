@@ -133,9 +133,9 @@ li {
 .mc {
   margin: 0 16px 12px 42px;
   padding: 12px 16px 14px;
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--glass-border));
-  background: color-mix(in srgb, var(--rome-glass) 58%, var(--fill-3));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 22px -24px rgb(74 60 110 / 48%);
+  border-color: color-mix(in srgb, var(--accent-line) 54%, var(--glass-border));
+  background: color-mix(in srgb, var(--glass-bg) 58%, var(--fill-3));
+  box-shadow: var(--glass-specular), var(--shadow-sm);
 }
 .provider {
   display: grid;

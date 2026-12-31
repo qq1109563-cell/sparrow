@@ -44,9 +44,9 @@ export interface NavGroup {
 }
 
 const tint = {
-  primary: 'var(--rome-primary-hover)',
-  solid: 'var(--rome-primary-solid)',
-  title: 'var(--rome-title)',
+  primary: 'var(--accent)',
+  solid: 'var(--teal)',
+  title: 'var(--purple)',
 } as const
 
 export const navGroups: NavGroup[] = [

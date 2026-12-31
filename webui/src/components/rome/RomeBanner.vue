@@ -63,7 +63,7 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
   inset: 0;
 }
 .rome-banner::before {
-  background: linear-gradient(112deg, color-mix(in srgb, var(--rome-primary-solid) 15%, transparent), transparent 48%, color-mix(in srgb, #fff 10%, transparent));
+  background: linear-gradient(112deg, color-mix(in srgb, var(--accent) 15%, transparent), transparent 48%, var(--banner-overlay, color-mix(in srgb, var(--surface-solid) 10%, transparent)));
 }
 .rome-banner::after {
   background: linear-gradient(90deg, transparent 48%, color-mix(in srgb, var(--rome-glass-highlight) 38%, transparent));

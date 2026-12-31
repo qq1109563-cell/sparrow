@@ -298,7 +298,7 @@ async function remove(): Promise<void> {
           <p class="name mono">{{ item.name }}</p>
           <button type="button" class="ren" title="重命名" @click="rename"><Pencil /></button>
           <Badge v-if="proxy && !isGroup" tone="teal">{{ typeLabel(proxy.type) }}</Badge>
-          <Badge v-else tone="purple">代理组 · {{ group?.members.length }} 个成员</Badge>
+          <Badge v-else class="group-badge" tone="neutral">代理组 · {{ group?.members.length }} 个成员</Badge>
         </div>
         <div class="actions">
           <Btn variant="primary" :loading="busy === 'test'" @click="test"><FlaskConical /> 测试{{ isGroup ? '代理组' : '代理' }}</Btn>
@@ -443,6 +443,12 @@ async function remove(): Promise<void> {
 }
 .hero-note {
   color: var(--text-3);
+}
+.group-badge {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  box-shadow: inset 0 1px 0 var(--accent-line);
 }
 .members {
   list-style: none;

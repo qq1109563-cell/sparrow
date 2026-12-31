@@ -943,7 +943,7 @@ function save(): void {
   padding: 14px;
   border: 0.5px solid var(--glass-border, var(--hairline));
   border-radius: 17px;
-  background: color-mix(in srgb, var(--purple) 4%, var(--glass-bg, var(--surface-raised)));
+  background: color-mix(in srgb, var(--accent-soft) 34%, var(--glass-bg, var(--surface-raised)));
   box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7));
 }
 .try-grid {

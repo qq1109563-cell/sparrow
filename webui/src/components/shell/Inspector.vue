@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
   bottom: 18px;
   width: 1px;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent, color-mix(in srgb, #fff 76%, transparent) 18%, color-mix(in srgb, #fff 28%, transparent) 78%, transparent);
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 32%, var(--surface-solid)) 18%, color-mix(in srgb, var(--accent-soft) 64%, transparent) 78%, transparent);
   opacity: 0.9;
 }
 .inner {
@@ -141,9 +141,9 @@ onBeforeUnmount(() => {
   right: 14px;
   bottom: 14px;
   width: min(var(--inspector-w), 92vw);
-  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 92%, transparent);
   border-radius: 26px;
-  box-shadow: 0 30px 82px -22px rgb(74 60 110 / 52%), 0 12px 30px -18px rgb(74 60 110 / 28%), inset 0 1px 0 var(--rome-glass-highlight);
+  box-shadow: var(--shadow-lg), var(--glass-specular);
   transform: translateX(calc(100% + 28px));
   transition: transform 0.34s var(--ease-out);
 }
@@ -157,9 +157,9 @@ onBeforeUnmount(() => {
   bottom: 0;
   top: max(env(safe-area-inset-top), 7dvh);
   border-radius: 26px 26px 0 0;
-  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 92%, transparent);
   border-bottom: 0;
-  box-shadow: 0 -24px 64px -28px rgb(74 60 110 / 52%), inset 0 1px 0 var(--rome-glass-highlight);
+  box-shadow: var(--shadow-lg), var(--glass-specular);
   transform: translateY(calc(102% + var(--sheet-drag-offset, 0px)));
   transition: transform 0.36s var(--ease-out);
   padding-bottom: env(safe-area-inset-bottom);
@@ -172,7 +172,7 @@ onBeforeUnmount(() => {
   width: 38px;
   height: 5px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--rome-primary-solid) 62%, var(--text-3));
+  background: color-mix(in srgb, var(--accent) 62%, var(--text-3));
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -186,7 +186,7 @@ onBeforeUnmount(() => {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(var(--rome-primary-solid), var(--rome-primary-solid)) center / 38px 5px no-repeat;
+  background: linear-gradient(var(--accent), var(--accent)) center / 38px 5px no-repeat;
   transform: translateX(-50%);
   touch-action: none;
   cursor: grab;
@@ -236,10 +236,10 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  color: var(--rome-primary-contrast);
+  color: var(--text-inverse);
 }
 .back:hover {
-  background: color-mix(in srgb, var(--rome-primary-solid) 22%, var(--fill-2));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--fill-2));
 }
 .back svg {
   width: 18px;
@@ -252,8 +252,8 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   color: var(--text-2);
-  background: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--fill-2));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 2px 5px rgb(74 60 110 / 16%);
+  background: color-mix(in srgb, var(--accent-soft) 58%, var(--fill-2));
+  box-shadow: var(--glass-specular), var(--shadow-md);
 }
 .close:hover {
   background: var(--fill);
@@ -292,7 +292,7 @@ onBeforeUnmount(() => {
     width: 42px;
     height: 1px;
     left: 50%;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 70%, transparent), transparent);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 32%, var(--surface-solid)), transparent);
     transform: translateX(-50%);
   }
   .head {

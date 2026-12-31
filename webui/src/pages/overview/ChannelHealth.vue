@@ -207,20 +207,20 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--purple) 16%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border));
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--surface-raised) 70%, transparent);
-  box-shadow: 0 5px 14px -12px rgb(104 42 92 / 40%);
+  box-shadow: var(--shadow-sm);
   text-align: left;
   cursor: pointer;
   transition: background .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease;
-  box-shadow: inset 0 1px 0 var(--glass-specular), 0 5px 14px -12px rgb(104 42 92 / 40%);
+  box-shadow: inset 0 1px 0 var(--glass-specular), var(--shadow-sm);
   backdrop-filter: blur(var(--glass-blur, 12px));
 }
 .item:hover {
-  background: color-mix(in srgb, var(--surface-hover) 88%, var(--pink) 8%);
-  border-color: color-mix(in srgb, var(--pink) 40%, var(--border));
-  box-shadow: 0 10px 22px -16px rgb(180 63 120 / 42%);
+  background: color-mix(in srgb, var(--surface-hover) 88%, var(--accent-soft));
+  border-color: color-mix(in srgb, var(--accent-line) 72%, var(--border));
+  box-shadow: var(--shadow-md);
   transform: translateY(-1px);
 }
 .item:focus-visible,

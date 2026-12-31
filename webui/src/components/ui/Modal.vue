@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: color-mix(in srgb, #6f4b70 32%, var(--overlay));
+  background: color-mix(in srgb, var(--overlay) 72%, var(--bg));
   -webkit-backdrop-filter: blur(18px) saturate(120%);
   backdrop-filter: blur(18px) saturate(120%);
 }
@@ -168,19 +168,19 @@ onBeforeUnmount(() => {
   border: 0.5px solid color-mix(in srgb, var(--text-1) 14%, transparent);
   border-radius: 24px;
   background: color-mix(in srgb, var(--popover) 96%, var(--bg));
-  box-shadow: 0 26px 80px color-mix(in srgb, #4b2d52 34%, transparent), 0 8px 24px color-mix(in srgb, #4b2d52 18%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 68%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--text-1) 8%, transparent);
+  box-shadow: var(--shadow-lg), var(--glass-specular), inset 0 0 0 0.5px color-mix(in srgb, var(--text-1) 8%, transparent);
   overflow: hidden;
 }
 :root[data-theme='dark'] .modal {
   border-color: color-mix(in srgb, var(--glass-border) 100%, transparent);
-  box-shadow: 0 28px 84px rgb(8 3 16 / 68%), 0 8px 26px rgb(8 3 16 / 45%), inset 0 1px 0 rgb(255 255 255 / 12%), inset 0 0 0 0.5px rgb(255 214 230 / 10%);
+  box-shadow: var(--shadow-lg), var(--glass-specular), inset 0 0 0 0.5px color-mix(in srgb, var(--glass-border) 68%, transparent);
 }
 .modal::before {
   position: absolute;
   inset: 0 12% auto;
   height: 1px;
   content: '';
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 72%, transparent), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rome-glass-highlight) 88%, transparent), transparent);
   pointer-events: none;
 }
 .sheet-grabber {

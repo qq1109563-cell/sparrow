@@ -50,14 +50,14 @@ onMounted(() => {
   border-radius: 999px;
   background: color-mix(in srgb, var(--fill-2) 92%, var(--surface-sunken));
   border: 0.5px solid color-mix(in srgb, var(--rome-primary-solid) 16%, var(--border));
-  box-shadow: inset 0 0 0 0.5px var(--border), inset 0 1px 2px rgb(74 60 110 / 12%);
+  box-shadow: inset 0 0 0 0.5px var(--border), var(--shadow-sm);
   transition: background 0.24s var(--ease-out), box-shadow 0.24s var(--ease-out), transform 0.2s var(--ease-spring);
   min-width: 44px;
   min-height: 26px;
   touch-action: manipulation;
 }
 .switch:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 82%, white);
+  outline: 2px solid color-mix(in srgb, var(--accent) 82%, var(--surface-solid));
   outline-offset: 3px;
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent-soft) 72%, transparent), inset 0 0 0 0.5px var(--border);
 }
@@ -70,7 +70,7 @@ onMounted(() => {
 .switch.on {
   background: var(--green);
   border-color: color-mix(in srgb, var(--green) 74%, black);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%), inset 0 0 0 0.5px color-mix(in srgb, var(--green) 72%, black), 0 2px 5px color-mix(in srgb, var(--green) 28%, transparent);
+  box-shadow: var(--glass-specular), inset 0 0 0 0.5px color-mix(in srgb, var(--green) 72%, black), 0 2px 5px color-mix(in srgb, var(--green) 28%, transparent);
 }
 .switch:active:not(:disabled) {
   transform: scale(0.98);
@@ -85,8 +85,8 @@ onMounted(() => {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
   transition: transform 0.3s var(--ease-spring), box-shadow 0.2s var(--ease-out);
 }
 .on .knob {

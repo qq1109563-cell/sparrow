@@ -146,7 +146,6 @@ dd {
   color: var(--text-3);
 }
 .d .subject { background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft) 22%); }
-.badges { border-color: color-mix(in srgb, #d8a5bb 48%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--surface-raised) 84%, #ffe8f0 16%), color-mix(in srgb, var(--surface-raised) 92%, #eadcf0 8%)); }
-:root[data-theme='dark'] .badges { background: linear-gradient(135deg, #3b2548, #2b1d38); }
+.badges { border-color: color-mix(in srgb, var(--accent-line) 78%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--surface-raised) 84%, var(--accent-soft) 16%), color-mix(in srgb, var(--surface-raised) 92%, var(--accent-soft) 8%)); }
 .kv { border-color: color-mix(in srgb, var(--border) 74%, var(--accent)); background: color-mix(in srgb, var(--surface-raised) 80%, var(--accent-soft) 20%); }
 </style>

@@ -78,7 +78,7 @@ function onKeydown(event: KeyboardEvent, currentIndex: number): void {
   background: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--fill-2));
   -webkit-backdrop-filter: blur(20px) saturate(170%);
   backdrop-filter: blur(20px) saturate(170%);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rome-primary-solid) 28%, var(--border)), inset 0 1px 0 rgb(255 255 255 / 34%);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 28%, var(--border)), var(--glass-specular);
   flex-shrink: 0;
 }
 .thumb {
@@ -89,15 +89,10 @@ function onKeydown(event: KeyboardEvent, currentIndex: number): void {
   width: calc((100% - 4px) / var(--n));
   transform: translateX(calc(var(--i) * 100%));
   border-radius: 999px;
-  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--rome-primary-solid) 10%, var(--surface-raised)) 100%);
-  border: 0.5px solid color-mix(in srgb, var(--rome-primary-solid) 26%, var(--border));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 88%), 0 2px 5px rgb(74 60 110 / 18%), 0 0 0 0.5px rgb(238 68 128 / 10%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, var(--surface-raised)) 0%, var(--surface-raised) 100%);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  box-shadow: var(--glass-specular), var(--shadow-sm), 0 0 0 0.5px color-mix(in srgb, var(--accent) 10%, transparent);
   transition: transform 0.34s var(--ease-spring), box-shadow 0.2s var(--ease-out);
-}
-:root[data-theme='dark'] .thumb {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--rome-primary-solid) 24%, var(--surface-raised)) 0%, var(--surface-raised) 100%);
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 38%, var(--border-strong));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 2px 6px rgb(10 4 18 / 45%), 0 0 0 0.5px rgb(255 143 180 / 16%);
 }
 /* One line while there is room; a squeezed control (a phone-width dialog) wraps instead of
    letting the label run out of its segment. */
@@ -116,7 +111,7 @@ button {
   touch-action: manipulation;
 }
 button:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 78%, white);
+  outline: 2px solid color-mix(in srgb, var(--accent) 78%, var(--surface-solid));
   outline-offset: -2px;
   z-index: 2;
 }

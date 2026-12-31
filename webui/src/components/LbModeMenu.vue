@@ -130,11 +130,11 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
 }
 .trigger:hover .tag,
 .trigger.on .tag {
-  background: color-mix(in srgb, var(--pink) 24%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 24%, transparent);
 }
 .trigger:hover,
 .trigger.on {
-  border-color: color-mix(in srgb, var(--pink) 48%, var(--glass-border));
+  border-color: color-mix(in srgb, var(--accent-line) 48%, var(--glass-border));
 }
 .trigger:active {
   transform: scale(0.96);
@@ -143,8 +143,8 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11.5px;
-  color: var(--pink);
-  background: color-mix(in srgb, var(--pink) 16%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 16%, transparent);
   transition: background 0.15s;
 }
 .chev {
@@ -201,18 +201,18 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
   text-align: left;
 }
 .opt:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--pink) 12%, var(--fill-2));
+  background: color-mix(in srgb, var(--accent-soft) 12%, var(--fill-2));
   box-shadow: var(--glass-specular);
 }
 .opt[aria-selected='true'] {
-  background: color-mix(in srgb, var(--pink) 16%, var(--fill-2));
-  box-shadow: inset 3px 0 0 var(--pink);
+  background: color-mix(in srgb, var(--accent-soft) 16%, var(--fill-2));
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .check {
   width: 16px;
   display: grid;
   place-items: center;
-  color: var(--pink);
+  color: var(--accent);
   flex-shrink: 0;
   padding-top: 1px;
 }

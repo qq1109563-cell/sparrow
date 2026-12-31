@@ -477,7 +477,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   width: 120px;
   height: 120px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--pink) 11%, transparent);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
   filter: blur(14px);
   pointer-events: none;
 }
@@ -662,7 +662,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   position: absolute;
   inset: 0 18% auto 0;
   height: 1px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--pink) 34%, transparent), transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 34%, transparent), transparent);
   pointer-events: none;
 }
 .aff-acts {

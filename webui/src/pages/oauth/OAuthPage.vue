@@ -856,8 +856,8 @@ function onCreated(id: string | null): void {
   font-size: 10.5px;
   line-height: 16px;
   text-align: center;
-  color: #fff;
-  background: #d9485f;
+  color: var(--text-inverse);
+  background: var(--red);
 }
 .progress {
   display: flex;
@@ -910,7 +910,7 @@ function onCreated(id: string | null): void {
   }
 }
 
-/* Rome OAuth workspace: a soft plum control surface that works in both skies. */
+/* Rome OAuth workspace uses an accent-tinted control surface in both skies. */
 .ptabs {
   background: color-mix(in srgb, var(--rome-glass) 82%, var(--accent-soft));
   border: 1px solid var(--glass-border);

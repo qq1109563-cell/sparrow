@@ -9,14 +9,21 @@ import { ui } from '@/stores/ui'
 
 const props = defineProps<{ points: TimePoint[]; ready: boolean }>()
 
+function themeAccent(fallback: string): string {
+  if (typeof document === 'undefined') return fallback
+  const styles = getComputedStyle(document.documentElement)
+  return styles.getPropertyValue('--chart-primary').trim() || styles.getPropertyValue('--accent').trim() || fallback
+}
+
 const legendColors = computed(() => {
   void ui.dark
   const c = chartColors()
-  return { request: c.pink, token: c.green }
+  return { request: themeAccent(c.series[0]), token: c.green }
 })
 
 const option = computed(() => {
   const c = chartColors()
+  const accent = themeAccent(c.series[0])
   const pts = props.points
   const labels = pts.map((p) => {
     const d = new Date(p.t)
@@ -32,7 +39,7 @@ const option = computed(() => {
       confine: true,
       axisPointer: {
         type: 'line',
-        lineStyle: { color: c.pink, width: 1, type: 'dashed', opacity: 0.7 },
+        lineStyle: { color: accent, width: 1, type: 'dashed', opacity: 0.7 },
       },
       formatter: (items: { dataIndex: number }[]) => {
         const p = pts[items[0]?.dataIndex ?? 0]
@@ -74,7 +81,7 @@ const option = computed(() => {
         data: tokens,
         barMaxWidth: 16,
         itemStyle: { color: c.green, borderRadius: [5, 5, 0, 0] },
-        emphasis: { itemStyle: { color: c.purple } },
+        emphasis: { itemStyle: { color: accent } },
       },
       {
         name: '请求',
@@ -84,10 +91,10 @@ const option = computed(() => {
         smooth: true,
         symbol: 'circle',
         symbolSize: 5,
-        lineStyle: { width: 2.5, color: c.pink },
-        itemStyle: { color: c.pink },
-        emphasis: { itemStyle: { color: c.orange, borderColor: c.pink, borderWidth: 2 } },
-        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: `${c.pink}42` }, { offset: 1, color: `${c.pink}00` }] } },
+        lineStyle: { width: 2.5, color: accent },
+        itemStyle: { color: accent },
+        emphasis: { itemStyle: { color: c.orange, borderColor: accent, borderWidth: 2 } },
+        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: `${accent}42` }, { offset: 1, color: `${accent}00` }] } },
       },
     ],
   }
