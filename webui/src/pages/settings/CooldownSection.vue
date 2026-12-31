@@ -31,7 +31,7 @@ const ladderSummary = computed(() => {
   if (!value) return ''
   const first = value.errorWindows[0]
   const last = value.errorWindows[value.errorWindows.length - 1]
-  const firstText = first === undefined ? '未设置' : humanSeconds(first * 60)
+  const firstText = first === 0 ? '永久' : first === undefined ? '未设置' : humanSeconds(first * 60)
   const lastText = last === 0 ? '永久' : last === undefined ? '未设置' : humanSeconds(last * 60)
   return `${value.errorWindows.length} 级 · 首档 ${firstText} · 末档 ${lastText}`
 })

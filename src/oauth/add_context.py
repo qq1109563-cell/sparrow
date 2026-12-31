@@ -94,6 +94,6 @@ def persist_account_route(cfg: dict, account_key: str) -> None:
         raise ValueError("所选代理已不存在，请返回新增页重新选择")
     routes = net.setdefault("routing", {}).setdefault("accounts", {})
     routes["oauth:" + account_key] = target
-    # Existing canonical keys outrank the historical TG channel-key spelling.
+    # Existing canonical keys outrank the legacy channel-key spelling.
     if account_key in routes:
         routes[account_key] = target

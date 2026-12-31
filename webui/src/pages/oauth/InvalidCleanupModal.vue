@@ -26,23 +26,37 @@ const error = ref('')
 const selected = ref<string[]>([])
 const plan = ref<Plan | null>(null)
 const busy = ref(false)
+let sessionSeq = 0
 
 async function load(): Promise<void> {
+  const mine = ++sessionSeq
   loading.value = true
   plan.value = null
   try {
-    items.value = (await fetchAllPages<AccountSummary>('/oauth/invalid-accounts')).items
+    const res = await fetchAllPages<AccountSummary>('/oauth/invalid-accounts')
+    if (mine !== sessionSeq || !props.open) return
+    items.value = res.items
     selected.value = items.value.map((a) => a.accountId)
     error.value = ''
   } catch (err) {
+    if (mine !== sessionSeq || !props.open) return
     error.value = errorTitle(err)
   } finally {
-    loading.value = false
+    if (mine === sessionSeq) loading.value = false
   }
 }
 watch(
   () => props.open,
-  (o) => o && load(),
+  (o) => {
+    if (o) {
+      void load()
+    } else {
+      sessionSeq++
+      loading.value = false
+      busy.value = false
+      plan.value = null
+    }
+  },
   { immediate: true },
 )
 
@@ -52,41 +66,48 @@ const options = computed(() =>
 const byId = computed(() => new Map(items.value.map((a) => [a.accountId, a])))
 
 async function makePlan(): Promise<void> {
+  const mine = sessionSeq
   busy.value = true
   try {
     // Always send the explicit list: the backend's `all: true` uses a wider predicate than
     // the invalid list (it also sweeps auth-failed WorkBuddy/Qoder accounts not shown here).
     const res = await api.post<Plan>('/oauth/invalid-accounts/delete-plan', { accountIds: selected.value })
+    if (mine !== sessionSeq || !props.open) return
     plan.value = res.data
   } catch (err) {
+    if (mine !== sessionSeq || !props.open) return
     errorToast(err)
   } finally {
-    busy.value = false
+    if (mine === sessionSeq) busy.value = false
   }
 }
 
 async function execute(): Promise<void> {
-  if (!plan.value) return
-  const n = plan.value.accountIds.length
-  const ok = await confirmAction({
-    title: `删除 ${n} 个失效账号？`,
-    detail: '账号会从账号池和调度顺序中移除，相关统计与亲和绑定一并清理。此操作无法撤销。',
-    confirmText: '永久删除',
-    danger: true,
-    requireText: '删除',
-  })
-  if (!ok) return
+  const currentPlan = plan.value
+  if (!currentPlan || busy.value) return
+  const mine = sessionSeq
+  const n = currentPlan.accountIds.length
   busy.value = true
   try {
-    const res = await api.post<{ deleted: number }>('/oauth/invalid-accounts/delete', { planToken: plan.value.planToken })
+    const ok = await confirmAction({
+      title: `删除 ${n} 个失效账号？`,
+      detail: '账号会从账号池和调度顺序中移除，相关统计与亲和绑定一并清理。此操作无法撤销。',
+      confirmText: '永久删除',
+      danger: true,
+      requireText: '删除',
+    })
+    if (!ok || mine !== sessionSeq || !props.open) return
+    const res = await api.post<{ deleted: number }>('/oauth/invalid-accounts/delete', { planToken: currentPlan.planToken })
+    if (mine !== sessionSeq || !props.open) return
     toast(`已删除 ${res.data.deleted} 个失效账号`, 'success')
     emit('done')
     emit('close')
   } catch (err) {
+    if (mine !== sessionSeq || !props.open) return
     errorToast(err)
-    load()
+    void load()
   } finally {
-    busy.value = false
+    if (mine === sessionSeq) busy.value = false
   }
 }
 </script>

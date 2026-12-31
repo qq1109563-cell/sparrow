@@ -20,8 +20,10 @@ const attrs = useAttrs()
 
 const reveal = ref(false)
 const inputType = computed(() => (props.type === 'password' && !reveal.value ? 'password' : props.type === 'password' ? 'text' : props.type || 'text'))
-const ariaLabel = computed(() => (typeof attrs['aria-label'] === 'string' ? attrs['aria-label'] : undefined))
-const ariaLabelledby = computed(() => (typeof attrs['aria-labelledby'] === 'string' ? attrs['aria-labelledby'] : undefined))
+const inputAttrs = computed(() => {
+  const { class: _cls, style: _st, ...rest } = attrs
+  return rest
+})
 
 function onKeydown(e: KeyboardEvent): void {
   if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) emit('enter')
@@ -29,17 +31,17 @@ function onKeydown(e: KeyboardEvent): void {
 </script>
 
 <template>
-  <div class="ctl wrap" :class="{ mono, disabled, invalid }" :style="{ width }">
+  <div class="ctl wrap" :class="[$attrs.class, { mono, disabled, invalid }]" :style="[($attrs.style as any), { width }]">
     <input
+      v-bind="inputAttrs"
       :value="modelValue ?? ''"
       :type="inputType"
       :placeholder="placeholder"
       :disabled="disabled"
       :autofocus="autofocus"
-      :aria-label="ariaLabel"
-      :aria-labelledby="ariaLabelledby"
+      :aria-invalid="invalid || undefined"
       spellcheck="false"
-      autocomplete="off"
+      :autocomplete="typeof attrs.autocomplete === 'string' ? attrs.autocomplete : 'off'"
       @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
       @keydown="onKeydown"
     />

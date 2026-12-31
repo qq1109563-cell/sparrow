@@ -79,7 +79,7 @@ const renderedSectionIds = computed<SectionId[]>(() => {
   return availableSectionIds.value.includes(active.value) ? [active.value] : [availableSectionIds.value[0] || 'appearance']
 })
 const sectionAliases: Record<string, SectionId> = { retry: 'retry-timeouts', timeouts: 'retry-timeouts', runtime: 'webui' }
-const sectionAnchors: Record<string, string> = { timeouts: 'set-timeouts', runtime: 'set-runtime' }
+const sectionAnchors: Record<string, string> = { retry: 'set-retry', timeouts: 'set-timeouts', runtime: 'set-runtime' }
 const groupSearchText = (id: SectionId): string => SECTION_META.find(section => section.id === id)?.keywords || ''
 function isAvailable(id: SectionId): boolean { return availableSectionIds.value.includes(id) }
 function isRendered(id: SectionId): boolean { return renderedSectionIds.value.includes(id) }
@@ -124,7 +124,17 @@ function setAdvanced(value: boolean): void { showAdvanced.value = value; if (!va
 function onPresetApplied(_paths: string[]): void { refreshKey.value += 1 }
 watch(() => route.query.section, applyRouteSection, { immediate: true })
 watch(showAdvanced, value => { try { window.localStorage.setItem('sparrow.settings.advanced', String(value)) } catch { /* localStorage unavailable */ } })
-watch(normalizedQuery, value => { if (value && renderedSectionIds.value.length && !isRendered(active.value)) { active.value = renderedSectionIds.value[0]; scrollActiveNavButton() } })
+watch(normalizedQuery, value => {
+  if (value) {
+    if (renderedSectionIds.value.length && !isRendered(active.value)) {
+      active.value = renderedSectionIds.value[0]
+      scrollActiveNavButton()
+    }
+  } else if (!availableSectionIds.value.includes(active.value)) {
+    active.value = availableSectionIds.value[0] || 'appearance'
+    scrollActiveNavButton()
+  }
+})
 onMounted(() => { try { showAdvanced.value = window.localStorage.getItem('sparrow.settings.advanced') === 'true' } catch { showAdvanced.value = false }; applyRouteSection(route.query.section) })
 </script>
 

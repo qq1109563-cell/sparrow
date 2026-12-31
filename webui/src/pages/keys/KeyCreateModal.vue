@@ -48,7 +48,10 @@ const waitVal = ref<number | null>(0)
 watch(
   () => props.open,
   (o) => {
-    if (!o) return
+    if (!o) {
+      secret.value = ''
+      return
+    }
     name.value = ''
     mode.value = 'generated'
     secret.value = ''

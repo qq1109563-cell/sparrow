@@ -5,7 +5,7 @@ const handlers = new Map<symbol, () => void>()
 let listening = false
 
 function onKey(e: KeyboardEvent): void {
-  if (e.key !== 'Escape' || !openStack.length || e.defaultPrevented) return
+  if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229 || !openStack.length || e.defaultPrevented) return
   if (document.querySelector('[data-select-open]')) return
   const active = document.activeElement
   if (active instanceof HTMLInputElement && active.matches('[data-search-field]') && active.value) return

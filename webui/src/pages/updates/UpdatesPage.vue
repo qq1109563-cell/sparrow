@@ -123,11 +123,12 @@ async function unignore(v: string): Promise<void> {
   ignoring.value = false
 }
 async function clearIgnored(): Promise<void> {
-  const n = settings.value?.ignoredVersions.length || 0
-  const ok = await confirmAction({ title: `清空忽略列表（${n} 个版本）？`, detail: '这些版本之后会重新出现在更新提醒中。', confirmText: '清空' })
-  if (!ok) return
+  if (ignoring.value) return
   ignoring.value = true
   try {
+    const n = settings.value?.ignoredVersions.length || 0
+    const ok = await confirmAction({ title: `清空忽略列表（${n} 个版本）？`, detail: '这些版本之后会重新出现在更新提醒中。', confirmText: '清空' })
+    if (!ok) return
     const r = await api.patch<Settings>('/updates/settings', { ignoredVersions: [] }, { ifMatch: settings.value?.revision })
     applySettings(r.data)
     toast('已清空忽略列表', 'success')
@@ -170,14 +171,14 @@ async function loadBackups(p = bPage.value): Promise<void> {
 
 async function removeBackup(b: Backup): Promise<void> {
   if (b.protected || bDeleting.value) return
-  const detail =
-    b.mode === 'docker'
-      ? `将删除备份 ${b.ref} 及其关联的 Sparrow 备份镜像标签。删除后无法再使用该备份回滚；仍被其他标签或容器引用的镜像不会释放空间。`
-      : `将删除备份归档 ${b.ref}。删除后无法再使用该备份回滚。`
-  const ok = await confirmAction({ title: '删除这条备份？', detail, confirmText: '删除', danger: true })
-  if (!ok) return
   bDeleting.value = b.ref
   try {
+    const detail =
+      b.mode === 'docker'
+        ? `将删除备份 ${b.ref} 及其关联的 Sparrow 备份镜像标签。删除后无法再使用该备份回滚；仍被其他标签或容器引用的镜像不会释放空间。`
+        : `将删除备份归档 ${b.ref}。删除后无法再使用该备份回滚。`
+    const ok = await confirmAction({ title: '删除这条备份？', detail, confirmText: '删除', danger: true })
+    if (!ok) return
     await api.del(`/updates/backups/${enc(b.ref)}`)
     toast('已删除备份', 'success')
     const nextPage = backups.value.length <= 1 && bPage.value > 1 ? bPage.value - 1 : bPage.value
@@ -192,15 +193,15 @@ async function removeBackup(b: Backup): Promise<void> {
 
 async function clearAllBackups(): Promise<void> {
   if (bDeleting.value) return
-  const ok = await confirmAction({
-    title: '清空历史备份？',
-    detail: '将删除本实例可删备份及对应标签，保留活跃回滚备份和归属未知的标签。其他标签或容器引用的镜像不会释放空间。',
-    confirmText: '清空备份',
-    danger: true,
-  })
-  if (!ok) return
   bDeleting.value = 'all'
   try {
+    const ok = await confirmAction({
+      title: '清空历史备份？',
+      detail: '将删除本实例可删备份及对应标签，保留活跃回滚备份和归属未知的标签。其他标签或容器引用的镜像不会释放空间。',
+      confirmText: '清空备份',
+      danger: true,
+    })
+    if (!ok) return
     const r = await api.del<Schemas['UpdateBackupClearData']>('/updates/backups')
     const msg = r.data.keptProtected
       ? `已清理 ${r.data.deleted} 份备份（保留了当前更新回滚锚点）`

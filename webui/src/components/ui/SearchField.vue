@@ -5,7 +5,7 @@ const props = defineProps<{ modelValue: string; placeholder?: string; width?: st
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 function onKeydown(e: KeyboardEvent): void {
-  if (e.key === 'Escape' && props.modelValue) {
+  if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && props.modelValue) {
     e.preventDefault()
     e.stopPropagation()
     emit('update:modelValue', '')

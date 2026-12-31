@@ -40,7 +40,9 @@ function onDoc(e: MouseEvent): void {
   if (menuOpen.value && menuRef.value && !menuRef.value.contains(e.target as Node)) menuOpen.value = false
 }
 function closeMenuOnEscape(e: KeyboardEvent): void {
-  if (menuOpen.value && e.key === 'Escape') {
+  if (menuOpen.value && !ui.paletteOpen && !e.defaultPrevented && e.key === 'Escape') {
+    e.preventDefault()
+    e.stopPropagation()
     menuOpen.value = false
     menuTriggerRef.value?.focus()
   }

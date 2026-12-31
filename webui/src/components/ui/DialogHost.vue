@@ -30,7 +30,7 @@ function ok(): void {
 }
 
 function onFieldKeydown(event: KeyboardEvent, multiline = false): void {
-  if (event.key !== 'Enter' || event.isComposing || (multiline && !event.ctrlKey && !event.metaKey)) return
+  if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229 || (multiline && !event.ctrlKey && !event.metaKey)) return
   event.preventDefault()
   ok()
 }

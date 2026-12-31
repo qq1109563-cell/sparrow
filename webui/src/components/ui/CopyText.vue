@@ -43,6 +43,7 @@ async function copy(): Promise<void> {
     copying.value = false
   }
   if (!copied) {
+    done.value = false
     toast('复制失败，请手动选中复制', 'error')
     return
   }

@@ -10,7 +10,7 @@ on:
         type: string
 
 concurrency:
-  group: sparrow-ghcr-latest
+  group: sparrow-formal-publication
   cancel-in-progress: false
 
 jobs:
@@ -35,17 +35,26 @@ jobs:
 
       - name: Compute image tags
         id: tags
+        env:
+          EXTRA_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "Manual GHCR latest sync may only run from refs/heads/main (got $GITHUB_REF)." >&2
+            exit 1
+          fi
           REPO="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sparrow"
           SHORT_SHA="$(git rev-parse --short HEAD)"
-          EXTRA="${{ inputs.tag }}"
+          if [[ -n "$EXTRA_TAG" ]] && [[ ! "$EXTRA_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$ ]]; then
+            echo "Invalid Docker image tag format." >&2
+            exit 1
+          fi
           {
             echo "list<<EOF"
             echo "${REPO}:latest"
             echo "${REPO}:sha-${SHORT_SHA}"
-            if [[ -n "$EXTRA" ]]; then
-              echo "${REPO}:${EXTRA}"
+            if [[ -n "$EXTRA_TAG" ]]; then
+              echo "${REPO}:${EXTRA_TAG}"
             fi
             echo "EOF"
           } >> "$GITHUB_OUTPUT"

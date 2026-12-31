@@ -23,7 +23,7 @@ _COLON_PATTERN = re.compile(r"[:：]")
 
 
 def parse_models_input(raw: str) -> list[dict]:
-    """把 TG Bot 输入的模型列表解析为 [{"real":..., "alias":...}, ...]。
+    """把管理界面输入的模型列表解析为 [{"real":..., "alias":...}, ...]。
 
     格式：`<真实名>[:<别名>]`，以 ,/，/;/；/空白 分隔。
     - `gpt-5.4` → real=alias=gpt-5.4

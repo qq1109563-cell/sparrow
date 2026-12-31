@@ -144,15 +144,18 @@ function move(delta: number): void {
 }
 
 function onKey(e: KeyboardEvent): void {
+  if (e.isComposing || e.keyCode === 229) return
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
     ui.paletteOpen = !ui.paletteOpen
     return
   }
   if (!ui.paletteOpen) return
-  if (e.isComposing || e.keyCode === 229) return
-  if (e.key === 'Escape') ui.paletteOpen = false
-  else if (e.key === 'ArrowDown') {
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    e.stopPropagation()
+    ui.paletteOpen = false
+  } else if (e.key === 'ArrowDown') {
     e.preventDefault()
     move(1)
   } else if (e.key === 'ArrowUp') {

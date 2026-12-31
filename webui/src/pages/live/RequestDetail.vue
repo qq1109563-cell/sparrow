@@ -571,7 +571,7 @@ function bodyPurgedText(at: string | null | undefined): string {
         <p v-if="detail?.bodyPurgedAt" class="faint small">{{ bodyPurgedText(detail.bodyPurgedAt) }}</p>
         <p v-else-if="!detail?.requestBodyAvailable && bodyTab === 'request'" class="faint small">这条请求没有保存请求正文。</p>
         <p v-else-if="!detail?.responseBodyAvailable && bodyTab === 'response'" class="faint small">这条请求没有保存响应正文。</p>
-        <BodyViewer v-else :id="id" :key="bodyTab" :kind="bodyTab" />
+        <BodyViewer v-else :id="id" :key="`${id}:${bodyTab}`" :kind="bodyTab" />
       </section>
 
       <div class="related">

@@ -116,24 +116,27 @@ defineExpose({ primaryAction })
 
 async function cancelStaged(): Promise<void> {
   if (busy.value) return
-  const ok = await confirmAction({
-    title: '取消已暂存的更新？',
-    detail: '会放弃已下载的新版本并恢复到当前版本的文件，服务不会重启。',
-    confirmText: '取消暂存',
-    danger: true,
-  })
-  if (!ok) return
   busy.value = true
   emit('busy', true)
+  let cancelled = false
   try {
+    const ok = await confirmAction({
+      title: '取消已暂存的更新？',
+      detail: '会放弃已下载的新版本并恢复到当前版本的文件，服务不会重启。',
+      confirmText: '取消暂存',
+      danger: true,
+    })
+    if (!ok) return
     await api.del('/updates/staged', { ifMatch: props.state?.revision })
     toast('已取消暂存的更新', 'success')
+    cancelled = true
   } catch (err) {
     toast(errorTitle(err), 'error', errorDetail(err), 7000)
+    cancelled = true
   } finally {
     busy.value = false
     emit('busy', false)
-    emit('changed')
+    if (cancelled) emit('changed')
   }
 }
 

@@ -206,7 +206,7 @@ function startProbe(model: string) {
     name: name.value.trim() || 'management-draft',
     model,
     ...target(),
-    ...(ccTouched.value ? { ccMimicry: cc.value } : {}),
+    ccMimicry: effectiveCc.value,
   }
   return api.post<Operation>('/channel-drafts/probes', body)
 }

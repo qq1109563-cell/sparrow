@@ -380,7 +380,7 @@ JSON 请求体：
   "channels": { "total": 13, "enabled": 13, "oauth": 7, "api": 6 },
   "affinity_bound": 64,
   "device_id": "...",
-  "version": "0.36.18"
+  "version": "1.0.0"
 }
 ```
 

@@ -87,10 +87,15 @@ function bodyItemId(item: Item): string {
 
 async function loadFull(item: Item): Promise<void> {
   if (!item.id) return
+  const seq = currentSeq
+  const reqId = props.id
+  const reqKind = props.kind
   try {
-    const res = await api.get<Item>(`/logs/${enc(props.id)}/body/items/${enc(item.id)}`, { kind: props.kind })
+    const res = await api.get<Item>(`/logs/${enc(reqId)}/body/items/${enc(item.id)}`, { kind: reqKind })
+    if (seq !== currentSeq || reqId !== props.id || reqKind !== props.kind) return
     full.value = { ...full.value, [key(item)]: res.data.raw || res.data.text }
   } catch (err) {
+    if (seq !== currentSeq || reqId !== props.id || reqKind !== props.kind) return
     toast('加载完整内容失败', 'error', (err as Error).message)
   }
 }
@@ -120,7 +125,11 @@ const chips = computed(() => [{ kind: '', count: kindCounts.value.reduce((a, b) 
 watch([filter, order], () => load())
 watch(
   () => props.id,
-  () => load(),
+  () => {
+    full.value = {}
+    open.value = new Set()
+    load()
+  },
 )
 onMounted(() => load())
 onBeforeUnmount(() => {

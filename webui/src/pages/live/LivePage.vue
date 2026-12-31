@@ -76,6 +76,7 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   window.clearInterval(scopeTimer)
+  window.clearTimeout(histTimer)
   offStarted()
   offUpdated()
   offFinished()

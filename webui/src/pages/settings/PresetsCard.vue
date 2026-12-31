@@ -1,5 +1,9 @@
+<script lang="ts">
+import { ref as sharedRef } from 'vue'
+const sharedSavingPreset = sharedRef<'personal' | 'reasoning' | 'pool' | null>(null)
+</script>
+
 <script setup lang="ts">
-import { ref } from 'vue'
 import type { Component } from 'vue'
 import { Brain, Gauge, Layers3, Sparkles } from '@lucide/vue'
 import { api } from '@/api/client'
@@ -73,7 +77,7 @@ const FIELD_LABELS: Record<SettingPath, Record<string, { label: string; unit?: s
   '/settings/quota-monitor': Object.fromEntries(QUOTA_MONITOR_FIELDS.map((field) => [field.key, { label: field.label, unit: field.unit }])),
 }
 
-const saving = ref<Preset['id'] | null>(null)
+const saving = sharedSavingPreset
 const emit = defineEmits<{ applied: [paths: string[]] }>()
 
 function valueText(path: SettingPath, key: string, value: boolean | number): string {

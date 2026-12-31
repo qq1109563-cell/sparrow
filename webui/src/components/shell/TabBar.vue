@@ -92,12 +92,12 @@ function active(to: string): boolean {
               </div>
             </div>
           </section>
-          <section v-for="g in advancedGroups" :key="g.label" class="sheet-section advanced-section">
-            <button type="button" class="section-toggle" :aria-expanded="advancedOpen" @click="advancedOpen = !advancedOpen">
+          <section v-for="(g, idx) in advancedGroups" :key="g.label" class="sheet-section advanced-section">
+            <button type="button" class="section-toggle" :aria-expanded="advancedOpen" :aria-controls="`tabbar-adv-${idx}`" @click="advancedOpen = !advancedOpen">
               <span class="section-label">{{ g.label }}</span>
               <span class="section-meta">{{ g.items.length }} 项 <ChevronDown :class="{ open: advancedOpen }" /></span>
             </button>
-            <div v-if="advancedOpen" class="grid">
+            <div v-if="advancedOpen" :id="`tabbar-adv-${idx}`" class="grid">
               <RouterLink v-for="item in g.items" :key="item.key" :to="item.to" class="cell" @click="closeMore">
                 <span class="cell-ic" :style="{ color: item.tint }"><component :is="item.icon" /></span>
                 <span class="cell-label">{{ item.label }}</span>

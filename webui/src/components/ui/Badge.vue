@@ -28,7 +28,7 @@ withDefaults(
   font-weight: 550;
   line-height: 1;
   white-space: nowrap;
-  color: var(--tone);
+  color: var(--badge-fg, var(--tone));
   background: color-mix(in srgb, var(--tone) 14%, transparent);
   border: 0.5px solid color-mix(in srgb, var(--tone) 28%, transparent);
   box-shadow: var(--glass-specular);
@@ -53,12 +53,17 @@ withDefaults(
   background: color-mix(in srgb, var(--fill-2) 90%, transparent);
   border-color: var(--border);
 }
-.t-blue { --tone: var(--blue); }
+.t-blue { --tone: var(--blue); --badge-fg: color-mix(in srgb, var(--blue) 52%, var(--text)); }
 .t-green { --tone: var(--text-green); }
 .t-orange { --tone: var(--text-orange); }
 .t-red { --tone: var(--text-red); }
-.t-purple { --tone: var(--purple); }
-.t-teal { --tone: var(--teal); }
-.t-yellow { --tone: var(--yellow); }
+.t-purple { --tone: var(--purple); --badge-fg: color-mix(in srgb, var(--purple) 52%, var(--text)); }
+.t-teal { --tone: var(--teal); --badge-fg: color-mix(in srgb, var(--teal) 54%, var(--text)); }
+.t-yellow { --tone: var(--text-orange); }
 .t-pink { --tone: var(--accent); }
+:root[data-theme='dark'] .t-blue,
+:root[data-theme='dark'] .t-purple,
+:root[data-theme='dark'] .t-teal {
+  --badge-fg: var(--tone);
+}
 </style>

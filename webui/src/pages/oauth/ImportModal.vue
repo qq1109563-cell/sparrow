@@ -40,6 +40,7 @@ const decisions = ref<Record<string, 'keep' | 'overwrite'>>({})
 const result = ref<Commit | null>(null)
 const dragOver = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
+let sessionSeq = 0
 
 function reset(): void {
   text.value = ''
@@ -51,6 +52,8 @@ function reset(): void {
 watch(
   () => props.open,
   (o) => {
+    sessionSeq++
+    busy.value = false
     if (o) {
       reset()
       if (props.initialFormat) format.value = props.initialFormat
@@ -83,6 +86,7 @@ async function toBase64(f: File): Promise<string> {
 }
 
 async function runPreview(): Promise<void> {
+  const mine = sessionSeq
   busy.value = true
   try {
     let body: Record<string, unknown>
@@ -95,13 +99,16 @@ async function runPreview(): Promise<void> {
     } else {
       body = { format: format.value, payloadEncoding: 'json', payload: text.value.trim() }
     }
+    if (mine !== sessionSeq || !props.open) return
     const res = await api.post<Preview>('/oauth/imports/preview', body)
+    if (mine !== sessionSeq || !props.open) return
     preview.value = res.data
     decisions.value = Object.fromEntries(res.data.candidates.map((c) => [c.candidateId, 'keep' as const]))
   } catch (err) {
+    if (mine !== sessionSeq || !props.open) return
     errorToast(err)
   } finally {
-    busy.value = false
+    if (mine === sessionSeq) busy.value = false
   }
 }
 
@@ -111,20 +118,24 @@ function setAll(action: 'keep' | 'overwrite'): void {
 
 async function commit(): Promise<void> {
   if (!preview.value) return
+  const mine = sessionSeq
+  const currentPreview = preview.value
   busy.value = true
   try {
-    const res = await api.post<Commit>(`/oauth/imports/${enc(preview.value.importId)}/commit`, {
-      importSecret: preview.value.importSecret,
-      decisions: preview.value.candidates.map((c) => ({ candidateId: c.candidateId, action: decisions.value[c.candidateId] || 'keep' })),
+    const res = await api.post<Commit>(`/oauth/imports/${enc(currentPreview.importId)}/commit`, {
+      importSecret: currentPreview.importSecret,
+      decisions: currentPreview.candidates.map((c) => ({ candidateId: c.candidateId, action: decisions.value[c.candidateId] || 'keep' })),
     })
+    if (mine !== sessionSeq || !props.open) return
     result.value = res.data
     const r = res.data
     toast('导入完成', 'success', `新增 ${r.added.length} 个，覆盖 ${r.replaced.length} 个，跳过 ${r.skipped.length} 个`)
     emit('done')
   } catch (err) {
+    if (mine !== sessionSeq || !props.open) return
     errorToast(err)
   } finally {
-    busy.value = false
+    if (mine === sessionSeq) busy.value = false
   }
 }
 

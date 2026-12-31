@@ -142,7 +142,7 @@ def execute(account_key, account, observation, *, actor, cancellation=None, on_s
             try:
                 on_stage(stage)
             except Exception:
-                pass  # A TG rendering failure must not change remote effects.
+                pass  # A UI rendering failure must not change remote effects.
 
     def remember_key(key_id, created):
         nonlocal intent

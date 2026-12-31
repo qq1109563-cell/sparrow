@@ -73,7 +73,11 @@ watch(mode, (nextMode) => {
 })
 
 function onKey(e: KeyboardEvent): void {
-  if (e.key === 'Escape' && inspector.open && !ui.paletteOpen) closeInspector()
+  if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && !e.defaultPrevented && inspector.open && !ui.paletteOpen) {
+    e.preventDefault()
+    e.stopPropagation()
+    closeInspector()
+  }
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => {
@@ -86,7 +90,7 @@ onBeforeUnmount(() => {
   <Transition name="backdrop">
     <div v-if="inspector.open" class="backdrop" @click="closeInspector" />
   </Transition>
-  <aside ref="panel" class="inspector" :class="[mode, { open: inspector.open }]" :role="inspector.open ? 'dialog' : undefined" :aria-modal="inspector.open ? 'true' : undefined" :aria-hidden="!inspector.open" tabindex="-1" aria-label="详情" @pointerdown.capture="markInspectorInteraction">
+  <aside ref="panel" class="inspector" :class="[mode, { open: inspector.open }]" :role="inspector.open ? 'dialog' : undefined" :aria-modal="inspector.open ? 'true' : undefined" :aria-hidden="!inspector.open" :inert="!inspector.open || undefined" tabindex="-1" aria-label="详情" @pointerdown.capture="markInspectorInteraction">
     <div class="inner">
       <header class="head">
         <button v-if="inspectorHistory.length" class="back" :title="`返回 ${inspectorHistory[inspectorHistory.length - 1].title}`" @click="backInspector">

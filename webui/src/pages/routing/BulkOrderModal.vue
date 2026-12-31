@@ -37,6 +37,8 @@ const loadError = ref('')
 watch(
   () => props.open,
   (o) => {
+    loadSeq++
+    loading.value = false
     if (!o) return
     step.value = 1
     selected.value = [...(props.initial || [])]
@@ -46,14 +48,19 @@ watch(
   },
 )
 
+let loadSeq = 0
+
 async function next(): Promise<void> {
+  const mine = ++loadSeq
+  const chosen = [...selected.value]
   loadError.value = ''
   loading.value = true
   step.value = 2
   try {
     const orders = await Promise.all(
-      selected.value.map((m) => api.get<OrderData>(`/load-balancing/model-orders/${enc(m)}`).then((r) => r.data).catch(() => null)),
+      chosen.map((m) => api.get<OrderData>(`/load-balancing/model-orders/${enc(m)}`).then((r) => r.data).catch(() => null)),
     )
+    if (mine !== loadSeq || !props.open || step.value !== 2) return
     const set = new Set<string>()
     for (const o of orders) if (o) o.order.forEach((k) => set.add(k))
     const rank = new Map(props.globalOrder.map((k, i) => [k, i]))
@@ -62,10 +69,11 @@ async function next(): Promise<void> {
     const r = orders.find((o) => o)?.revision
     if (r) rev.value = r
   } catch (err) {
+    if (mine !== loadSeq || !props.open) return
     step.value = 1
     loadError.value = errorTitle(err)
   } finally {
-    loading.value = false
+    if (mine === loadSeq) loading.value = false
   }
 }
 
@@ -91,10 +99,18 @@ async function confirmDiscard(): Promise<boolean> {
   return confirmAction({ title: '放弃未保存的顺序？', detail: '第 2 步的渠道顺序调整还没有保存。', confirmText: '放弃', danger: true })
 }
 async function closeModal(): Promise<void> {
-  if (await confirmDiscard()) emit('close')
+  if (await confirmDiscard()) {
+    loadSeq++
+    loading.value = false
+    emit('close')
+  }
 }
 async function previousStep(): Promise<void> {
-  if (await confirmDiscard()) step.value = 1
+  if (await confirmDiscard()) {
+    loadSeq++
+    loading.value = false
+    step.value = 1
+  }
 }
 </script>
 

@@ -739,7 +739,7 @@ class OpenAIOAuthChannel(Channel):
         拿到响应头即可 close 流，不等完整回复。响应头里的 x-codex-* 字段喂给
         state_db.quota_save_openai_snapshot，相当于"显式刷新一次用量"。
 
-        用户在 TG bot 主动点按钮时调用；不触发 failover 节流桶（那个只在请求
+        用户在管理界面主动点按钮时调用；不触发 failover 节流桶（那个只在请求
         链路里生效），这里直接写库。
 
         返回 {"ok": bool, "reason": str (错误时)}。

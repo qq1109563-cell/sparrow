@@ -39,6 +39,9 @@ async function cancelFlow(f: LoginFlow | null): Promise<void> {
 async function start(): Promise<void> {
   const mine = ++seq
   const id = props.accountId
+  const prev = flow.value
+  flow.value = null
+  if (prev) void cancelFlow(prev)
   busy.value = true
   error.value = ''
   poll.value = null
@@ -77,7 +80,9 @@ onBeforeUnmount(() => {
 
 async function select(c: Record<string, unknown>): Promise<void> {
   const f = flow.value
-  if (!f) return
+  if (!f || busy.value) return
+  const mine = ++seq
+  const id = props.accountId
   busy.value = true
   try {
     const res = await api.post<Mutation>(`/oauth/login-flows/${enc(f.flowId)}/zhipu/project`, {
@@ -85,13 +90,15 @@ async function select(c: Record<string, unknown>): Promise<void> {
       organizationId: String(pick(c, 'organizationId')),
       projectId: String(pick(c, 'projectId')),
     })
+    if (mine !== seq || !props.open || id !== props.accountId) return
     flow.value = null
     toast('已切换团队 / 项目', 'success', res.data.accountId)
     emit('saved')
   } catch (err) {
+    if (mine !== seq || !props.open || id !== props.accountId) return
     error.value = errorLine(err)
   } finally {
-    busy.value = false
+    if (mine === seq) busy.value = false
   }
 }
 </script>

@@ -153,7 +153,7 @@ class UpstreamRequest:
 
 @dataclass
 class ChannelDisplay:
-    """TG Bot 展示用的渠道信息。"""
+    """管理界面展示用的渠道信息。"""
 
     key: str
     type: str               # "oauth" | "api"
