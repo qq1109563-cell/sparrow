@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Activity, ChevronDown, Ellipsis, LayoutDashboard, ShieldCheck, Waypoints, X } from '@lucide/vue'
+import { Activity, ChevronDown, Ellipsis, LayoutDashboard, ShieldCheck, SlidersHorizontal, Waypoints, X } from '@lucide/vue'
 import { visibleNavGroups as navGroups } from '@/nav'
-import { ui } from '@/stores/ui'
+import { setMode, ui } from '@/stores/ui'
 import { trapFocusTab } from '@/utils/focusTrap'
 import PalettePicker from '@/components/PalettePicker.vue'
 
@@ -97,6 +97,10 @@ const tabs = [
   { to: '/oauth', label: '账户', icon: ShieldCheck },
   { to: '/channels', label: '渠道', icon: Waypoints },
 ]
+const commonItems = commonGroups.flatMap((group) => group.items).filter((item) => !tabs.some((tab) => tab.to === item.to))
+const keyItem = commonItems.find((item) => item.key === 'keys')
+const otherCommonItems = commonItems.filter((item) => item.key !== 'keys')
+function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
 </script>
 
 <template>
@@ -123,17 +127,13 @@ const tabs = [
           <div class="sheet-appearance" aria-label="外观与配色">
             <span class="appearance-label">配色</span>
             <PalettePicker mode="inline" compact />
+            <button class="mode-chip" type="button" :aria-pressed="ui.isExpert" @click="toggleMode"><SlidersHorizontal /> {{ ui.isExpert ? '专家' : '极简' }}</button>
           </div>
           <section class="sheet-section">
             <p class="section-label">常用功能</p>
-            <div v-for="g in commonGroups" :key="g.label" class="nav-group">
-              <p class="g-label">{{ g.label }}</p>
-              <div class="grid">
-                <RouterLink v-for="item in g.items" :key="item.key" :to="item.to" class="cell" @click="closeMore">
-                  <span class="cell-ic" :style="{ color: item.tint }"><component :is="item.icon" /></span>
-                  <span class="cell-label">{{ item.label }}</span>
-                </RouterLink>
-              </div>
+            <div class="grid">
+              <RouterLink v-if="keyItem" :to="keyItem.to" class="cell" @click="closeMore"><span class="cell-ic" :style="{ color: keyItem.tint }"><component :is="keyItem.icon" /></span><span class="cell-label">{{ keyItem.label }}</span></RouterLink>
+              <RouterLink v-for="item in otherCommonItems" :key="item.key" :to="item.to" class="cell" @click="closeMore"><span class="cell-ic" :style="{ color: item.tint }"><component :is="item.icon" /></span><span class="cell-label">{{ item.label }}</span></RouterLink>
             </div>
           </section>
           <section v-for="(g, idx) in advancedGroups" :key="g.label" class="sheet-section advanced-section">
@@ -244,8 +244,8 @@ const tabs = [
 .close {
   position: absolute;
   right: 12px;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   display: grid;
   place-items: center;
@@ -268,6 +268,8 @@ const tabs = [
   padding: 10px 4px 2px;
   border-bottom: 0.5px solid var(--accent-line);
 }
+.mode-chip { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:44px; padding:0 10px; border:1px solid var(--border); border-radius:999px; color:var(--text-2); background:var(--fill-2); font-size:12px; white-space:nowrap; }
+.mode-chip svg { width:14px; height:14px; }
 .appearance-label {
   flex: 0 0 auto;
   color: var(--text-2);
@@ -340,6 +342,7 @@ const tabs = [
   align-items: center;
   gap: 6px;
   padding: 10px 4px;
+  min-height: 44px;
   border-radius: 16px;
   color: var(--text);
   background: color-mix(in srgb, var(--accent-soft) 58%, var(--fill-3));

@@ -40,16 +40,16 @@ function resetAppearance(): void {
       <div class="appearance-row palette-row">
         <div class="appearance-copy">
           <h4><Palette /> 主题配色</h4>
-          <p>选择一套配色，点击后整站立即切换，无需保存后端设置。</p>
+          <p>选择喜欢的配色，所有页面立即切换。</p>
         </div>
         <PalettePicker mode="inline" />
       </div>
       <div class="appearance-row privacy-row">
         <div class="appearance-copy">
-          <h4><EyeOff /> 隐私脱敏模式</h4>
-          <p>隐藏邮箱、手机号、API Key 和 IP 地址等敏感信息，仅影响当前浏览器。</p>
+          <h4><EyeOff /> 隐藏敏感信息</h4>
+          <p>分享屏幕时，遮住邮箱、手机号、API Key 和 IP 地址。</p>
         </div>
-        <Switch :model-value="ui.privacy" label="隐私脱敏模式" @update:model-value="setPrivacy" />
+        <Switch :model-value="ui.privacy" label="隐藏敏感信息" @update:model-value="setPrivacy" />
       </div>
     </div>
   </Card>
@@ -122,6 +122,7 @@ function resetAppearance(): void {
   }
   .appearance-row :deep(.seg),
   .palette-row :deep(.palette-picker) {
+    flex: none;
     width: 100%;
   }
 }

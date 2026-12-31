@@ -4,9 +4,9 @@ const sharedSavingPreset = sharedRef<'personal' | 'reasoning' | 'pool' | null>(n
 </script>
 
 <script setup lang="ts">
-import type { Component } from 'vue'
+import { computed, ref, watch, type Component } from 'vue'
 import { Brain, Gauge, Layers3, Sparkles } from '@lucide/vue'
-import { api } from '@/api/client'
+import { api, ApiError } from '@/api/client'
 import { confirmAction } from '@/stores/dialogs'
 import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle } from '@/utils/errors'
@@ -27,17 +27,15 @@ interface Preset {
   title: string
   description: string
   icon: Component
-  tags: string[]
   writes: Partial<Record<SettingPath, SettingPatch>>
 }
 
 const PRESETS: Preset[] = [
   {
     id: 'personal',
-    title: '个人自用推荐',
-    description: '平衡速度与稳定，适合日常个人开发与对话',
+    title: '个人日常',
+    description: '适合聊天和写代码。兼顾响应速度，额度快用完时自动暂停。',
     icon: Gauge,
-    tags: ['首字 30 秒', '会话 30 分钟', '阈值 95%'],
     writes: {
       '/settings/timeouts': { connect: 10, firstByte: 30, idle: 120, total: 600, uploadMinKBps: 256 },
       '/settings/affinity': { ttlMinutes: 30 },
@@ -46,10 +44,9 @@ const PRESETS: Preset[] = [
   },
   {
     id: 'reasoning',
-    title: '长思考 / 推理优化',
-    description: '放宽首字与流式空闲等待，避免深度思考模型中途断流',
+    title: '深度推理',
+    description: '给模型更长的思考和回答时间，减少长任务中断。',
     icon: Brain,
-    tags: ['首字 120 秒', '空闲 180 秒', '总时长 15 分钟'],
     writes: {
       '/settings/timeouts': { connect: 15, firstByte: 120, idle: 180, total: 900, uploadMinKBps: 256 },
       '/settings/affinity': { ttlMinutes: 45 },
@@ -57,10 +54,9 @@ const PRESETS: Preset[] = [
   },
   {
     id: 'pool',
-    title: '多号池高稳模式',
-    description: '开启渠道并发保护，默认渠道并发上限 4，每 180 秒检查额度，适合多账号轮询',
+    title: '多号池并发',
+    description: '多个账号轮流使用。限制每个渠道同时处理的请求数，定期检查额度。',
     icon: Layers3,
-    tags: ['并发上限 4', '排队 30 秒', '阈值 90%'],
     writes: {
       '/settings/timeouts': { connect: 10, firstByte: 45, idle: 120, total: 600, uploadMinKBps: 256 },
       '/settings/affinity': { ttlMinutes: 20 },
@@ -80,6 +76,35 @@ const FIELD_LABELS: Record<SettingPath, Record<string, { label: string; unit?: s
 const saving = sharedSavingPreset
 const emit = defineEmits<{ applied: [paths: string[]] }>()
 
+const groupNames: Record<SettingPath, string> = {
+  '/settings/timeouts': '请求等待时间',
+  '/settings/affinity': '会话固定渠道',
+  '/settings/concurrency': '渠道并发',
+  '/settings/quota-monitor': '额度监控',
+}
+type SettingSnapshot = Record<string, unknown>
+const snapshot = ref<Partial<Record<SettingPath, SettingSnapshot>>>({})
+const checking = ref(true)
+const incomplete = computed(() => Object.keys(snapshot.value).length < Object.keys(groupNames).length)
+const current = computed(() => PRESETS.find(preset => writeEntries(preset).every(
+  ({ path, key, value }) => snapshot.value[path]?.[key] === value,
+)))
+// A preset owns only the keys listed in its writes. Recheck after partial writes and conflicts too.
+watch(saving, async (pending, _, onCleanup) => {
+  checking.value = true
+  if (pending) return
+  const controller = new AbortController()
+  onCleanup(() => controller.abort())
+  const values: typeof snapshot.value = {}
+  await Promise.allSettled((Object.keys(groupNames) as SettingPath[]).map(async path => {
+    const { data } = await api.get<SettingSnapshot>(path, undefined, controller.signal)
+    if (data) values[path] = data
+  }))
+  if (controller.signal.aborted) return
+  snapshot.value = values
+  checking.value = false
+}, { immediate: true })
+
 function valueText(path: SettingPath, key: string, value: boolean | number): string {
   if (typeof value === 'boolean') return value ? '开启' : '关闭'
   const unit = FIELD_LABELS[path][key]?.unit
@@ -97,12 +122,13 @@ function writeEntries(preset: Preset): Array<{ path: SettingPath; key: string; v
 
 function confirmationDetail(preset: Preset): string {
   return [
-    '每个设置区块都会先读取最新 revision，再按下面的精确参数执行 PATCH。',
-    ...writeEntries(preset).map(({ path, key, value }) => path + '.' + key + ' = ' + valueText(path, key, value)),
+    '以下设置将对所有用户生效。各组分别保存，部分失败时，已保存的设置仍会生效。',
+    ...writeEntries(preset).map(({ path, key, value }) => groupNames[path] + ' · ' + FIELD_LABELS[path][key].label + ' → ' + valueText(path, key, value)),
   ].join('\n')
 }
 
 function failureText(err: unknown): string {
+  if (err instanceof ApiError && err.code === 'REVISION_CONFLICT') return '设置已在别处修改，未覆盖。请核对后重试。'
   const title = errorTitle(err)
   const detail = errorDetail(err)?.replace(/\s*\n\s*/g, '；')
   return detail ? title + '：' + detail : title
@@ -115,7 +141,7 @@ async function applyPreset(preset: Preset): Promise<void> {
     detail: confirmationDetail(preset),
     confirmText: '应用预设',
   })
-  if (!confirmed) return
+  if (!confirmed || saving.value) return
 
   saving.value = preset.id
   const appliedPaths: string[] = []
@@ -127,19 +153,19 @@ async function applyPreset(preset: Preset): Promise<void> {
       try {
         const latest = await api.get<RevisionedSettings>(path)
         const revision = latest.data?.revision
-        if (!revision) throw new Error('服务端未返回 revision，未写入此设置区块')
+        if (!revision) throw new Error('未读取到最新版本，已跳过本组')
         await api.patch(path, patch, { ifMatch: revision })
         appliedPaths.push(path)
       } catch (err) {
-        failures.push(path + '：' + failureText(err))
+        failures.push(groupNames[path] + '：' + failureText(err))
       }
     }
 
     if (appliedPaths.length > 0) emit('applied', appliedPaths)
     if (!failures.length) {
-      toast('已应用「' + preset.title + '」预设', 'success', '已更新 ' + appliedPaths.length + ' 个设置区块。')
+      toast('已应用「' + preset.title + '」预设', 'success', '已更新 ' + appliedPaths.length + ' 组设置。')
     } else {
-      const detail = ['成功 ' + appliedPaths.length + ' 个，失败 ' + failures.length + ' 个。', ...failures].join('\n')
+      const detail = ['成功 ' + appliedPaths.length + ' 组，失败 ' + failures.length + ' 组。', ...failures].join('\n')
       toast(appliedPaths.length ? '预设已部分应用' : '预设应用失败', appliedPaths.length ? 'warning' : 'error', detail, 9000)
     }
   } finally {
@@ -153,20 +179,29 @@ async function applyPreset(preset: Preset): Promise<void> {
     <header class="intro">
       <div class="intro-icon" aria-hidden="true"><Sparkles /></div>
       <div>
-        <h2 id="presets-title">一键推荐预设</h2>
-        <p>不用逐个研究参数，选择一套配置即可快速调整常用运行策略。</p>
+        <h2 id="presets-title">场景预设</h2>
+        <p>选择适合的使用场景，确认后对所有用户生效。未列出的设置保持不变。</p>
+        <p role="status">{{ saving ? '正在应用预设…' : checking ? '正在核对当前设置…' : current ? '当前已应用 · ' + current.title : incomplete ? '部分设置读取失败，暂时无法判断当前预设' : '自定义参数' }}</p>
       </div>
     </header>
 
     <div class="preset-grid">
-      <article v-for="preset in PRESETS" :key="preset.id" class="preset-card">
+      <article v-for="preset in PRESETS" :key="preset.id" class="preset-card" :class="{ current: !checking && current === preset }">
         <div class="preset-icon" aria-hidden="true"><component :is="preset.icon" /></div>
         <h3>{{ preset.title }}</h3>
         <p class="description">{{ preset.description }}</p>
-        <ul class="tags" aria-label="关键参数">
-          <li v-for="tag in preset.tags" :key="tag">{{ tag }}</li>
-        </ul>
+        <details>
+          <summary>查看具体变更</summary>
+          <ul>
+            <li v-for="entry in writeEntries(preset)" :key="entry.path + entry.key">
+              {{ FIELD_LABELS[entry.path][entry.key].label }}
+              <span>{{ valueText(entry.path, entry.key, entry.value) }}</span>
+            </li>
+          </ul>
+        </details>
+        <p v-if="!checking && current === preset" class="applied">当前已应用</p>
         <Btn
+          v-else
           variant="primary"
           block
           :loading="saving === preset.id"
@@ -269,27 +304,17 @@ h3 {
   line-height: 1.55;
   color: var(--text-2);
 }
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 14px 0 16px;
-  list-style: none;
-}
-.tags li {
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--accent);
-  background: var(--accent-soft);
-  font-size: 11px;
-  line-height: 1.2;
-  white-space: nowrap;
-}
+.preset-card.current { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.applied { margin-top:auto; text-align:center; padding:9px 0; font-size:13px; font-weight:650; color:var(--text); background:var(--accent-soft); border-radius:12px; }
+details { margin:10px 0 14px; font-size:12px; color:var(--text-2); }
+summary { cursor:pointer; padding:6px 0; font-weight:600; color:var(--text); }
+ul { list-style:none; padding:0; }
+li { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px; padding:5px 0; border-top:1px solid var(--hairline); }
+li span { font-variant-numeric:tabular-nums; color:var(--text); }
 .preset-card :deep(.btn) {
   margin-top: auto;
 }
-@media (max-width: 820px) {
+@container (max-width: 885px) {
   .preset-grid {
     grid-template-columns: 1fr;
   }

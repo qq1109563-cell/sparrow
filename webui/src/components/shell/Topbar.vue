@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Eye, EyeOff, LogOut, Monitor, MonitorSmartphone, Moon, Search, Sun, SunMoon, UserRound } from '@lucide/vue'
+import { Eye, EyeOff, Info, LogOut, Monitor, MonitorSmartphone, Moon, Search, SlidersHorizontal, Sun, SunMoon, UserRound } from '@lucide/vue'
 import { eventLink } from '@/api/events'
 import { logout, session } from '@/stores/session'
 import { system } from '@/stores/system'
-import { setPrivacy, setTheme, ui, type ThemePref } from '@/stores/ui'
+import { setMode, setPrivacy, setTheme, ui, type ThemePref } from '@/stores/ui'
 import { dateTime } from '@/utils/format'
 import { routeTitle } from '@/router'
 import { goPage } from '@/links'
@@ -21,6 +21,7 @@ const router = useRouter()
 const menuOpen = ref(false)
 const menuRef = ref<HTMLElement | null>(null)
 const menuTriggerRef = ref<HTMLButtonElement | null>(null)
+const connectionOpen = ref(false)
 
 const title = computed(() => routeTitle(route))
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
@@ -67,6 +68,7 @@ function goDevices(): void {
   menuOpen.value = false
   router.push('/devices')
 }
+function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
 </script>
 
 <template>
@@ -76,16 +78,20 @@ function goDevices(): void {
       <h1 class="title">{{ title }}</h1>
     </div>
 
-    <div class="pill" :title="eventLink.state === 'open' ? '实时连接正常' : '实时连接中断'">
+    <div class="connection-wrap">
+    <button class="pill" :title="eventLink.state === 'open' ? '实时连接正常' : '实时连接中断'" @click="connectionOpen = !connectionOpen">
       <StatusDot :tone="linkTone" :pulse="eventLink.state === 'open'" :size="6" />
-      <span class="seg"><span class="k">端口</span><span class="v num">{{ system.overview?.listeners.port ?? '—' }}</span></span>
-      <span class="seg hide-md"><span class="k">调度</span><LbModeMenu align="center" /></span>
-      <button v-if="system.overview?.publicIp" class="seg link hide-lg" title="网络设置" @click="goPage('/network')">
-        <span class="k">出口</span><span class="v num">{{ system.overview.publicIp }}</span>
-      </button>
-      <button v-if="system.overview?.update?.available" class="seg link hide-md" @click="goPage('/updates')">
+      <span class="seg"><span class="k">连接</span><span class="v">{{ eventLink.state === 'open' ? '正常' : '检查中' }}</span></span>
+      <span v-if="system.overview?.update?.available" class="seg hide-md">
         <span class="v upd">有新版本 {{ system.overview.update.latestVersion }}</span>
-      </button>
+      </span>
+    </button>
+    <div v-if="connectionOpen" class="connection-pop glass">
+      <p class="connection-title"><Info /> 连接状态</p>
+      <span class="seg"><span class="k">端口</span><span class="v num">{{ system.overview?.listeners.port ?? '—' }}</span></span>
+      <span class="seg"><span class="k">调度</span><LbModeMenu align="center" /></span>
+      <button v-if="system.overview?.publicIp" class="seg link" title="网络设置" @click="goPage('/network')"><span class="k">出口 IP</span><span class="v num">{{ system.overview.publicIp }}</span></button>
+    </div>
     </div>
 
     <div class="right">
@@ -102,6 +108,7 @@ function goDevices(): void {
         <Eye v-else />
         <span class="privacy-text">隐私</span>
       </button>
+      <button class="mode-pill" type="button" :aria-pressed="ui.isExpert" @click="toggleMode"><SlidersHorizontal /> {{ ui.isExpert ? '专家' : '极简' }}</button>
       <button class="search" aria-label="打开搜索" @click="ui.paletteOpen = true">
         <Search />
         <span class="search-text">搜索</span>
@@ -189,6 +196,14 @@ function goDevices(): void {
   min-width: 0;
   overflow: hidden;
 }
+.connection-wrap { position:relative; min-width:0; }
+.connection-pop { position:absolute; top:calc(100% + 8px); right:0; z-index:30; display:flex; flex-direction:column; gap:10px; width:220px; padding:12px; border:1px solid var(--glass-border); border-radius:14px; box-shadow:var(--shadow-lg); }
+.connection-title { display:flex; align-items:center; gap:6px; padding-bottom:8px; border-bottom:1px solid var(--hairline); font-size:12px; font-weight:650; }
+.connection-title svg { width:14px; height:14px; color:var(--accent); }
+.connection-pop .seg { justify-content:space-between; padding:0; border:0; }
+.mode-pill { display:flex; align-items:center; gap:5px; height:30px; padding:0 9px; border:1px solid var(--border); border-radius:999px; color:var(--text-2); background:var(--fill-2); font-size:12px; white-space:nowrap; }
+.mode-pill:hover { color:var(--text); border-color:var(--accent-line); background:var(--accent-soft); }
+.mode-pill svg { width:14px; height:14px; }
 .seg.link {
   border-radius: 0;
 }
@@ -454,6 +469,7 @@ kbd {
     padding: 0;
     justify-content: center;
   }
+  .mode-pill { width:30px; padding:0; justify-content:center; font-size:0; }
 }
 @media (max-width: 767px) {
   .topbar {

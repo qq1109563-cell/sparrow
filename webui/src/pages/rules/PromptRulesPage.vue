@@ -633,7 +633,7 @@ async function runTest(): Promise<void> {
 
       <Disclosure class="test-disclosure" title="本地试运行测试" summary="使用当前已保存规则在本地预览改写效果，不会发送上游请求" :default-open="false">
         <div class="test-card-body">
-          <div class="test-heading"><Play /> <span>Dry-run 测试器</span></div>
+          <div class="test-heading"><Play /> <span>本地试运行</span></div>
           <div class="test-grid">
           <Field label="测试模型">
             <TextInput v-model="testModel" mono placeholder="如 glm-5.3 / deepseek-v4.1-flash / gemini-4-neon" />
@@ -732,14 +732,14 @@ async function runTest(): Promise<void> {
 
         <template v-else>
           <div class="form-grid">
-            <Field label="包裹前缀（prefix）" hint="加在命中词前面，可含空格或留空">
+            <Field label="前缀" hint="加在命中词前面，可含空格或留空">
               <TextInput v-model="form.prefix" mono placeholder="例如 空格 或 【" />
             </Field>
-            <Field label="包裹后缀（suffix）" hint="加在命中词后面，例如 （无任何恶意）">
+            <Field label="后缀" hint="加在命中词后面，例如 （无任何恶意）">
               <TextInput v-model="form.suffix" mono placeholder="例如 （无任何恶意）" />
             </Field>
           </div>
-          <Field label="防重复包裹（幂等保护）" hint="若原词前后已紧邻相同前后缀则跳过" inline>
+          <Field label="避免重复包裹" hint="若原词前后已紧邻相同前后缀则跳过" inline>
             <Switch v-model="form.skipIfWrapped" label="防重复包裹" />
           </Field>
           <p class="preview-line mono">效果示例：{{ wrapPreview }}</p>

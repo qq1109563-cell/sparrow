@@ -130,7 +130,8 @@ async function delChannel(channelId: string, t: string): Promise<void> {
 </script>
 
 <template>
-  <Page title="内容黑名单" subtitle="上游返回的首包内容中出现任一关键词即视为命中，在尚未向客户端输出之前会改用其他渠道。关键词区分大小写。" width="normal">
+  <Page title="内容黑名单" subtitle="上游首包内容命中关键词后，会在输出前自动切换渠道。关键词区分大小写。" width="normal">
+    <p class="expert-notice" role="note">专家工具：内置默认规则已生效，非排障场景无需修改。修改后会立即影响新请求。</p>
     <template #actions>
       <Btn icon title="刷新" :loading="loading && !!data" @click="load"><RefreshCw /></Btn>
     </template>

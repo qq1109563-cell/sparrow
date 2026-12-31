@@ -35,7 +35,7 @@ const urlError = computed(() => {
   }
 })
 const urlInvalid = computed(() => Boolean(urlError.value))
-const urlDisclosureSummary = computed(() => urlInvalid.value ? '访问地址存在校验错误，请修正后保存' : '访问地址与反向代理 Origin')
+const urlDisclosureSummary = computed(() => urlInvalid.value ? '访问地址存在校验错误，请修正后保存' : '通过域名访问时，可在这里填写完整网址')
 
 function setUrl(value: string): void {
   if (draft.value) draft.value.publicUrl = value
@@ -49,7 +49,9 @@ async function save(): Promise<void> {
   if (urlInvalid.value) {
     urlDisclosureOpen.value = true
     await nextTick()
-    urlDisclosure.value?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true })
+    const input = urlDisclosure.value?.querySelector<HTMLInputElement>('input')
+    input?.scrollIntoView({ block: 'center' })
+    input?.focus({ preventScroll: true })
     return
   }
   if (data.value?.enabled && !draft.value.enabled) {
@@ -71,7 +73,7 @@ async function save(): Promise<void> {
 <template>
   <SettingsSection
     title="网页控制台"
-    description="控制本网页（/ui）是否可以访问。登录使用管理密钥。"
+    description="管理网页控制台的访问权限和对外地址。"
     :dirty="dirty"
     :saving="saving"
     :loading="loading && !draft"
@@ -87,7 +89,7 @@ async function save(): Promise<void> {
         <TriangleAlert /> 保存后当前网页会立即断开，且无法从网页重新开启。
       </p>
       <div ref="urlDisclosure">
-        <Disclosure v-model:open="urlDisclosureOpen" title="高级会话与安全参数" :summary="urlDisclosureSummary" :default-open="false">
+        <Disclosure v-model:open="urlDisclosureOpen" title="控制台访问地址" :summary="urlDisclosureSummary" :default-open="false">
           <Field label="访问地址" hint="控制台对外显示的访问链接。留空时按公网 IP 和端口推算；经域名或反向代理访问时，填写实际打开的地址。">
             <div class="url-row">
               <TextInput :model-value="draft?.publicUrl ?? ''" type="url" mono clearable :invalid="urlInvalid" placeholder="例如 https://example.com/ui/" @update:model-value="setUrl" />
@@ -131,7 +133,7 @@ async function save(): Promise<void> {
 @media (max-width: 560px) {
   .url-row { flex-wrap: wrap; }
   .url-row > :first-child { flex-basis: 100%; }
-  .url-row :deep(button) { width: 100%; justify-content: center; }
+  .url-row > :last-child { width: 100%; justify-content: center; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .warn { background: color-mix(in srgb, var(--red) 14%, var(--surface-solid)); }

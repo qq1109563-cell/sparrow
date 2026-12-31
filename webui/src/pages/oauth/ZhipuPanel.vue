@@ -221,7 +221,7 @@ function onProjectSaved(): void {
   </Teleport>
 
   <Teleport defer :to="`#${scope}-records`">
-    <Disclosure title="操作记录" :summary="actions.length ? `${actions.length} 条记录` : '暂无记录'" :count="actions.length">
+    <Disclosure title="操作记录" :count="actions.length">
       <p v-if="!actions.length" class="faint small">还没有操作记录。</p>
       <ul v-else class="hist">
         <li v-for="(a, i) in actions" :key="i">
@@ -268,7 +268,7 @@ function onProjectSaved(): void {
 }
 .k {
   font-size: 11px;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 .v {
   margin: 1px 0 2px;

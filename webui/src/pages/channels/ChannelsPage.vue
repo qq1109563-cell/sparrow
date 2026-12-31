@@ -19,7 +19,6 @@ import ChannelCard from './ChannelCard.vue'
 import ChannelRow from './ChannelRow.vue'
 import ChannelCreateModal from './ChannelCreateModal.vue'
 import { useCardDrag } from './useCardDrag'
-import { loadOutcomeTimeline, type OutcomeTimeline } from '@/utils/outcomes'
 import { channelBus, notifyChannelsChanged, type Catalog, type Channel, type ChannelListItem } from './meta'
 
 type Filter = 'all' | 'ok' | 'problem' | 'off'
@@ -29,7 +28,7 @@ const route = useRoute()
 const channels = ref<ChannelListItem[]>([])
 const order = ref<string[]>([])
 const orderRevision = ref('')
-const providers = ref<Record<string, { name: string; presets: Record<string, string> }>>({})
+const providers = ref<Record<string, string>>({})
 const loading = ref(true)
 const error = ref('')
 const q = ref('')
@@ -53,7 +52,6 @@ async function loadAll(): Promise<ChannelListItem[]> {
   }
 }
 
-const outcomes = ref<OutcomeTimeline | null>(null)
 const view = ref<'table' | 'cards'>(localStorage.getItem('sparrow.channels.view') === 'cards' ? 'cards' : 'table')
 watch(view, (v) => localStorage.setItem('sparrow.channels.view', v))
 const toggling = ref('')
@@ -75,12 +73,7 @@ async function toggleChannel(c: ChannelListItem, on: boolean): Promise<void> {
 async function load(silent = false): Promise<void> {
   if (!silent) loading.value = true
   try {
-    // Each item carries its month snapshot (monthStats / monthStatsLoading); no extra stats call.
-    const [list, recent] = await Promise.all([
-      loadAll(),
-      loadOutcomeTimeline('channel'),
-    ])
-    if (recent) outcomes.value = recent
+    const list = await loadAll()
     channels.value = list
     if (!drag.dragging.value) order.value = list.map((c) => c.id)
     error.value = ''
@@ -94,7 +87,7 @@ async function load(silent = false): Promise<void> {
 async function loadProviders(): Promise<void> {
   try {
     const cat = (await api.get<Catalog>('/channel-catalog')).data
-    providers.value = Object.fromEntries(cat.providers.map((p) => [p.id, { name: p.name, presets: Object.fromEntries(p.presets.map((x) => [x.id, x.name])) }]))
+    providers.value = Object.fromEntries(cat.providers.map((p) => [p.id, p.name]))
   } catch {
     /* names are cosmetic */
   }
@@ -102,11 +95,7 @@ async function loadProviders(): Promise<void> {
 
 function providerName(c: Channel): string {
   if (!c.providerId) return ''
-  return providers.value[c.providerId]?.name || c.providerId
-}
-function presetName(c: Channel): string {
-  if (!c.providerId || !c.providerPresetId) return ''
-  return providers.value[c.providerId]?.presets[c.providerPresetId] || c.providerPresetId
+  return providers.value[c.providerId] || c.providerId
 }
 
 const byId = computed(() => Object.fromEntries(channels.value.map((c) => [c.id, c])))
@@ -131,10 +120,7 @@ const visible = computed(() => {
     return [c.name, c.baseUrl, providerName(c), ...c.models.map((m) => m.alias)].some((v) => v && v.toLowerCase().includes(s))
   })
 })
-const priorityOf = computed(() => new Map(ordered.value.map((c, i) => [c.id, i + 1])))
 const selectedId = computed(() => (inspector.open && inspector.key.startsWith('channel:') ? inspector.key.slice(8) : ''))
-const enabledCount = computed(() => counts.value.all - counts.value.off)
-const providerCount = computed(() => new Set(channels.value.map((c) => c.providerId || 'custom')).size)
 
 async function persistOrder(next: string[], previous: string[]): Promise<void> {
   savingOrder.value = true
@@ -227,11 +213,11 @@ onBeforeUnmount(() => window.clearInterval(timer))
 </script>
 
 <template>
-  <Page title="API 渠道" subtitle="管理第三方 API 服务商与模型，拖动把手调整渠道顺序。" width="wide">
-    <template #actions>
+  <Page class="channels" title="API 渠道" width="wide">
+    <template v-if="channels.length" #actions>
       <Btn variant="primary" size="lg" @click="createOpen = true"><Plus /> 添加渠道</Btn>
     </template>
-    <template #toolbar>
+    <template v-if="channels.length" #toolbar>
       <div class="toolbar-main">
         <SearchField v-model="q" placeholder="搜索名称、地址或模型" />
         <Segmented
@@ -264,39 +250,24 @@ onBeforeUnmount(() => window.clearInterval(timer))
 
     <p v-if="error" class="err"><TriangleAlert /> {{ error }} <Btn size="sm" @click="load()">重试</Btn></p>
     <div v-else-if="loading && !channels.length" class="grid">
-      <Skeleton v-for="i in 6" :key="i" h="300px" r="14px" />
+      <Skeleton v-for="i in 6" :key="i" h="84px" r="14px" />
     </div>
     <div v-else-if="channels.length" class="channel-content">
-      <div class="channel-summary" aria-label="渠道概览">
-        <span><strong>{{ counts.all }}</strong> 个渠道</span>
-        <span class="summary-divider" aria-hidden="true" />
-        <span><strong>{{ enabledCount }}</strong> 个可用</span>
-        <span v-if="counts.problem" class="summary-warning"><strong>{{ counts.problem }}</strong> 个需关注</span>
-        <span class="summary-muted">{{ providerCount }} 个服务商 · {{ visible.length }} 个当前显示</span>
-      </div>
       <Empty v-if="!visible.length" title="没有符合条件的渠道" detail="换个关键词或筛选条件试试" />
       <div v-else-if="view === 'table'" class="ctable">
         <div class="chead">
           <span />
           <span>渠道</span>
-          <span>协议</span>
-          <span>状态</span>
-          <span>最近请求</span>
-          <span>本月用量</span>
-          <span>上游额度</span>
-          <span class="r">操作</span>
+          <span>模型数</span>
+          <span>健康状态</span>
+          <span class="r">启用</span>
         </div>
         <TransitionGroup tag="div" name="reorder" class="clist" data-drag-grid>
           <ChannelRow
             v-for="c in visible"
             :key="c.id"
             :channel="c"
-            :priority="priorityOf.get(c.id) ?? 0"
             :provider-name="providerName(c)"
-            :preset-name="presetName(c)"
-            :outcome="outcomes?.items[c.id]"
-            :outcome-from="outcomes?.from"
-            :last-at="outcomes?.items[c.id]?.lastAt"
             :selected="selectedId === c.id"
             :dragging="drag.dragging.value === c.id"
             :draggable="!filtered && !savingOrder && channels.length > 1"
@@ -314,7 +285,6 @@ onBeforeUnmount(() => window.clearInterval(timer))
           :key="c.id"
           :channel="c"
           :provider-name="providerName(c)"
-          :preset-name="presetName(c)"
           :selected="selectedId === c.id"
           :dragging="drag.dragging.value === c.id"
           :draggable="!filtered && !savingOrder && channels.length > 1"
@@ -326,7 +296,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
         />
       </TransitionGroup>
     </div>
-    <Empty v-else title="还没有 API 渠道" detail="添加一个第三方服务商的 API 渠道，就能把它的模型提供给下游使用。">
+    <Empty v-else title="先添加 API 渠道，模型列表才会有可用来源。">
       <template #icon><Waypoints /></template>
       <Btn variant="primary" @click="createOpen = true"><Plus /> 添加渠道</Btn>
     </Empty>
@@ -336,21 +306,34 @@ onBeforeUnmount(() => window.clearInterval(timer))
 </template>
 
 <style scoped>
+.channels :deep(h2) {
+  color: color-mix(in srgb, var(--rome-title) 65%, var(--text));
+}
+.channels :deep(.toolbar) {
+  padding-inline: 8px;
+}
+.toolbar-main :deep(.seg button::after) { inset-inline: 0; }
+.toolbar-side :deep(.btn.icon) { width: 36px; height: 36px; }
+
 .ctable {
-  --cols: 18px minmax(170px, 1.3fr) 128px minmax(120px, 0.9fr) 128px 190px minmax(160px, 1.2fr) 120px;
+  --cols: 28px minmax(0, 2fr) minmax(80px, 1fr) minmax(100px, 1fr) 48px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 4px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--glass-bg) 42%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 34%, transparent);
 }
 .chead {
   display: grid;
   grid-template-columns: var(--cols);
   column-gap: 14px;
-  padding: 0 17px 0 9px;
+  padding: 7px 17px 5px 9px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-3);
-  padding-block: 7px 5px;
+  color: var(--text-2);
+  letter-spacing: 0.01em;
   border-bottom: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
   text-shadow: 0 1px 0 color-mix(in srgb, white 35%, transparent);
 }
@@ -360,51 +343,17 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .clist {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
-@media (max-width: 1279px) {
-  .ctable {
-    --cols: 18px minmax(160px, 1.3fr) minmax(110px, 0.9fr) 180px minmax(150px, 1.2fr) 120px;
-  }
-  .chead > :nth-child(3),
-  .chead > :nth-child(5),
-  .ctable :deep(.c-proto),
-  .ctable :deep(.c-recent) {
-    display: none;
-  }
-}
-@media (max-width: 767px) {
-  .ctable {
-    --cols: 18px minmax(0, 1fr) auto;
-  }
-  .chead {
-    display: none;
-  }
-  .ctable :deep(.c-state),
-  .ctable :deep(.c-use),
-  .ctable :deep(.c-quota) {
-    display: none;
-  }
+@container (max-width: 560px) {
+  .chead { display: none; }
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   align-items: stretch;
   gap: 14px;
   padding: 4px;
-}
-.ctable {
-  padding: 4px;
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--glass-bg) 42%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 34%, transparent);
-}
-.chead {
-  letter-spacing: 0.01em;
-  text-transform: none;
-}
-.clist {
-  gap: 10px;
 }
 .reorder-move {
   transition: transform 0.22s var(--ease-out);
@@ -418,9 +367,6 @@ onBeforeUnmount(() => window.clearInterval(timer))
   opacity: 0;
   transform: translateY(8px) scale(0.985);
 }
-.grow {
-  flex: 1;
-}
 .toolbar-main,
 .toolbar-side {
   display: flex;
@@ -430,8 +376,10 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 .toolbar-main {
   flex: 1 1 520px;
+  flex-wrap: wrap;
 }
 .toolbar-side {
+  flex-wrap: wrap;
   margin-left: auto;
 }
 .utility-actions {
@@ -445,34 +393,6 @@ onBeforeUnmount(() => window.clearInterval(timer))
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.channel-summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  min-height: 32px;
-  padding: 0 4px;
-  color: var(--text-2);
-  font-size: 12px;
-}
-.channel-summary strong {
-  color: var(--text);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.summary-divider {
-  width: 1px;
-  height: 14px;
-  background: var(--hairline);
-}
-.summary-warning,
-.summary-warning strong {
-  color: var(--text-orange);
-}
-.summary-muted {
-  margin-left: auto;
-  color: var(--text-3);
 }
 .saving {
   display: inline-flex;
@@ -514,18 +434,18 @@ onBeforeUnmount(() => window.clearInterval(timer))
     width: 100%;
     margin-left: 0;
   }
-  .toolbar-main {
-    flex-wrap: wrap;
+  .toolbar-main :deep(.seg) {
+    width: 100%;
+  }
+  .toolbar-main :deep(.seg button) {
+    padding-inline: 3px;
+    color: var(--text);
   }
   .toolbar-main :deep(.sf) {
     flex: 1 1 220px;
   }
   .toolbar-side {
     justify-content: space-between;
-  }
-  .summary-muted {
-    width: 100%;
-    margin-left: 0;
   }
   .utility-actions {
     border-right: 0;

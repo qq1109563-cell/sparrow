@@ -29,6 +29,7 @@ import KeyModelBlocksModal from './KeyModelBlocksModal.vue'
 import KeyRegenModal from './KeyRegenModal.vue'
 import KeySecret from './KeySecret.vue'
 import SecretModal from './SecretModal.vue'
+import ConnectSnippetPanel from './ConnectSnippetPanel.vue'
 import { MCP_TOOLS, SOURCE_LABEL, keySecret, notifyKeysChanged, protectionInfo, sourceLabel, waitText, type ApiKey } from './meta'
 
 type Stats = Schemas['ApiKeyStatsData']
@@ -309,12 +310,12 @@ const metadataSummary = computed(() => {
           <template v-if="protection">{{ k.enabled ? '管理开关已启用' : '管理开关已手动停用' }}，全部模型和接口受自动限制</template>
           <template v-else>{{ k.enabled ? '持有这个 Key 的客户端可以正常调用' : '已停用，使用这个 Key 的请求会被拒绝' }}</template>
         </p>
+        <div class="hero-stats" aria-label="本月摘要"><div><span>本月金额</span><strong>{{ usd(overall?.costTicks ?? 0) }}</strong></div><div><span>请求统计</span><strong>{{ integer(overall?.total ?? 0) }} 次</strong></div></div>
         <div class="actions">
           <Btn variant="primary" @click="modal = 'models'"><Pencil /> 允许模型 · 快速编辑</Btn>
           <Btn @click="goLogs({ apiKey: k.name })"><ListFilter /> 查看相关请求</Btn>
-          <Btn @click="modal = 'regen'"><RefreshCcw /> 重新生成</Btn>
-          <Btn @click="modal = 'custom'"><KeySquare /> 替换为自定义密钥</Btn>
         </div>
+        <ConnectSnippetPanel :secret="null" :allow-mcp="k.allowMcp" compact />
       </section>
 
       <DetailSection v-if="protection && k.protection" title="异常请求保护" note="北京时间">
@@ -451,11 +452,12 @@ const metadataSummary = computed(() => {
         </div>
       </Disclosure>
 
-      <DetailSection title="危险操作">
+      <Disclosure title="密钥维护" summary="重新生成或替换一次性密钥"><div class="maint"><Btn @click="modal = 'regen'"><RefreshCcw /> 重新生成</Btn><Btn @click="modal = 'custom'"><KeySquare /> 替换为自定义密钥</Btn></div></Disclosure>
+      <Disclosure title="危险操作" summary="删除后不可恢复">
         <div class="maint">
           <Btn variant="danger" :loading="busy === 'delete'" @click="remove"><Trash2 /> 删除这个 Key</Btn>
         </div>
-      </DetailSection>
+      </Disclosure>
 
       <KeyModelBlocksModal :open="modal === 'blocks'" :k="k" @close="modal = ''" @saved="saved" />
       <KeyModelsModal :open="modal === 'models'" :k="k" @close="modal = ''" @saved="saved" />
@@ -526,6 +528,10 @@ const metadataSummary = computed(() => {
   flex-wrap: wrap;
   gap: 8px;
 }
+.hero-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.hero-stats > div { display:flex; flex-direction:column; gap:3px; min-width:0; padding:9px 11px; border-radius:11px; background:color-mix(in srgb,var(--surface-sunken) 82%,var(--accent-soft)); box-shadow:inset 0 0 0 .5px var(--hairline); }
+.hero-stats span { font-size:11px; color:var(--text-3); }
+.hero-stats strong { font:650 15px var(--font-display); overflow-wrap:anywhere; }
 .actions {
   padding-top: 4px;
 }

@@ -559,8 +559,9 @@ const scopeNote = computed(() => {
             @click="openRequest(r.id)"
           />
         </TransitionGroup>
-        <Empty v-if="!seedLoading && !liveRows.length" title="还没有请求" :detail="quick || statusFilter ? '没有符合筛选条件的请求' : '新请求会实时出现在这里'">
+        <Empty v-if="!seedLoading && !liveRows.length" title="还没有请求" :detail="quick || statusFilter ? '没有符合筛选条件的请求' : '完成渠道配置并发起一次请求后，实时请求会显示在这里。'">
           <template #icon><Inbox /></template>
+          <Btn v-if="!quick && !statusFilter" variant="primary" @click="router.push('/channels')">去 API 渠道</Btn>
         </Empty>
         <button v-if="hasMore" class="more" @click="openHistoryFromLive">
           <span>实时视图只保留最近 {{ LIVE_LIMIT }} 条</span>

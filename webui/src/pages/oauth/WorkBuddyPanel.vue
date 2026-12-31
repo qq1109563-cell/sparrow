@@ -240,13 +240,10 @@ function goRecords(d: number): void {
 </script>
 
 <template>
-  <Teleport defer :to="`#${scope}-settings`">
+  <Teleport defer :to="`#${scope}-quota`">
     <SettingRow v-if="view && realm !== 'global'" title="自动签到" :hint="`每天北京时间 ${schedule}；先查状态，已签不重复`">
       <Switch :model-value="autoCheckin" :loading="savingAuto" label="自动签到" @update:model-value="setAuto" />
     </SettingRow>
-  </Teleport>
-
-  <Teleport defer :to="`#${scope}-quota`">
     <p v-if="error" class="faint small">WorkBuddy 状态加载失败：{{ error }}</p>
     <Skeleton v-else-if="!view" h="80px" r="10px" />
     <template v-else>
@@ -279,9 +276,7 @@ function goRecords(d: number): void {
   </Teleport>
 
   <Teleport defer :to="`#${scope}-info`">
-    <Disclosure v-if="view" title="账号信息" summary="区域、账号类型与状态更新时间">
-      <KeyValue :items="info" />
-    </Disclosure>
+    <KeyValue v-if="view" :items="info" />
   </Teleport>
 
   <Teleport defer :to="`#${scope}-records`">

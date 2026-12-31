@@ -1,19 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronRight, GripVertical } from '@lucide/vue'
+import { GripVertical } from '@lucide/vue'
 import { channelProvider } from '@/utils/providers'
-import StatusDot from '@/components/ui/StatusDot.vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
-import StatsLines from './StatsLines.vue'
-import UsageBlock from './UsageBlock.vue'
-import { channelStatus, dotTone, toUsage, type ChannelListItem } from './meta'
-import ProtocolTag from './ProtocolTag.vue'
+import StatusDot from '@/components/ui/StatusDot.vue'
 import Switch from '@/components/ui/Switch.vue'
+import { dotTone, healthLabel, healthTone, type ChannelListItem } from './meta'
 
 const props = defineProps<{
   channel: ChannelListItem
   providerName?: string
-  presetName?: string
   selected?: boolean
   dragging?: boolean
   draggable?: boolean
@@ -21,8 +17,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ open: []; dragstart: [e: PointerEvent]; reorder: [delta: -1 | 1]; toggle: [on: boolean] }>()
 
-const status = computed(() => channelStatus(props.channel))
-const usage = computed(() => toUsage(props.channel.monthStats))
+const tone = computed(() => healthTone(props.channel.health, props.channel.enabled))
 const provider = computed(() => channelProvider(props.channel.id, props.channel.providerId))
 function onKeydown(event: KeyboardEvent): void {
   if (!props.draggable || !event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
@@ -41,16 +36,16 @@ function onKeydown(event: KeyboardEvent): void {
     :aria-keyshortcuts="draggable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined"
     :data-drag-id="channel.id"
     @click="emit('open')"
-    @keydown.enter="emit('open')"
-    @keydown.space.prevent="emit('open')"
+    @keydown.enter.self="emit('open')"
+    @keydown.space.self.prevent="emit('open')"
     @keydown="onKeydown"
   >
     <div class="head">
-      <ProviderIcon :provider="provider" :size="36" :state="!channel.enabled ? 'disabled' : status.tone === 'red' ? 'error' : 'idle'" />
+      <ProviderIcon :provider="provider" :size="36" :state="!channel.enabled ? 'disabled' : tone === 'red' ? 'error' : 'idle'" />
       <div class="titles">
         <p class="name truncate">{{ channel.name }}</p>
         <p class="sub truncate">
-          {{ providerName || '自定义地址' }}<template v-if="presetName"> · {{ presetName }}</template>
+          {{ providerName || '自定义地址' }}
         </p>
       </div>
       <button
@@ -68,35 +63,15 @@ function onKeydown(event: KeyboardEvent): void {
       </button>
     </div>
 
-    <div class="state">
-      <StatusDot :tone="dotTone(status.tone)" />
-      <span class="st" :class="`t-${status.tone}`">{{ status.text }}</span>
-      <span class="grow" />
-      <ProtocolTag :protocol="channel.protocol" />
-    </div>
-
     <div class="facts">
-      <span><b class="num">{{ channel.modelCount }}</b> 个模型</span>
-      <span>并发上限 <b class="num">{{ channel.maxConcurrent || '默认' }}</b></span>
-      <span v-if="channel.affinityCount + channel.clientAffinityCount">亲和 <b class="num">{{ channel.affinityCount + channel.clientAffinityCount }}</b></span>
+      <span class="model-count">{{ channel.modelCount }} 个模型</span>
+      <span class="health" :class="tone">
+        <StatusDot :tone="dotTone(tone)" />{{ healthLabel(channel.health, channel.enabled) }}
+      </span>
+      <div class="c-act" @click.stop @keydown.stop>
+        <Switch :model-value="channel.enabled" :loading="busy" :label="'启用渠道 ' + channel.name" @update:model-value="emit('toggle', $event)" />
+      </div>
     </div>
-
-    <section v-if="channel.providerUsage.supported" class="block">
-      <p class="bt">上游额度</p>
-      <UsageBlock :usage="channel.providerUsage" compact />
-    </section>
-
-    <section class="block">
-      <p class="bt">本月 Sparrow 统计</p>
-      <StatsLines :usage="usage" dense>
-        <template #empty>{{ channel.monthStatsLoading && !channel.monthStats ? '统计初始化中…' : '暂无调用' }}</template>
-      </StatsLines>
-    </section>
-
-    <footer class="card-actions" @click.stop @keydown.stop>
-      <Switch :model-value="channel.enabled" :loading="busy" label="启用渠道" @update:model-value="emit('toggle', $event)" />
-      <button type="button" class="detail" @click="emit('open')">查看详情 <ChevronRight /></button>
-    </footer>
   </div>
 </template>
 
@@ -112,7 +87,7 @@ function onKeydown(event: KeyboardEvent): void {
   padding: 16px 16px 16px 18px;
   text-align: left;
   border-radius: var(--radius-lg);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-raised) 72%, white 28%), color-mix(in srgb, var(--glass-bg) 94%, var(--accent-soft)));
+  background: linear-gradient(145deg, var(--surface-raised), color-mix(in srgb, var(--glass-bg) 94%, var(--accent-soft)));
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
   backdrop-filter: var(--glass-blur);
@@ -145,7 +120,7 @@ function onKeydown(event: KeyboardEvent): void {
   pointer-events: none;
 }
 .cc:hover {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-hover) 72%, white 28%), color-mix(in srgb, var(--glass-bg-strong) 92%, var(--accent-soft)));
+  background: linear-gradient(145deg, var(--surface-hover), color-mix(in srgb, var(--glass-bg-strong) 92%, var(--accent-soft)));
   transform: translateY(-2px);
   box-shadow: var(--glass-specular), var(--shadow-md), 0 10px 26px -18px color-mix(in srgb, var(--accent) 52%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 34%, var(--border-strong));
 }
@@ -184,8 +159,8 @@ function onKeydown(event: KeyboardEvent): void {
   color: var(--text);
 }
 .sub {
-  font-size: 11.5px;
-  color: color-mix(in srgb, var(--text-2) 88%, var(--accent) 12%);
+  font-size: 12px;
+  color: var(--text-2);
 }
 .handle {
   display: grid;
@@ -219,75 +194,41 @@ function onKeydown(event: KeyboardEvent): void {
   width: 16px;
   height: 16px;
 }
-.state {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-.st {
+.model-count,
+.health {
   font-size: 12.5px;
-  font-weight: 600;
+  color: var(--text-2);
 }
-.t-green { color: var(--green); }
-.t-yellow { color: var(--yellow); }
-.t-orange { color: var(--orange); }
-.t-red { color: var(--red); }
-.t-neutral { color: var(--text-2); }
-.grow {
-  flex: 1;
+.health {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+}
+.health.orange,
+.health.red {
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  font-weight: 650;
+  color: var(--text-orange);
+  background: color-mix(in srgb, var(--orange) 8%, var(--surface-solid));
+}
+.health.red {
+  color: var(--text-red);
+  background: color-mix(in srgb, var(--red) 8%, var(--surface-solid));
+}
+.c-act {
+  display: flex;
+  justify-content: flex-end;
 }
 .facts {
   display: flex;
+  align-items: center;
+  gap: 12px;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 12px;
-  color: var(--text-2);
-}
-.facts b {
-  color: var(--text);
-  font-weight: 600;
-}
-.block {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 12px;
-  border-top: 0.5px solid var(--hairline);
-}
-.block:last-child {
   margin-top: auto;
 }
-.card-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 0.5px solid var(--hairline);
-}
-.detail {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 28px;
-  padding: 0 8px 0 10px;
-  border-radius: var(--radius-pill);
-  color: var(--accent);
-  background: var(--accent-soft);
-  font-size: 12px;
-  font-weight: 600;
-}
-.detail svg {
-  width: 14px;
-  height: 14px;
-}
-.bt {
-  font-size: 11px;
-  font-weight: 600;
-  color: color-mix(in srgb, var(--text-2) 82%, var(--accent) 18%);
-  letter-spacing: 0.02em;
-}
+.c-act { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) {
   .cc {
     transition: none;

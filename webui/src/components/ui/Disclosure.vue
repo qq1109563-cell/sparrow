@@ -7,11 +7,13 @@ const props = withDefaults(
     title?: string
     summary?: string
     count?: number
+    embedded?: boolean
     defaultOpen?: boolean
     open?: boolean
   }>(),
   {
     title: '高级选项',
+    embedded: false,
     defaultOpen: false,
     open: undefined,
   },
@@ -33,7 +35,7 @@ function toggle() {
 </script>
 
 <template>
-  <section class="disclosure" :class="{ open: isOpen }">
+  <section class="disclosure" :class="{ open: isOpen, embedded }">
     <button
       :id="buttonId"
       type="button"
@@ -124,17 +126,27 @@ function toggle() {
   color: var(--text-2);
 }
 .count {
-  min-width: 22px;
-  padding: 2px 7px;
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--rome-glass-border));
-  border-radius: var(--radius-pill, 999px);
-  background: color-mix(in srgb, var(--accent-soft) 64%, transparent);
-  color: var(--accent);
-  font-size: 10.5px;
+  min-width: 1.25em;
+  color: var(--text-3);
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
   text-align: center;
+}
+.disclosure.embedded {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.disclosure.embedded .trigger {
+  padding-inline: 0;
+}
+.disclosure.embedded .content {
+  padding-inline: 0;
 }
 .chevron {
   width: 17px;

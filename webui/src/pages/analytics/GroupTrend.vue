@@ -14,6 +14,7 @@ import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import { entityName, openEntity, UNKNOWN_KEYS, type Dim, type Focus } from './metrics'
 
 type Group = 'none' | Dim
@@ -37,6 +38,7 @@ const data = ref<TimeSeriesData | null>(null)
 const loading = ref(false)
 const error = ref('')
 const hidden = reactive(new Set<string>())
+const moreOpen = ref(false)
 
 watch(
   () => props.dim,
@@ -261,6 +263,7 @@ function toggle(key: string): void {
         ]"
       />
     </template>
+    <Disclosure class="more-metrics" title="更多指标" summary="分组、指标与展示方式" v-model:open="moreOpen">
     <div class="controls">
       <Segmented
         v-model="group"
@@ -308,6 +311,7 @@ function toggle(key: string): void {
         />
       </span>
     </div>
+    </Disclosure>
     <div v-if="error" class="state-error">
       <p class="na">{{ error }}</p>
       <Btn size="sm" variant="ghost" @click="load">重试</Btn>

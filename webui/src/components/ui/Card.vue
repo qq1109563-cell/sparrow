@@ -90,7 +90,7 @@ defineProps<{
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 14px 18px 0;
+  padding: 14px 22px 0;
 }
 /* The titles give way first, so the actions stay in the top-right corner; they only wrap below on narrow screens. */
 .card-titles {
@@ -112,7 +112,8 @@ defineProps<{
 }
 .card-sub {
   margin-top: 3px;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--text-3);
 }
 .card-actions {
@@ -122,7 +123,7 @@ defineProps<{
   flex-shrink: 0;
 }
 .card-body {
-  padding: 12px 18px 18px;
+  padding: 12px 22px 18px;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -133,6 +134,14 @@ defineProps<{
 }
 .card.flush .card-head {
   padding-bottom: 12px;
+}
+@media (max-width: 768px) {
+  .card-head {
+    padding-inline: 18px;
+  }
+  .card-body {
+    padding-inline: 18px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .card.interactive {

@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronDown } from '@lucide/vue'
-import { visibleNavGroups as navGroups, type NavGroup, type NavItem } from '@/nav'
+import { ChevronDown, SlidersHorizontal } from '@lucide/vue'
+import { visibleNavGroups as sourceNavGroups, type NavGroup, type NavItem } from '@/nav'
 import { eventLink } from '@/api/events'
 import { live, qps } from '@/stores/live'
 import { goPage } from '@/links'
 import Spark from '@/components/ui/Spark.vue'
 import { system } from '@/stores/system'
 import { duration } from '@/utils/format'
+import { setMode, ui } from '@/stores/ui'
 import BrandMark from './BrandMark.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 
@@ -27,6 +28,19 @@ function readAdvancedExpanded(): boolean {
 }
 
 const advancedExpanded = ref(readAdvancedExpanded())
+const moreExpanded = ref(false)
+const coreGroups = computed(() => sourceNavGroups.filter((group) => !group.advanced))
+const advancedGroups = computed(() => sourceNavGroups.filter((group) => group.advanced))
+const simpleGroups = computed(() => coreGroups.value.map((group) => ({ ...group, items: group.items.filter((item) => item.simpleCore) })).filter((group) => group.items.length))
+const moreItems = computed(() => coreGroups.value.flatMap((group) => group.items.filter((item) => !item.simpleCore)))
+const advancedItems = computed(() => advancedGroups.value.flatMap((group) => group.items))
+const navGroups = computed<NavGroup[]>(() => [
+  ...simpleGroups.value,
+  ...(moreItems.value.length ? [{ label: '更多功能', items: moreItems.value, collapsible: true } satisfies NavGroup] : []),
+  ...advancedGroups.value,
+])
+const routeInMore = computed(() => moreItems.value.some((item) => active(item)))
+const routeInAdvanced = computed(() => advancedItems.value.some((item) => active(item)))
 
 watch(advancedExpanded, (expanded) => {
   if (typeof window === 'undefined') return
@@ -39,13 +53,16 @@ watch(advancedExpanded, (expanded) => {
 
 watch(
   () => route.path,
-  (path, previousPath) => {
-    if (path === previousPath) return
-    const advancedGroup = navGroups.find((group) => group.advanced)
-    if (advancedGroup?.items.some((item) => path === item.to || path.startsWith(item.to + '/'))) advancedExpanded.value = true
+  () => {
+    if (routeInMore.value) moreExpanded.value = true
+    if (routeInAdvanced.value) advancedExpanded.value = true
+    if (routeInMore.value || routeInAdvanced.value) ui.tempRevealRoute = route.path
   },
   { immediate: true },
 )
+watch(() => ui.isExpert, (expert) => {
+  if (expert) { moreExpanded.value = true; advancedExpanded.value = true }
+})
 
 function active(item: NavItem): boolean {
   if (item.to === '/') return route.path === '/'
@@ -53,7 +70,8 @@ function active(item: NavItem): boolean {
 }
 
 function isGroupExpanded(group: NavGroup): boolean {
-  return !group.collapsible || advancedExpanded.value
+  if (group.advanced) return ui.isExpert || advancedExpanded.value || routeInAdvanced.value
+  return !group.collapsible || ui.isExpert || moreExpanded.value || routeInMore.value
 }
 
 function groupId(index: number): string {
@@ -61,7 +79,12 @@ function groupId(index: number): string {
 }
 
 function toggleGroup(group: NavGroup) {
-  if (group.collapsible) advancedExpanded.value = !advancedExpanded.value
+  if (group.advanced) advancedExpanded.value = !advancedExpanded.value
+  else moreExpanded.value = !moreExpanded.value
+}
+
+function toggleMode(): void {
+  setMode(ui.isExpert ? 'simple' : 'expert')
 }
 
 const inFlight = computed(() => live.inFlight.size)
@@ -157,6 +180,7 @@ const pulse = computed(() => {
     </nav>
 
     <div class="foot">
+      <button v-if="!rail" class="mode-toggle" type="button" :aria-pressed="ui.isExpert" @click="toggleMode"><SlidersHorizontal /> <span>{{ ui.isExpert ? '专家模式' : '极简模式' }}</span></button>
       <div v-if="rail" class="rail-dot" role="button" tabindex="0" :aria-label="`${linkText}，打开实时请求`" :title="linkText" @click="openLive" @keydown="handleStatusKeydown">
         <StatusDot :tone="linkTone" :pulse="eventLink.state === 'open'" />
       </div>
@@ -439,6 +463,9 @@ const pulse = computed(() => {
   place-items: center;
 }
 /* The footer spans the sidebar's full width, separated by a hairline like the collapsed rail. */
+.mode-toggle { display:flex; align-items:center; gap:7px; width:100%; min-height:36px; margin-bottom:8px; padding:0 10px; border:1px solid var(--border); border-radius:999px; color:var(--text-2); background:var(--fill-2); font-size:12px; cursor:pointer; }
+.mode-toggle:hover { color:var(--text); border-color:var(--accent-line); background:var(--accent-soft); }
+.mode-toggle svg { width:14px; height:14px; }
 .foot {
   flex-shrink: 0;
   padding: 10px 10px 12px;

@@ -325,6 +325,7 @@ const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
         :detail="hasFilter ? '换个筛选条件试试' : '客户端调用图片或视频接口后，记录会出现在这里'"
       >
         <template #icon><ImagePlay /></template>
+        <Btn v-if="!hasFilter" variant="primary" @click="goPage('/imaging')"><Settings2 /> 配置图片与视频账号</Btn>
       </Empty>
       <div v-else :class="{ dim: loading }">
         <div

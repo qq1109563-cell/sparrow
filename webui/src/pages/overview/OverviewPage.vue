@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { Activity, CircleCheck, Coins, DatabaseZap, Inbox, Layers, RefreshCw, Settings2, Timer, TriangleAlert, UsersRound, Waypoints, Zap } from '@lucide/vue'
 import { onEvent } from '@/api/events'
-import type { RequestLogData } from '@/api/types'
+import type { RequestLogData, TimeSeriesData } from '@/api/types'
 import { catalog } from '@/stores/catalog'
+import { ui } from '@/stores/ui'
 import { live, qps, seedQps } from '@/stores/live'
 import { api } from '@/api/client'
-import type { TimeSeriesData } from '@/api/types'
 import { goPage } from '@/links'
 import { clock, compact, integer, ms, usd } from '@/utils/format'
 import StatTile from '@/components/ui/StatTile.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import RomeBanner from '@/components/rome/RomeBanner.vue'
 import TrafficTrend from './TrafficTrend.vue'
 import HealthTimeline from './HealthTimeline.vue'
@@ -19,9 +20,40 @@ import UsageRanking from './UsageRanking.vue'
 import ChannelHealth from './ChannelHealth.vue'
 import AccountQuota from './AccountQuota.vue'
 import FamilyTable from './FamilyTable.vue'
-import { loadOverview, ov } from './data'
+import OnboardingCard from './OnboardingCard.vue'
+import { hasApiKey, hasRequests, hasSuccessRequest, hasUpstream, isZeroData, loadOverview, ov, partialError } from './data'
 import { cacheShare, outcomeLine, pctText, promptOf, successRateOf, tpsText, type Metrics } from './metrics'
 import { deltas, sparks as compareSparks } from '@/utils/compare'
+
+const detailsOpen = ref(ui.isExpert)
+watch(() => ui.isExpert, expert => { detailsOpen.value = expert })
+
+const dismissKey = 'sparrow.onboarding.dismissed'
+const dismissed = ref(false)
+try { dismissed.value = localStorage.getItem(dismissKey) === '1' } catch { /* Storage is optional. */ }
+const reopened = ref(false)
+const expanded = ref<boolean | null>(null)
+const complete = computed(() => hasUpstream.value && hasApiKey.value && hasSuccessRequest.value)
+const running = computed(() => ov.ready && (hasUpstream.value || hasRequests.value))
+const showGuide = computed(() => reopened.value || (!dismissed.value && !complete.value && (isZeroData.value || running.value)))
+const keyError = computed(() => ov.ready && ov.apiKeyCount === null)
+
+function setGuideVisible(visible: boolean) {
+  dismissed.value = !visible
+  reopened.value = visible
+  expanded.value = visible ? true : null
+  try {
+    if (visible) localStorage.removeItem(dismissKey)
+    else localStorage.setItem(dismissKey, '1')
+  } catch { /* Keep the current choice in memory when storage is blocked. */ }
+}
+
+watch(complete, done => {
+  if (done) {
+    reopened.value = false
+    expanded.value = null
+  }
+})
 
 // Requests finished since the last summary snapshot (the summary is cached ~15 s server-side).
 const delta = reactive({ total: 0, success: 0, error: 0, prompt: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 })
@@ -34,6 +66,7 @@ async function refresh(): Promise<void> {
 }
 
 const off = onEvent('request.finished', ({ log }: { log: RequestLogData }) => {
+  if (log.status === 'success') ov.sawSuccess = true
   if (!ov.summary) return
   delta.total += 1
   if (log.status === 'success') delta.success += 1
@@ -125,7 +158,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
     <div class="sec-row">
       <h3 class="sec">今日概览</h3>
       <span class="clock num">{{ clock(now) }}</span>
-      <nav class="quick-links" aria-label="常用入口">
+      <nav v-if="!isZeroData || !showGuide" class="quick-links" aria-label="常用入口">
         <Btn class="quick-link" size="sm" variant="ghost" title="OAuth 账户" aria-label="OAuth 账户" @click="goPage('/oauth')">
           <UsersRound aria-hidden="true" />
           <span class="quick-label"><span class="quick-wide">OAuth 账户</span><span class="quick-compact">账号</span></span>
@@ -139,45 +172,61 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
           <span class="quick-label"><span class="quick-wide">系统设置</span><span class="quick-compact">设置</span></span>
         </Btn>
       </nav>
+      <Btn size="sm" variant="ghost" :aria-expanded="showGuide" @click="setGuideVisible(!showGuide)">开箱指引</Btn>
       <Btn size="sm" variant="secondary" :loading="ov.loading && ov.ready" @click="refresh"><RefreshCw /> 刷新</Btn>
     </div>
-    <div v-if="ov.error || ov.partialError" class="ov-alert" role="alert">
+    <div v-if="ov.error || partialError || keyError" class="ov-alert" role="alert">
       <TriangleAlert aria-hidden="true" />
-      <span>{{ ov.error || '部分概览指标加载失败，当前展示的数据可能不完整。' }}</span>
+      <span>
+        {{ ov.error || (partialError ? '部分概览指标加载失败，当前展示的数据可能不完整。' : '') }}
+        {{ keyError ? '无法读取 API Key 数量，请检查权限或重试。' : '' }}
+      </span>
       <Btn size="sm" variant="secondary" :loading="ov.loading" @click="refresh">重试</Btn>
     </div>
-    <section class="kpis">
-      <StatTile label="今日请求" :icon="Inbox" tone="blue" :loading="!ov.ready" :value="m ? integer(m.total) : null"
-        :sub="m ? outcomeLine(m) : ''" :spark="sparks.requests" :delta="change.requests" />
-      <StatTile label="成功率" :icon="CircleCheck" tone="green" :loading="!ov.ready" :value="m ? pctText(success) : null"
-        :value-tone="successTone" :sub="m ? `${integer(m.successCount)} / ${integer(m.total)}` : ''" :spark="sparks.success" :delta="change.success" />
-      <StatTile label="Token" :icon="Layers" tone="purple" :loading="!ov.ready" :value="m ? compact(promptOf(m) + m.outputTokens) : null"
-        :sub="m ? `读入 ${compact(promptOf(m))} · 写出 ${compact(m.outputTokens)}` : ''" :spark="sparks.tokens" :delta="change.tokens" />
-      <StatTile label="缓存占比" :icon="DatabaseZap" tone="teal" :loading="!ov.ready" :value="m ? pctText(cacheShare(m)) : null"
-        :sub="m ? `缓存读 ${compact(m.cacheReadTokens)} · 命中 ${integer(m.cacheHitRequests)} 次` : ''" :spark="sparks.cache" :delta="change.cache" />
-      <StatTile label="今日金额" :icon="Coins" tone="orange" :loading="!ov.ready" :value="m ? usd(m.costTicks) : null"
-        :sub="m ? (m.unpricedSuccess ? `未计价 ${integer(m.unpricedSuccess)} 次` : `实际 ${usd(m.actualCostTicks)} · 估算 ${usd(m.estimatedCostTicks)}`) : ''" :spark="sparks.cost" :delta="change.cost" />
-      <StatTile label="首字" :icon="Timer" tone="cyan" :loading="!ov.ready" :value="m ? ms(m.averageFirstTokenMilliseconds) : null"
-        :sub="m ? `总耗时 ${ms(m.averageTotalMilliseconds)} · 连接 ${ms(m.averageConnectMilliseconds)}` : ''" :spark="sparks.firstToken" :delta="change.firstToken" />
-      <StatTile label="生成速度" :icon="Zap" tone="indigo" :loading="!ov.ready" :value="m ? tpsText(m.averageTokensPerSecond) : null"
-        :sub="m ? `峰值 ${tpsText(m.maximumTokensPerSecond)} · 最低 ${tpsText(m.minimumTokensPerSecond)}` : ''" :spark="sparks.tps" :delta="change.tps" />
-      <StatTile label="当前负载" :icon="Activity" tone="blue" :value="integer(perMinute)" unit="次/分"
-        :sub="`进行中 ${live.inFlight.size} · 排队 ${waiting}`" :spark="minuteSpark" @click="goPage('/live')" />
-    </section>
-
-    <section class="row a">
+    <p v-if="!ov.ready" role="status">正在加载概览…</p>
+    <OnboardingCard v-if="showGuide" :expanded="expanded ?? isZeroData"
+      @update:expanded="expanded = $event" @dismiss="setGuideVisible(false)" />
+    <template v-if="running">
+      <section class="kpis">
+        <StatTile label="今日请求" :icon="Inbox" tone="blue" :loading="!ov.ready" :value="m ? integer(m.total) : null"
+          :sub="m ? outcomeLine(m) : ''" :spark="sparks.requests" :delta="change.requests" />
+        <StatTile label="成功率" :icon="CircleCheck" tone="green" :loading="!ov.ready" :value="m ? pctText(success) : null"
+          :value-tone="successTone" :sub="m ? `${integer(m.successCount)} / ${integer(m.total)}` : ''" :spark="sparks.success" :delta="change.success" />
+        <StatTile label="Token" :icon="Layers" tone="purple" :loading="!ov.ready" :value="m ? compact(promptOf(m) + m.outputTokens) : null"
+          :sub="m ? `读入 ${compact(promptOf(m))} · 写出 ${compact(m.outputTokens)}` : ''" :spark="sparks.tokens" :delta="change.tokens" />
+        <StatTile label="今日金额" :icon="Coins" tone="orange" :loading="!ov.ready" :value="m ? usd(m.costTicks) : null"
+          :sub="m ? (m.unpricedSuccess ? `未计价 ${integer(m.unpricedSuccess)} 次` : `实际 ${usd(m.actualCostTicks)} · 估算 ${usd(m.estimatedCostTicks)}`) : ''" :spark="sparks.cost" :delta="change.cost" />
+      </section>
       <TrafficTrend :points="ov.hourly" :ready="ov.ready" />
-      <HealthTimeline :points="ov.tenMinutes" :ready="ov.ready" />
-      <TokenMix :m="m" :ready="ov.ready" />
-    </section>
 
-    <section class="row b">
-      <UsageRanking :ready="ov.ready" />
-      <ChannelHealth :ready="ov.ready" />
-      <AccountQuota :ready="ov.ready" />
-    </section>
+      <Disclosure v-model:open="detailsOpen" title="详细监控与排行" summary="性能指标、渠道健康、用量排行与协议明细">
+        <div v-if="detailsOpen" class="details">
+          <section class="kpis">
+            <StatTile label="缓存占比" :icon="DatabaseZap" tone="teal" :loading="!ov.ready" :value="m ? pctText(cacheShare(m)) : null"
+              :sub="m ? `缓存读 ${compact(m.cacheReadTokens)} · 命中 ${integer(m.cacheHitRequests)} 次` : ''" :spark="sparks.cache" :delta="change.cache" />
+            <StatTile label="首字" :icon="Timer" tone="cyan" :loading="!ov.ready" :value="m ? ms(m.averageFirstTokenMilliseconds) : null"
+              :sub="m ? `总耗时 ${ms(m.averageTotalMilliseconds)} · 连接 ${ms(m.averageConnectMilliseconds)}` : ''" :spark="sparks.firstToken" :delta="change.firstToken" />
+            <StatTile label="生成速度" :icon="Zap" tone="indigo" :loading="!ov.ready" :value="m ? tpsText(m.averageTokensPerSecond) : null"
+              :sub="m ? `峰值 ${tpsText(m.maximumTokensPerSecond)} · 最低 ${tpsText(m.minimumTokensPerSecond)}` : ''" :spark="sparks.tps" :delta="change.tps" />
+            <StatTile label="当前负载" :icon="Activity" tone="blue" :value="integer(perMinute)" unit="次/分"
+              :sub="`进行中 ${live.inFlight.size} · 排队 ${waiting}`" :spark="minuteSpark" @click="goPage('/live')" />
+          </section>
 
-    <FamilyTable :ready="ov.ready" />
+          <section class="row a">
+            <HealthTimeline :points="ov.tenMinutes" :ready="ov.ready" />
+            <TokenMix :m="m" :ready="ov.ready" />
+          </section>
+
+          <section class="row b">
+            <UsageRanking :ready="ov.ready" />
+            <ChannelHealth :ready="ov.ready" />
+            <AccountQuota :ready="ov.ready" />
+          </section>
+
+          <FamilyTable :ready="ov.ready" />
+        </div>
+      </Disclosure>
+    </template>
   </div>
 </template>
 
@@ -334,15 +383,17 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   font-size: 13px;
   font-weight: 560;
 }
-.kpis > :last-child {
-  cursor: pointer;
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--overview-gap);
 }
 .row {
   display: grid;
   gap: var(--overview-gap);
 }
 .row.a {
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(280px, 0.86fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
 }
 /* One height for the three list cards; each list fills its card and scrolls, so the bottoms line up. */
 .row.b {
@@ -350,21 +401,20 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   grid-auto-rows: 468px;
 }
 @media (max-width: 1439px) {
-  .kpis {
+  .details .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .row.a,
   .row.b {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .row.a > :first-child {
-    grid-column: 1 / -1;
   }
   .row.b > :last-child {
     grid-column: 1 / -1;
   }
 }
 @media (max-width: 1023px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .ov {
     padding-inline: 20px;
   }
@@ -372,7 +422,6 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   .row.b {
     grid-template-columns: minmax(0, 1fr);
   }
-  .row.a > :first-child,
   .row.b > :last-child {
     grid-column: auto;
   }
@@ -393,10 +442,6 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   .ov :deep(.card.flush .card-body) {
     padding: 0;
   }
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--overview-gap);
-  }
   .kpis > * {
     min-height: 128px;
   }
@@ -406,19 +451,8 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   .kpis :deep(.value) {
     font-size: 25px;
   }
-  .row.a,
-  .row.b {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .st-right {
-    width: 100%;
-    justify-content: space-between;
-  }
   .quick-links {
     gap: 4px;
-  }
-  .quick-link {
-    padding-inline: 7px;
   }
   .quick-wide {
     display: none;
@@ -427,37 +461,28 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
     display: inline;
   }
 }
-@media (max-width: 390px) {
-  .ov {
-    padding-inline: 10px;
-  }
+@media (max-width: 960px) {
   .sec-row {
     flex-wrap: wrap;
     gap: 8px 10px;
     padding: 8px 10px;
   }
-  .sec-row .sec {
-    flex-basis: calc(100% - 42px);
-  }
-  .sec-row .clock {
-    order: 3;
-    flex: 1;
-  }
   .sec-row :deep(.btn) {
-    order: 2;
+    padding-inline: 8px;
   }
   .quick-links {
-    order: 4;
-    flex: 0 0 auto;
-    margin-left: auto;
+    order: 1;
+    flex: 1 0 100%;
+    justify-content: space-between;
   }
-  .quick-link {
-    min-height: 30px;
+}
+@media (max-width: 480px) {
+  .ov {
+    padding-inline: 10px;
   }
-  .quick-settings {
-    display: none;
-  }
-  .kpis {
+  .clock { font-size: 13px; }
+  .kpis,
+  .details .kpis {
     grid-template-columns: minmax(0, 1fr);
   }
 }

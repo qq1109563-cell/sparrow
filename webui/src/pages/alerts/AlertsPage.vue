@@ -149,6 +149,7 @@ const advancedSummary = computed(() => {
 
 <template>
   <Page title="状态告警" subtitle="订阅 Claude、OpenAI、Cloudflare 官方状态页，发生故障时发送通知。" width="normal">
+    <p class="expert-notice" role="note">专家工具：内置默认规则已生效，非排障场景无需修改。修改后会立即影响新请求。</p>
     <div class="overview" aria-label="状态告警概览">
       <div class="overview-item">
         <span class="overview-label">监控状态</span>

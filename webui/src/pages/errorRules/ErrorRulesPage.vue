@@ -377,6 +377,7 @@ async function scrollTo(id: string): Promise<void> {
     subtitle="上游出错时 Sparrow 该怎么做：要不要重试、换不换渠道、暂停多久、给客户端回什么。修改立即生效，无需重启。"
     width="wide"
   >
+    <p class="expert-notice" role="note">专家工具：内置默认规则已生效，非排障场景无需修改。修改后会立即影响新请求。</p>
     <template #actions>
       <Btn icon title="刷新" :loading="loading && !!data" @click="load(); recent?.load()"><RefreshCw /></Btn>
       <Btn @click="openTester()"><FlaskConical /> 试一试</Btn>

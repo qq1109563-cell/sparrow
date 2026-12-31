@@ -34,13 +34,20 @@ const activeDescendant = computed(() => {
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const settingCommands: Cmd[] = [
-  { id: 'settings:appearance', label: '系统设置 · 界面外观', group: '常用系统设置', icon: SunMoon, run: () => router.push({ path: '/settings', query: { section: 'appearance' } }) },
-  { id: 'settings:retry', label: '系统设置 · 重试与超时', hint: '重试 / 超时', keywords: ['retry', 'timeout', '重试', '超时'], group: '常用系统设置', icon: RefreshCw, run: () => router.push({ path: '/settings', query: { section: 'retry-timeouts' } }) },
-  { id: 'settings:channel-switches', label: '系统设置 · 渠道开关', group: '常用系统设置', icon: Waypoints, run: () => router.push({ path: '/settings', query: { section: 'channel-switches' } }) },
-  { id: 'settings:quota', label: '系统设置 · 额度监控', group: '常用系统设置', icon: ShieldCheck, run: () => router.push({ path: '/settings', query: { section: 'quota' } }) },
-  { id: 'settings:notifications', label: '系统设置 · 通知', group: '常用系统设置', icon: Bell, run: () => router.push({ path: '/settings', query: { section: 'notifications' } }) },
-  { id: 'settings:webui', label: '系统设置 · 网页控制台', group: '常用系统设置', icon: Monitor, run: () => router.push({ path: '/settings', query: { section: 'webui' } }) },
-  { id: 'settings:advanced', label: '系统设置 · 网页控制台与运行状态', hint: '运行状态', group: '常用系统设置', icon: SlidersHorizontal, run: () => router.push({ path: '/settings', query: { section: 'runtime' } }) },
+  { id: 'settings:appearance', label: '系统设置 · 外观与场景预设', group: '基础系统设置', icon: SunMoon, run: () => router.push({ path: '/settings', query: { section: 'appearance' } }) },
+  { id: 'settings:quota', label: '系统设置 · 额度监控', group: '基础系统设置', icon: ShieldCheck, run: () => router.push({ path: '/settings', query: { section: 'quota' } }) },
+  { id: 'settings:webui', label: '系统设置 · 网页控制台', group: '基础系统设置', icon: Monitor, run: () => router.push({ path: '/settings', query: { section: 'webui' } }) },
+  { id: 'settings:retry', label: '系统设置 · 重试与超时', keywords: ['retry', 'timeout', '重试', '超时'], group: '专家参数', icon: RefreshCw, run: () => router.push({ path: '/settings', query: { section: 'retry-timeouts' } }) },
+  { id: 'settings:channel-switches', label: '系统设置 · 渠道开关', group: '专家参数', icon: Waypoints, run: () => router.push({ path: '/settings', query: { section: 'channel-switches' } }) },
+  { id: 'settings:notifications', label: '系统设置 · 通知', group: '专家参数', icon: Bell, run: () => router.push({ path: '/settings', query: { section: 'notifications' } }) },
+  { id: 'settings:cooldown', label: '系统设置 · 错误冷却', group: '专家参数', icon: SlidersHorizontal, run: () => router.push({ path: '/settings', query: { section: 'cooldown' } }) },
+  { id: 'settings:scoring', label: '系统设置 · 渠道评分', group: '专家参数', icon: SlidersHorizontal, run: () => router.push({ path: '/settings', query: { section: 'scoring' } }) },
+  { id: 'settings:affinity', label: '系统设置 · 会话亲和', group: '专家参数', icon: SlidersHorizontal, run: () => router.push({ path: '/settings', query: { section: 'affinity' } }) },
+  { id: 'settings:cch', label: '系统设置 · CCH', group: '专家参数', icon: SlidersHorizontal, run: () => router.push({ path: '/settings', query: { section: 'cch' } }) },
+  { id: 'settings:concurrency', label: '系统设置 · 渠道并发', group: '专家参数', icon: SlidersHorizontal, run: () => router.push({ path: '/settings', query: { section: 'concurrency' } }) },
+  { id: 'settings:apikey', label: '系统设置 · API Key 限流', group: '专家参数', icon: SlidersHorizontal, run: () => router.push({ path: '/settings', query: { section: 'apikey' } }) },
+  { id: 'settings:keyguard', label: '系统设置 · API Key 异常保护', group: '专家参数', icon: SlidersHorizontal, run: () => router.push({ path: '/settings', query: { section: 'keyguard' } }) },
+  { id: 'settings:websocket', label: '系统设置 · OpenAI WebSocket', group: '专家参数', icon: SlidersHorizontal, run: () => router.push({ path: '/settings', query: { section: 'websocket' } }) },
 ]
 
 const base = computed<Cmd[]>(() => [

@@ -10,6 +10,7 @@ import Btn from '@/components/ui/Btn.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Pager from '@/components/ui/Pager.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import DnsCard from './DnsCard.vue'
 import DnsCacheCard from './DnsCacheCard.vue'
 import MonitorSection from './MonitorSection.vue'
@@ -92,12 +93,15 @@ onMounted(() => {
           </div>
         </div>
 
-        <DnsCard :net="net" @updated="onDnsUpdated" />
-        <Socks5Card :net="net" @updated="onDnsUpdated" />
-        <DnsCacheCard ref="cache" />
+        <Disclosure title="DNS、SOCKS5 与缓存" summary="需要修改网络出口时再展开" :default-open="false">
+          <DnsCard :net="net" @updated="onDnsUpdated" />
+          <Socks5Card :net="net" @updated="onDnsUpdated" />
+          <DnsCacheCard ref="cache" />
+        </Disclosure>
       </template>
       <MonitorSection @ran="loadChecks(1)" />
 
+      <Disclosure title="详细诊断记录" summary="最近检测结果与历史记录" :default-open="false">
       <Card title="检测记录" subtitle="网络监控每个检测项最近一次的结果。">
         <template #icon><History /></template>
         <template #actions>
@@ -111,6 +115,7 @@ onMounted(() => {
           <Pager :page="checksPage" :page-size="pageSize" :total="checksTotal" :disabled="checksLoading" @update:page="loadChecks" />
         </template>
       </Card>
+      </Disclosure>
     </div>
   </Page>
 </template>

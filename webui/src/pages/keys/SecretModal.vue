@@ -4,6 +4,7 @@ import { ShieldAlert } from '@lucide/vue'
 import Btn from '@/components/ui/Btn.vue'
 import CopyText from '@/components/ui/CopyText.vue'
 import Modal from '@/components/ui/Modal.vue'
+import ConnectSnippetPanel from './ConnectSnippetPanel.vue'
 
 // One-time display of a key secret returned by the server. The parent must drop the secret
 // from its state on close so it can never be shown again.
@@ -26,7 +27,8 @@ watch(
         <CopyText :text="secret || ''" class="secret" @copied="copied = true" />
       </div>
       <p class="warn" role="alert"><ShieldAlert /> 请立即复制并妥善保存。关闭后无法再次查看。</p>
-      <p class="copy-status" role="status" aria-live="polite">{{ copied ? '已复制到剪贴板' : '点击密钥右侧的复制按钮' }}</p>
+      <p class="copy-status" role="status" aria-live="polite">{{ copied ? '已复制' : '点击密钥右侧的复制按钮' }}</p>
+      <ConnectSnippetPanel :secret="secret" />
     </div>
     <template #footer>
       <Btn :variant="copied ? 'primary' : 'secondary'" @click="emit('close')">{{ copied ? '我已保存，关闭' : '关闭' }}</Btn>

@@ -13,11 +13,12 @@ import { useCardDrag } from '@/pages/channels/useCardDrag'
 // The move buttons stay for precise single steps.
 
 const props = withDefaults(
-  defineProps<{ order: string[]; saving?: boolean; emptyText?: string; compact?: boolean; hideFooter?: boolean; model?: string }>(),
+  defineProps<{ order: string[]; saving?: boolean; disabled?: boolean; emptyText?: string; compact?: boolean; hideFooter?: boolean; model?: string }>(),
   { emptyText: '当前没有可排序的账户或渠道。' },
 )
 const emit = defineEmits<{ save: [order: string[]]; change: [order: string[]] }>()
 
+const locked = computed(() => props.disabled || props.saving)
 const draft = ref<string[]>([...props.order])
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(props.order))
 watch(
@@ -37,7 +38,7 @@ const moved = computed(() => {
 })
 
 function move(from: number, to: number): void {
-  if (to < 0 || to >= draft.value.length || from === to) return
+  if (locked.value || to < 0 || to >= draft.value.length || from === to) return
   const next = [...draft.value]
   const [item] = next.splice(from, 1)
   next.splice(to, 0, item)
@@ -65,29 +66,29 @@ defineExpose({ reset, dirty, draft })
 
 <template>
   <div class="oe" :class="{ compact }">
-    <p v-if="draft.length" class="drag-hint"><GripVertical /> <span>按住左侧手柄拖动排序</span><span class="drag-hint-sep">·</span><span>保存后才会生效</span></p>
+    <p v-if="draft.length && !locked" class="drag-hint"><GripVertical /> <span>按住左侧手柄拖动排序</span><span class="drag-hint-sep">·</span><span>保存后才会生效</span></p>
     <p v-if="!draft.length" class="empty faint">{{ emptyText }}</p>
     <ol v-else class="list" data-drag-grid>
-      <li v-for="(key, i) in draft" :key="key" class="item" :class="{ dragging: drag.dragging.value === key, 'drag-target': dragTarget === key, moved: moved.has(key) }" :data-drag-id="key" @pointermove="markDragTarget(key)">
-        <button type="button" class="grip" aria-label="拖动排序" title="按住拖动排序" @pointerdown="drag.start($event, key)"><GripVertical /></button>
+      <li v-for="(key, i) in draft" :key="key" class="item" :class="{ dragging: drag.dragging.value === key, 'drag-target': dragTarget === key, moved: moved.has(key) }" :data-drag-id="locked ? undefined : key" @pointermove="markDragTarget(key)">
+        <button type="button" class="grip" aria-label="拖动排序" title="按住拖动排序" :disabled="locked" @pointerdown="!locked && drag.start($event, key)"><GripVertical /></button>
         <span class="rank mono">{{ i + 1 }}</span>
         <ProviderIcon :provider="channelProvider(key)" :size="20" />
         <Badge v-if="key.startsWith('api:')" class="type" tone="teal">API</Badge>
         <button type="button" class="name truncate" :title="key" @click="openChannel(key)">{{ channelLabel(key) }}</button>
         <Badge :tone="channelState(key, model).tone" dot class="st" :title="channelState(key, model).title">{{ channelState(key, model).label }}</Badge>
         <span class="mv">
-          <button type="button" title="置顶" aria-label="将此渠道移到顶部" :disabled="i === 0" @click="move(i, 0)"><ArrowUpToLine /></button>
-          <button type="button" title="上移" aria-label="将此渠道上移" :disabled="i === 0" @click="move(i, i - 1)"><ArrowUp /></button>
-          <button type="button" title="下移" aria-label="将此渠道下移" :disabled="i === draft.length - 1" @click="move(i, i + 1)"><ArrowDown /></button>
-          <button type="button" title="置底" aria-label="将此渠道移到底部" :disabled="i === draft.length - 1" @click="move(i, draft.length - 1)"><ArrowDownToLine /></button>
+          <button type="button" title="置顶" aria-label="将此渠道移到顶部" :disabled="locked || i === 0" @click="move(i, 0)"><ArrowUpToLine /></button>
+          <button type="button" title="上移" aria-label="将此渠道上移" :disabled="locked || i === 0" @click="move(i, i - 1)"><ArrowUp /></button>
+          <button type="button" title="下移" aria-label="将此渠道下移" :disabled="locked || i === draft.length - 1" @click="move(i, i + 1)"><ArrowDown /></button>
+          <button type="button" title="置底" aria-label="将此渠道移到底部" :disabled="locked || i === draft.length - 1" @click="move(i, draft.length - 1)"><ArrowDownToLine /></button>
         </span>
       </li>
     </ol>
     <Transition name="bar">
       <footer v-if="dirty && !hideFooter" class="foot">
-        <span class="note">顺序已调整，保存后生效</span>
-        <Btn variant="ghost" size="sm" :disabled="saving" @click="reset"><RotateCcw /> 还原</Btn>
-        <Btn variant="primary" size="sm" :loading="saving" @click="emit('save', [...draft])"><Save /> 保存顺序</Btn>
+        <span class="note">{{ locked && !saving ? '保留了未保存的调整' : '顺序已调整，保存后生效' }}</span>
+        <Btn variant="ghost" size="sm" :disabled="locked" @click="reset"><RotateCcw /> 还原</Btn>
+        <Btn variant="primary" size="sm" :loading="saving" :disabled="locked" @click="emit('save', [...draft])"><Save /> {{ model ? '保存此模型专属顺序' : '保存统一渠道顺序' }}</Btn>
       </footer>
     </Transition>
   </div>
@@ -95,6 +96,7 @@ defineExpose({ reset, dirty, draft })
 
 <style scoped>
 .oe {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -102,6 +104,8 @@ defineExpose({ reset, dirty, draft })
 }
 .drag-hint {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   gap: 6px;
   width: fit-content;
@@ -109,7 +113,7 @@ defineExpose({ reset, dirty, draft })
   padding: 6px 10px;
   border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--hairline));
   border-radius: 999px;
-  color: color-mix(in srgb, var(--accent) 72%, var(--text-2));
+  color: var(--text-2);
   background: color-mix(in srgb, var(--accent) 9%, var(--glass-bg));
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent);
   font-size: 11px;
@@ -121,7 +125,7 @@ defineExpose({ reset, dirty, draft })
   color: var(--accent);
 }
 .drag-hint-sep {
-  color: color-mix(in srgb, var(--accent) 34%, var(--text-3));
+  color: var(--text-2);
 }
 .empty {
   font-size: 12.5px;
@@ -183,7 +187,7 @@ defineExpose({ reset, dirty, draft })
   z-index: 1;
 }
 .item.moved .rank {
-  color: var(--accent);
+  color: var(--text);
   background: var(--accent-soft);
 }
 .grip {
@@ -197,7 +201,12 @@ defineExpose({ reset, dirty, draft })
   /* The browser must not take a touch on the grip as a scroll. */
   touch-action: none;
 }
-.grip:hover {
+.grip:disabled {
+  cursor: default;
+  touch-action: auto;
+  opacity: 0.3;
+}
+.grip:hover:not(:disabled) {
   color: var(--accent);
 }
 .grip:focus-visible,
@@ -293,6 +302,31 @@ defineExpose({ reset, dirty, draft })
   }
   .type {
     display: none;
+  }
+}
+@container (max-width: 400px) {
+  .item {
+    display: grid;
+    grid-template-columns: 22px auto 20px minmax(0, 1fr) auto;
+    gap: 4px 6px;
+    padding-inline: 0;
+  }
+  .grip,
+  .mv {
+    grid-row: 1 / 3;
+  }
+  .mv {
+    grid-column: 5;
+  }
+  .name {
+    grid-column: 4;
+  }
+  .st {
+    grid-column: 2 / 5;
+    justify-self: start;
+  }
+  .note {
+    flex-basis: 100%;
   }
 }
 @media (max-width: 767px) {

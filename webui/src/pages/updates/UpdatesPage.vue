@@ -322,6 +322,8 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
       <p v-else-if="checkLoaded" class="muted small tip">还没有检查过新版本，点击「检查更新」联网获取。</p>
 
       <div class="divider" />
+      <ol class="update-stages" aria-label="升级阶段"><li>检查</li><li>备份</li><li>下载</li><li>重启</li><li>健康检查 / 回滚</li></ol>
+      <p v-if="upd?.busy" class="update-lock" role="status">更新锁已占用，正在执行更新流程，请稍候。</p>
       <UpdateFlow ref="flowRef" :state="upd" :candidate="latest" :can-update="newer && !ignored" @changed="onFlowChanged" @show-log="showLog" @busy="onFlowBusy" />
     </Card>
 

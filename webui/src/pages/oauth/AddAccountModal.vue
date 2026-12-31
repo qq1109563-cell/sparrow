@@ -4,7 +4,6 @@ import { ArrowLeft, CircleCheck, ExternalLink, FileUp, KeyRound, LogIn, RefreshC
 import { api, ApiError, enc, type Schemas } from '@/api/client'
 import { confirmAction } from '@/stores/dialogs'
 import { toast } from '@/stores/ui'
-import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
 import CopyText from '@/components/ui/CopyText.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
@@ -147,7 +146,7 @@ watch(
         void switchReq.then((enabled) => {
           if (current !== epoch || !props.open) return
           if (enabled === false) {
-            toast('Antigravity OAuth 渠道开关已关闭，请先在「系统设置 → 渠道开关」中开启', 'error')
+            toast('需要先开启 Antigravity 授权', 'error')
             close()
             goPage('/settings', { section: 'channel-switches' })
             return
@@ -174,7 +173,7 @@ function choose(p: Provider): void {
   epoch++
   abortPendingStartFlow()
   if (p === 'antigravity' && antigravityOAuthEnabled.value === false) {
-    toast('Antigravity OAuth 渠道开关已关闭，请先在「系统设置 → 渠道开关」中开启', 'error')
+    toast('需要先开启 Antigravity 授权', 'error')
     close()
     goPage('/settings', { section: 'channel-switches' })
     return
@@ -186,7 +185,7 @@ function choose(p: Provider): void {
   step.value = 'options'
   loadProxies()
   // Providers without a required region or login-method choice go straight to the browser flow.
-  // The options step remains available through "取消登录" for advanced proxy configuration.
+  // Editing login options retires the current link through back().
   if (['claude', 'openai', 'xai', 'antigravity'].includes(p)) void startFlow()
 }
 
@@ -244,38 +243,23 @@ const pasteMode = computed<'url' | 'code' | 'none'>(() => {
   return 'url'
 })
 
-const INSTRUCTIONS: Record<string, string> = {
-  workbuddy: '在浏览器里用对应账号登录并授权。授权完成后这里会自动检测并保存账号，无需粘贴任何内容。同一身份重新登录只更新授权，原有设置保留。',
-  zhipu: '打开官方授权页完成授权，这里会自动检测并保存账号、配置专用模型 Key 并同步额度与模型，无需粘贴回调地址。',
-  qoder: '打开授权页面登录并授权此设备，这里每 3 秒自动检查一次，成功后自动保存。浏览器授权走浏览器自己的网络，不受 Sparrow 代理设置影响。',
-  cursor: '在浏览器完成 Cursor 登录后，回到这里点「我已登录」。Sparrow 会自动获取令牌、套餐额度和可用模型。',
-}
-
 const POLL_TEXT: Record<string, string> = {
   preparing: '等待确认设备档案',
   confirmed: '设备档案已确认，等待浏览器授权…',
   pending: '等待浏览器授权，正在自动检查…',
   identity_pending: '已取得授权，正在确认账户身份…',
   select_project: '请选择要使用的组织 / 项目',
-  ready: '授权完成，正在保存账号…',
+  ready: '已完成授权，正在自动保存',
   completed: '账号已保存',
   cancelled: '登录已取消',
   expired: '登录链接已过期，请重新开始',
   failed: '登录失败，请重新开始',
 }
 /** Status of a browser (oflow_) flow, polled while the dialog is open. */
-const BROWSER_STATUS: Record<string, { text: string; tone: 'blue' | 'green' | 'orange' | 'red' | 'neutral' }> = {
-  pending: { text: '等待授权', tone: 'blue' },
-  confirmed: { text: '已收到授权，正在保存', tone: 'blue' },
-  completed: { text: '已完成', tone: 'green' },
-  failed: { text: '登录失败', tone: 'red' },
-  cancelled: { text: '已取消', tone: 'neutral' },
-  expired: { text: '已过期', tone: 'orange' },
-}
 const BROWSER_END: Record<string, string> = {
-  failed: '这次登录失败了，请点「重新生成链接」再试一次。',
-  cancelled: '这次登录已取消，请点「重新生成链接」重新开始。',
-  expired: '登录链接已过期，请点「重新生成链接」重新开始。',
+  failed: '授权页未返回有效结果。',
+  cancelled: '授权已取消。',
+  expired: '授权链接已过期。',
 }
 
 async function startFlow(): Promise<void> {
@@ -315,10 +299,8 @@ async function startFlow(): Promise<void> {
     else if (isBrowserFlow.value) schedulePoll(3000)
   } catch (err) {
     if (current !== epoch || provider.value !== startedProvider || !props.open) return
-    if (props.relogin) {
-      step.value = 'flow'
-      flowError.value = errorLine(err)
-    } else errorToast(err)
+    step.value = 'flow'
+    flowError.value = errorLine(err)
   } finally {
     if (startFlowController === controller) startFlowController = null
     if (current === epoch && provider.value === startedProvider) busy.value = false
@@ -350,7 +332,7 @@ async function doPoll(): Promise<void> {
       }
       if (BROWSER_END[s]) {
         // Keep the reason of a failed submission; just add that this login is over.
-        flowError.value = flowError.value ? `${flowError.value} 这次登录已结束，请点「重新生成链接」重新开始。` : BROWSER_END[s]
+        flowError.value = flowError.value ? `${flowError.value} 本次链接已失效。` : BROWSER_END[s]
         return
       }
       schedulePoll(3000)
@@ -395,7 +377,7 @@ async function complete(extra: Record<string, unknown>, replacePlanToken?: strin
       flowError.value = '已取消覆盖，现有账号未作任何修改。'
     } else if (isBrowserFlow.value && provider.value !== 'cursor' && err instanceof ApiError && err.code === 'STATE_CONFLICT') {
       // The server's state check: the pasted callback / code belongs to another login.
-      flowError.value = '提交的内容和这次登录对不上（state 不一致）。请确认粘贴的是用本次链接登录后得到的内容，或点「重新生成链接」。'
+      flowError.value = '请使用本次链接重新登录'
     } else {
       flowError.value = errorLine(err)
     }
@@ -590,6 +572,7 @@ function next(): void {
   else step.value = 'manual'
 }
 
+const saving = computed(() => poll.value?.status === 'ready' || (isBrowserFlow.value && poll.value?.status === 'confirmed'))
 const title = computed(() => {
   if (props.relogin) return `${providerMeta(provider.value).label} 重新登录`
   if (step.value === 'pick') return '新增账号'
@@ -601,15 +584,14 @@ const JSON_HINT: Record<string, string> = {
 </script>
 
 <template>
-  <Modal :open="open" :title="title" :subtitle="relogin ? '用原账号重新授权：凭据更新后，统计、调度顺序、代理和设置都保留' : step === 'pick' ? '选择要登录的平台' : providerMeta(provider).hint" width="md" :dismissible="!busy" @close="close">
-    <nav class="flow-steps" aria-label="添加账号步骤">
-      <span class="step" :class="{ active: step === 'pick', complete: ['options', 'manual', 'flow', 'done'].includes(step) }"><b>1</b><span>选择平台</span></span>
-      <span class="step" :class="{ active: step === 'options' || step === 'manual', complete: ['flow', 'done'].includes(step) }"><b>2</b><span>设置方式</span></span>
-      <span class="step" :class="{ active: step === 'flow', complete: step === 'done' }"><b>3</b><span>完成授权</span></span>
-      <span class="step" :class="{ active: step === 'done' }"><b>4</b><span>保存账号</span></span>
+  <Modal :open="open" :title="title" :subtitle="relogin ? '请使用原账号授权，现有设置和统计会保留。' : ''" width="md" :dismissible="!busy" @close="close">
+    <nav v-if="!relogin" class="flow-steps" aria-label="添加账号步骤">
+      <span class="step" :class="{ active: step === 'pick', complete: step !== 'pick' }"><b>1</b>选择平台</span>
+      <span class="step" :class="{ active: step !== 'pick' }"><b>2</b>{{ step === 'done' ? '已保存' : '完成授权' }}</span>
     </nav>
+    <p v-if="relogin && step === 'pick'" class="waiting" role="status"><span class="spin" /> 正在准备授权链接…</p>
     <!-- 1. platform -->
-    <div v-if="step === 'pick'" class="providers">
+    <div v-else-if="step === 'pick'" class="providers">
       <button
         v-for="p in PROVIDER_ORDER.filter((x) => Boolean(romeFaceUrl(x)))"
         :key="p"
@@ -620,13 +602,13 @@ const JSON_HINT: Record<string, string> = {
         @click="choose(p)"
       >
         <ProviderIcon :provider="p" :size="40" :state="p === 'antigravity' && (antigravitySwitchLoading || antigravityOAuthEnabled === false) ? 'disabled' : 'idle'" />
-        <span class="pl">{{ providerMeta(p).label }}</span>
+        <span class="pl">{{ p === 'antigravity' && antigravityOAuthEnabled === false ? '需要先开启 Antigravity 授权' : providerMeta(p).label }}</span>
         <span class="ph">
           {{
             p === 'antigravity' && antigravitySwitchLoading
               ? '正在读取渠道开关…'
               : p === 'antigravity' && antigravityOAuthEnabled === false
-                ? '已关闭 · 前往系统设置开启'
+                ? '打开渠道开关设置'
               : providerMeta(p).hint
           }}
         </span>
@@ -635,13 +617,8 @@ const JSON_HINT: Record<string, string> = {
 
     <!-- 2. options -->
     <div v-else-if="step === 'options'" class="form">
-      <div class="provider-context">
-        <ProviderIcon :provider="provider" :size="36" />
-        <div><strong>{{ providerMeta(provider).label }}</strong><span>{{ providerMeta(provider).hint }}</span></div>
-      </div>
-      <Field label="添加方式">
-        <div class="seg-wrap"><Segmented v-model="method" :options="methodsFor(provider)" size="sm" /></div>
-      </Field>
+      <p v-if="busy" class="waiting" role="status"><span class="spin" /> 正在准备授权链接…</p>
+      <template v-else>
       <template v-if="method === 'login'">
         <Field v-if="provider === 'workbuddy'" label="账号区域" hint="中国区使用国内账号；国际区使用 Google / GitHub 登录。">
           <Segmented
@@ -664,16 +641,6 @@ const JSON_HINT: Record<string, string> = {
           />
         </Field>
         <template v-if="provider === 'qoder'">
-          <Field label="登录方式" hint="国际区（qoder.com）支持 Google / GitHub / 邮箱，可用浏览器授权或 PAT；中国区（qoder.cn）仅支持浏览器授权。">
-            <Segmented
-              v-model="qoderMethod"
-              :options="[
-                { value: 'device', label: '浏览器授权' },
-                { value: 'pat', label: 'PAT（仅国际区）' },
-              ]"
-              size="sm"
-            />
-          </Field>
           <Field v-if="qoderMethod === 'device'" label="账号区域">
             <Segmented
               v-model="realm"
@@ -685,16 +652,29 @@ const JSON_HINT: Record<string, string> = {
             />
           </Field>
         </template>
-        <Disclosure title="高级选项（代理与网络）" summary="默认继承现有规则">
-          <Field label="本次新增使用的代理" hint="只影响 Sparrow 服务端的请求（换取令牌、刷新、调用），浏览器出口不受控制。登录成功后，这里的选择会保存为该账号的代理。">
+      </template>
+      <Disclosure title="高级选项（代理与网络）" :summary="method !== 'login' ? methodsFor(provider).find(m => m.value === method)?.label : undefined">
+        <div class="form">
+          <Field v-if="methodsFor(provider).length > 1" label="添加方式">
+            <Select v-model="method" :options="methodsFor(provider)" />
+          </Field>
+          <Field v-if="provider === 'qoder'" label="登录方式" hint="国际区（qoder.com）支持 Google / GitHub / 邮箱，可用浏览器授权或 PAT；中国区（qoder.cn）仅支持浏览器授权。">
+            <Segmented
+              v-model="qoderMethod"
+              :options="[
+                { value: 'device', label: '浏览器授权' },
+                { value: 'pat', label: 'PAT（仅国际区）' },
+              ]"
+              size="sm"
+            />
+          </Field>
+          <Field v-if="method === 'login'" label="本次新增使用的代理" hint="仅影响服务端请求。授权成功后会保存为账号代理。">
             <Select v-model="proxyTarget" :options="proxyOptions" />
           </Field>
-        </Disclosure>
-        <p v-if="INSTRUCTIONS[provider]" class="note">{{ INSTRUCTIONS[provider] }}</p>
+          <button v-if="provider === 'openai'" type="button" class="link" @click="emit('import')"><FileUp /> 批量导入账号文件</button>
+        </div>
+      </Disclosure>
       </template>
-      <p v-else-if="method === 'json'" class="note">{{ JSON_HINT[provider] || '粘贴包含 email、access_token、refresh_token 的账号 JSON。' }}</p>
-      <p v-else-if="method === 'refreshToken'" class="note">已经有 refresh token 时直接粘贴，Sparrow 会自动换取令牌并识别账号信息。</p>
-      <button v-if="provider === 'openai'" type="button" class="link" @click="emit('import')"><FileUp /> 有 CPA / Sub2API 导出文件？改用批量导入</button>
     </div>
 
     <!-- 2b. direct credentials -->
@@ -720,12 +700,15 @@ const JSON_HINT: Record<string, string> = {
       </template>
     </div>
 
-    <!-- 3. login flow -->
+    <!-- Browser or device authorization -->
     <div v-else-if="step === 'flow'" class="form">
-      <p v-if="flowError" class="alert" role="alert" aria-live="assertive"><TriangleAlert /> {{ flowError }}</p>
+      <div v-if="flowError" class="alert" role="alert">
+        <TriangleAlert /><div><strong>这次没有完成授权</strong><p>{{ flowError }}</p></div>
+      </div>
+      <p v-else-if="saving" class="waiting" role="status"><span class="spin" /> 已完成授权，正在自动保存</p>
 
       <!-- Qoder device profile draft -->
-      <template v-if="flow && qoderPreparing">
+      <Disclosure v-else-if="flow && qoderPreparing" title="高级选项（代理与网络）" :summary="qoderMethod === 'pat' && !relogin ? '请填写 PAT 并确认设备' : '可查看或更换设备档案'">
         <div class="box">
           <p class="bt">设备档案草稿</p>
           <p class="small faint">仅在本地生成，尚未登录。保存账号后会长期绑定这个设备档案，重新授权时沿用。</p>
@@ -747,35 +730,28 @@ const JSON_HINT: Record<string, string> = {
           <TextInput v-model="pat" type="password" mono placeholder="pt-..." />
         </Field>
         <p class="note">{{ flow.instruction }}</p>
-      </template>
+      </Disclosure>
 
       <template v-else-if="flow">
-        <div v-if="flow.authUrl" class="box">
-          <p class="bt">
-            <span>1. 打开授权页面</span>
-            <span class="bt-r">
-              <Badge v-if="isBrowserFlow && poll" :tone="BROWSER_STATUS[poll.status]?.tone || 'neutral'" dot>{{ BROWSER_STATUS[poll.status]?.text || poll.status }}</Badge>
-              <span class="faint exp">{{ expiresIn }}</span>
-            </span>
-          </p>
-          <div class="url"><CopyText :text="flow.authUrl" /></div>
-          <a :href="flow.authUrl" target="_blank" rel="noopener noreferrer" class="open"><ExternalLink /> 在新标签页打开</a>
+        <div v-if="flow && flow.authUrl && !choices.length" class="authorization">
+          <a :href="flow.authUrl" target="_blank" rel="noopener noreferrer" class="open"><ExternalLink /> 去授权</a>
+          <span class="exp">{{ expiresIn }}</span>
         </div>
-        <p v-if="INSTRUCTIONS[provider]" class="note">{{ INSTRUCTIONS[provider] }}</p>
-
-        <!-- paste back -->
-        <template v-if="pasteMode !== 'none'">
-          <Field
-            :label="pasteMode === 'code' ? '2. 粘贴授权码' : '2. 粘贴跳转后的完整网址'"
-            :hint="
-              pasteMode === 'code'
-                ? '登录并授权后页面会显示一段授权码（例如 abc#xyz），整段复制粘贴到这里。'
-                : `登录后浏览器会跳转到 ${redirect || '本地回调地址'}?code=…（显示「无法访问此网站」是正常的），把地址栏里整段网址复制到这里。`
-            "
-          >
-            <TextArea v-model="pasted" :rows="3" mono :placeholder="pasteMode === 'code' ? '授权码' : redirect ? redirect + '?code=…&state=…' : 'http://localhost/...'" />
+        <template v-if="pasteMode === 'code'">
+          <Field label="粘贴授权码/回调网址">
+            <TextArea v-model="pasted" :rows="2" mono placeholder="授权码或完整回调网址" />
           </Field>
+          <details class="help">
+            <summary>在哪里找到授权码？</summary>
+            <p>授权后复制页面显示的整段授权码，或复制跳转后的完整网址。</p>
+          </details>
         </template>
+        <!-- Loopback callbacks cannot reach a remote gateway. Keep manual completion accessible. -->
+        <details v-else-if="pasteMode === 'url'" class="help">
+          <summary>已授权？提交浏览器返回的地址</summary>
+          <p>登录后复制地址栏中的完整网址，即使本地回调页无法打开也可以继续。</p>
+          <TextArea v-model="pasted" :rows="2" mono aria-label="完整回调网址" :placeholder="redirect ? redirect + '?code=…&state=…' : 'http://localhost/...'" />
+        </details>
 
         <!-- device flows -->
         <template v-if="isDeviceFlow">
@@ -791,11 +767,18 @@ const JSON_HINT: Record<string, string> = {
             <span class="spin" /> {{ POLL_TEXT[poll?.status || 'pending'] }}
           </p>
         </template>
+        <Disclosure v-if="flow && flow.authUrl && !choices.length" title="高级选项（代理与网络）">
+          <div class="form">
+            <div class="url"><CopyText :text="flow!.authUrl" /></div>
+            <Btn v-if="!relogin" :disabled="busy" @click="back">更改代理或登录方式（当前链接会失效）</Btn>
+            <Btn v-if="!isDeviceFlow" :disabled="busy" @click="startFlow"><RefreshCw /> 重新生成授权链接</Btn>
+          </div>
+        </Disclosure>
       </template>
       <p v-else-if="busy" class="waiting"><span class="spin" /> 正在准备授权链接…</p>
     </div>
 
-    <!-- 4. done -->
+    <!-- Saved -->
     <div v-else-if="step === 'done' && result" class="done">
       <CircleCheck class="ok" />
       <p class="dt">{{ relogin ? '账号已重新登录' : result.status === 'replaced' ? '账号已覆盖更新' : '账号已添加' }}</p>
@@ -810,7 +793,7 @@ const JSON_HINT: Record<string, string> = {
       <template v-else-if="step === 'options'">
         <Btn variant="ghost" @click="backToPick"><ArrowLeft /> 上一步</Btn>
         <Btn variant="primary" :loading="busy" @click="next">
-          <template v-if="method === 'login'"><LogIn /> 开始登录</template>
+          <template v-if="method === 'login'"><LogIn /> 去授权</template>
           <template v-else>下一步</template>
         </Btn>
       </template>
@@ -819,13 +802,12 @@ const JSON_HINT: Record<string, string> = {
         <Btn variant="primary" :loading="busy" :disabled="!manualValid" @click="createDirect()"><KeyRound /> 保存账号</Btn>
       </template>
       <template v-else-if="step === 'flow'">
-        <Btn v-if="!relogin" variant="ghost" :disabled="busy" @click="back"><ArrowLeft /> 取消登录</Btn>
+        <Btn v-if="!relogin" variant="ghost" :disabled="busy" @click="back"><ArrowLeft /> 返回设置</Btn>
         <Btn v-else variant="ghost" :disabled="busy" @click="close">取消</Btn>
-        <Btn v-if="flowError || (flow && !isDeviceFlow)" :disabled="busy" @click="startFlow"><RefreshCw /> 重新生成链接</Btn>
-        <Btn v-if="qoderPreparing" variant="primary" :loading="busy" :disabled="qoderMethod === 'pat' && !relogin && pat.trim().length < 4" @click="confirmDevice">确认并继续</Btn>
-        <Btn v-else-if="pasteMode !== 'none' && flow" variant="primary" :loading="busy" :disabled="!pasted.trim()" @click="submitPasted">完成登录</Btn>
+        <Btn v-if="flowError" variant="primary" :loading="busy" @click="startFlow"><RefreshCw /> 重新生成授权链接</Btn>
+        <Btn v-else-if="qoderPreparing" variant="primary" :loading="busy" :disabled="qoderMethod === 'pat' && !relogin && pat.trim().length < 4" @click="confirmDevice">去授权</Btn>
+        <Btn v-else-if="!saving && pasteMode !== 'none' && flow && (pasteMode === 'code' || pasted.trim())" variant="primary" :loading="busy" :disabled="!pasted.trim()" @click="submitPasted">完成授权</Btn>
         <Btn v-else-if="provider === 'cursor' && flow" variant="primary" :loading="busy" @click="complete({ completed: true })">我已登录</Btn>
-        <Btn v-else-if="isDeviceFlow && flowError" variant="primary" :loading="busy" @click="(flowError = ''), doPoll()">再次检查</Btn>
       </template>
       <template v-else>
         <Btn @click="close">关闭</Btn>
@@ -871,12 +853,7 @@ const JSON_HINT: Record<string, string> = {
   outline-offset: 2px;
 }
 .prov:active { transform: scale(.985); }
-.prov-disabled {
-  opacity: 0.62;
-}
-.prov-disabled .ph {
-  color: var(--red);
-}
+.prov-disabled .ph { color: var(--text); text-decoration: underline; }
 .prov > :first-child {
   grid-row: 1 / 3;
 }
@@ -945,22 +922,6 @@ const JSON_HINT: Record<string, string> = {
 .step.active { color: var(--accent); font-weight: 600; }
 .step.active b { color: var(--rome-primary-contrast); background: var(--rome-primary-solid); box-shadow: 0 0 0 4px var(--accent-soft); }
 .step.complete b { color: var(--text-green); background: color-mix(in srgb, var(--green) 16%, transparent); }
-.provider-context {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-line);
-}
-.provider-context > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.provider-context strong { font-size: 13px; }
-.provider-context span { color: var(--text-2); font-size: 11.5px; overflow-wrap: anywhere; }
-.seg-wrap {
-  max-width: 100%;
-  overflow-x: auto;
-}
 .note {
   font-size: 12px;
   line-height: 1.6;
@@ -993,18 +954,6 @@ const JSON_HINT: Record<string, string> = {
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   min-width: 0;
-}
-.bt {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-.bt-r {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 .exp {
   font-weight: 400;
@@ -1133,17 +1082,6 @@ const JSON_HINT: Record<string, string> = {
     margin-inline: -2px;
     padding-inline: 7px;
   }
-  .provider-context,
-  .bt {
-    align-items: flex-start;
-  }
-  .bt {
-    flex-direction: column;
-  }
-  .bt-r {
-    width: 100%;
-    justify-content: space-between;
-  }
   .kv {
     grid-template-columns: minmax(68px, auto) minmax(0, 1fr);
     column-gap: 8px;
@@ -1169,5 +1107,21 @@ const JSON_HINT: Record<string, string> = {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent-line), var(--shadow-sm);
 }
-.step.active b { color: var(--text-inverse); }
+.step, .kv dt, .exp { color: var(--text-2); }
+.step.active, .link { color: var(--text); }
+.flow-steps { justify-content: center; }
+.authorization { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.open {
+  padding: 10px 22px;
+  font-weight: 600;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-solid);
+}
+.open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.help { color: var(--text-2); font-size: 13px; }
+.help summary { cursor: pointer; color: var(--text); }
+.help p { margin-block: 8px; }
+.form > *, .alert > div { min-width: 0; overflow-wrap: anywhere; }
 </style>

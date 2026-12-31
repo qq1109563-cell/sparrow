@@ -12,6 +12,7 @@ import { bytes, compact, ms, relative, usdOne } from '@/utils/format'
 import { protocolLabel, statusLabel, statusTone } from './status'
 import { ATTEMPT_KEYS, SAFETY_REVIEW_TEXT, cacheRatio, chainLabel, chainMark, conflictLines, costFormula, effortText, errorSummary, hasBilling, modelChanged, outboundModel, pct, pricedAttempts, promptTokens, requestStageMetrics, rerouteLabel, rowChannelName, rowProvider, rowTps, speedBadge, stageMetrics, timingMetrics, tps, usageNote, type Json, type LogRow, type Metric } from './logView'
 import Badge from '@/components/ui/Badge.vue'
+import Btn from '@/components/ui/Btn.vue'
 import CopyText from '@/components/ui/CopyText.vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
@@ -133,8 +134,33 @@ const requestStages = computed(() => requestStageMetrics(log.value?.stageMillise
 const speed = computed(() => (log.value ? rowTps(log.value) : null))
 const elapsed = computed(() => log.value?.requestElapsedMilliseconds ?? log.value?.durationMilliseconds ?? null)
 const elapsedText = computed(() => (elapsed.value === null ? (log.value?.status === 'pending' ? '进行中' : '—') : ms(elapsed.value)))
-const tokenTotal = computed(() => (log.value ? prompt.value + (log.value.outputTokens || 0) : 0))
 const channelText = computed(() => (log.value?.channelId ? rowChannelName(log.value) : '未分配渠道'))
+const isFailure = computed(() => log.value?.status === 'error' || log.value?.status === 'cancelled')
+const failureConclusion = computed(() => {
+  const l = log.value
+  if (!l || !isFailure.value) return ''
+  if (l.status === 'cancelled') return '请求已被客户端取消，未完成上游响应。'
+  const text = `${l.error || ''} ${l.errorSummary || ''} ${attempts.value.map((a) => str(a.errorDetail)).join(' ')}`.toLowerCase()
+  if (/401|unauthori[sz]ed|登录|token|credential|失效|expired/.test(text)) return '该账户登录已失效，请重新登录账户。'
+  if (/429|rate.?limit|限流|timeout|超时|temporarily unavailable/.test(text)) return '上游限流或超时，系统已尝试切换。'
+  if (/channel|渠道|disabled|禁用|不可用/.test(text)) return '当前渠道不可用，请检查渠道详情与启用状态。'
+  if (attempts.value.some((a) => a.errorRuleId)) return '请求失败，已按错误规则处理，可查看规则明细。'
+  return '请求未成功，请查看技术详情中的执行链与原始错误。'
+})
+const failureAction = computed(() => {
+  const text = `${log.value?.error || ''} ${log.value?.errorSummary || ''} ${attempts.value.map((a) => str(a.errorDetail)).join(' ')}`.toLowerCase()
+  if (/401|unauthori[sz]ed|登录|token|credential|失效|expired/.test(text)) return { label: '重新登录账户', kind: 'account' as const }
+  if (/channel|渠道|disabled|禁用|不可用|429|rate.?limit|timeout|超时/.test(text)) return { label: '查看渠道详情', kind: 'channel' as const }
+  if (attempts.value.some((a) => a.errorRuleId)) return { label: '查看错误规则', kind: 'rules' as const }
+  return { label: '查看请求记录', kind: 'logs' as const }
+})
+function runFailureAction(): void {
+  const action = failureAction.value
+  if (action.kind === 'account') return log.value?.channelId ? openChannel(log.value.channelId) : void router.push('/oauth')
+  if (action.kind === 'channel') return log.value?.channelId ? openChannel(log.value.channelId) : void router.push('/channels')
+  if (action.kind === 'rules') return void router.push('/error-rules')
+  return goLogs({ status: 'error', model: log.value?.requestedModel || undefined })
+}
 const debugCount = computed(() => attempts.value.length + rounds.value.length + searches.value.length)
 const debugSummary = computed(() => {
   const parts = [`${attempts.value.length} 次渠道尝试`, `${rounds.value.length} 个上游轮次`]
@@ -330,11 +356,11 @@ function bodyPurgedText(at: string | null | undefined): string {
 
       <section class="quick-summary" aria-label="请求摘要">
         <div class="summary-card summary-status">
-          <span class="summary-label">状态</span>
+          <span class="summary-label">结果</span>
           <Badge :tone="statusTone(log.status)" dot>{{ statusLabel(log.status) }}</Badge>
         </div>
         <div class="summary-card">
-          <span class="summary-label">请求耗时</span>
+          <span class="summary-label">耗时</span>
           <strong class="summary-value mono">{{ elapsedText }}</strong>
         </div>
         <div class="summary-card">
@@ -343,19 +369,19 @@ function bodyPurgedText(at: string | null | undefined): string {
           <span v-if="modelChanged(log)" class="summary-sub mono truncate" :title="log.finalModel || ''">→ {{ log.finalModel }}</span>
         </div>
         <div class="summary-card">
-          <span class="summary-label">渠道</span>
+          <span class="summary-label">实际使用账户 / 渠道</span>
           <span class="summary-value truncate" :title="channelText">{{ channelText }}</span>
           <span v-if="log.apiKeyName" class="summary-sub truncate">{{ log.apiKeyName }}</span>
         </div>
-        <div class="summary-card">
-          <span class="summary-label">Token</span>
-          <strong class="summary-value mono">{{ note || compact(tokenTotal) }}</strong>
-          <span v-if="!note" class="summary-sub mono">↑ {{ compact(prompt) }} · ↓ {{ compact(log.outputTokens) }}</span>
+        <div class="summary-card summary-failure" :class="{ quiet: !failureConclusion }">
+          <span class="summary-label">失败结论</span>
+          <span class="summary-value">{{ failureConclusion || '—' }}</span>
+          <Btn v-if="failureConclusion" size="sm" variant="primary" @click="runFailureAction">{{ failureAction.label }}</Btn>
         </div>
       </section>
 
       <Disclosure
-        title="请求与调试详情"
+        title="技术详情"
         :summary="debugSummary"
         :count="debugCount || undefined"
       >
@@ -685,6 +711,9 @@ function bodyPurgedText(at: string | null | undefined): string {
 .summary-status :deep(.badge) {
   align-self: flex-start;
 }
+.summary-failure { grid-column: span 2; align-items: flex-start; }
+.summary-failure.quiet { grid-column: span 1; }
+.summary-failure :deep(.btn) { margin-top: 4px; }
 .hero-top {
   display: flex;
   align-items: center;

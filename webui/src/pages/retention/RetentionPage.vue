@@ -173,6 +173,7 @@ const advancedSummary = computed(() => {
 
 <template>
   <Page title="日志保留" subtitle="请求日志和完整正文保存多久。缩短保留期前会先预览将删除的数据，确认后才执行。" width="normal">
+    <p class="expert-notice" role="note">专家工具：内置默认规则已生效，非排障场景无需修改。修改后会立即影响新请求。</p>
     <template #actions>
       <Btn variant="ghost" @click="goLogs()">查看请求日志</Btn>
     </template>

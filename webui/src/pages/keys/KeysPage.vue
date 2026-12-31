@@ -47,8 +47,8 @@ const historyLoading = ref(false)
 let timer: number | undefined
 
 const outcomes = ref<OutcomeTimeline | null>(null)
-const view = ref<'table' | 'cards'>(localStorage.getItem('sparrow.keys.view') === 'cards' ? 'cards' : 'table')
-watch(view, (v) => localStorage.setItem('sparrow.keys.view', v))
+const view = ref<'table' | 'cards'>(localStorage.getItem('sparrow.keys.view') === 'table' ? 'table' : 'cards')
+watch(view, (v) => { try { localStorage.setItem('sparrow.keys.view', v) } catch { /* storage disabled */ } })
 
 async function load(silent = false): Promise<void> {
   if (!silent) loading.value = true
@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
     <div v-else-if="loading && !keys.length" class="grid">
       <Skeleton v-for="i in 6" :key="i" h="230px" r="14px" />
     </div>
-    <Empty v-else-if="!keys.length" class="key-empty" title="还没有 API Key" detail="新建一个 Key 分发给客户端，客户端用它来调用 Sparrow。">
+    <Empty v-else-if="!keys.length" class="key-empty" title="还没有 API Key" detail="新建后可复制 Key，客户端通过 Base URL 调用 Sparrow。">
       <template #icon><KeyRound /></template>
       <Btn variant="primary" @click="createOpen = true"><Plus /> 新建 Key</Btn>
     </Empty>

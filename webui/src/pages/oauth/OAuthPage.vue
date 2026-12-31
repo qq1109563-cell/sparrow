@@ -447,8 +447,6 @@ function onCardKey(e: KeyboardEvent, a: AccountSummary): void {
   } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowLeft')) (e.preventDefault(), moveStep(a.accountId, -1))
   else if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowRight')) (e.preventDefault(), moveStep(a.accountId, 1))
 }
-const fullIndex = computed(() => new Map(visible.value.map((a, i) => [a.accountId, i])))
-
 // ---- bulk actions ----
 async function refreshAll(): Promise<void> {
   refreshingAll.value = true
@@ -511,14 +509,17 @@ async function toggleAccount(a: AccountSummary, on: boolean): Promise<void> {
     delete rowBusy[a.accountId]
   }
 }
-async function refreshAccount(a: AccountSummary): Promise<void> {
-  rowBusy[a.accountId] = 'refresh'
-  const op = await runOperation(() => api.post(accountPath(a.accountId, '/actions/refresh-usage')), { failure: '刷新用量失败' })
-  delete rowBusy[a.accountId]
-  if (op?.status === 'succeeded') toast(`${a.displayName} 用量已刷新`, 'success')
-  load()
-}
 const priorityOf = computed(() => new Map(accounts.value.map((a, i) => [a.accountId, i + 1])))
+
+// Supply the shared inspector with facts that only the ordered list knows.
+watch([selectedId, priorityOf, outcomes], ([id, priorities, recent]) => {
+  if (!id) return
+  Object.assign(inspector.props, {
+    priority: priorities.get(id),
+    outcome: recent?.items['oauth:' + id],
+    outcomeFrom: recent?.from,
+  })
+}, { immediate: true })
 
 const kpis = computed(() => {
   const counts = countStates(accounts.value)
@@ -551,13 +552,13 @@ function onCreated(id: string | null): void {
 </script>
 
 <template>
-  <Page title="OAuth 账户" subtitle="订阅类账号池：查看额度、管理模型、登录新账号。排在前面的账号优先被调度。" width="wide">
-    <template #actions>
+  <Page title="OAuth 账户" width="wide">
+    <template v-if="accounts.length" #actions>
       <Btn class="add-account" variant="primary" size="lg" @click="addOpen = true"><Plus /> 新增账号</Btn>
       <Btn class="tool-btn" :loading="refreshingAll" title="刷新全部用量" @click="refreshAll"><RefreshCw /><span class="lbl">刷新用量</span></Btn>
     </template>
 
-    <template #toolbar>
+    <template v-if="accounts.length" #toolbar>
       <div class="ptabs">
         <button :class="{ on: !providerFilter }" :aria-pressed="!providerFilter" @click="providerFilter = ''">全部 <i v-if="accounts.length">{{ accounts.length }}</i></button>
         <button v-for="p in providers" :key="p.value" :class="{ on: providerFilter === p.value }" :aria-pressed="providerFilter === p.value" @click="providerFilter = p.value">
@@ -581,8 +582,8 @@ function onCreated(id: string | null): void {
 
     <p v-if="refreshNote" class="progress"><span class="spin" /> {{ refreshNote }}</p>
 
-    <div class="pool-extras">
-      <Disclosure v-if="accounts.length || loading" title="账号池状态概览" :summary="accounts.length ? kpiSummary : '正在加载…'" :count="kpis.attention + kpis.quota || undefined">
+    <div v-if="accounts.length" class="pool-extras">
+      <Disclosure title="账号池状态概览" :summary="kpiSummary" :count="kpis.attention + kpis.quota || undefined">
         <section class="kpis">
           <StatTile dense label="账号总数" :icon="Users" tone="blue" :value="accounts.length ? kpis.total : null" :loading="!accounts.length" sub="已登录的订阅账号" />
           <StatTile dense label="正常可用" :icon="ShieldCheck" tone="green" :value="accounts.length ? kpis.ok : null" :loading="!accounts.length" value-tone="green" sub="无已知暂停" @click="showState('available')" />
@@ -612,9 +613,8 @@ function onCreated(id: string | null): void {
       <div v-else-if="loading" :class="effView === 'table' ? 'sk-rows' : 'grid'">
         <Skeleton v-for="i in 6" :key="i" :h="effView === 'table' ? '92px' : '168px'" r="14px" />
       </div>
-      <Empty v-else-if="!accounts.length" title="还没有 OAuth 账号" detail="登录 Claude、OpenAI、智谱等订阅账号后，Sparrow 会用它们转发请求。">
-        <template #icon><ShieldCheck /></template>
-        <Btn variant="primary" @click="addOpen = true"><Plus /> 新增账号</Btn>
+      <Empty v-else-if="!accounts.length" title="先登录一个订阅账号，再将它用于转发请求。">
+        <Btn variant="primary" @click="addOpen = true"><Plus /> 登录第一个账号</Btn>
       </Empty>
       <Empty v-else-if="!visible.length" title="没有符合条件的账号" detail="换个筛选条件试试">
         <template #icon><ShieldCheck /></template>
@@ -622,13 +622,8 @@ function onCreated(id: string | null): void {
       </Empty>
       <div v-else-if="effView === 'table'" class="atable">
         <div class="ahead">
-          <span />
           <span>账号</span>
-          <span>套餐</span>
-          <span>状态</span>
-          <span>最近请求</span>
-          <span>本期用量</span>
-          <span>额度</span>
+          <span>主额度</span>
           <span class="r">操作</span>
         </div>
         <TransitionGroup tag="div" name="reorder" class="alist" :class="{ sorting: drag.active }" @pointerdown.capture="onListPointerDownCapture" @click.capture="onListClickCapture">
@@ -637,11 +632,6 @@ function onCreated(id: string | null): void {
             :key="a.accountId"
             :data-account-id="a.accountId"
             :account="a"
-            :priority="priorityOf.get(a.accountId) ?? 0"
-            :outcome="outcomes?.items[`oauth:${a.accountId}`]"
-            :outcome-from="outcomes?.from"
-            :last-at="outcomes?.items[`oauth:${a.accountId}`]?.lastAt"
-            :now="now"
             :selected="a.accountId === selectedId"
             :dragging="drag.active && drag.id === a.accountId"
             :busy="rowBusy[a.accountId]"
@@ -649,7 +639,6 @@ function onCreated(id: string | null): void {
             @open="onCardClick(a)"
             @keydown="onCardKey($event, a)"
             @toggle="toggleAccount(a, $event)"
-            @refresh="refreshAccount(a)"
             @contextmenu="drag.touch && drag.id && $event.preventDefault()"
           />
         </TransitionGroup>
@@ -662,13 +651,11 @@ function onCreated(id: string | null): void {
           :account="a"
           :selected="a.accountId === selectedId"
           :dragging="drag.active && drag.id === a.accountId"
-          :index="fullIndex.get(a.accountId) ?? 0"
-          :count="visible.length"
-          :now="now"
+          :busy="rowBusy[a.accountId]"
+          @toggle="toggleAccount(a, $event)"
           @pointerdown="onCardPointerDown($event, a.accountId)"
-          @click="onCardClick(a)"
+          @open="onCardClick(a)"
           @keydown="onCardKey($event, a)"
-          @move="moveStep(a.accountId, $event)"
           @contextmenu="drag.touch && drag.id && $event.preventDefault()"
         />
       </TransitionGroup>
@@ -771,7 +758,7 @@ function onCreated(id: string | null): void {
   color: var(--text-3);
 }
 .atable {
-  --cols: 18px minmax(160px, 1.1fr) minmax(140px, 0.9fr) 76px 112px 160px minmax(270px, 2.1fr) 84px;
+  --cols: minmax(0, 1fr) minmax(0, 1.25fr) 120px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -796,31 +783,6 @@ function onCreated(id: string | null): void {
 }
 .alist.sorting {
   cursor: grabbing;
-}
-/* Breakpoints follow the width actually left for the table (the page is the size container). */
-@container (max-width: 1129px) {
-  .atable {
-    --cols: 18px minmax(150px, 1.1fr) minmax(130px, 0.9fr) 76px 156px minmax(240px, 2fr) 84px;
-  }
-  .ahead > :nth-child(5),
-  .atable :deep(.c-recent) {
-    display: none;
-  }
-}
-@container (max-width: 959px) {
-  .atable {
-    --cols: 18px minmax(140px, 1fr) 76px 150px minmax(200px, 1.8fr) 84px;
-  }
-  .ahead > :nth-child(3),
-  .atable :deep(.c-plan) {
-    display: none;
-  }
-  .atable :deep(.plan-inline) {
-    display: block;
-  }
-  .atable :deep(.who-sub) {
-    display: none;
-  }
 }
 @media (max-width: 1279px) {
   .kpis {
@@ -986,7 +948,7 @@ function onCreated(id: string | null): void {
   color: var(--accent);
 }
 .ptabs button.on {
-  color: var(--accent);
+  color: var(--text);
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 35%, transparent);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 5px 14px color-mix(in srgb, var(--accent) 12%, transparent);
@@ -1023,7 +985,7 @@ function onCreated(id: string | null): void {
   background: color-mix(in srgb, var(--rome-glass) 42%, transparent);
 }
 .ahead {
-  padding-inline: 14px;
+  padding-inline: 17px;
   color: var(--text-2);
 }
 .hint,

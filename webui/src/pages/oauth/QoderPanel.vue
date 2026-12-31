@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Fingerprint, Gift } from '@lucide/vue'
+import { Gift } from '@lucide/vue'
 import { api, type Schemas } from '@/api/client'
 import { confirmAction } from '@/stores/dialogs'
 import { toast } from '@/stores/ui'
 import Btn from '@/components/ui/Btn.vue'
-import Disclosure from '@/components/ui/Disclosure.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Switch from '@/components/ui/Switch.vue'
 import KeyValue from '@/components/ui/KeyValue.vue'
@@ -21,7 +20,7 @@ type Rec = Record<string, unknown>
 
 /** Renders into the detail page's 设置 / 额度 / 账号信息 / 维护 slots (`scope` prefix). */
 const props = defineProps<{ accountId: string; revision: string; scope: string; tick?: number }>()
-const emit = defineEmits<{ changed: []; relogin: [realm: string | null] }>()
+const emit = defineEmits<{ changed: [] }>()
 
 const view = ref<View | null>(null)
 const error = ref('')
@@ -170,13 +169,10 @@ async function setAuto(on: boolean): Promise<void> {
 </script>
 
 <template>
-  <Teleport defer :to="`#${scope}-settings`">
+  <Teleport defer :to="`#${scope}-quota`">
     <SettingRow v-if="view" title="每日自动签到" :hint="view.checkinSupported ? '每个北京日领取一次；账号暂停或认证失效时跳过' : view.checkinUnsupportedReason || '当前账户不支持签到'">
       <Switch :model-value="view.autoCheckin" :loading="savingAuto" :disabled="!view.checkinSupported" label="每日自动签到" @update:model-value="setAuto" />
     </SettingRow>
-  </Teleport>
-
-  <Teleport defer :to="`#${scope}-quota`">
     <p v-if="error" class="faint small">Qoder 状态加载失败：{{ error }}</p>
     <Skeleton v-else-if="!view" h="64px" r="10px" />
     <SubBlock v-else title="每日签到">
@@ -194,14 +190,8 @@ async function setAuto(on: boolean): Promise<void> {
     <template v-if="view">
       <p v-if="view.reloginRequired" class="small c-red">刷新结果未确认，需要重新授权（不代表凭据已被吊销）。</p>
       <p v-for="(ph, k) in refreshPhases" :key="k" class="small c-orange">{{ ph }}</p>
-      <Disclosure title="设备与连接信息" summary="接入方式、设备档案与代理规则">
-        <KeyValue :items="info" />
-      </Disclosure>
+      <KeyValue :items="info" />
     </template>
-  </Teleport>
-
-  <Teleport defer :to="`#${scope}-maint`">
-    <Btn v-if="view" size="sm" @click="emit('relogin', view.realm || null)"><Fingerprint /> 设备档案 / 重新授权</Btn>
   </Teleport>
 </template>
 

@@ -279,6 +279,11 @@ const keyOptions = computed(() => [{ value: '', label: '全部 Key' }, ...(keys.
         </template>
       </Card>
 
+      <div class="mcp-steps" role="note">
+        <b>接入 MCP</b>
+        <ol><li>创建并启用 MCP 权限的 API Key</li><li>复制下方配置</li><li>替换 &lt;Sparrow API Key&gt;</li></ol>
+        <Btn size="sm" variant="ghost" @click="goPage('/keys')"><KeyRound /> 去下游 API Key</Btn>
+      </div>
       <Card class="mcp-card config-card" title="接入方式" subtitle="在 MCP 客户端里填入以下配置，把 <Sparrow API Key> 换成开启了 MCP 的 Key">
         <template #icon><Puzzle /></template>
         <p class="lbl">HTTP 客户端（Claude Code / Cursor 等）</p>

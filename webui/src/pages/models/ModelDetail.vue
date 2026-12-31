@@ -9,7 +9,7 @@ import { channelProvider } from '@/utils/providers'
 import ProviderIcon from '@/components/ProviderIcon.vue'
 import { confirmAction } from '@/stores/dialogs'
 import { toast } from '@/stores/ui'
-import { integer, percent, tps } from '@/utils/format'
+import { compact, integer, pct, percent, tps } from '@/utils/format'
 import { errorDetail, errorTitle } from '@/utils/errors'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
@@ -34,6 +34,7 @@ import {
   META_GROUP_LABEL,
   capabilityTags,
   effortLabel,
+  fetchAll,
   findModel,
   formatMeta,
   groupSources,
@@ -61,7 +62,10 @@ type OrderData = Schemas['OrderData']
 
 // `id` is the client-visible model name (it may also be an alias or a name that only
 // appears in request logs). The model center record is looked up by name.
-const props = defineProps<{ id: string }>()
+const props = defineProps<{
+  id: string
+  usageSource?: { type: 'api' | 'oauth'; id: string; label: string }
+}>()
 
 const period = ref<StatsPeriod>('month')
 const stats = ref<ModelStats | null>(null)
@@ -330,6 +334,44 @@ const maxContext = computed(() => {
   return m && m > (headValues.value?.contextWindow || 0) ? m : null
 })
 const manualCount = computed(() => overrideKeys(meta.value?.commonOverride).length)
+const capacityGroups = computed(() => summary.value.filter((group) => group.g !== 'price'))
+const priceRows = computed(() => summary.value.find((group) => group.g === 'price')?.rows || [])
+// Request a filtered lifetime snapshot only while the usage section is open.
+const usageOpen = ref(false)
+const usageSnapshot = ref<ModelData | null>(null)
+const usage = computed(() => usageSnapshot.value?.usage ?? (props.usageSource ? null : model.value?.usage ?? findModel(props.id)?.usage))
+const usageLoading = ref(false)
+const usageError = ref('')
+watch([usageOpen, () => props.id, () => props.usageSource], ([open, id, source], _, onCleanup) => {
+  if (!open || !model.value || isAlias.value) return
+  usageSnapshot.value = null
+  usageError.value = ''
+  if (!source && (!model.value.usageLoading || usage.value)) return
+  let active = true
+  let timer: number | undefined
+  onCleanup(() => {
+    active = false
+    window.clearTimeout(timer)
+    usageLoading.value = false
+  })
+  async function readUsage(tries: number): Promise<void> {
+    usageLoading.value = true
+    try {
+      const result = await fetchAll<ModelData>('/models', source ? { sourceType: source.type, sourceId: source.id } : {})
+      if (!active) return
+      usageSnapshot.value = result.items.find((m) => m.modelId === id) ?? null
+      if (usageSnapshot.value?.usageLoading && tries < 10) {
+        timer = window.setTimeout(() => readUsage(tries + 1), 3000)
+        return
+      }
+    } catch (err) {
+      if (!active) return
+      usageError.value = errorTitle(err)
+    }
+    usageLoading.value = false
+  }
+  readUsage(0)
+})
 const rates = computed(() => rateSummary(model.value?.creditRates))
 
 async function syncMeta(): Promise<void> {
@@ -422,7 +464,6 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
           <Badge v-if="status" :tone="status.tone" dot>{{ status.label }}</Badge>
           <Badge v-if="model.visible === false" tone="orange">已对下游隐藏</Badge>
           <Badge v-if="isCompression" tone="teal">压缩模型</Badge>
-          <span v-for="r in rates" :key="r" class="rate">{{ r }}</span>
         </template>
         <Badge v-else-if="resolved" tone="neutral">不在模型中心</Badge>
       </div>
@@ -492,118 +533,151 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
 
     <template v-if="model">
       <!-- sources -->
-      <DetailSection title="来源" :note="orderSaving ? '正在保存顺序…' : `${readyGroups} / ${groups.length} 个${hasOAuthRestrictions ? '当前未受阻' : '参与调度'}${canOrder ? ' · 拖动卡片调整顺序' : ''}`">
-        <p v-if="scheduleText" class="faint small">{{ scheduleText }}</p>
-        <p v-if="!groups.length" class="faint small">这个模型目前没有来源。</p>
-        <template v-for="(list, i) in [orderedLive, offGroups]" :key="i">
-          <p v-if="list.length && groups.length > 1" class="sub-t">{{ i === 0 ? `${hasOAuthRestrictions ? '在现有调度顺序中' : '参与调度'} · ${list.length}` : `未参与调度 · ${list.length}` }}</p>
-          <div v-if="list.length" class="srcs" :data-drag-grid="i === 0 && canOrder ? '' : undefined">
-            <template v-for="g in list" :key="g.key">
-              <SourceCard
-                :data-drag-id="i === 0 && canOrder ? g.key : undefined"
-                :group="g"
-                :model="model"
-                :common="headValues"
-                :editable="editable"
-                :busy="busy === `src:${g.key}`"
-                :editing="editing === g.key"
-                :draggable="i === 0 && canOrder && !orderSaving"
-                :dragging="drag.dragging.value === g.key"
-                @toggle="(v: boolean) => toggleSource(g, v)"
-                @edit="toggleEditor(g.key)"
-                @dragstart="(e: PointerEvent) => drag.start(e, g.key)"
-              />
-              <MetadataForm v-if="editing === g.key" :model-id="model.modelId" :scope="sourceScope(g)" @close="editing = ''" @changed="onMetaChanged" />
-            </template>
-          </div>
-        </template>
-        <p v-if="offGroups.some((g) => !g.containerEnabled)" class="faint small">整个账户 / 渠道已停用的来源要在账户或渠道管理里启用，这里不提供开关。</p>
-      </DetailSection>
+      <Disclosure title="来源" :summary="readyGroups + ' / ' + groups.length + ' 个可用'" :default-open="false">
+        <DetailSection title="账号与渠道" :note="orderSaving ? '正在保存顺序…' : `${readyGroups} / ${groups.length} 个${hasOAuthRestrictions ? '当前未受阻' : '参与调度'}${canOrder ? ' · 拖动卡片调整顺序' : ''}`">
+          <p v-if="scheduleText" class="faint small">{{ scheduleText }}</p>
+          <p v-if="!groups.length" class="faint small">这个模型目前没有来源。</p>
+          <template v-for="(list, i) in [orderedLive, offGroups]" :key="i">
+            <p v-if="list.length && groups.length > 1" class="sub-t">{{ i === 0 ? `${hasOAuthRestrictions ? '在现有调度顺序中' : '参与调度'} · ${list.length}` : `未参与调度 · ${list.length}` }}</p>
+            <div v-if="list.length" class="srcs" :data-drag-grid="i === 0 && canOrder ? '' : undefined">
+              <template v-for="g in list" :key="g.key">
+                <SourceCard
+                  :data-drag-id="i === 0 && canOrder ? g.key : undefined"
+                  :group="g"
+                  :model="model"
+                  :common="headValues"
+                  :editable="editable"
+                  :busy="busy === `src:${g.key}`"
+                  :editing="editing === g.key"
+                  :draggable="i === 0 && canOrder && !orderSaving"
+                  :dragging="drag.dragging.value === g.key"
+                  @toggle="(v: boolean) => toggleSource(g, v)"
+                  @edit="toggleEditor(g.key)"
+                  @dragstart="(e: PointerEvent) => drag.start(e, g.key)"
+                />
+                <MetadataForm v-if="editing === g.key" :model-id="model.modelId" :scope="sourceScope(g)" @close="editing = ''" @changed="onMetaChanged" />
+              </template>
+            </div>
+          </template>
+          <p v-if="offGroups.some((g) => !g.containerEnabled)" class="faint small">整个账户 / 渠道已停用的来源要在账户或渠道管理里启用，这里不提供开关。</p>
+        </DetailSection>
+      </Disclosure>
     </template>
 
     <!-- stats -->
-    <Disclosure title="用量统计" summary="请求量、Token 与来源分布" :default-open="false">
-      <DetailSection title="用量统计">
-      <template #actions>
-        <Segmented
-          v-model="period"
-          size="sm"
-          :options="[
-            { value: 'today', label: '今天' },
-            { value: '7d', label: '7 天' },
-            { value: 'month', label: '本月' },
-          ]"
-        />
-      </template>
-      <p v-if="statsError" class="faint small">{{ statsError }}</p>
-      <div v-if="stats && !statsError" class="stats-body" :class="{ dim: statsLoading }">
-        <StatsMini :metrics="stats.metrics" :compare="compare" :period="period === 'lifetime' ? null : (period as ComparePeriod)" />
-        <p class="faint small">
-          <template v-if="stats.metrics.averageTokensPerSecond != null">
-            输出速度 平均 {{ tps(stats.metrics.averageTokensPerSecond) }} · 峰值 {{ tps(stats.metrics.maximumTokensPerSecond) }} · 最低 {{ tps(stats.metrics.minimumTokensPerSecond) }}
-          </template>
-          <template v-if="unpriced"> · {{ integer(unpriced) }} 次成功请求没有价格，未计入金额</template>
-        </p>
-        <div v-if="stats.channels.length" class="chs">
-          <button v-for="c in stats.channels" :key="c.key" class="ch-row" @click="openChannel(c.key)">
-            <span class="ch-name">
-              <ProviderIcon :provider="channelProvider(c.key)" :size="16" />
-              <span class="truncate">{{ channelName(c.key) }}</span>
-            </span>
-            <span class="bar"><i :style="{ width: `${(c.count / maxChannel) * 100}%` }" /></span>
-            <span class="mono ch-n">{{ integer(c.count) }}</span>
-            <span class="mono faint ch-p">{{ percent(c.count, stats.metrics.total) }}</span>
-          </button>
+    <Disclosure v-model:open="usageOpen" title="用量" summary="请求量、Token 与来源分布" :default-open="false">
+      <DetailSection v-if="!isAlias && (usage || usageSource || usageLoading || usageError)" title="累计用量" note="当前保留日志范围">
+        <p v-if="usageSource" class="small naming">来源 {{ usageSource.label }}</p>
+        <p v-if="usageLoading" class="small faint">统计中…</p>
+        <p v-else-if="!usage" class="small faint">{{ usageError || '暂无累计用量。' }}</p>
+        <dl v-else class="facts">
+          <div><dt>请求</dt><dd>{{ integer(usage.requestCount) }} 次，失败 {{ integer(usage.errorCount) }} 次</dd></div>
+          <div><dt>缓存占比</dt><dd>{{ pct(usage.cacheReadRatio) }}</dd></div>
+          <div><dt>读入 Token</dt><dd>{{ compact(usage.promptTokens) }}</dd></div>
+          <div><dt>输出 Token</dt><dd>{{ compact(usage.outputTokens) }}</dd></div>
+          <div v-if="usage.averageTokensPerSecond != null"><dt>平均输出速度</dt><dd>{{ tps(usage.averageTokensPerSecond) }}</dd></div>
+        </dl>
+      </DetailSection>
+      <DetailSection title="分时段统计" :note="usageSource ? '全部来源' : undefined">
+        <template #actions>
+          <Segmented
+            v-model="period"
+            size="sm"
+            :options="[
+              { value: 'today', label: '今天' },
+              { value: '7d', label: '7 天' },
+              { value: 'month', label: '本月' },
+            ]"
+          />
+        </template>
+        <p v-if="statsError" class="faint small">{{ statsError }}</p>
+        <div v-if="stats && !statsError" class="stats-body" :class="{ dim: statsLoading }">
+          <StatsMini :metrics="stats.metrics" :compare="compare" :period="period === 'lifetime' ? null : (period as ComparePeriod)" />
+          <p class="faint small">
+            <template v-if="stats.metrics.averageTokensPerSecond != null">
+              输出速度 平均 {{ tps(stats.metrics.averageTokensPerSecond) }} · 峰值 {{ tps(stats.metrics.maximumTokensPerSecond) }} · 最低 {{ tps(stats.metrics.minimumTokensPerSecond) }}
+            </template>
+            <template v-if="unpriced"> · {{ integer(unpriced) }} 次成功请求没有价格，未计入金额</template>
+          </p>
+          <div v-if="stats.channels.length" class="chs">
+            <button v-for="c in stats.channels" :key="c.key" class="ch-row" @click="openChannel(c.key)">
+              <span class="ch-name">
+                <ProviderIcon :provider="channelProvider(c.key)" :size="16" />
+                <span class="truncate">{{ channelName(c.key) }}</span>
+              </span>
+              <span class="bar"><i :style="{ width: `${(c.count / maxChannel) * 100}%` }" /></span>
+              <span class="mono ch-n">{{ integer(c.count) }}</span>
+              <span class="mono faint ch-p">{{ percent(c.count, stats.metrics.total) }}</span>
+            </button>
+          </div>
+          <p v-else class="faint small">这段时间没有请求</p>
         </div>
-        <p v-else class="faint small">这段时间没有请求</p>
-      </div>
-      <Skeleton v-else-if="!statsError" h="110px" r="10px" />
+        <Skeleton v-else-if="!statsError" h="110px" r="10px" />
       </DetailSection>
     </Disclosure>
 
     <template v-if="model">
       <!-- metadata -->
-      <Disclosure title="容量、能力与价格" :summary="(hasShared ? '参与调度的来源一致' : '模型通用值') + (manualCount ? ` · ${manualCount} 项手工设置` : '')" :count="summary.length" :default-open="false">
-      <DetailSection title="容量、能力与价格" :note="(hasShared ? '参与调度的来源一致' : '模型通用值') + (manualCount ? ` · ${manualCount} 项手工设置` : '')">
-        <template #actions>
-          <Btn size="sm" variant="ghost" :loading="busy === 'sync'" title="从 models.dev 重新匹配；人工匹配与手工字段保持" @click="syncMeta"><RefreshCw /> 同步</Btn>
-          <Btn size="sm" :variant="editing === 'common' ? 'primary' : 'secondary'" @click="toggleEditor('common')"><PencilLine /> {{ editing === 'common' ? '编辑中' : '编辑' }}</Btn>
-        </template>
-        <MetadataForm v-if="editing === 'common'" :model-id="model.modelId" :scope="{ type: 'global' }" @close="editing = ''" @changed="onMetaChanged" />
-        <template v-else>
-          <p v-if="metaMissing" class="faint small">没有元数据记录。点「同步」从公共目录匹配，或「编辑」手工填写。</p>
-          <template v-else-if="meta">
-            <p class="match">
-              <span class="faint">目录匹配</span>
-              <span v-if="matchTarget(meta.target)" class="mono truncate">{{ meta.target }}</span>
-              <span v-else class="faint">未匹配</span>
-              <Badge :tone="isManualSource(meta.source) ? 'pink' : meta.source === 'none' ? 'neutral' : 'green'">{{ metaSourceLabel(meta) }}</Badge>
-            </p>
-            <div v-if="capabilityTags(meta.effective).length" class="tags">
-              <Badge v-for="t in capabilityTags(meta.effective)" :key="t.key" tone="pink">{{ t.label }}</Badge>
-            </div>
-            <div v-for="grp in summary" :key="grp.g" class="grp">
-              <p class="grp-t">{{ META_GROUP_LABEL[grp.g] }}</p>
-              <dl class="facts">
-                <div v-for="r in grp.rows" :key="r.key">
-                  <dt>{{ r.label }}<span v-if="r.manual" class="manual"> · 手工</span></dt>
-                  <dd class="mono">{{ r.value }}</dd>
-                </div>
-                <div v-if="grp.g === 'capacity' && maxContext">
-                  <dt>Max Context 上下文</dt>
-                  <dd class="mono">{{ maxContext.toLocaleString('en-US') }}</dd>
-                </div>
-              </dl>
-            </div>
-            <p v-if="!summary.length" class="faint small">目录里没有这个模型的容量和价格资料。</p>
+      <Disclosure title="容量" summary="上下文、压缩阈值、输出上限与能力" :default-open="false">
+        <DetailSection title="模型参数" :note="manualCount ? manualCount + ' 项手工设置' : undefined">
+          <template #actions>
+            <Btn size="sm" variant="ghost" :loading="busy === 'sync'" title="从 models.dev 重新匹配；人工匹配与手工字段保持" @click="syncMeta"><RefreshCw /> 同步</Btn>
+            <Btn size="sm" :variant="editing === 'common' ? 'primary' : 'secondary'" @click="toggleEditor('common')"><PencilLine /> {{ editing === 'common' ? '编辑中' : '编辑' }}</Btn>
           </template>
-          <Skeleton v-else h="80px" r="10px" />
-        </template>
-      </DetailSection>
+          <MetadataForm v-if="editing === 'common'" :model-id="model.modelId" :scope="{ type: 'global' }" @close="editing = ''" @changed="onMetaChanged" />
+          <template v-else>
+            <p v-if="metaMissing" class="faint small">没有元数据记录。点「同步」从公共目录匹配，或「编辑」手工填写。</p>
+            <template v-if="meta">
+              <p class="match">
+                <span class="faint">目录匹配</span>
+                <span v-if="matchTarget(meta.target)" class="mono truncate">{{ meta.target }}</span>
+                <span v-else class="faint">未匹配</span>
+                <Badge :tone="isManualSource(meta.source) ? 'pink' : meta.source === 'none' ? 'neutral' : 'green'">{{ metaSourceLabel(meta) }}</Badge>
+              </p>
+              <div v-if="capabilityTags(meta.effective).length" class="tags">
+                <Badge v-for="t in capabilityTags(meta.effective)" :key="t.key" tone="pink">{{ t.label }}</Badge>
+              </div>
+            </template>
+            <template v-if="headValues">
+              <div v-for="grp in capacityGroups" :key="grp.g" class="grp">
+                <p class="grp-t">{{ META_GROUP_LABEL[grp.g] }}</p>
+                <dl class="facts">
+                  <div v-for="r in grp.rows" :key="r.key">
+                    <dt>{{ r.label }}<span v-if="r.manual" class="manual"> · 手工</span></dt>
+                    <dd class="mono">{{ r.value }}</dd>
+                  </div>
+                  <div v-if="grp.g === 'capacity' && maxContext">
+                    <dt>Max Context 上下文</dt>
+                    <dd class="mono">{{ maxContext.toLocaleString('en-US') }}</dd>
+                  </div>
+                </dl>
+              </div>
+              <p v-if="!capacityGroups.length" class="faint small">暂无容量和能力资料。</p>
+            </template>
+            <Skeleton v-else-if="!metaMissing" h="80px" r="10px" />
+          </template>
+        </DetailSection>
+      </Disclosure>
+
+      <Disclosure title="计费" summary="价格与倍率" :default-open="false">
+        <DetailSection title="价格" note="美元 / 百万 Token">
+          <dl v-if="priceRows.length" class="facts">
+            <div v-for="r in priceRows" :key="r.key">
+              <dt>{{ r.label }}<span v-if="r.manual" class="manual"> · 手工</span></dt>
+              <dd class="mono">{{ r.value }}</dd>
+            </div>
+          </dl>
+          <p v-else class="small faint">暂无价格资料。</p>
+          <p v-for="rate in rates" :key="rate" class="rate">{{ rate }}</p>
+          <p class="small faint">可在「容量」中编辑价格。各账号和渠道的差异见「来源」。</p>
+        </DetailSection>
       </Disclosure>
 
       <!-- aliases -->
-      <Disclosure v-if="model.identity.type !== 'video'" title="别名" summary="客户端可继续使用的兼容名称" :default-open="false">
+      <Disclosure v-if="model.identity.type !== 'video'" title="统一命名与别名" summary="客户端可使用的模型名称" :default-open="false">
+        <p class="naming small">模型名 <span class="mono">{{ model.modelId }}</span></p>
+        <p v-if="registry" class="naming small">统一命名{{ registry.enabled ? '已启用' : '未启用' }}</p>
+        <p v-if="model.aliases?.length" class="naming small">可用别名 {{ model.aliases.join('、') }}</p>
         <AliasSection :model-id="model.modelId" @changed="loadModels(true).then(() => resolveModel(true))" />
       </Disclosure>
 
@@ -647,9 +721,37 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   align-items: center;
   gap: 5px;
 }
-.rate {
-  font-size: 11.5px;
-  color: var(--accent);
+.rate,
+.naming {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.naming {
+  margin-bottom: 8px;
+}
+.d :deep(.summary),
+.d :deep(.faint) {
+  color: var(--text-2);
+}
+.d :deep(.btn.v-ghost) {
+  color: var(--text);
+}
+.d :deep(.pi.k-glyph) {
+  background: var(--rome-primary-solid);
+  color: var(--rome-primary-contrast);
+}
+.d :deep(.badge) {
+  color: color-mix(in srgb, var(--tone) 32%, var(--text));
+}
+.d :deep(.ds + .ds) {
+  margin-top: 10px;
+}
+.d :deep(.ds > header) {
+  flex-wrap: wrap;
+}
+.st-h,
+.lnk {
+  overflow-wrap: anywhere;
 }
 .alias-note,
 .notice {
@@ -724,7 +826,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
 }
 .st-h {
   font-size: 11.5px;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 .stats-body {
   display: flex;
@@ -832,7 +934,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
 }
 dt {
   font-size: 11px;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 dd {
   margin: 1px 0 0;
@@ -873,6 +975,9 @@ dd {
   }
   .st-row {
     align-items: flex-start;
+  }
+  .d :deep(.cells) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .facts {
     grid-template-columns: minmax(0, 1fr);

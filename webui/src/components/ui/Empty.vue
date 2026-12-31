@@ -1,7 +1,18 @@
 <script setup lang="ts">
 import napImg from '@/assets/rome/s_clnap.webp'
 
-defineProps<{ title: string; detail?: string }>()
+const props = defineProps<{
+  title: string
+  detail?: string
+  actionLabel?: string
+  onAction?: () => void
+}>()
+const emit = defineEmits<{ action: [] }>()
+
+function handleAction() {
+  props.onAction?.()
+  emit('action')
+}
 </script>
 
 <template>
@@ -15,7 +26,10 @@ defineProps<{ title: string; detail?: string }>()
     </div>
     <p class="title">{{ title }}</p>
     <p v-if="detail" class="detail">{{ detail }}</p>
-    <div v-if="$slots.default" class="actions"><slot /></div>
+    <div v-if="$slots.actions || $slots.default || actionLabel" class="actions">
+      <slot name="actions"><slot /></slot>
+      <button v-if="actionLabel" type="button" class="action-btn" @click="handleAction">{{ actionLabel }}</button>
+    </div>
   </div>
 </template>
 
@@ -88,6 +102,29 @@ defineProps<{ title: string; detail?: string }>()
 }
 .actions {
   margin-top: 8px;
+}
+.action-btn {
+  min-height: 34px;
+  padding: 7px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--rome-glass-border));
+  border-radius: var(--radius-md, 12px);
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.2s var(--ease-out);
+}
+.action-btn:hover {
+  filter: brightness(1.06);
+}
+.action-btn:active {
+  transform: translateY(1px);
+}
+.action-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 @media (max-width: 480px) {
   .empty {

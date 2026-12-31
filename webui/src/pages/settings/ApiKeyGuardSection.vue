@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
-import { ArrowUpRight, RotateCcw } from '@lucide/vue'
+import { ArrowUpRight } from '@lucide/vue'
 import type { Schemas } from '@/api/client'
 import { useResource } from '@/composables/useResource'
 import { errorTitle } from '@/utils/errors'
@@ -8,11 +8,9 @@ import { humanSeconds } from '@/utils/format'
 import { goPage } from '@/links'
 import { dismissToast, toasts } from '@/stores/ui'
 import SettingsSection from '@/components/ui/SettingsSection.vue'
-import Switch from '@/components/ui/Switch.vue'
 import Field from '@/components/ui/Field.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import NumberList from '@/components/ui/NumberList.vue'
-import Disclosure from '@/components/ui/Disclosure.vue'
 
 type Guard = Schemas['ApiKeyGuardSettingsData']
 type NumberKey = Exclude<keyof Guard, 'enabled' | 'stages' | 'revision'>
@@ -21,6 +19,10 @@ type Row = { key: NumberKey; label: string; unit: string; min?: number; max: num
 const defaults: Omit<Guard, 'revision'> = {
   enabled: true, span: 1, warn: 5, stop: 10, window: 5, hits: 20, percent: 50, stages: [5, 30, 120], reset: 24,
 }
+const relaxed: typeof defaults = {
+  ...defaults, warn: 10, stop: 20, hits: 40, percent: 75, stages: [2, 10, 30],
+}
+const choices = ['关闭', '标准保护（推荐）', '宽松模式', '自定义'] as const
 const keys = Object.keys(defaults) as (keyof typeof defaults)[]
 const savedTitle = '异常保护设置已保存'
 const res = useResource<Guard>('/settings/api-key-guard', { successText: savedTitle })
@@ -29,9 +31,37 @@ const target = ref<HTMLElement | null>(null)
 const advancedOpen = ref(false)
 const bad = ref(false)
 const inputVersion = ref(0)
-const isDefault = computed(() => !bad.value && keys.every(k => JSON.stringify(draft.value?.[k]) === JSON.stringify(defaults[k])))
+function matches(values: typeof defaults): boolean {
+  return keys.every(k => JSON.stringify(draft.value?.[k]) === JSON.stringify(values[k]))
+}
+const choice = computed(() => {
+  if (advancedOpen.value) return '自定义'
+  if (!draft.value?.enabled) return '关闭'
+  if (matches(defaults)) return '标准保护（推荐）'
+  if (matches(relaxed)) return '宽松模式'
+  return '自定义'
+})
+function choose(value: typeof choices[number]): void {
+  if (!draft.value || saving.value) return
+  advancedOpen.value = value === '自定义'
+  if (advancedOpen.value) {
+    draft.value.enabled = true
+    return
+  }
+  if (value === '关闭') {
+    // Keep the saved rules when turning protection off, including custom limits.
+    res.reset()
+    draft.value.enabled = false
+  } else {
+    const values = value === '宽松模式' ? relaxed : defaults
+    Object.assign(draft.value, values, { stages: [...values.stages] })
+  }
+  bad.value = false
+  inputVersion.value++
+}
 const warning = computed(() => draft.value && draft.value.warn >= draft.value.stop ? '提醒次数要少于暂停次数。' : '')
-const stagesError = computed(() => draft.value?.stages.some((v, i, a) => i > 0 && v < a[i - 1]) ? '后一次暂停时间不能比前一次短。' : '')
+const invalidStage = computed(() => draft.value?.stages.findIndex((v, i, a) => i > 0 && v < a[i - 1]) ?? -1)
+const stagesError = computed(() => invalidStage.value >= 0 ? '后一次暂停时间不能比前一次短。' : '')
 const resetError = computed(() => draft.value && draft.value.reset * 60 <= Math.max(...draft.value.stages) ? '清零间隔要长于最长的一次临时暂停。' : '')
 const groups = computed<{ name: string; rows: Row[] }[]>(() => {
   const d = draft.value
@@ -49,13 +79,6 @@ const groups = computed<{ name: string; rows: Row[] }[]>(() => {
     ] },
   ]
 })
-const advancedCount = computed(() => groups.value.reduce((n, group) => n + group.rows.length, 0) + 2)
-const advancedSummary = computed(() => {
-  const d = draft.value
-  if (!d) return ''
-  return `提醒 ${d.warn} 次 · 暂停 ${d.stop} 次 · ${d.stages.length} 档恢复`
-})
-
 function duration(minutes: number): string {
   return minutes % 60 === 0 ? humanSeconds(minutes * 60) : `${minutes} 分钟`
 }
@@ -84,9 +107,9 @@ async function validate(): Promise<void> {
     invalid.scrollIntoView({ block: 'center' })
   }
 }
-function restore(useDefaults = false): void {
+function restore(): void {
   res.reset()
-  if (useDefaults && draft.value) Object.assign(draft.value, defaults, { stages: [...defaults.stages] })
+  advancedOpen.value = false
   bad.value = false
   inputVersion.value++
 }
@@ -95,12 +118,18 @@ async function save(): Promise<void> {
   if (bad.value || warning.value || stagesError.value || resetError.value) {
     advancedOpen.value = true
     await nextTick()
-    const problem = target.value?.querySelector<HTMLElement>('.ctl.invalid input, .error')
+    const problem = target.value?.querySelector<HTMLInputElement>('.ctl.invalid input')
+      ?? (warning.value ? target.value?.querySelector<HTMLInputElement>('[data-rule=warn] input')
+        : stagesError.value ? target.value?.querySelectorAll<HTMLInputElement>('.periods input')[invalidStage.value]
+          : target.value?.querySelector<HTMLInputElement>('[data-rule=reset] input'))
     problem?.scrollIntoView({ block: 'center' })
-    if (problem?.matches('input')) problem.focus({ preventScroll: true })
+    problem?.focus({ preventScroll: true })
     return
   }
-  if (await res.save()) inputVersion.value++
+  if (await res.save()) {
+    inputVersion.value++
+    advancedOpen.value = false
+  }
 }
 </script>
 
@@ -120,14 +149,21 @@ async function save(): Promise<void> {
         <button type="button" class="jump" @click="goPage('/keys')">下游 API Key <ArrowUpRight /></button>
       </template>
       <template v-if="draft">
-        <Field inline label="启用异常保护" :hint="draft.enabled ? '触发暂停后，这把 Key 不能调用任何模型或接口。' : '关闭后不再新增限制。已暂停的 Key 按原时间恢复，永久禁用仍需管理员解除。'">
-          <Switch v-model="draft.enabled" label="启用异常保护" />
-        </Field>
-        <Disclosure v-model:open="advancedOpen" title="高级检测阈值" :summary="advancedSummary" :count="advancedCount" :default-open="false">
+        <div class="choices" role="group" aria-label="异常保护方式">
+          <button v-for="item in choices" :key="item" type="button" :aria-pressed="choice === item"
+            :aria-expanded="item === '自定义' ? advancedOpen : undefined" @click="choose(item)">{{ item }}</button>
+        </div>
+        <p v-if="!draft.enabled" class="strategy-note">不再新增限制。已暂停的 Key 按原时间恢复，永久禁用仍需管理员解除。</p>
+        <p v-else class="strategy-note">
+          {{ choice === '宽松模式' ? '允许更多错误，临时暂停时间更短。' : '反复出错时先提醒，再暂停这把 Key 的所有调用。' }}
+          多次触发后会永久禁用，需管理员解除。
+        </p>
+        <p v-if="choice === '自定义' && !advancedOpen" class="strategy-note">当前使用自定义规则，点击「自定义」查看或修改。</p>
+        <div v-show="advancedOpen">
           <template v-for="group in groups" :key="group.name">
             <p class="group">{{ group.name }}</p>
             <Field v-for="f in group.rows" :key="f.key" inline :label="f.label" :hint="f.hint" :error="f.error" :data-rule="f.key">
-              <NumberInput :key="inputVersion" :model-value="draft[f.key]" integer :min="f.min ?? 1" :max="f.max" :unit="f.unit" @update:model-value="setNumber(f.key, $event)" />
+              <NumberInput :key="inputVersion" :aria-label="f.label" :model-value="draft[f.key]" integer :min="f.min ?? 1" :max="f.max" :unit="f.unit" @update:model-value="setNumber(f.key, $event)" />
             </Field>
           </template>
           <p class="group">暂停与恢复</p>
@@ -148,10 +184,7 @@ async function save(): Promise<void> {
           <Field inline data-rule="reset" label="暂停次数清零间隔" :hint="`从上一次暂停开始，满 ${draft.reset} 小时没再触发，下次只停 ${duration(draft.stages[0])}。永久禁用除外。`" :error="resetError">
             <NumberInput :key="inputVersion" :model-value="draft.reset" integer :min="1" :max="8760" unit="小时" @update:model-value="setNumber('reset', $event)" />
           </Field>
-          <div class="restore">
-            <button class="jump" type="button" :disabled="isDefault" @click="restore(true)"><RotateCcw /> 恢复默认值</button>
-          </div>
-        </Disclosure>
+        </div>
       </template>
     </SettingsSection>
   </div>
@@ -175,7 +208,7 @@ async function save(): Promise<void> {
   gap: 3px;
   min-height: 28px;
   font-size: 12px;
-  color: var(--accent);
+  color: var(--text);
   white-space: nowrap;
 }
 .jump svg {
@@ -188,15 +221,6 @@ async function save(): Promise<void> {
   border-bottom: 0.5px solid var(--hairline);
 }
 .periods :deep(.nl) { max-width: 380px; }
-.restore {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 5px;
-}
-.jump:disabled {
-  color: var(--text-3);
-  cursor: default;
-}
 @media (max-width: 560px) {
   [data-rule].inline { gap: 8px; }
   [data-rule].inline :deep(.meta) { flex: 1 1 150px; }

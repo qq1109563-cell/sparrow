@@ -8,6 +8,7 @@ import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
 import Card from '@/components/ui/Card.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Switch from '@/components/ui/Switch.vue'
@@ -63,6 +64,10 @@ const targets = computed(() => [
   ...props.proxies.map((p) => ({ value: p.name, label: p.name })),
 ])
 const inheritTargets = computed(() => [{ value: '', label: '继承（不单独设置）' }, ...targets.value])
+const exceptionCount = computed(() => {
+  const r = routing.value
+  return r ? Object.keys(r.channels || {}).length + Object.keys(r.accounts || {}).length + Object.keys(r.models || {}).length + Object.keys(r.providers || {}).length + Object.keys(r.functions || {}).length : 0
+})
 function targetOptions(current: string, withInherit = false) {
   const base = withInherit ? inheritTargets.value : targets.value
   return current && !base.some((t) => t.value === current) ? [{ value: current, label: `${current}（已不存在）` }, ...base] : base
@@ -152,7 +157,9 @@ async function addRule(sec: Section): Promise<void> {
   <p v-if="error" class="err" role="alert"><TriangleAlert /> {{ error }} <Btn size="sm" @click="load">重试</Btn></p>
   <div v-else-if="!routing" class="cols"><Skeleton h="220px" r="14px" /><Skeleton h="220px" r="14px" /></div>
   <template v-else>
-    <p class="prio"><span class="prio-dot" />匹配顺序：账号 / 渠道 → 模型 → 上游类型 → 默认路线</p>
+    <p class="prio"><span class="prio-dot" />当前默认出口：<b>{{ targetLabel(routing.default) }}</b> · 例外 {{ exceptionCount }} 条</p>
+    <Card title="当前出口" subtitle="首屏只显示默认出口与例外数量"><div class="summary-line"><span>默认出口</span><strong>{{ targetLabel(routing.default) }}</strong></div></Card>
+    <Disclosure title="高级分流规则" summary="按账号、渠道、模型和功能匹配" :count="exceptionCount" :default-open="false">
     <div class="stack">
       <Card title="默认路线" subtitle="没有命中规则时使用">
         <div class="rows grid2">
@@ -237,6 +244,7 @@ async function addRule(sec: Section): Promise<void> {
       </Card>
     </div>
     <p class="faint foot">目标为 {{ targetLabel('direct') }} 表示直连。</p>
+    </Disclosure>
   </template>
 </template>
 

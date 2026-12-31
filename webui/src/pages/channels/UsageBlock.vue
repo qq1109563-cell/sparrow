@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Schemas } from '@/api/client'
-import { dateTime, pctValue, relative } from '@/utils/format'
+import { compact, dateTime, integer, pctValue, relative, usd } from '@/utils/format'
 import Meter from '@/components/ui/Meter.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
-import { tokens } from './meta'
+import type { Usage as MonthUsage } from './meta'
 import { windowName } from '@/pages/oauth/meta'
 
 // Upstream account quota of an API channel, including summary and full detail views.
@@ -14,7 +14,7 @@ import { windowName } from '@/pages/oauth/meta'
 type Usage = Schemas['ProviderUsageData']
 type Metric = Schemas['ProviderUsageMetricData']
 
-const props = defineProps<{ usage: Usage; compact?: boolean }>()
+const props = defineProps<{ usage: Usage; month: MonthUsage | null }>()
 
 const snap = computed(() => props.usage.snapshot)
 const source = computed(() => snap.value?.source || props.usage.source || '')
@@ -22,11 +22,11 @@ const windows = computed(() => snap.value?.windows || [])
 const balances = computed(() => snap.value?.balances || [])
 const counters = computed(() => snap.value?.counters || [])
 
-function num(v: string | number | null | undefined, compact = false): string {
+function num(v: string | number | null | undefined, abbreviate = false): string {
   if (v === null || v === undefined || v === '') return '?'
   const n = Number(v)
   if (!Number.isFinite(n)) return String(v)
-  if (compact && Math.abs(n) >= 1000) return tokens(n)
+  if (abbreviate && Math.abs(n) >= 1000) return compact(n)
   return Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { maximumFractionDigits: 4 })
 }
 function value(m: Metric | undefined): string {
@@ -50,7 +50,7 @@ function windowCore(m: Metric): string {
 }
 function resetText(m: Metric): string {
   const at = m.resetAt || m.endAt
-  if (at) return props.compact ? `${relative(at)}重置` : `${dateTime(at)} 重置（${relative(at)}）`
+  if (at) return `${dateTime(at)} 重置（${relative(at)}）`
   if (m.resetInSeconds) return `${relative(Date.now() + m.resetInSeconds * 1000)}重置`
   return ''
 }
@@ -81,34 +81,33 @@ const rows = computed<Row[]>(() => {
     const remaining = item(balances.value, 'key_remaining', 'Key 剩余额度')
     const limit = item(balances.value, 'key_limit', 'Key 额度上限')
     if (remaining) out.push({ label: 'Key 剩余额度', text: value(remaining) + (limit ? ` / ${value(limit)}` : '') })
-    const usage: [string, string][] = props.compact
-      ? [['usage_daily', '今日用量'], ['usage_weekly', '本周用量'], ['usage_monthly', '本月用量']]
-      : [['usage_daily', '今日用量'], ['usage_weekly', '本周用量'], ['usage_monthly', '本月用量'], ['usage_total', '累计用量'], ['byok_usage', 'BYOK 用量']]
+    const usage = [['usage_daily', '今日用量'], ['usage_weekly', '本周用量'], ['usage_monthly', '本月用量'], ['usage_total', '累计用量'], ['byok_usage', 'BYOK 用量']]
     for (const [id, label] of usage) {
       const m = item(balances.value, id, label)
       if (m) out.push({ label, text: value(m) })
     }
   } else if (balances.value.length) {
-    if (props.compact) {
-      const primary = item(balances.value, 'available', '可用余额') || item(balances.value, 'total', '总余额') || balances.value[0]
-      const total = item(balances.value, 'total', '总余额')
-      out.push({ label: primary.label || '余额', text: value(primary) + (total && total !== primary ? ` / 总额 ${value(total)}` : '') })
-    } else {
-      for (const m of balances.value) out.push({ label: m.label || '余额', text: value(m) })
+    const primary = item(balances.value, 'available', '可用余额') || item(balances.value, 'total', '总余额')
+    for (const m of balances.value) {
+      const row = { label: m.label || '余额', text: value(m) }
+      if (m === primary) out.unshift(row)
+      else out.push(row)
     }
   } else {
-    for (const m of props.compact ? windows.value.slice(0, 2) : windows.value) out.push({ label: windowName(m.label || '额度窗口'), text: windowCore(m), pct: pct(m), sub: resetText(m) })
+    for (const m of windows.value) out.push({ label: windowName(m.label || '额度窗口'), text: windowCore(m), pct: pct(m), sub: resetText(m) })
   }
   return out
 })
 
 const warning = computed(() => {
   const st = props.usage.status
-  if (snap.value) return st === 'partial' ? '部分数据暂未获取' : st === 'stale_error' ? '最近一次更新失败，当前显示上次数据' : ''
+  if (!snap.value || props.usage.error) return ''
+  if (st === 'partial') return '部分数据暂未获取'
+  if (st === 'stale_error' || st === 'error') return '最近一次更新失败，当前显示上次数据'
   return ''
 })
 const emptyText = computed(() => {
-  if (!props.usage.supported) return '不支持查询'
+  if (!snap.value && props.usage.error) return ''
   if (!snap.value) return props.usage.status === 'error' ? '上游用量获取失败' : props.usage.status === 'refreshing' ? '正在更新…' : '上游用量尚未获取'
   if (source.value === 'zhipu-coding' && !snap.value.version) return '上游额度暂无法展示'
   return rows.value.length ? '' : '上游额度已获取'
@@ -127,57 +126,47 @@ const distribution = computed(() => {
 })
 const notices = computed(() => (snap.value?.notices || []).filter((n) => n !== 'model_scope_mismatch' && !String(n).startsWith('额度重置:')))
 const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model_scope_mismatch'))
-const technicalCount = computed(() => modelItems.value.length + toolItems.value.length + notices.value.length + Number(Boolean(props.usage.fetchedAt)) + Number(Boolean(props.usage.error)))
-const technicalSummary = computed(() => {
-  const parts: string[] = []
-  if (modelItems.value.length) parts.push(`${modelItems.value.length} 项模型用量`)
-  if (toolItems.value.length) parts.push(`${toolItems.value.length} 项工具调用`)
-  if (props.usage.error) parts.push('更新失败')
-  else if (props.usage.fetchedAt) parts.push(`更新于 ${relative(props.usage.fetchedAt)}`)
-  return parts.join(' · ') || '暂无附加信息'
-})
+const hasDetails = computed(() => rows.value.length > 1 || rows.value[0]?.sub || modelItems.value.length || toolItems.value.length || notices.value.length || scopeMismatch.value || props.usage.fetchedAt)
 </script>
 
 <template>
-  <!-- list card: compact usage lines shown under each channel -->
-  <div v-if="compact" class="ub compact">
-    <p v-if="warning" class="warn">{{ warning }}</p>
-    <p v-if="emptyText" class="empty" :class="{ bad: usage.status === 'error' }">{{ emptyText }}</p>
-    <div v-for="(r, i) in rows" :key="i" class="row">
-      <div class="line">
-        <span class="lbl">{{ r.label }}</span>
-        <span class="val num">{{ r.text }}</span>
-      </div>
-      <Meter v-if="r.pct != null" :value="r.pct" />
-      <p v-if="r.sub" class="sub">{{ r.sub }}</p>
+  <div class="ub">
+    <div class="line">
+      <span class="lbl">本月总用量</span>
+      <span v-if="month?.total" class="val num">{{ integer(month.total) }} 次 · {{ compact(month.prompt + month.output) }} Token · {{ usd(month.costTicks) }}</span>
+      <span v-else class="val">暂无调用</span>
     </div>
-  </div>
-
-  <div v-else class="ub">
-    <p v-if="!usage.supported" class="empty">当前服务商或方案暂不支持只读查询上游额度。</p>
-    <template v-else>
+    <template v-if="usage.supported">
+      <div v-if="rows[0]" class="row">
+        <div class="line">
+          <span class="lbl">上游 · {{ rows[0].label }}</span>
+          <span class="val num">{{ rows[0].text }}</span>
+        </div>
+        <Meter v-if="rows[0].pct != null" :value="rows[0].pct" />
+      </div>
       <p v-if="warning" class="warn">{{ warning }}</p>
       <p v-if="emptyText" class="empty" :class="{ bad: usage.status === 'error' }">{{ emptyText }}</p>
-      <div v-for="(r, i) in rows" :key="i" class="row">
-        <div class="line">
-          <span class="lbl">{{ r.label }}</span>
-          <span class="val num">{{ r.text }}</span>
+      <p v-if="usage.error" class="err" role="status">{{ usage.status === 'stale_error' ? '额度更新失败，显示上次数据' : '额度更新失败' }} · {{ usage.error }}<template v-if="usage.errorAt">（{{ relative(usage.errorAt) }}）</template></p>
+      <Disclosure v-if="hasDetails" title="上游用量明细" :default-open="false">
+        <p v-if="rows[0]?.sub" class="sub">{{ rows[0].label }} · {{ rows[0].sub }}</p>
+        <div v-for="(r, i) in rows.slice(1)" :key="i" class="row">
+          <div class="line">
+            <span class="lbl">{{ r.label }}</span>
+            <span class="val num">{{ r.text }}</span>
+          </div>
+          <Meter v-if="r.pct != null" :value="r.pct" />
+          <p v-if="r.sub" class="sub">{{ r.sub }}</p>
         </div>
-        <Meter v-if="r.pct != null" :value="r.pct" />
-        <p v-if="r.sub" class="sub">{{ r.sub }}</p>
-      </div>
-      <p v-if="usage.error" class="err">错误：{{ usage.error }}<template v-if="usage.errorAt">（{{ relative(usage.errorAt) }}）</template></p>
-      <Disclosure v-if="technicalCount" title="详细用量与更新状态" :summary="technicalSummary" :count="technicalCount">
-        <template v-if="source === 'zhipu-coding' && modelItems.length">
+        <template v-if="modelItems.length">
           <p class="sec">近 24 小时模型用量</p>
           <div v-if="modelCalls" class="line"><span class="lbl">模型调用</span><span class="val num">{{ num(modelCalls.value) }} 次</span></div>
           <div v-if="trendTokens" class="line"><span class="lbl">Token 用量</span><span class="val num">{{ num(trendTokens.value, true) }}</span></div>
           <div v-if="distribution.length" class="dist">
             <span v-for="d in distribution" :key="d.label" class="chip">{{ d.label }} <b class="num">{{ pctValue(d.pct) }}</b></span>
           </div>
-          <p v-if="scopeMismatch" class="sub">上游趋势总量与模型分项为不同统计口径，未直接相加。</p>
         </template>
-        <template v-if="source === 'zhipu-coding' && toolItems.length">
+        <p v-if="scopeMismatch" class="sub">上游趋势总量与模型分项为不同统计口径，未直接相加。</p>
+        <template v-if="toolItems.length">
           <p class="sec">近 24 小时工具调用</p>
           <div v-for="t in toolItems" :key="t.label" class="line"><span class="lbl">{{ t.label }}</span><span class="val num">{{ num(t.value) }} 次</span></div>
         </template>
@@ -195,11 +184,9 @@ const technicalSummary = computed(() => {
   gap: 9px;
   font-size: 12.5px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
-.ub.compact {
-  gap: 6px;
-  font-size: 12px;
-}
+.ub :deep(.content) { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
 .row {
   display: flex;
   flex-direction: column;
@@ -220,6 +207,8 @@ const technicalSummary = computed(() => {
 }
 .lbl {
   color: color-mix(in srgb, var(--text-2) 88%, var(--accent) 12%);
+  flex-shrink: 0;
+  max-width: 45%;
   font-weight: 550;
   min-width: 0;
 }
@@ -263,15 +252,15 @@ const technicalSummary = computed(() => {
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 38%, transparent);
 }
 .empty {
-  color: var(--text-3);
+  color: var(--text-2);
 }
 .empty.bad,
 .warn {
-  color: var(--orange);
+  color: var(--text-orange);
 }
 .err {
   font-size: 12px;
-  color: var(--red);
+  color: var(--text-red);
   word-break: break-word;
   padding: 7px 8px;
   border-left: 2px solid color-mix(in srgb, var(--red) 65%, transparent);

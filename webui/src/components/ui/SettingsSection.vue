@@ -95,6 +95,20 @@ h3 {
 .body :deep(.field.inline:last-child) {
   border-bottom: 0;
 }
+.body :deep(.disclosure) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.body :deep(.disclosure .trigger) {
+  padding-inline: 0;
+}
+.body :deep(.disclosure .content) {
+  padding-inline: 0;
+}
 .sec.dirty .body {
   border-radius: var(--radius-lg, 20px) var(--radius-lg, 20px) 0 0;
   border-color: color-mix(in srgb, var(--accent) 34%, var(--rome-glass-border));

@@ -58,6 +58,7 @@ function refreshAll(): void {
       <Btn @click="goPage('/media')"><ImagePlay /> 查看媒体日志</Btn>
       <Btn icon title="刷新" @click="refreshAll"><RefreshCw /></Btn>
     </template>
+    <p class="expert-notice" role="note">当前状态：先配置图片或视频来源，再开始调用。</p>
 
     <div class="pair pair-settings">
       <MediaSettingsCard ref="img" kind="image" :model-choices="imageModels" />

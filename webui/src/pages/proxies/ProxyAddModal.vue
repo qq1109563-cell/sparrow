@@ -25,7 +25,7 @@ const props = defineProps<{ open: boolean; taken: string[] }>()
 const emit = defineEmits<{ close: [] }>()
 
 type Mode = 'form' | 'paste'
-const mode = ref<Mode>('form')
+const mode = ref<Mode>('paste')
 const testAfter = ref(true)
 const running = ref(false)
 const added = ref<string[]>([])
@@ -35,7 +35,7 @@ const CIPHERS = ['2022-blake3-aes-128-gcm', '2022-blake3-aes-256-gcm', '2022-bla
 const f = ref({ type: 'ss' as 'ss' | 'socks5', name: '', server: '', port: null as number | null, cipher: CIPHERS[0], password: '', username: '' })
 const formTouched = ref(false)
 const formResult = ref<{ ok: boolean; text: string } | null>(null)
-const advancedOpen = ref(false)
+const advancedOpen = ref(true)
 
 // ---- paste ----
 interface Row {
@@ -52,11 +52,11 @@ watch(
   () => props.open,
   (o) => {
     if (!o) return
-    mode.value = 'form'
+    mode.value = 'paste'
     f.value = { type: 'ss', name: '', server: '', port: null, cipher: CIPHERS[0], password: '', username: '' }
     formTouched.value = false
     formResult.value = null
-    advancedOpen.value = false
+    advancedOpen.value = true
     text.value = ''
     rows.value = []
     running.value = false
@@ -182,8 +182,8 @@ async function submitPaste(): Promise<void> {
       <Segmented
         v-model="mode"
         :options="[
-          { value: 'form', label: '逐项填写' },
-          { value: 'paste', label: '粘贴链接（可多条）' },
+          { value: 'form', label: '手动逐项填写' },
+          { value: 'paste', label: '粘贴代理链接（推荐）' },
         ]"
       />
     </div>
@@ -239,7 +239,7 @@ async function submitPaste(): Promise<void> {
       <div class="help">
         <ul>
           <li><span class="mono">ss://method:password@host:port#名称</span> 或 <span class="mono">ss://&lt;base64&gt;@host:port#名称</span>（Shadowsocks 2022 或 AEAD，不支持 SIP003 插件）</li>
-          <li><span class="mono">socks5://[用户名:密码@]host:port#名称</span></li>
+          <li><span class="mono">socks5://[用户名:密码@]host:port#名称</span> 或 <span class="mono">http://[用户名:密码@]host:port#名称</span></li>
         </ul>
         <p># 后面的名称可选，没有时会自动起名，下面可以直接修改。</p>
       </div>

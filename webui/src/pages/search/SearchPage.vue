@@ -287,6 +287,7 @@ onMounted(() => {
       <div v-if="res.loading.value && !res.data.value" class="pad"><Skeleton v-for="i in 5" :key="i" h="36px" r="8px" /></div>
       <Empty v-else-if="!filteredOrder.length" :title="spotlightQuery ? '没有匹配的来源' : '还没有搜索来源'" :detail="spotlightQuery ? '换个关键词试试。' : '点「新增来源」添加 Tavily、Exa 等 API Key，或使用已有的 OAuth 账户。'">
         <template #icon><SearchX /></template>
+        <Btn v-if="!spotlightQuery" variant="primary" @click="startCreate"><Plus /> 添加首个来源</Btn>
         <Btn variant="primary" @click="startCreate"><Plus /> 新增来源</Btn>
       </Empty>
       <ol v-else class="blist">

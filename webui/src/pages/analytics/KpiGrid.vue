@@ -6,6 +6,7 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import Spark from '@/components/ui/Spark.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import { cacheEligibleOf, deltas, sparks, type Compare, type ComparePeriod, type Delta } from '@/utils/compare'
 import { cacheShare, cancelledOf, promptOf } from '@/pages/overview/metrics'
 import { cacheRate, pct, successRate, totalTokens, tps, type Focus, type Metric } from './metrics'
@@ -155,6 +156,8 @@ const cells = computed<Cell[]>(() => {
     },
   ]
 })
+const coreCells = computed(() => cells.value.filter((c) => ['requests', 'success', 'tokens', 'cost'].includes(c.key)))
+const detailCells = computed(() => cells.value.filter((c) => !['requests', 'success', 'tokens', 'cost'].includes(c.key)))
 
 function onClick(c: Cell): void {
   if (c.focus) emit('focus', c.focus)
@@ -163,7 +166,7 @@ function onClick(c: Cell): void {
 
 <template>
   <div v-if="loading && !metrics" class="grid">
-    <Skeleton v-for="i in 8" :key="i" h="118px" r="14px" />
+    <Skeleton v-for="i in 4" :key="i" h="118px" r="14px" />
   </div>
   <div v-else-if="error && !metrics" class="state">
     <Empty title="统计暂时无法加载" :detail="error">
@@ -173,10 +176,11 @@ function onClick(c: Cell): void {
   <div v-else-if="!cells.length" class="state">
     <Empty title="暂无统计数据" detail="选择其他时间范围，或稍后再试" />
   </div>
-  <div v-else class="grid" :class="{ dim: loading }">
+  <template v-else>
+  <div class="grid" :class="{ dim: loading }">
     <component
       :is="c.focus ? 'button' : 'div'"
-      v-for="c in cells"
+      v-for="c in coreCells"
       :key="c.key"
       type="button"
       class="kpi"
@@ -199,6 +203,16 @@ function onClick(c: Cell): void {
       <Spark v-if="c.spark && c.spark.length > 1" class="trend" :values="c.spark" :color="c.tint" :height="26" />
     </component>
   </div>
+  <Disclosure v-if="detailCells.length" class="detail-disclosure" title="性能与缓存" :summary="`${detailCells.length} 项细分指标`">
+    <div class="grid" :class="{ dim: loading }">
+      <component :is="c.focus ? 'button' : 'div'" v-for="c in detailCells" :key="c.key" type="button" class="kpi" :class="{ on: c.focus === focus, clickable: Boolean(c.focus) }" :style="{ '--tint': c.tint }" @click="onClick(c)">
+        <p class="head"><component :is="c.icon" class="ic" /><span class="lbl">{{ c.label }}</span></p>
+        <p class="v" :class="c.tone ? `c-${c.tone}` : ''">{{ c.value }}</p>
+        <dl class="lines"><div v-for="l in c.lines" :key="l.k"><dt>{{ l.k }}</dt><dd :class="l.tone ? `c-${l.tone}` : ''">{{ l.v }}</dd></div></dl>
+      </component>
+    </div>
+  </Disclosure>
+  </template>
 </template>
 
 <style scoped>
@@ -215,6 +229,7 @@ function onClick(c: Cell): void {
   display: grid;
   place-items: center;
 }
+.detail-disclosure { margin-top: 10px; }
 .grid.dim {
   opacity: 0.55;
 }

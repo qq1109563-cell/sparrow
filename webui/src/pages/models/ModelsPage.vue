@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Boxes, Eye, EyeOff, Power, PowerOff, RefreshCw, TriangleAlert, X } from '@lucide/vue'
 import { api, ApiError, type Schemas } from '@/api/client'
 import { openModel } from '@/links'
 import { refreshCatalog } from '@/stores/catalog'
 import { confirmAction } from '@/stores/dialogs'
-import { inspector, toast } from '@/stores/ui'
+import { inspector, openInspector, toast } from '@/stores/ui'
 import { errorDetail, errorTitle } from '@/utils/errors'
 import Page from '@/components/ui/Page.vue'
 import Btn from '@/components/ui/Btn.vue'
@@ -14,11 +14,13 @@ import Segmented from '@/components/ui/Segmented.vue'
 import SearchField from '@/components/ui/SearchField.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import Modal from '@/components/ui/Modal.vue'
 import Empty from '@/components/ui/Empty.vue'
 import ModelRow from './ModelRow.vue'
 import { runMetadataSync } from './metadataSync'
-import { displayStatus, fetchAll, loadModels, modelStore, providerLabel, sourceName, sourceReady, statusRank, statusSortLabel, type ModelData } from './shared'
+import { displayStatus, loadModels, modelStore, providerLabel, sourceName, sourceReady, statusRank, statusSortLabel, type ModelData } from './shared'
 
+const ModelDetail = defineAsyncComponent(() => import('./ModelDetail.vue'))
 const RegistryPanel = defineAsyncComponent(() => import('./RegistryPanel.vue'))
 
 type Tab = 'list' | 'registry'
@@ -35,6 +37,7 @@ const statusFilter = ref<StatusFilter>('')
 const sourceFilter = ref('')
 const selected = ref<string[]>([])
 const busy = ref('')
+const addSourceOpen = ref(false)
 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'list', label: '模型' },
@@ -49,47 +52,9 @@ function applyQuery(): void {
 }
 onMounted(() => {
   applyQuery()
-  loadModels(true).then(pollUsage)
+  loadModels(true)
   refreshCatalog()
 })
-onBeforeUnmount(() => window.clearTimeout(usageTimer))
-
-// ---- usage (listModels `usage`; the page projects only the chosen source when filtered) ----
-let usageTimer: number | undefined
-let usageTries = 0
-/** The server answers `usageLoading` on a cold snapshot; re-read a few times until it is ready. */
-function pollUsage(): void {
-  window.clearTimeout(usageTimer)
-  const loading = modelStore.models.some((m) => m.usageLoading) || Object.values(sourceUsage.value).some((x) => x.loading)
-  if (!loading || usageTries >= 10) return
-  usageTries++
-  usageTimer = window.setTimeout(async () => {
-    await loadModels(true)
-    if (sourceRef.value) await loadSourceUsage()
-    pollUsage()
-  }, 3000)
-}
-const sourceUsage = ref<Record<string, { usage: ModelData['usage']; loading: boolean }>>({})
-async function loadSourceUsage(): Promise<void> {
-  const r = sourceRef.value
-  if (!r) {
-    sourceUsage.value = {}
-    return
-  }
-  try {
-    const res = await fetchAll<ModelData>('/models', { sourceType: r.type, sourceId: r.id })
-    if (sourceRef.value !== r) return
-    const out: Record<string, { usage: ModelData['usage']; loading: boolean }> = {}
-    for (const m of res.items) out[m.modelId] = { usage: m.usage, loading: m.usageLoading }
-    sourceUsage.value = out
-  } catch {
-    sourceUsage.value = {}
-  }
-}
-function usageOf(m: ModelData): { usage: ModelData['usage']; loading: boolean } {
-  if (sourceRef.value) return sourceUsage.value[m.modelId] || { usage: null, loading: true }
-  return { usage: m.usage, loading: m.usageLoading }
-}
 watch(() => route.query, applyQuery)
 watch(tab, (t) => {
   if ((route.query.tab || 'list') !== t) router.replace({ query: { ...route.query, tab: t === 'list' ? undefined : t, model: undefined } })
@@ -107,16 +72,20 @@ const sourceRef = computed(() => {
   const [type, ...rest] = sourceFilter.value.split('|')
   return { type: type as 'oauth' | 'api', id: rest.join('|') }
 })
-watch(sourceFilter, async () => {
-  usageTries = 0
-  await loadSourceUsage()
-  pollUsage()
-})
 const sourceLabel = computed(() => sourceOptions.value.find((o) => o.value === sourceFilter.value)?.label || '')
 
 function inSource(m: ModelData) {
   const r = sourceRef.value
   return r ? (m.sources || []).find((s) => s.type === r.type && s.id === r.id) : undefined
+}
+
+function showDetail(id: string): void {
+  const source = sourceRef.value
+  if (!source) return openModel(id)
+  openInspector(
+    'model:' + id, id, ModelDetail,
+    { id, usageSource: { ...source, label: sourceLabel.value } }, '模型',
+  )
 }
 
 function byStatusThenName(a: ModelData, b: ModelData): number {
@@ -287,22 +256,23 @@ const unavailableCompression = computed(() => {
   return model?.sources?.some(sourceReady) ? '' : id
 })
 
+const showEmpty = computed(() => modelStore.loaded && !modelStore.loading && !filtered.value.length && !(modelStore.error && !modelStore.models.length))
 const selectedId = computed(() => (inspector.open && inspector.key.startsWith('model:') ? inspector.key.slice(6) : ''))
 </script>
 
 <template>
-  <Page class="models-page" title="模型中心" subtitle="所有可用模型的统一管理：启停与可见性、别名、压缩模型、元数据与价格、各来源的额度。" width="wide">
+  <Page class="models-page" title="模型中心" :subtitle="tab === 'list' && modelStore.models.length ? '勾选模型可批量启停，点详情查看用量和来源。' : undefined" width="wide">
     <template #actions>
       <Segmented v-model="tab" :options="TABS" />
     </template>
 
-    <template v-if="tab === 'list'" #toolbar>
+    <template v-if="tab === 'list' && (modelStore.models.length || hasFilter || modelStore.error)" #toolbar>
       <div class="filter-group">
         <SearchField v-model="q" placeholder="搜索模型、别名、上游名或来源" width="320px" />
         <Select v-model="statusFilter" :options="statusOptions" width="150px" />
-        <Segmented v-model="kind" size="sm" :options="kindOptions" />
         <Select v-model="sourceFilter" :options="sourceOptions" width="180px" />
-        <Btn v-if="hasFilter" variant="ghost" size="sm" @click="clearFilters"><X /> 清除</Btn>
+        <Segmented v-model="kind" size="sm" :options="kindOptions" />
+        <Btn v-if="hasFilter && filtered.length" variant="ghost" size="sm" @click="clearFilters"><X /> 清除</Btn>
       </div>
       <div class="toolbar-actions">
         <Btn icon size="sm" variant="ghost" :loading="busy === 'syncAll'" title="同步全部元数据" aria-label="同步全部元数据" @click="syncAll"><RefreshCw /></Btn>
@@ -311,7 +281,7 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
     </template>
 
     <template v-if="tab === 'list'">
-      <div v-if="unavailableCompression" class="compression-notice" role="status">
+      <div v-if="filtered.length && unavailableCompression" class="compression-notice" role="status">
         <TriangleAlert :size="15" />
         <span>压缩模型 <strong>{{ unavailableCompression }}</strong> 暂无可用来源，将尝试用原模型压缩。可在其他可用模型的详情中改选。</span>
       </div>
@@ -331,17 +301,13 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 
       <div class="table">
         <div class="rows">
-          <div class="head">
+          <div v-if="filtered.length" class="head">
             <span class="c-check">
               <input type="checkbox" :checked="allChecked" :indeterminate="someChecked" aria-label="全选" @change="toggleAll" />
             </span>
             <span class="c-model">模型</span>
-            <span class="c-src">来源</span>
-            <span class="c-ctx">上下文</span>
-            <span class="c-out">输出</span>
-            <span class="c-price">价格</span>
-            <span class="c-use">用量</span>
-            <span class="c-state">运行状态</span>
+            <span class="c-state">可用状态</span>
+            <span class="c-src">可用来源</span>
           </div>
           <template v-if="modelStore.loading && !modelStore.models.length">
             <div v-for="i in 10" :key="i" class="sk-row"><Skeleton h="16px" /></div>
@@ -351,27 +317,34 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
             v-for="m in filtered"
             :key="m.resourceKey"
             :model="m"
-            :meta="modelStore.metadata[m.modelId]"
-            :source-meta="modelStore.sourceMetadata[m.modelId]"
             :source="inSource(m)"
-            :usage="usageOf(m).usage"
-            :usage-loading="usageOf(m).loading"
             :compression="modelStore.compression?.modelId === m.modelId"
             :checked="selectedSet.has(m.modelId)"
             :selectable="selectable(m)"
             :selected="selectedId === m.modelId"
             @toggle="toggle(m.modelId)"
-            @open="openModel(m.modelId)"
+            @open="showDetail(m.modelId)"
           />
-          <Empty v-if="modelStore.loaded && !filtered.length" title="没有匹配的模型" :detail="hasFilter ? '换个筛选条件试试' : '还没有任何模型，请先添加 OAuth 账户或 API 渠道'">
-            <template #icon><Boxes /></template>
-            <Btn v-if="hasFilter" size="sm" @click="clearFilters">清除筛选</Btn>
-          </Empty>
+          <template v-if="showEmpty">
+            <div v-if="hasFilter" class="no-results">
+              <Btn @click="clearFilters">清除筛选</Btn>
+            </div>
+            <Empty v-else title="先去添加账号或渠道，模型会自动同步到这里。">
+              <template #icon><Boxes /></template>
+              <Btn variant="primary" @click="addSourceOpen = true">去添加账号或渠道</Btn>
+            </Empty>
+          </template>
         </div>
       </div>
-      <p v-if="modelStore.loaded" class="foot faint">
-        共 {{ filtered.length }} 个模型<template v-if="filtered.length !== modelStore.models.length">（全部 {{ modelStore.models.length }} 个）</template>。点一行查看详情；勾选后可批量启停、显示隐藏或同步元数据。数值后的 <span class="star">*</span> 表示部分来源的值不同，悬停可查看；价格单位为美元 / 百万 Token。
+      <p v-if="filtered.length" class="foot">
+        共 {{ filtered.length }} 个模型<template v-if="filtered.length !== modelStore.models.length">（全部 {{ modelStore.models.length }} 个）</template>
       </p>
+      <Modal :open="addSourceOpen" title="选择添加方式" width="sm" @close="addSourceOpen = false">
+        <div class="source-options">
+          <Btn size="lg" @click="router.push('/oauth')">添加 OAuth 账号</Btn>
+          <Btn size="lg" @click="router.push('/channels')">添加 API 渠道</Btn>
+        </div>
+      </Modal>
     </template>
 
     <RegistryPanel v-else-if="tab === 'registry'" />
@@ -380,6 +353,9 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 </template>
 
 <style scoped>
+.models-page :deep(h2) {
+  color: color-mix(in srgb, var(--rome-title) 55%, var(--text));
+}
 .spacer {
   flex: 1;
 }
@@ -387,7 +363,7 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 7px 9px;
+  padding: 7px 12px;
   border: 0.5px solid var(--hairline);
   border-radius: 18px;
   background: color-mix(in srgb, var(--glass-bg) 82%, transparent);
@@ -448,6 +424,7 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   background: var(--surface-hover);
 }
 .models-page :deep(.toolbar-actions .btn) {
+  width: 34px;
   height: 34px;
   border-radius: 999px;
 }
@@ -495,6 +472,7 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 }
 .bulk-scope {
   font-size: 12px;
+  overflow-wrap: anywhere;
 }
 .bar-enter-active,
 .bar-leave-active {
@@ -515,8 +493,9 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   overflow: hidden;
 }
 .rows {
-  --cols: 22px minmax(220px, 2.6fr) 96px 84px 68px 112px 150px 104px;
-  --areas: 'check model src ctx out price use state';
+  --cols: 22px minmax(0, 1fr) 144px 110px 56px;
+  --areas: 'check model state src detail';
+  padding-bottom: 7px;
 }
 .head {
   display: grid;
@@ -525,10 +504,9 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   column-gap: 12px;
   height: 40px;
   align-items: center;
-  padding: 0 18px;
+  padding: 0 20px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--text-3);
   border-bottom: 0.5px solid var(--hairline);
   letter-spacing: 0.01em;
   background: color-mix(in srgb, var(--accent) 18%, var(--glass-bg));
@@ -538,11 +516,7 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 .head .c-check { grid-area: check; display: flex; }
 .head .c-model { grid-area: model; }
 .head .c-src { grid-area: src; }
-.head .c-out { grid-area: out; text-align: right; }
-.head .c-ctx { grid-area: ctx; text-align: right; }
-.head .c-use { grid-area: use; text-align: right; }
-.head .c-price { grid-area: price; text-align: right; }
-.head .c-state { grid-area: state; text-align: right; }
+.head .c-state { grid-area: state; }
 .c-check input {
   width: 15px;
   height: 15px;
@@ -561,58 +535,49 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 }
 .foot {
   font-size: 12px;
+  color: var(--text-2);
 }
-.star {
-  color: var(--orange);
+.source-options {
+  display: grid;
+  gap: 10px;
 }
-@container (max-width: 1080px) {
+.no-results {
+  padding: 32px 12px;
+  text-align: center;
+}
+@container (max-width: 600px) {
   .rows {
-    --cols: 22px minmax(180px, 2.4fr) 88px 80px 64px 140px 100px;
-    --areas: 'check model src ctx out use state';
-  }
-  .rows :deep(.c-price) {
-    display: none;
-  }
-}
-@container (max-width: 720px) {
-  .rows {
-    --cols: 22px minmax(0, 1fr) auto;
-    --areas: 'check model state' '. meta meta';
+    --cols: 20px auto minmax(0, 1fr) 46px;
+    --areas: 'check model model detail' 'check state src detail';
   }
   .head {
     display: none;
-  }
-  .rows :deep(.c-src),
-  .rows :deep(.c-out),
-  .rows :deep(.c-ctx),
-  .rows :deep(.c-use),
-  .rows :deep(.c-price) {
-    display: none;
-  }
-  .rows :deep(.c-meta) {
-    display: flex !important;
-  }
-  .rows :deep(.row) {
-    padding: 10px 14px;
-    row-gap: 4px;
   }
 }
 @media (max-width: 767px) {
   .models-page :deep(.toolbar) {
     align-items: stretch;
-    padding: 8px;
+    padding-block: 8px;
+    gap: 6px;
   }
-  .filter-group,
-  .toolbar-actions {
+  .filter-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
+  .filter-group :deep(.seg),
   .filter-group :deep(.sf) {
-    flex-basis: 100%;
-    min-width: 100%;
+    grid-column: 1 / -1;
   }
-  .toolbar-actions {
-    margin-left: 0;
-    justify-content: flex-end;
+  .filter-group :deep(.trig) {
+    width: 100% !important;
+  }
+  .filter-group :deep(.seg button) {
+    padding-inline: 4px;
+  }
+  .filter-group :deep(.sf) {
+    width: 100% !important;
+    min-width: 0;
   }
   .bulk {
     top: 0;

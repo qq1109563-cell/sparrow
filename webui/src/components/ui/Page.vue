@@ -23,6 +23,8 @@ withDefaults(defineProps<{ title?: string; subtitle?: string; width?: 'narrow' |
   container-type: inline-size;
   margin: 0 auto;
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 24px clamp(20px, 3vw, 48px) 48px;
   display: flex;
   flex-direction: column;
@@ -80,13 +82,15 @@ h2 {
 .body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
   min-width: 0;
 }
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   .page {
     padding: 18px 14px 32px;
     gap: 16px;
+    min-width: 0;
+    box-sizing: border-box;
   }
   h2 {
     font-size: 24px;
@@ -95,6 +99,9 @@ h2 {
   .sub {
     margin-top: 5px;
     font-size: 13px;
+  }
+  .body {
+    gap: 16px;
   }
 }
 </style>

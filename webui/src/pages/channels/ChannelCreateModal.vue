@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Check, Link2, PenLine, TriangleAlert } from '@lucide/vue'
 import { api, type Schemas } from '@/api/client'
 import type { Operation } from '@/api/operations'
@@ -10,8 +10,7 @@ import Disclosure from '@/components/ui/Disclosure.vue'
 import Field from '@/components/ui/Field.vue'
 import Modal from '@/components/ui/Modal.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
-import SearchField from '@/components/ui/SearchField.vue'
-import Segmented from '@/components/ui/Segmented.vue'
+import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Switch from '@/components/ui/Switch.vue'
 import TextInput from '@/components/ui/TextInput.vue'
@@ -29,19 +28,19 @@ import {
   type Channel,
   type DiscoveryResult,
   type ModelPair,
+  type OpOutcome,
   type Protocol,
 } from './meta'
-
-// New API channel as one form: provider preset, protocol, connection, models (discover or type)
-// and an optional connectivity test, all on one page. Failed probes go to createChannel as
-// initialProbeResults so those models start in cooldown.
 
 const props = defineProps<{ open: boolean; existingNames: string[] }>()
 const emit = defineEmits<{ close: []; created: [channel: Channel] }>()
 
 const catalog = ref<Catalog | null>(null)
 const catalogError = ref('')
-const q = ref('')
+const advanced = ref(false)
+const picked = ref(false)
+const customName = ref(false)
+const advancedFields = ref<HTMLElement | null>(null)
 const providerId = ref('') // '' = custom address
 const presetId = ref('')
 const protocol = ref<Protocol>('openai-chat')
@@ -64,7 +63,9 @@ const serverErrors = ref<Record<string, string>>({})
 const touched = ref(false)
 
 function reset(): void {
-  q.value = ''
+  advanced.value = false
+  picked.value = false
+  customName.value = false
   providerId.value = ''
   presetId.value = ''
   protocol.value = 'openai-chat'
@@ -103,11 +104,7 @@ watch(
 )
 
 // ---- provider / preset / protocol ----
-const providers = computed(() => {
-  const list = (catalog.value?.providers || []).filter((p) => Boolean(romeFaceUrl(p.id)))
-  const s = q.value.trim().toLowerCase()
-  return s ? list.filter((p) => p.name.toLowerCase().includes(s) || p.id.includes(s)) : list
-})
+const providers = computed(() => (catalog.value?.providers || []).filter((p) => Boolean(romeFaceUrl(p.id))))
 const provider = computed(() => catalog.value?.providers.find((p) => p.id === providerId.value) || null)
 const preset = computed(() => provider.value?.presets.find((p) => p.id === presetId.value) || null)
 const usePreset = computed(() => Boolean(preset.value && !customUrl.value))
@@ -120,20 +117,34 @@ const protocolDesc = computed(() => {
 })
 const presetEndpoint = computed(() => preset.value?.protocols.find((p) => p.protocol === protocol.value)?.endpoint || '')
 
+async function showAdvanced(): Promise<void> {
+  advanced.value = true
+  await nextTick()
+  advancedFields.value?.scrollIntoView({ block: 'start' })
+}
 function pickProvider(id: string): void {
-  pickerKey.value++
-  providerId.value = id
-  const p = catalog.value?.providers.find((x) => x.id === id)
-  if (p) pickPreset(p.presets[0]?.id || '')
-  else {
-    presetId.value = ''
-    customUrl.value = true
+  if (picked.value && id === providerId.value) {
+    if (!id) void showAdvanced()
+    return
   }
+  picked.value = true
+  providerId.value = id
+  protocolTouched.value = false
+  protocol.value = 'openai-chat'
+  pickPreset(provider.value?.presets[0]?.id || '')
+  if (!customName.value) {
+    const base = provider.value?.name || '自定义渠道'
+    let candidate = base
+    for (let i = 2; props.existingNames.includes(candidate); i++) candidate = base + ' ' + i
+    name.value = candidate
+  }
+  advanced.value = false
+  if (!preset.value) void showAdvanced()
 }
 function pickPreset(id: string): void {
-  pickerKey.value++
   presetId.value = id
-  customUrl.value = false
+  customUrl.value = !id
+  url.value = ''
   const supported = preset.value?.protocols.map((p) => p.protocol) || []
   // The catalog lists each plan's recommended protocol first; keep an explicit choice when it still applies.
   if (supported.length && (!protocolTouched.value || !supported.includes(protocol.value))) protocol.value = supported[0]
@@ -170,22 +181,16 @@ const urlError = computed(() => {
   return parsed.value.error || serverErrors.value.baseUrl || ''
 })
 const keyError = computed(() => (apiKey.value.trim().length < 5 ? '密钥太短（至少 5 个字符）' : serverErrors.value.apiKey || ''))
-const connectionReady = computed(() => !urlError.value && !keyError.value && !mismatch.value)
+const connectionReady = computed(() => picked.value && !urlError.value && !keyError.value && !mismatch.value)
 const modelsError = computed(() => {
+  if (models.value.length > 2000) return '最多选择 2000 个模型'
   if (!models.value.length) return '请至少选择一个模型'
   if (new Set(models.value.map((m) => m.alias)).size !== models.value.length) return '别名不能重复'
   return ''
 })
 const invalid = computed(() => Boolean(nameError.value || !connectionReady.value || modelsError.value))
-const advancedCount = computed(() => [maxConcurrent.value, cc.value, omitTemperature.value, omitThinking.value].filter((value) => Boolean(value)).length)
 const effectiveCc = computed(() => (ccTouched.value ? cc.value : usePreset.value ? Boolean(preset.value?.ccMimicry) : protocol.value === 'anthropic'))
-const advancedSummary = computed(() => {
-  const parts = [maxConcurrent.value ? `并发 ${maxConcurrent.value}` : '并发默认']
-  if (effectiveCc.value) parts.push('CC 伪装')
-  if (omitTemperature.value) parts.push('剔除 temperature')
-  if (omitThinking.value) parts.push('剔除 thinking')
-  return parts.join(' · ')
-})
+watch([name, apiKey, url, protocol, presetId, customUrl], () => { serverErrors.value = {} })
 
 // ---- discovery and probes ----
 /** Connection fields shared by discovery (DraftChannelDiscoveryRequest) and probes (ProbeDraftRequest). */
@@ -196,11 +201,86 @@ function target(): Omit<Schemas['DraftChannelDiscoveryRequest'], 'source'> {
   return body
 }
 const discoverable = computed(() => !usePreset.value || preset.value?.modelsUrlConfigured)
-async function discover() {
+async function discover(): Promise<OpOutcome<DiscoveryResult>> {
   if (!connectionReady.value) return { ok: false, error: '请先填好地址和密钥' }
   const body: Schemas['DraftChannelDiscoveryRequest'] = { source: 'draft', ...target() }
   return runOperation<DiscoveryResult>(() => api.post<Operation>('/channel-model-discoveries', body))
 }
+// Several live-only presets have no staticModels. These are suggestions, never verified results.
+const suggestions: Record<string, string> = {
+  openai: 'gpt-4.1-mini', deepseek: 'deepseek-chat', zhipu: 'glm-4.7', kimi: 'kimi-k2.5',
+  'alibaba-bailian': 'qwen-plus', minimax: 'MiniMax-M2.5', 'google-ai-studio': 'gemini-2.5-flash',
+}
+const recommended = computed(() => {
+  if (!usePreset.value) return []
+  if (preset.value?.staticModels?.length) return preset.value.staticModels
+  const fallback = suggestions[providerId.value]
+  return fallback ? [fallback] : []
+})
+const discovered = ref<string[]>([])
+const discovering = ref(false)
+const discoveryFailed = ref(false)
+const manualModels = ref(false)
+const choices = computed(() => discovered.value.length ? discovered.value : recommended.value)
+let discoverySequence = 0
+function selectDefaults(ids: string[]): void {
+  models.value = ids.map((real) => ({ real, alias: real }))
+}
+function adoptRecommended(): void {
+  const next = [...models.value]
+  for (const real of recommended.value) {
+    if (!next.some((m) => m.real === real || m.alias === real)) next.push({ real, alias: real })
+  }
+  models.value = next
+  manualModels.value = true
+  discoveryFailed.value = false
+}
+async function discoverModels(): Promise<void> {
+  if (!props.open || !connectionReady.value || !discoverable.value) return
+  const sequence = ++discoverySequence
+  discovering.value = true
+  discoveryFailed.value = false
+  const out = await discover()
+  if (sequence !== discoverySequence || !props.open) return
+  discovering.value = false
+  const result = out.result
+  // A successful operation can still contain the catalog fallback after an upstream failure.
+  if (!out.ok || !result?.models?.length || result.source === 'static' || result.error) {
+    discoveryFailed.value = true
+    return
+  }
+  discovered.value = [...new Set(result.models.filter((id) => id && id.length <= 256))]
+  discoveryFailed.value = !discovered.value.length
+  if (!manualModels.value && discovered.value.length) selectDefaults(discovered.value.slice(0, 2000))
+}
+// A key entered for one destination must never be sent automatically to another.
+watch([providerId, presetId, customUrl, () => parsed.value.base], () => {
+  apiKey.value = ''
+  touched.value = false
+  manualModels.value = false
+  models.value = []
+  pickerKey.value++
+})
+watch([() => props.open, providerId, presetId, customUrl, url, apiKey, protocol, connectionReady], (_, __, onCleanup) => {
+  discoverySequence++
+  discovered.value = []
+  discoveryFailed.value = false
+  discovering.value = false
+  if (!manualModels.value) selectDefaults([])
+  if (!props.open || !connectionReady.value) return
+  if (!discoverable.value) {
+    if (!manualModels.value) selectDefaults(recommended.value)
+    return
+  }
+  discovering.value = true
+  const timer = window.setTimeout(discoverModels, 650)
+  onCleanup(() => window.clearTimeout(timer))
+})
+onBeforeUnmount(() => {
+  discoverySequence++
+  probeKey.value++
+})
+
 function startProbe(model: string) {
   const body: Schemas['ProbeDraftRequest'] = {
     name: name.value.trim() || 'management-draft',
@@ -210,19 +290,25 @@ function startProbe(model: string) {
   }
   return api.post<Operation>('/channel-drafts/probes', body)
 }
+// ProbePanel can still be iterating over its previous selection after a connection change.
+const probeStart = computed(() => {
+  const key = probeKey.value
+  return (model: string) => {
+    if (key !== probeKey.value || !props.open || !connectionReady.value) throw new Error('连接已变更')
+    return startProbe(model)
+  }
+})
 function onProbe(model: string, s: ProbeState): void {
   probes.value = { ...probes.value, [model]: s }
 }
 // A changed connection invalidates earlier probe results.
-watch([() => parsed.value.base, () => parsed.value.path, apiKey, protocol, presetId, cc, ccTouched], () => {
-  if (!Object.keys(probes.value).length) return
+watch([() => props.open, () => parsed.value.base, () => parsed.value.path, apiKey, protocol, providerId, presetId, customUrl, cc, ccTouched], () => {
   probes.value = {}
   probeKey.value++
 })
 
-const probeSummary = computed(() => {
-  const vals = models.value.map((m) => probes.value[m.real]?.status)
-  return { tested: vals.filter((v) => v === 'ok' || v === 'fail').length, ok: vals.filter((v) => v === 'ok').length, fail: vals.filter((v) => v === 'fail').length }
+const failedProbeCount = computed(() => {
+  return models.value.filter((m) => probes.value[m.real]?.status === 'fail').length
 })
 const initialProbeResults = computed<Schemas['InitialProbeResultInput'][]>(() =>
   models.value
@@ -233,7 +319,12 @@ const initialProbeResults = computed<Schemas['InitialProbeResultInput'][]>(() =>
 
 async function save(): Promise<void> {
   touched.value = true
-  if (invalid.value) return
+  if (saving.value) return
+  if (invalid.value) {
+    const needsModels = connectionReady.value && !discovering.value && !(discoveryFailed.value && recommended.value.length)
+    if (picked.value && (nameError.value || urlError.value || mismatch.value || needsModels)) void showAdvanced()
+    return
+  }
   saving.value = true
   serverErrors.value = {}
   const failed = models.value.filter((m) => probes.value[m.real]?.status === 'fail').map((m) => m.alias)
@@ -267,6 +358,7 @@ async function save(): Promise<void> {
   } catch (err) {
     const fe = fieldErrors(err)
     serverErrors.value = Object.fromEntries(Object.entries(fe).map(([k, v]) => [k.replace(/^body\./, '').split('.')[0], v]))
+    if (serverErrors.value.name || serverErrors.value.baseUrl || serverErrors.value.models) void showAdvanced()
     toast(errorTitle(err), 'error', errorDetail(err), 7000)
   } finally {
     saving.value = false
@@ -275,77 +367,79 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Modal :open="open" title="添加 API 渠道" subtitle="选好服务商和协议，填写连接信息，挑选模型后保存；测试是可选的。" width="xl" :dismissible="!saving" @close="emit('close')">
-    <div class="form">
-      <!-- left: where to connect -->
-      <div class="col">
+  <Modal :open="open" title="添加 API 渠道" width="lg" :dismissible="!saving" @close="emit('close')">
+    <div class="form" :inert="saving">
+      <section class="sec">
+        <p class="st">选择服务商</p>
+        <p v-if="catalogError" class="c-red small">{{ catalogError }}</p>
+        <Skeleton v-else-if="!catalog" h="120px" r="10px" />
+        <div class="providers">
+          <button v-for="p in providers" :key="p.id" type="button" class="prov" :class="{ on: providerId === p.id }" :title="p.name" :aria-pressed="providerId === p.id" @click="pickProvider(p.id)">
+            <ProviderIcon :provider="p.id" :size="26" />
+            <span class="truncate">{{ p.name }}</span>
+          </button>
+          <button type="button" class="prov" :class="{ on: picked && !providerId }" :aria-pressed="picked && !providerId" @click="pickProvider('')">
+            <span class="custom"><PenLine /></span>自定义地址
+          </button>
+        </div>
+      </section>
+      <template v-if="picked">
         <section class="sec">
-          <p class="st">服务商</p>
-          <p v-if="catalogError" class="c-red small">{{ catalogError }}</p>
-          <Skeleton v-else-if="!catalog" h="120px" r="10px" />
-          <template v-else>
-            <SearchField v-model="q" placeholder="搜索服务商" width="100%" />
-            <div class="providers">
-              <button type="button" class="prov" :class="{ on: providerId === '' }" @click="pickProvider('')">
-                <span class="custom"><PenLine /></span><span class="truncate">自定义地址</span>
-              </button>
-              <button v-for="p in providers" :key="p.id" type="button" class="prov" :class="{ on: providerId === p.id }" :title="p.name" @click="pickProvider(p.id)">
-                <ProviderIcon :provider="p.id" :size="26" />
-                <span class="truncate">{{ p.name }}</span>
-              </button>
-            </div>
-            <div v-if="provider && provider.presets.length > 1" class="presets">
-              <span class="pl">方案</span>
-              <button v-for="ps in provider.presets" :key="ps.id" type="button" class="pchip" :class="{ on: presetId === ps.id }" @click="pickPreset(ps.id)">
-                {{ ps.name }}<span v-if="ps.providerUsageSupported" class="tag">可查额度</span>
-              </button>
-            </div>
-            <p v-else-if="preset?.providerUsageSupported" class="hint">这个方案支持查询上游额度。</p>
-          </template>
+          <div class="plan">
+            <span>{{ name }}<template v-if="usePreset"> · {{ preset?.name }}</template></span>
+            <button type="button" class="link" @click="showAdvanced">调整方案和名称</button>
+          </div>
+          <Field v-if="usePreset || (url.trim() && !parsed.error)" label="API Key" required :error="touched || apiKey ? keyError : ''">
+            <TextInput v-model="apiKey" type="password" aria-label="API Key" mono placeholder="sk-…" :invalid="Boolean((touched || apiKey) && keyError)" />
+          </Field>
+          <div class="discovery" role="status" aria-live="polite">
+            <p v-if="!connectionReady" class="hint">{{ urlError || (mismatch ? '请检查地址与协议' : '填好密钥后自动选择模型。') }}</p>
+            <p v-else-if="discovering" class="hint">正在发现模型…</p>
+            <template v-else-if="discoveryFailed">
+              <p>未能获取模型列表。{{ recommended.length ? '推荐模型尚未验证。' : '可在高级选项中手动添加。' }}</p>
+              <p v-if="recommended.length" class="hint">{{ recommended.slice(0, 2).join('、') }}{{ recommended.length > 2 ? ' 等 ' + recommended.length + ' 个' : '' }}</p>
+              <Btn v-if="recommended.length" size="sm" @click="adoptRecommended">采用推荐模型</Btn>
+              <Btn size="sm" @click="discoverModels">重试</Btn>
+            </template>
+            <p v-else-if="discovered.length" class="hint">已发现 {{ discovered.length }} 个模型</p>
+            <p v-else-if="models.length" class="hint">{{ discoverable ? '已选择模型，尚未验证可用性。' : '此方案使用预设模型。' }}</p>
+            <p v-else class="hint">请在高级选项中手动添加模型。</p>
+          </div>
+          <p v-if="models.length" class="small">已选 {{ models.length }} 个模型 · {{ models.slice(0, 2).map(m => m.alias).join('、') }}{{ models.length > 2 ? ' 等' : '' }}</p>
         </section>
-
-        <section class="sec">
-          <p class="st">协议</p>
-          <Segmented
-            :model-value="protocol"
-            :options="protocolOptions.map((p) => ({ value: p.value, label: p.value === 'anthropic' ? 'Anthropic' : p.api }))"
-            aria-label="协议"
-            @update:model-value="setProtocol($event as Protocol)"
-          />
-          <p class="hint">{{ protocolDesc }}</p>
-        </section>
-
-        <section class="sec">
-          <p class="st">连接信息</p>
-          <Field label="名称" required :error="touched || name ? nameError : ''">
-            <TextInput v-model="name" placeholder="显示在列表中，空格和中文均可" :invalid="Boolean((touched || name) && nameError)" />
-          </Field>
-          <Field v-if="usePreset" label="地址" :hint="`由「${provider?.name} · ${preset?.name}」模板提供`">
-            <div class="fixed mono">{{ presetEndpoint }}</div>
-            <button type="button" class="link" @click="(customUrl = true), (url = presetEndpoint)"><Link2 /> 改为自定义地址</button>
-          </Field>
-          <Field v-else label="地址" required hint="填域名或 API 根路径，会按协议自动追加接口路径；接口路径不标准时直接粘贴完整调用路径，会自动拆分。" :error="touched || url ? urlError : ''">
-            <TextInput v-model="url" type="url" mono placeholder="https://api.example.com" :invalid="Boolean((touched || url) && urlError)" />
-            <p v-if="parsed.path && !urlError && !mismatch" class="small c-green">已识别完整路径：基础地址 {{ parsed.base }}，接口路径 {{ parsed.path }}（{{ protocolLabel(parsed.detected) }}）</p>
-            <button v-if="preset && customUrl" type="button" class="link" @click="customUrl = false"><Link2 /> 恢复使用模板地址</button>
-          </Field>
-          <div v-if="mismatch" class="warn">
-            <TriangleAlert />
-            <div>
-              <p class="small">地址末尾的路径属于 <b>{{ protocolLabel(mismatch) }}</b>，与所选的 {{ protocolLabel(protocol) }} 不一致。</p>
-              <div class="warn-actions">
-                <Btn size="sm" variant="primary" @click="setProtocol(mismatch)">改用 {{ protocolLabel(mismatch) }}</Btn>
-                <Btn size="sm" @click="url = parsed.base">坚持 {{ protocolLabel(protocol) }}，只保留基础地址</Btn>
+        <Disclosure v-model:open="advanced" title="高级选项" :default-open="false">
+          <div ref="advancedFields" class="advanced-fields">
+            <Field label="渠道名称" required :error="touched || name ? nameError : ''">
+              <TextInput v-model="name" aria-label="渠道名称" @update:model-value="customName = true" />
+            </Field>
+            <Field v-if="provider && provider.presets.length > 1" label="服务方案">
+              <Select :model-value="presetId" :options="provider.presets.map(p => ({ value: p.id, label: p.name }))" width="100%" @update:model-value="pickPreset" />
+            </Field>
+            <Field label="协议" :hint="protocolDesc">
+              <Select :model-value="protocol" :options="protocolOptions" width="100%" @update:model-value="setProtocol" />
+            </Field>
+            <Field v-if="usePreset" label="Base URL" :hint="`由「${provider?.name} · ${preset?.name}」模板提供`">
+              <div class="fixed mono">{{ presetEndpoint }}</div>
+              <button type="button" class="link" @click="(customUrl = true), (url = presetEndpoint)"><Link2 /> 自定义地址（需重新填写密钥）</button>
+            </Field>
+            <Field v-else label="Base URL" required hint="填域名或 API 根路径，会按协议自动追加接口路径；接口路径不标准时直接粘贴完整调用路径，会自动拆分。" :error="touched || url ? urlError : ''">
+              <TextInput v-model="url" type="url" mono placeholder="https://api.example.com" :invalid="Boolean((touched || url) && urlError)" />
+              <p v-if="parsed.path && !urlError && !mismatch" class="small c-green">已识别完整路径：基础地址 {{ parsed.base }}，接口路径 {{ parsed.path }}（{{ protocolLabel(parsed.detected) }}）</p>
+              <button v-if="preset && customUrl" type="button" class="link" @click="customUrl = false"><Link2 /> 恢复使用模板地址</button>
+            </Field>
+            <div v-if="mismatch" class="warn">
+              <TriangleAlert />
+              <div>
+                <p class="small">地址末尾的路径属于 <b>{{ protocolLabel(mismatch) }}</b>，与所选的 {{ protocolLabel(protocol) }} 不一致。</p>
+                <div class="warn-actions">
+                  <Btn size="sm" variant="primary" @click="setProtocol(mismatch)">改用 {{ protocolLabel(mismatch) }}</Btn>
+                  <Btn size="sm" @click="url = parsed.base">坚持 {{ protocolLabel(protocol) }}，只保留基础地址</Btn>
+                </div>
               </div>
             </div>
-          </div>
-          <Field label="密钥" required hint="服务商提供的 API Key，保存后不会再显示" :error="touched || apiKey ? keyError : ''">
-            <TextInput v-model="apiKey" type="password" mono placeholder="sk-…" :invalid="Boolean((touched || apiKey) && keyError)" />
-          </Field>
-        </section>
-
-        <Disclosure title="高级选项" :summary="advancedSummary" :count="advancedCount" :default-open="false">
-          <div class="advanced-fields">
+            <p class="st">模型映射</p>
+            <ModelPicker :key="pickerKey" :model-value="models" :reset-key="pickerKey" :static-models="choices" @update:model-value="models = $event; manualModels = true" />
+            <p v-if="touched && modelsError" class="c-red small">{{ modelsError }}</p>
             <Field label="最大并发" hint="0 表示使用全局默认值；正整数表示同时最多 N 个在途请求，超出会排队">
               <NumberInput v-model="maxConcurrent" :min="0" :max="100000" integer unit="个" />
             </Field>
@@ -358,69 +452,55 @@ async function save(): Promise<void> {
             <Field inline label="剔除 thinking" hint="发往上游前去掉 thinking（思考）参数">
               <Switch v-model="omitThinking" label="剔除 thinking" />
             </Field>
+            <Disclosure v-if="models.length && connectionReady" title="连通性测试" :default-open="false">
+              <p class="hint">测试会发起真实调用，失败的模型保存后进入冷却。</p>
+              <ProbePanel :key="probeKey" :models="models" :start="probeStart" :initial="probes" @result="onProbe" />
+            </Disclosure>
           </div>
         </Disclosure>
-      </div>
-
-      <!-- right: what to serve -->
-      <div class="col">
-        <section class="sec">
-          <p class="st">模型 <span v-if="models.length" class="cnt">已选 {{ models.length }}</span></p>
-          <p v-if="discoverable && !connectionReady" class="hint">填好地址和密钥后，可以从上游获取模型列表；也可以直接手动添加。</p>
-          <ModelPicker :key="pickerKey" v-model="models" :reset-key="pickerKey" :discover="discoverable ? discover : null" :static-models="usePreset ? preset?.staticModels : []" />
-          <p v-if="touched && modelsError" class="c-red small">{{ modelsError }}</p>
-        </section>
-
-        <section class="sec">
-          <p class="st">
-            连通性测试 <span class="cnt">可选</span>
-            <span v-if="probeSummary.tested" class="cnt">通过 {{ probeSummary.ok }} · 失败 {{ probeSummary.fail }}</span>
-          </p>
-          <p class="hint">对模型做一次真实调用。测试失败的模型保存后会标为「不可用（已加入冷却）」；不测试则全部按可用处理，由后台探测持续验证。</p>
-          <p v-if="!models.length" class="hint">先选择模型。</p>
-          <p v-else-if="!connectionReady" class="hint">先填好地址和密钥。</p>
-          <ProbePanel v-else :key="probeKey" :models="models" :start="startProbe" :initial="probes" @result="onProbe" />
-        </section>
-      </div>
+      </template>
     </div>
 
     <template #footer>
       <span v-if="touched && invalid" class="foot-err">
-        {{ nameError || urlError || keyError || (mismatch ? '协议与地址路径不一致' : '') || modelsError }}
+        {{ !picked ? '请选择服务商' : nameError || urlError || keyError || (mismatch ? '协议与地址路径不一致' : '') || (discovering ? '正在发现模型…' : modelsError) }}
       </span>
-      <span v-else-if="probeSummary.fail" class="foot-warn">{{ probeSummary.fail }} 个模型测试失败，保存后进入冷却</span>
+      <span v-else-if="failedProbeCount" class="foot-warn">{{ failedProbeCount }} 个模型测试失败，保存后进入冷却</span>
       <span class="grow" />
       <Btn variant="ghost" :disabled="saving" @click="emit('close')">取消</Btn>
-      <Btn variant="primary" :loading="saving" @click="save"><Check /> 保存渠道</Btn>
+      <Btn variant="primary" :loading="saving" @click="save"><Check /> 添加</Btn>
     </template>
   </Modal>
 </template>
 
 <style scoped>
-.form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 22px;
-}
-.col {
+.form, .sec {
   display: flex;
   flex-direction: column;
-  gap: 18px;
   min-width: 0;
+  gap: 16px;
+  overflow-wrap: anywhere;
+  --text-3: var(--text-2);
+  --red: var(--text-red);
+  --orange: var(--text-orange);
 }
-.sec {
+.sec { gap: 8px; }
+.form :deep(.c-green), .form :deep(.status-pill.ok), .form :deep(.note) { color: var(--text-green); }
+.form :deep(.status-pill.fail) { color: var(--text-red); }
+.form :deep(.cl .bar button), .form :deep(.section-count), .form :deep(.alias-pill) {
+  color: color-mix(in srgb, var(--accent) 50%, var(--text));
+}
+.plan, .discovery {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 78%, var(--hairline));
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--rome-glass) 92%, transparent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px color-mix(in srgb, var(--accent) 10%, transparent);
-  backdrop-filter: var(--glass-blur);
+  color: var(--text-2);
+  font-size: 12.5px;
 }
+.plan { justify-content: space-between; }
 .advanced-fields {
+  scroll-margin-top: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -432,11 +512,6 @@ async function save(): Promise<void> {
   font-size: 13px;
   font-weight: 650;
 }
-.cnt {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text-3);
-}
 .hint,
 .small {
   font-size: 12px;
@@ -447,10 +522,8 @@ async function save(): Promise<void> {
 }
 .providers {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
   gap: 8px;
-  max-height: 244px;
-  overflow-y: auto;
   padding: 3px;
 }
 .prov {
@@ -473,7 +546,7 @@ async function save(): Promise<void> {
 }
 .prov.on {
   background: color-mix(in srgb, var(--accent-soft) 78%, var(--rome-glass));
-  color: var(--accent);
+  color: color-mix(in srgb, var(--accent) 50%, var(--text));
   border-color: var(--accent-line);
   box-shadow: inset 0 0 0 1px var(--accent-line), 0 6px 16px var(--accent-glow, color-mix(in srgb, var(--accent) 18%, transparent));
 }
@@ -486,48 +559,11 @@ async function save(): Promise<void> {
   border-radius: 50%;
   background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface-solid));
   border: 1px solid var(--accent-line);
-  color: var(--accent);
+  color: color-mix(in srgb, var(--accent) 50%, var(--text));
 }
 .custom svg {
   width: 14px;
   height: 14px;
-}
-.presets {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding-top: 4px;
-}
-.pl {
-  font-size: 12px;
-  color: var(--text-3);
-}
-.pchip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 68%, transparent);
-  border-radius: var(--radius-sm);
-  font-size: 12px;
-  background: color-mix(in srgb, var(--rome-glass) 62%, var(--fill-2));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 68%, transparent);
-  transition: background 160ms ease, border-color 160ms ease;
-}
-.pchip:hover {
-  background: var(--surface-hover);
-}
-.pchip.on {
-  background: color-mix(in srgb, var(--accent-soft) 78%, var(--rome-glass));
-  color: var(--accent);
-  border-color: var(--accent-line);
-  box-shadow: inset 0 0 0 1px var(--accent-line);
-}
-.tag {
-  font-size: 10.5px;
-  opacity: 0.75;
 }
 .fixed {
   padding: 7px 10px;
@@ -544,7 +580,7 @@ async function save(): Promise<void> {
   gap: 4px;
   margin-top: 4px;
   font-size: 12px;
-  color: var(--accent);
+  color: color-mix(in srgb, var(--accent) 50%, var(--text));
 }
 .link svg {
   width: 13px;
@@ -561,7 +597,7 @@ async function save(): Promise<void> {
 .warn > svg {
   width: 16px;
   height: 16px;
-  color: var(--orange);
+  color: var(--text-orange);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -573,15 +609,11 @@ async function save(): Promise<void> {
 }
 .foot-err {
   font-size: 12px;
-  color: var(--red);
+  color: var(--text-red);
 }
 .foot-warn {
   font-size: 12px;
-  color: var(--orange);
-}
-.sec :deep(.sf) {
-  background: color-mix(in srgb, var(--rome-glass) 78%, var(--surface-solid));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 0 0 1px var(--accent-line);
+  color: var(--text-orange);
 }
 .sec :deep(.ctl),
 .sec :deep(select),
@@ -595,9 +627,11 @@ async function save(): Promise<void> {
 .grow {
   flex: 1;
 }
-@media (max-width: 860px) {
-  .form {
-    grid-template-columns: minmax(0, 1fr);
-  }
+@media (max-width: 560px) {
+  .providers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .prov { min-height: 40px; padding: 5px 7px; }
+  .advanced-fields :deep(.field.inline) { padding-right: 9px; }
+  .advanced-fields :deep(.bar), .advanced-fields :deep(.manual) { flex-wrap: wrap; }
+  .advanced-fields :deep(.manual .ctl) { min-width: 0; }
 }
 </style>

@@ -30,7 +30,7 @@ const GROUPS: { title: string; items: EventDef[] }[] = [
   {
     title: '额度',
     items: [
-      { key: 'accountQuotaBlocked', label: '额度达到暂停线', hint: '账号用量达到阈值、被暂停调用时通知。' },
+      { key: 'accountQuotaBlocked', label: '额度达到暂停线', hint: '用量达到设定比例，账号暂停使用时通知。' },
       { key: 'accountQuotaRecovered', label: '额度已恢复', hint: '被暂停的账号额度重置、恢复调用时通知。' },
       { key: 'modelQuotaBlocked', label: '模型额度已暂停', hint: '某个模型或额度池用尽、被暂停时通知。' },
       { key: 'modelQuotaRecovered', label: '模型额度已恢复', hint: '被暂停的模型额度恢复时通知。' },
@@ -140,7 +140,7 @@ function setGroup(items: EventDef[], on: boolean): void {
 <template>
   <SettingsSection
     title="通知"
-    description="先配置总开关和关键事件，低频提醒收在高级选项中。"
+    description="选择哪些情况需要提醒你。关闭总开关后，已选事件会保留。"
     :dirty="dirty"
     :saving="saving"
     :loading="loading && !draft"
@@ -165,7 +165,7 @@ function setGroup(items: EventDef[], on: boolean): void {
           </Field>
         </div>
       </div>
-      <Disclosure title="高级通知选项" :summary="advancedSummary" :count="advancedTotal" :default-open="false">
+      <Disclosure v-if="advancedTotal" title="高级通知选项" :summary="advancedSummary" :count="advancedTotal" :default-open="false">
         <div class="groups" :class="{ off: !draft.enabled }">
           <div v-for="g in advancedGroups" :key="`advanced-${g.title}`" class="grp">
             <div class="gh">
@@ -186,12 +186,11 @@ function setGroup(items: EventDef[], on: boolean): void {
 <style scoped>
 .groups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 14px;
-  transition: opacity 0.2s;
 }
-.groups.off {
-  opacity: 0.55;
+.groups.off .grp {
+  background: transparent;
 }
 .section-label {
   display: flex;
@@ -233,7 +232,7 @@ function setGroup(items: EventDef[], on: boolean): void {
 .gh button {
   font-size: 11.5px;
   font-weight: 400;
-  color: var(--accent);
+  color: var(--text);
   min-height: 24px;
 }
 .groups :deep(.field.inline) {

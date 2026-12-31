@@ -35,6 +35,8 @@ const modelError = ref('')
 const modelListKey = ref(0)
 const mcpListKey = ref(0)
 const mcp = useResource<Schemas['McpSettingsData']>('/mcp', { immediate: false })
+const advancedLoaded = ref(false)
+const advancedLoading = ref(false)
 type Tri = 'inherit' | 'on' | 'off'
 type Num = 'inherit' | 'set'
 const limiterEnabled = ref<Tri>('inherit')
@@ -52,7 +54,7 @@ watch(
       secret.value = ''
       return
     }
-    name.value = ''
+    name.value = nextDefaultName(props.existing)
     mode.value = 'generated'
     secret.value = ''
     saving.value = false
@@ -74,12 +76,33 @@ watch(
     queueVal.value = 0
     wait.value = 'inherit'
     waitVal.value = 0
-    loadModelOptions()
-      .then((options) => (modelOptions.value = options))
-      .catch((err) => (modelError.value = errorTitle(err)))
-    mcp.load()
+    advancedLoaded.value = false
+    advancedLoading.value = false
   },
 )
+
+function nextDefaultName(existing: string[]): string {
+  const names = new Set(existing.map((item) => item.trim().toLowerCase()))
+  if (!names.has('default')) return 'default'
+  let index = 2
+  while (names.has(`default-${index}`)) index++
+  return `default-${index}`
+}
+
+async function loadAdvanced(): Promise<void> {
+  if (advancedLoaded.value || advancedLoading.value) return
+  advancedLoading.value = true
+  await Promise.all([
+    loadModelOptions().then((options) => (modelOptions.value = options)).catch((err) => (modelError.value = errorTitle(err))),
+    mcp.load(),
+  ])
+  advancedLoaded.value = true
+  advancedLoading.value = false
+}
+
+function onAdvancedToggle(open: boolean): void {
+  if (open) loadAdvanced()
+}
 
 const nErr = computed(() => nameError(name.value, props.existing) || server.value.name || '')
 const sErr = computed(() => (mode.value === 'custom' ? secretError(secret.value) || server.value.customSecret || '' : ''))
@@ -177,8 +200,9 @@ async function save(): Promise<void> {
         <TextInput v-model="name" mono placeholder="例如：team-a" :invalid="Boolean((touched || name) && nErr)" @enter="save" />
       </Field>
       <p class="hint">默认自动生成密钥、不限制模型，也不启用媒体和 MCP 权限。填写名称后即可创建。</p>
-      <Disclosure title="高级权限与限流（可选）" summary="模型、媒体、MCP、限流和自定义密钥" :count="advancedCount">
+      <Disclosure title="高级配置（可选）" summary="模型、限流、媒体/MCP、自定义密钥" :count="advancedCount" @update:open="onAdvancedToggle">
         <div class="advanced">
+          <p v-if="advancedLoading" class="subhint" role="status">正在加载高级配置…</p>
           <section class="advanced-section">
             <div class="section-title">密钥方式</div>
             <Field label="密钥">

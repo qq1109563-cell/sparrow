@@ -32,9 +32,9 @@ import { localUsageLine } from '@/pages/oauth/channelStats'
 import ChannelEditModal from './ChannelEditModal.vue'
 import ChannelModelsModal from './ChannelModelsModal.vue'
 import CompatModal from './CompatModal.vue'
-import ProtocolTag from './ProtocolTag.vue'
+import { fetchAll, modelStore, type ModelData } from '@/pages/models/shared'
 import UsageBlock from './UsageBlock.vue'
-import { channelStatus, dotTone, loadCatalog, notifyChannelsChanged, protocolInfo, rateTone, runOperation, toUsage, tps, type Catalog, type Channel, type ChannelDetailData, type ProbeResult, type Tone } from './meta'
+import { channelStatus, dotTone, loadCatalog, notifyChannelsChanged, protocolInfo, runOperation, toUsage, tps, type Catalog, type Channel, type ChannelDetailData, type ProbeResult, type Tone } from './meta'
 
 const props = defineProps<{ id: string }>()
 
@@ -50,15 +50,21 @@ let timer: number | undefined
 const now = ref(Date.now())
 let ticker: number | undefined
 
+let loadSequence = 0
 async function load(): Promise<void> {
+  const sequence = ++loadSequence
+  const id = props.id
   try {
-    data.value = (await api.get<ChannelDetailData>(`/channels/${enc(props.id)}`)).data
+    const next = (await api.get<ChannelDetailData>(`/channels/${enc(id)}`)).data
+    if (sequence !== loadSequence) return
+    data.value = next
     error.value = ''
     loadCompare({ period: 'month', channel: props.id })
-      .then((x) => (compare.value = x))
+      .then((x) => { if (sequence === loadSequence) compare.value = x })
       .catch(() => undefined)
     notFound.value = false
   } catch (err) {
+    if (sequence !== loadSequence) return
     notFound.value = err instanceof ApiError && err.code === 'RESOURCE_NOT_FOUND'
     error.value = notFound.value ? '这个渠道不存在，可能已被删除或改名。' : errorTitle(err)
   }
@@ -71,10 +77,18 @@ onMounted(() => {
   }, 20_000)
 })
 onBeforeUnmount(() => {
+  loadSequence++
+  resetProbes()
   window.clearInterval(timer)
   window.clearInterval(ticker)
 })
-watch(() => props.id, load)
+watch(() => props.id, () => {
+  data.value = null
+  compare.value = null
+  error.value = ''
+  resetProbes()
+  load()
+})
 
 const c = computed(() => data.value)
 const status = computed(() => (c.value ? channelStatus(c.value) : { text: '', tone: 'neutral' as Tone }))
@@ -101,12 +115,13 @@ async function afterSave(next: Channel): Promise<void> {
     openChannel(next.id)
     return
   }
+  resetProbes()
   merge(next)
   load()
 }
 
 async function patch(body: Schemas['ChannelUpdateRequest'], okText: string): Promise<void> {
-  if (!data.value) return
+  if (!data.value || busy.value) return
   busy.value = Object.keys(body)[0]
   try {
     const res = await api.patch<Channel>(`/channels/${enc(props.id)}`, body, { ifMatch: data.value.revision })
@@ -182,7 +197,8 @@ const otherModelStats = computed(() => {
   const reals = new Set((c.value?.models || []).map((m) => m.real))
   return (c.value?.modelStats || []).filter((m) => !reals.has(m.finalModel))
 })
-const hasFaults = computed(() => (c.value?.runtimeModels || []).some((m) => m.cooldownKind || m.errorCount))
+const hasFaults = computed(() => Boolean(c.value?.cooldownCount || c.value?.permanentCooldownCount ||
+  c.value?.runtimeModels.some((m) => m.cooldownKind || m.errorCount)))
 
 function remaining(until: string | null | undefined): string {
   if (!until) return ''
@@ -194,8 +210,9 @@ type RuntimeModel = ChannelDetailData['runtimeModels'][number]
 function modelProblem(m: RuntimeModel): { text: string; tone: Tone } | null {
   if (m.cooldownKind === 'permanent') return { text: '永久冷却', tone: 'red' }
   if (m.cooldownKind === 'quota') return { text: '额度冷却', tone: 'orange' }
-  if (m.cooldownKind === 'temporary') return { text: `冷却中${remaining(m.cooldownUntil)}`, tone: 'orange' }
-  if (m.recentRequests > 0 && m.recentSuccessRate != null && m.recentSuccessRate < 95) return { text: `近期成功 ${pctValue(m.recentSuccessRate)}`, tone: rateTone(m.recentSuccessRate) }
+  if (m.cooldownKind === 'temporary') return { text: '冷却中', tone: 'orange' }
+  if (m.errorCount) return { text: '连续失败 ' + m.errorCount + ' 次', tone: 'red' }
+  if (m.recentRequests > 0 && m.recentSuccessRate != null && m.recentSuccessRate < 95) return { text: `近期成功 ${pctValue(m.recentSuccessRate)}`, tone: m.recentSuccessRate < 50 ? 'red' : 'orange' }
   return null
 }
 function modelMeta(m: RuntimeModel): string {
@@ -212,23 +229,71 @@ const sortedModels = computed(() =>
 )
 const provider = computed(() => (c.value ? channelProvider(c.value.id, c.value.providerId) : ''))
 
-// ---- diagnostic probes, run from the model rows (connectivity only; cooldowns stay as they are) ----
+async function toggleModel(m: RuntimeModel, enabled: boolean): Promise<void> {
+  if (busy.value || m.globallyDisabled) return
+  const id = props.id
+  if (!enabled) {
+    const ok = await confirmAction({
+      title: '停用 ' + m.alias + '？',
+      detail: '仅停用当前渠道的这个模型，其他来源不受影响。',
+      confirmText: '停用此来源',
+      danger: true,
+    })
+    if (!ok) return
+  }
+  if (id !== props.id || busy.value) return
+  busy.value = 'model:' + m.real
+  try {
+    // The model center may resolve the same upstream model under a different canonical name.
+    const { items } = await fetchAll<ModelData>('/models', { sourceType: 'api', sourceId: id, text: m.real })
+    if (id !== props.id) return
+    const model = items.find((item) => item.editable && item.identity.type !== 'video' && item.sources?.some((src) =>
+      src.type === 'api' && src.id === id && src.outboundModel === m.real))
+    if (!model?.revision) {
+      toast('未找到可编辑的模型来源，请在模型中心检查', 'warning')
+      return
+    }
+    await api.patch('/models/actions/state', {
+      scope: { type: 'api', id },
+      selection: { mode: 'ids', modelIds: [model.modelId] },
+      target: { enabled },
+    } satisfies Schemas['ModelStateRequest'], { ifMatch: model.revision })
+    modelStore.loadedAt = 0
+    notifyChannelsChanged()
+    toast(enabled ? '已启用此来源' : '已停用此来源', 'success')
+  } catch (err) {
+    toast(errorTitle(err), 'error', errorDetail(err), 7000)
+  } finally {
+    if (id === props.id) await load()
+    busy.value = ''
+  }
+}
+
+// Diagnostics run only after the user explicitly chooses a model or the batch action.
 interface ProbeState {
   status: 'running' | 'ok' | 'fail'
   ms?: number
   reason?: string
   note?: string
 }
-const probes = reactive<Record<string, ProbeState>>({})
+const probes = reactive<Record<string, ProbeState>>(Object.create(null))
 const probingAll = ref(false)
+let probeSequence = 0
+function resetProbes(): void {
+  probeSequence++
+  probingAll.value = false
+  for (const key of Object.keys(probes)) delete probes[key]
+}
 const probing = computed(() => probingAll.value || Object.values(probes).some((x) => x.status === 'running'))
 const probeSummary = computed(() => {
   const vals = Object.values(probes)
   return { ok: vals.filter((x) => x.status === 'ok').length, fail: vals.filter((x) => x.status === 'fail').length }
 })
 async function probe(model: string): Promise<void> {
+  const sequence = probeSequence
   probes[model] = { status: 'running' }
   const out = await runOperation<ProbeResult>(() => api.post<Operation>(`/channels/${enc(props.id)}/diagnostic-probes`, { model }))
+  if (sequence !== probeSequence) return
   if (!out.ok) probes[model] = { status: 'fail', reason: out.error }
   else if (out.result?.ok) {
     const note = out.result.permanent_cooldown_cleared ? '已自动解除永久冷却' : out.result.cooldown_cleared ? '已自动清除冷却与失败计数' : undefined
@@ -237,11 +302,15 @@ async function probe(model: string): Promise<void> {
   } else probes[model] = { status: 'fail', ms: out.result?.elapsed_ms, reason: out.result?.reason || '未知错误' }
 }
 async function probeAll(): Promise<void> {
+  const sequence = probeSequence
   probingAll.value = true
   try {
-    for (const m of c.value?.runtimeModels || []) await probe(m.real)
+    for (const m of c.value?.runtimeModels || []) {
+      if (sequence !== probeSequence) break
+      await probe(m.real)
+    }
   } finally {
-    probingAll.value = false
+    if (sequence === probeSequence) probingAll.value = false
   }
 }
 
@@ -315,36 +384,65 @@ async function remove(): Promise<void> {
             <p class="state" role="status" aria-live="polite">
               <StatusDot :tone="dotTone(status.tone)" />
               <span :class="`t-${status.tone}`">{{ status.text }}</span>
-              <span class="faint">·</span>
-              <ProtocolTag :protocol="c.protocol" />
-              <span class="faint">· {{ c.modelCount }} 个模型</span>
+              <span class="faint">· {{ providerInfo }}</span>
             </p>
           </div>
-          <div class="hero-actions" aria-label="渠道快捷操作">
-            <Btn v-if="c.providerUsage.supported" icon size="sm" variant="ghost" :loading="busy === 'usage'" title="刷新额度" aria-label="刷新额度" @click="refreshUsage"><RefreshCw /></Btn>
-          </div>
+          <Switch :model-value="c.enabled" :loading="busy === 'enabled'" :disabled="!!busy" label="启用渠道" @update:model-value="patch({ enabled: $event }, $event ? '已启用' : '已停用')" />
         </div>
         <div class="quick-actions" aria-label="常用操作">
-          <div class="quick-toggle">
-            <span>启用渠道</span>
-            <Switch :model-value="c.enabled" :loading="busy === 'enabled'" label="启用渠道" @update:model-value="patch({ enabled: $event }, $event ? '已启用' : '已停用')" />
-          </div>
-          <Btn size="sm" variant="secondary" @click="editOpen = true"><Pencil /> 编辑连接</Btn>
-          <Btn size="sm" variant="secondary" @click="modelsOpen = true"><Layers /> 管理模型</Btn>
-          <Btn size="sm" variant="primary" :loading="probingAll" :disabled="probing && !probingAll" title="逐个测试连通性，不会修改冷却状态" @click="probeAll"><Play /> 测活探测</Btn>
+          <Btn size="sm" @click="editOpen = true"><Pencil /> 编辑连接</Btn>
+          <Btn v-if="c.providerUsage.supported" size="sm" :loading="busy === 'usage'" :disabled="!!busy" @click="refreshUsage"><RefreshCw /> 刷新额度</Btn>
         </div>
+        <UsageBlock :usage="c.providerUsage" :month="monthUsage" />
       </section>
 
-      <!-- 设置: everything switched or typed in place -->
-      <DetailSection title="设置">
-        <div class="settings">
-          <SettingRow title="最大并发" hint="同时处理的请求上限，0 表示使用默认值">
-            <span @keydown.enter="saveConcurrency"><NumberInput v-model="ccDraft" :min="0" :max="10000" integer width="92px" /></span>
-            <Btn v-if="ccDirty" size="sm" variant="primary" :loading="busy === 'maxConcurrent'" @click="saveConcurrency">保存</Btn>
-          </SettingRow>
-        </div>
-        <Disclosure title="高级兼容与转发" :summary="compatSummary" :count="5 + (c.protocol === 'anthropic' || c.ccMimicry ? 1 : 0)">
+      <DetailSection title="模型" :note="String(c.modelCount)">
+        <template #actions>
+          <Btn size="sm" @click="modelsOpen = true"><Layers /> 管理模型</Btn>
+          <Btn v-if="hasFaults" size="sm" class="clear" :disabled="!!busy" :loading="busy === 'errors'" @click="clearErrors"><Eraser /> 清除模型故障</Btn>
+        </template>
+        <ModelList>
+          <ModelListRow v-for="m in sortedModels" :id="m.alias" :key="m.real" :off="m.disabled || m.globallyDisabled">
+            <template #badges>
+              <Badge v-if="m.globallyDisabled" tone="neutral">全局停用</Badge>
+              <Badge v-else-if="m.disabled" tone="neutral">本渠道停用</Badge>
+              <Badge v-if="modelProblem(m)" :tone="modelProblem(m)!.tone">{{ modelProblem(m)!.text }}</Badge>
+            </template>
+            <template #side>
+              <Switch :model-value="!m.disabled && !m.globallyDisabled" :disabled="!!busy || m.globallyDisabled" :loading="busy === 'model:' + m.real" :label="'启用模型 ' + m.alias" @update:model-value="toggleModel(m, $event)" />
+            </template>
+          </ModelListRow>
+        </ModelList>
+        <Disclosure v-if="sortedModels.length" title="模型探测" :default-open="false">
+          <div class="probe-actions">
+            <span class="small">探测会发起真实调用，成功后可能解除冷却。</span>
+            <Btn size="sm" :loading="probingAll" :disabled="probing" @click="probeAll"><Play /> 探测全部</Btn>
+          </div>
+          <p v-if="probeSummary.ok || probeSummary.fail" class="small" role="status">通过 {{ probeSummary.ok }} · 失败 {{ probeSummary.fail }}</p>
+          <div v-for="m in sortedModels" :key="m.real" class="model-detail">
+            <div class="probe-actions">
+              <span class="mono">{{ m.alias }}</span>
+              <span v-if="probes[m.real]" class="probe" :class="probes[m.real].status">
+                <LoaderCircle v-if="probes[m.real].status === 'running'" class="spin" />
+                <CircleCheck v-else-if="probes[m.real].status === 'ok'" />
+                <CircleX v-else />
+                <span v-if="probes[m.real].ms != null" class="mono">{{ probes[m.real].ms }}ms</span>
+              </span>
+              <Btn size="sm" :disabled="probing" :aria-label="'探测 ' + m.alias" @click="probe(m.real)"><FlaskConical /> 探测</Btn>
+            </div>
+            <p v-if="probes[m.real]?.reason" class="sub c-red">{{ probes[m.real].reason }}</p>
+            <p v-if="probes[m.real]?.note" class="sub c-green">{{ probes[m.real].note }}</p>
+          </div>
+        </Disclosure>
+      </DetailSection>
+
+      <Disclosure :key="c.id" title="高级与维护" :default-open="false">
+        <div class="advanced">
           <div class="settings">
+            <SettingRow title="最大并发" hint="同时处理的请求上限，0 表示使用默认值">
+              <span @keydown.enter="saveConcurrency"><NumberInput v-model="ccDraft" :min="0" :max="10000" integer width="92px" /></span>
+              <Btn v-if="ccDirty" size="sm" variant="primary" :loading="busy === 'maxConcurrent'" @click="saveConcurrency">保存</Btn>
+            </SettingRow>
             <SettingRow title="出口代理" :hint="route.hint">
               <Select :model-value="route.value" :options="route.options" :disabled="!route.ready || route.saving" width="172px" @update:model-value="route.set" />
             </SettingRow>
@@ -361,57 +459,18 @@ async function remove(): Promise<void> {
               <Btn size="sm" @click="compatOpen = true"><SlidersHorizontal /> 设置…</Btn>
             </SettingRow>
           </div>
-        </Disclosure>
-      </DetailSection>
-
-      <!-- 连接 -->
-      <Disclosure title="连接信息" :summary="providerInfo" :count="connection.length">
-        <div class="disclosure-action">
-          <Btn size="sm" variant="ghost" @click="editOpen = true"><Pencil /> 编辑连接</Btn>
-        </div>
-        <KeyValue :items="connection" />
-      </Disclosure>
-
-      <!-- 额度 -->
-      <DetailSection v-if="c.providerUsage.supported" title="额度" note="上游账户">
-        <template #actions>
-          <Btn size="sm" variant="ghost" :loading="busy === 'usage'" @click="refreshUsage"><RefreshCw /> 刷新额度</Btn>
-        </template>
-        <div class="panel"><UsageBlock :usage="c.providerUsage" /></div>
-      </DetailSection>
-
-      <!-- 本月用量 -->
-      <DetailSection title="本月用量" :note="compare?.previousComplete ? '右上角对比上月同期' : ''">
-        <UsageTiles v-if="tiles.length" :tiles="tiles" />
-        <p v-else class="faint small">本月还没有经过这个渠道的请求。</p>
-      </DetailSection>
-
-      <!-- 模型: list, test and fault clearing in one place -->
-      <DetailSection title="模型" :note="probeSummary.ok || probeSummary.fail ? `${c.modelCount} 个 · 测试通过 ${probeSummary.ok} · 失败 ${probeSummary.fail}` : `${c.modelCount} 个`">
-        <template #actions>
-          <Btn v-if="hasFaults" size="sm" variant="ghost" :loading="busy === 'errors'" @click="clearErrors"><Eraser /> 清除模型故障</Btn>
-        </template>
-        <ModelList>
-          <ModelListRow v-for="m in sortedModels" :id="m.alias" :key="m.real" :off="m.disabled || m.globallyDisabled" :meta="modelMeta(m)">
-            <template #badges>
-              <Badge v-if="m.globallyDisabled" tone="neutral" title="模型中心已全局停用这个模型">全局停用</Badge>
-              <Badge v-else-if="m.disabled" tone="neutral" title="模型中心里对这个渠道停用了这个模型">本渠道停用</Badge>
-              <Badge v-if="modelProblem(m)" :tone="modelProblem(m)!.tone">{{ modelProblem(m)!.text }}</Badge>
-              <span v-if="probes[m.real]" class="probe" :class="probes[m.real].status">
-                <LoaderCircle v-if="probes[m.real].status === 'running'" class="spin" />
-                <CircleCheck v-else-if="probes[m.real].status === 'ok'" />
-                <CircleX v-else />
-                <span v-if="probes[m.real].ms != null" class="mono">{{ probes[m.real].ms }}ms</span>
-              </span>
-            </template>
+          <h3>连接明细</h3>
+          <KeyValue :items="connection" />
+          <h3>本月统计与冷却</h3>
+          <UsageTiles v-if="tiles.length" :tiles="tiles" />
+          <div v-for="m in sortedModels" :key="m.real" class="model-detail">
+            <button type="button" class="inline-link mono" @click="openModel(m.alias)">{{ m.alias }}</button>
             <p v-if="m.real !== m.alias" class="sub mono">上游名 {{ m.real }}</p>
-            <p v-if="probes[m.real]?.reason" class="sub c-red">{{ probes[m.real].reason }}</p>
-            <p v-if="probes[m.real]?.note" class="sub c-green">{{ probes[m.real].note }}</p>
-            <div v-if="m.cooldownKind === 'quota'" class="quota">
-              <p>原因：周/月额度已用尽</p>
-              <p v-if="m.cooldownUntil">恢复：{{ dateTime(m.cooldownUntil) }}（{{ remaining(m.cooldownUntil).replace(' · ', '') }}）</p>
-              <p>调度：恢复前自动跳过本渠道这个模型</p>
-            </div>
+            <p v-if="modelMeta(m)" class="sub">{{ modelMeta(m) }}</p>
+            <p v-if="m.cooldownKind" class="quota">
+              {{ modelProblem(m)?.text }}<template v-if="m.cooldownUntil"> · {{ dateTime(m.cooldownUntil) }} 恢复{{ remaining(m.cooldownUntil) }}</template>
+              <template v-if="m.cooldownKind === 'quota'"> · 额度恢复前自动跳过这个模型</template>
+            </p>
             <p class="sub">
               <template v-if="statsByModel[m.real]">本月 {{ integer(statsByModel[m.real].total) }} 次 · {{ localUsageLine(statsByModel[m.real]) }}</template>
               <template v-else>本月暂无调用</template>
@@ -420,33 +479,26 @@ async function remove(): Promise<void> {
               近期 {{ integer(m.totalRequests) }} 次 · 连接 {{ ms(m.averageConnectMilliseconds) }} · 首字 {{ ms(m.averageFirstByteMilliseconds) }}<template v-if="m.score != null"> · 评分 {{ m.score.toFixed(2) }}</template>
               <template v-if="m.errorCount"> · <span class="c-orange">连续失败 {{ m.errorCount }}</span></template>
             </p>
-            <template #side>
-              <Btn icon size="sm" variant="ghost" :disabled="probing" :title="`测试 ${m.alias} 的连通性`" @click="probe(m.real)"><FlaskConical /></Btn>
-            </template>
-          </ModelListRow>
-        </ModelList>
-        <p v-if="otherModelStats.length" class="faint small">
-          本月还有 {{ otherModelStats.length }} 个已不在列表中的模型产生过调用：
-          <button v-for="m in otherModelStats" :key="m.finalModel" type="button" class="inline-link mono" @click="openModel(m.finalModel)">{{ m.finalModel }}</button>
-        </p>
-      </DetailSection>
-
-      <!-- 维护 -->
-      <Disclosure title="维护与清理" :summary="`${c.affinityCount} 个会话已绑定`" :count="Number(c.affinityCount || 0) + Number(c.clientAffinityCount || 0)">
-        <p class="small">亲和绑定：{{ c.affinityCount }} 个会话<template v-if="c.clientAffinityCount"> · 客户端 {{ c.clientAffinityCount }} 个</template></p>
-        <div class="maint">
-          <Btn size="sm" :loading="busy === 'affinity'" title="让已绑定到这个渠道的会话重新选择渠道" @click="clearAffinity"><Link2Off /> 清除亲和绑定</Btn>
-          <Btn size="sm" variant="ghost" @click="goLogs({ channel: id })"><ListFilter /> 查看相关请求</Btn>
+          </div>
+          <p v-if="otherModelStats.length" class="faint small">
+            本月还有 {{ otherModelStats.length }} 个已不在列表中的模型产生过调用：
+            <button v-for="m in otherModelStats" :key="m.finalModel" type="button" class="inline-link mono" @click="openModel(m.finalModel)">{{ m.finalModel }}</button>
+          </p>
+          <h3>维护</h3>
+          <p class="small">亲和绑定：{{ c.affinityCount }} 个会话<template v-if="c.clientAffinityCount"> · 客户端 {{ c.clientAffinityCount }} 个</template></p>
+          <div class="maint">
+            <Btn size="sm" :loading="busy === 'affinity'" title="让已绑定到这个渠道的会话重新选择渠道" @click="clearAffinity"><Link2Off /> 清除亲和绑定</Btn>
+            <Btn size="sm" variant="ghost" @click="goLogs({ channel: id })"><ListFilter /> 查看相关请求</Btn>
+          </div>
+          <section class="danger">
+            <div>
+              <p>删除渠道</p>
+              <p class="faint small">同时清理这个渠道的冷却与亲和记录，并从负载均衡队列中移除，无法撤销。</p>
+            </div>
+            <Btn size="sm" variant="danger" :loading="busy === 'delete'" @click="remove"><Trash2 /> 删除渠道</Btn>
+          </section>
         </div>
       </Disclosure>
-
-      <section class="danger">
-        <div>
-          <p>删除渠道</p>
-          <p class="faint small">同时清理这个渠道的冷却与亲和记录，并从负载均衡队列中移除，无法撤销。</p>
-        </div>
-        <Btn size="sm" variant="danger" :loading="busy === 'delete'" @click="remove"><Trash2 /> 删除渠道</Btn>
-      </section>
 
       <ChannelEditModal :open="editOpen" :channel="c" @close="editOpen = false" @saved="afterSave" />
       <ChannelModelsModal :open="modelsOpen" :channel="c" @close="modelsOpen = false" @saved="afterSave" />
@@ -461,7 +513,12 @@ async function remove(): Promise<void> {
   padding: 18px 18px 32px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
+  overflow-wrap: anywhere;
+  --text-3: var(--text-2);
+  --red: var(--text-red);
+  --orange: var(--text-orange);
+  --green: var(--text-green);
   min-width: 0;
 }
 .hero {
@@ -471,51 +528,38 @@ async function remove(): Promise<void> {
   padding: 18px 18px 16px;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-raised) 72%, white 28%), color-mix(in srgb, var(--glass-bg) 94%, var(--accent-soft)));
+  background: linear-gradient(145deg, var(--surface-raised), color-mix(in srgb, var(--glass-bg) 94%, var(--accent-soft)));
   box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
-.d :deep(.ds) {
-  gap: 0;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--glass-bg-strong) 78%, var(--accent-soft)), var(--glass-bg));
-  box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  overflow: hidden;
+.d :deep(.ds > header .a) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
-.d :deep(.ds > header) {
-  min-height: 48px;
-  padding: 15px 18px 9px;
-  border-bottom: 0.5px solid var(--hairline);
+.d :deep(.ds > header .t) { flex-shrink: 0; }
+.d :deep(.model-list .meta) { display: none; }
+.d :deep(.model-list .off .main) { opacity: 1; }
+.d :deep(.badge) { --badge-fg: color-mix(in srgb, var(--tone) 60%, var(--text)); }
+.d :deep(.sr) { flex-wrap: wrap; }
+.d :deep(.sr-txt) { flex: 1 1 125px; }
+.d :deep(.sr-ctl) { margin-left: auto; }
+.clear { color: var(--text-red); background: var(--surface-solid); }
+.advanced { display: flex; flex-direction: column; gap: 12px; }
+.advanced h3 { margin-top: 6px; font-size: 13px; }
+.model-detail {
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+  font-size: 12px;
 }
-.d :deep(.ds > header .t) {
-  font-size: 13px;
-  letter-spacing: 0.01em;
-}
-.d :deep(.ds > header .n) {
-  font-size: 11.5px;
-}
-.d :deep(.ds > :not(header)) {
-  margin-inline: 18px;
-}
-.d :deep(.ds > .settings),
-.d :deep(.ds > .panel),
-.d :deep(.ds > .maint),
-.d :deep(.ds > .small),
-.d :deep(.ds > .faint),
-.d :deep(.ds > .model-list) {
-  margin-bottom: 14px;
-}
-.d :deep(.ds > .settings:last-child),
-.d :deep(.ds > .panel:last-child),
-.d :deep(.ds > .maint:last-child),
-.d :deep(.ds > .small:last-child),
-.d :deep(.ds > .faint:last-child),
-.d :deep(.ds > .model-list:last-child) {
-  margin-bottom: 16px;
+.model-detail .sub { font-size: 12px; color: var(--text-2); }
+.probe-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 .top {
   display: flex;
@@ -523,32 +567,12 @@ async function remove(): Promise<void> {
   gap: 12px;
   min-width: 0;
 }
-.hero-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  margin-left: auto;
-}
 .quick-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding-top: 2px;
-}
-.quick-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 28px;
-  padding: 0 10px;
-  border: 0.5px solid var(--hairline);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--fill-2) 76%, transparent);
-  color: var(--text-2);
-  font-size: 12px;
-  font-weight: 550;
 }
 .titles {
   flex: 1;
@@ -573,26 +597,15 @@ async function remove(): Promise<void> {
 .state .faint {
   font-weight: 400;
 }
-.t-green { color: var(--green); }
-.t-yellow { color: var(--yellow); }
-.t-orange { color: var(--orange); }
-.t-red { color: var(--red); }
+.t-green { color: var(--text-green); }
+.t-yellow { color: var(--text-orange); }
+.t-orange { color: var(--text-orange); }
+.t-red { color: var(--text-red); }
 .t-neutral { color: var(--text-2); }
 .maint {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.disclosure-action {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 10px;
-}
-.panel {
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--fill-3) 82%, transparent);
-  box-shadow: inset 0 0 0 0.5px var(--hairline), inset 0 1px 0 color-mix(in srgb, white 45%, transparent);
 }
 .d :deep(.kv .item) {
   min-width: 0;
@@ -612,11 +625,11 @@ async function remove(): Promise<void> {
   padding: 6px 8px;
   border-radius: 6px;
   font-size: 11.5px;
-  color: var(--orange);
+  color: var(--text-orange);
   background: color-mix(in srgb, var(--orange) 10%, transparent);
 }
 .inline-link {
-  margin-left: 6px;
+  margin-right: 6px;
   font-size: 11.5px;
   text-decoration: underline dotted;
 }
@@ -633,7 +646,7 @@ async function remove(): Promise<void> {
 .err svg {
   width: 16px;
   height: 16px;
-  color: var(--orange);
+  color: var(--text-orange);
   flex-shrink: 0;
 }
 .sk {
@@ -648,6 +661,14 @@ async function remove(): Promise<void> {
   background: color-mix(in srgb, var(--fill-3) 84%, transparent);
   box-shadow: inset 0 0 0 0.5px var(--hairline), inset 0 1px 0 color-mix(in srgb, white 42%, transparent);
   overflow: hidden;
+}
+.danger :deep(.v-danger),
+.danger :deep(.v-danger:hover:not(:disabled)) {
+  color: color-mix(in srgb, var(--text-red) 65%, var(--text));
+  background: var(--surface-solid);
+}
+.danger :deep(.v-danger:hover:not(:disabled)) {
+  background: color-mix(in srgb, var(--text-red) 8%, var(--surface-solid));
 }
 .danger {
   display: flex;
@@ -671,10 +692,10 @@ async function remove(): Promise<void> {
   height: 14px;
 }
 .probe.ok {
-  color: var(--green);
+  color: var(--text-green);
 }
 .probe.fail {
-  color: var(--red);
+  color: var(--text-red);
 }
 .probe.running {
   color: var(--accent);
@@ -693,9 +714,12 @@ async function remove(): Promise<void> {
   .top {
     align-items: flex-start;
   }
-  .hero-actions {
-    margin-top: -2px;
-  }
+  .d { padding-inline: 12px; }
+  .d :deep(.ds) { padding-inline: 10px; }
+  .d :deep(.cells) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .d :deep(.cells > div) { grid-column: auto !important; }
+  .d :deep(.cells .ck span) { white-space: normal; }
+  .danger { flex-wrap: wrap; }
   .state {
     row-gap: 4px;
   }

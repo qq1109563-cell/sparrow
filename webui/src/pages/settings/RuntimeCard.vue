@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Activity, RefreshCw, Snowflake, TriangleAlert } from '@lucide/vue'
+import { RefreshCw, Snowflake, TriangleAlert } from '@lucide/vue'
 import { api, type Schemas } from '@/api/client'
 import { refreshCatalog } from '@/stores/catalog'
 import { errorTitle } from '@/utils/errors'
 import { dateTime, humanSeconds, relative } from '@/utils/format'
 import { useNow } from '@/composables/useNow'
 import { pauseReason, pauseTiming, pauseTitle, pauseTone } from '@/utils/oauthPause'
-import Card from '@/components/ui/Card.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
 import Empty from '@/components/ui/Empty.vue'
@@ -22,11 +22,11 @@ const COOLDOWN_PAGE_SIZE = 200
 const COOLDOWN_MAX_PAGES = 10
 
 const JOB: Record<string, { label: string; hint: string }> = {
-  walCheckpoint: { label: '日志库整理', hint: '定期把日志数据库的写入合并落盘' },
+  walCheckpoint: { label: '日志库整理', hint: '定期整理日志数据库' },
   pendingCleanup: { label: '清理未完成请求', hint: '清理异常中断后遗留的“进行中”记录' },
-  affinityCleanup: { label: '会话亲和清理', hint: '清除已过期的会话与渠道绑定' },
+  affinityCleanup: { label: '清理过期会话', hint: '清除已过期的会话与渠道绑定' },
   oauthRefresh: { label: 'OAuth 授权续期', hint: '在授权过期前自动刷新令牌' },
-  quotaMonitor: { label: 'OAuth 额度监控', hint: '定时读取账号用量并按阈值暂停 / 恢复' },
+  quotaMonitor: { label: 'OAuth 额度监控', hint: '定时检查用量，自动暂停或恢复账号' },
   oauthModelSync: { label: 'OAuth 模型同步', hint: '同步各账号可用的模型列表' },
   cooldownProbe: { label: '冷却恢复探测', hint: '定时探测冷却中的渠道是否已恢复' },
   providerUsage: { label: '供应商用量刷新', hint: '刷新各供应商的额度与用量信息' },
@@ -74,8 +74,18 @@ const cooldownGroups = computed<CooldownGroup[]>(() => {
 const cdTotal = ref(0)
 const cdTruncated = ref(false)
 const loading = ref(true)
+const ready = ref(false)
 const jobsError = ref('')
 const cdError = ref('')
+const failed = computed(() => jobs.value.some(job => job.status === 'failed' || job.error))
+const channelCount = computed(() => new Set(cooldowns.value.map(item => item.channelId)).size)
+const attention = computed(() => Boolean(jobsError.value || cdError.value || failed.value || channelCount.value || cdTruncated.value))
+const summary = computed(() => {
+  if (!ready.value) return '后台运行状态（检查中）'
+  const status = jobsError.value ? '任务读取失败' : failed.value ? '任务异常' : cdError.value ? '读取不完整' : '正常'
+  const count = (cdTruncated.value ? '至少 ' : '') + channelCount.value + ' 渠道冷却'
+  return '后台运行状态（' + status + ' · ' + (cdError.value ? '冷却状态未知' : count) + '）'
+})
 let loadSeq = 0
 
 async function loadCooldowns(seq: number): Promise<{ data: Cooldown[]; total: number; truncated: boolean }> {
@@ -127,6 +137,7 @@ async function load(): Promise<void> {
     cdTruncated.value = false
     cdError.value = errorTitle(c.reason)
   }
+  ready.value = true
   loading.value = false
 }
 
@@ -146,12 +157,11 @@ function jobName(id: string): string {
 </script>
 
 <template>
-  <Card title="运行状态" subtitle="后台任务的运行记录（服务重启后清空）与当前处于冷却中的渠道，每 30 秒自动刷新。">
-    <template #icon><Activity /></template>
-    <template #actions>
+  <Disclosure :title="summary" class="runtime" :class="{ attention }" :default-open="false">
+    <div class="refresh">
+      <span>每 30 秒刷新，服务重启后清空任务记录。</span>
       <Btn size="sm" variant="ghost" :loading="loading" @click="load"><RefreshCw /> 刷新</Btn>
-    </template>
-
+    </div>
     <h4 class="sub">后台任务</h4>
     <p v-if="jobsError" class="err"><TriangleAlert /> {{ jobsError }}</p>
     <div v-else-if="loading && !jobs.length" class="sk"><Skeleton v-for="i in 4" :key="i" h="30px" /></div>
@@ -174,12 +184,12 @@ function jobName(id: string): string {
       </div>
     </div>
 
-    <h4 class="sub"><Snowflake /> 冷却中的渠道 <span v-if="cdTotal" class="cnt">{{ cdTotal }}</span></h4>
+    <h4 class="sub"><Snowflake /> 冷却记录 <span v-if="cdTotal" class="cnt">{{ cdTotal }}</span></h4>
     <p v-if="cdError" class="err"><TriangleAlert /> {{ cdError }}</p>
     <template v-else>
       <p v-if="cdTruncated" class="err"><TriangleAlert /> 已显示前 {{ cooldowns.length }}<template v-if="cdTotal > cooldowns.length"> / 共 {{ cdTotal }}</template> 条，剩余渠道未加载。</p>
       <div v-if="loading && !cooldowns.length" class="sk"><Skeleton v-for="i in 2" :key="i" h="30px" /></div>
-      <Empty v-else-if="!cooldowns.length" title="没有渠道在冷却" detail="渠道连续失败时会按「错误冷却」阶梯暂停，出现时会列在这里。" />
+      <Empty v-else-if="!cooldowns.length" title="没有渠道在冷却" detail="渠道连续失败后会自动暂停，相关记录会显示在这里。" />
       <div v-else class="cooldown-groups">
         <section v-for="group in cooldownGroups" :key="group.key" class="cd-group">
           <h5 class="cd-group-title">{{ group.title }} <span>{{ group.items.length }}</span></h5>
@@ -209,10 +219,16 @@ function jobName(id: string): string {
         </section>
       </div>
     </template>
-  </Card>
+  </Disclosure>
 </template>
 
 <style scoped>
+.runtime { container-type:inline-size; }
+.attention { border-color:var(--orange); }
+.attention :deep(.trigger) { background:color-mix(in srgb,var(--orange) 12%,var(--surface-solid)); color:var(--text); }
+.attention :deep(.heading)::before { content:''; width:9px; height:9px; border-radius:50%; background:var(--orange); }
+.refresh { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; font-size:12px; color:var(--text-2); }
+
 .sub {
   display: flex;
   align-items: center;
@@ -240,7 +256,7 @@ function jobName(id: string): string {
   padding: 0 6px;
   border-radius: 999px;
   font-size: 11px;
-  color: var(--orange);
+  color: var(--text);
   background: color-mix(in srgb, var(--orange) 14%, transparent);
 }
 .tbl {

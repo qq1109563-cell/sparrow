@@ -83,6 +83,7 @@ const q = ref('')
 const expanded = ref<string | null>(null)
 const LIMIT = 20
 const showAll = ref(false)
+const secondaryOpen = ref(false)
 
 watch(
   () => props.focus,
@@ -172,9 +173,10 @@ function viewLogs(r: Row): void {
     <template #actions>
       <Segmented v-model="view" size="sm" :options="RANK_VIEWS" />
       <SearchField v-model="q" :placeholder="`筛选${VIEW_NAME[view]}`" width="min(200px, 100%)" />
+      <Btn size="sm" variant="ghost" :aria-expanded="secondaryOpen" @click="secondaryOpen = !secondaryOpen">{{ secondaryOpen ? '收起 Token / 缓存' : '显示 Token / 缓存' }}</Btn>
     </template>
     <p v-if="error" class="state">{{ error }}</p>
-    <div v-else class="table" :class="`d-${dim}`">
+    <div v-else class="table" :class="[`d-${dim}`, { 'secondary-open': secondaryOpen }]">
       <div class="head">
         <button type="button" class="c-name" :class="{ on: sortKey === 'name' }" @click="sortBy('name')">
           {{ VIEW_NAME[view] }}
@@ -262,6 +264,11 @@ function viewLogs(r: Row): void {
   overflow: hidden;
   background: color-mix(in srgb, var(--surface-sunken) 44%, transparent);
 }
+.table:not(.secondary-open) .c-input,
+.table:not(.secondary-open) .c-output,
+.table:not(.secondary-open) .c-cacheShare,
+.table:not(.secondary-open) .c-cacheRead,
+.table:not(.secondary-open) .c-cacheWrite { display: none; }
 .head,
 .row {
   display: grid;

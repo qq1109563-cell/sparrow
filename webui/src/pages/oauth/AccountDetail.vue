@@ -17,6 +17,10 @@ import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
 import { useProxyRoute } from '@/composables/useProxyRoute'
 import DetailSection from '@/components/DetailSection.vue'
+import Meter from '@/components/ui/Meter.vue'
+import OutcomeStrip from '@/components/ui/OutcomeStrip.vue'
+import type { OutcomeItem } from '@/utils/outcomes'
+import { primaryQuota } from './AccountCard.vue'
 import AccountModels from './AccountModels.vue'
 import AddAccountModal from './AddAccountModal.vue'
 import ClaudeResetModal from './ClaudeResetModal.vue'
@@ -42,7 +46,7 @@ import { errorTitle } from '@/utils/errors'
 type ResetResult = Schemas['OAuthQuotaResetData']
 type Mutation = Schemas['OAuthMutationData']
 
-const props = defineProps<{ id: string }>()
+const props = defineProps<{ id: string; priority?: number; outcome?: OutcomeItem; outcomeFrom?: string }>()
 
 const data = ref<AccountDetail | null>(null)
 const error = ref('')
@@ -135,7 +139,11 @@ const claudeResetCount = computed(() => {
 const quotaSections = computed(() =>
   sections.value
     .filter((x) => x.id !== 'claudeReset')
-    .map((x) => (provider.value === 'openai' && x.id === 'credits' ? { ...x, items: x.items.filter((i) => i.label !== '官方重置卡') } : x))
+    .map((x) => ({
+      ...x,
+      items: x.items.filter((i) => i.label !== '资源包' && i.label !== '官方重置卡')
+        .map(i => i.usedPercent == null && i.remainingPercent != null ? { ...i, usedPercent: 100 - i.remainingPercent } : i),
+    }))
     .filter((x) => x.items.length),
 )
 function resetLine(it: UsageItem): string {
@@ -149,7 +157,15 @@ const poolGates = computed(() => restrictions.value.filter(f => f.scope === 'poo
 const runtimeRows = computed(() => (data.value?.runtimeErrors || []).flatMap(e => e.modelId && e.restriction ? [{ entry: e, fact: e.restriction }] : []))
 const accountDiagnostic = computed(() => data.value?.runtimeErrors?.find(e => e.restriction?.scope === 'account')?.message)
 const canClearModels = computed(() => runtimeRows.value.some(({ entry }) => entry.kind !== 'quotaPause' && entry.kind !== 'quotaPauseHidden'))
-const advancedCount = computed(() => 4 + (poolGates.value.length || runtimeRows.value.length ? 1 : 0) + (provider.value === 'zhipu' || provider.value === 'workbuddy' ? 1 : 0))
+const quota = computed(() => primaryQuota(quotaSections.value))
+const fetchedAt = computed(() => data.value?.usageFetchedAt || acc.value?.card?.usageFetchedAt)
+const restrictedCount = computed(() => new Set(runtimeRows.value.map(({ entry }) => entry.modelId)).size)
+const availableModels = computed(() => {
+  const a = acc.value
+  if (!a?.available || agChannelDisabled.value || accountGates.value.length) return 0
+  const limited = poolGates.value.reduce((sum, gate) => sum + (gate.modelCount || 0), 0)
+  return Math.max(0, a.modelCount - a.disabledModelCount - Math.max(limited, restrictedCount.value))
+})
 function canClearAccount(fact: Restriction): boolean {
   return ['provider_restriction', 'account_pause', 'rule_pause', 'frozen'].includes(fact.kind)
 }
@@ -200,6 +216,7 @@ const needsLogin = computed(() => {
   return (
     a.invalid ||
     a.disabledReason === 'auth_error' ||
+    (a.provider === 'workbuddy' && pick(data.value?.workbuddy, 'reloginRequired') === true) ||
     (a.provider === 'zhipu' && pick(data.value?.zhipu, 'managementStatus') === 'relogin_required') ||
     (a.provider === 'qoder' && pick(data.value?.qoder, 'reloginRequired') === true)
   )
@@ -229,6 +246,7 @@ const fields = computed(() => {
       ? []
       : [d.workspaceName, d.workspaceId].filter((v): v is string => Boolean(v) && !a.accountId.includes(v as string))
   return [
+    ...(props.priority ? [{ label: '调度优先级', value: '#' + props.priority }] : []),
     { label: '身份', value: a.identity, mono: true, full: true, private: true },
     { label: '账号 ID', value: a.accountId, mono: true, full: true, private: true },
     ...(workspace.length ? [{ label: '工作区 / 项目', value: workspace.join(' · '), mono: !d.workspaceName, full: true, private: true }] : []),
@@ -496,8 +514,8 @@ function onPanelChanged(): void {
       <div v-if="agChannelDisabled || accountGates.length || notices.length || needsLogin" class="banners">
         <p v-if="agChannelDisabled" class="banner red">
           <TriangleAlert />
-          <span>Antigravity OAuth 渠道开关已关闭，该账号暂不接入或调度，相关刷新与重登操作已禁用（API 渠道不受影响）。</span>
-          <Btn size="sm" variant="primary" @click="goPage('/settings', { section: 'channel-switches' })">前往系统设置</Btn>
+          <span>需要先开启 Antigravity 授权</span>
+          <Btn size="sm" variant="primary" @click="goPage('/settings', { section: 'channel-switches' })">打开渠道开关设置</Btn>
         </p>
         <section v-for="(fact, i) in accountGates" :key="i" class="banner restriction" :class="pauseTone(fact)">
           <TriangleAlert />
@@ -508,66 +526,84 @@ function onPanelChanged(): void {
             <p>{{ pauseFollowup(fact) }}</p>
             <p v-if="accountDiagnostic && canClearAccount(fact) && fact.kind !== 'provider_restriction'" class="msg">{{ accountDiagnostic }}</p>
           </div>
-          <Btn v-if="fact.kind === 'auth_error' && needsLogin" size="sm" variant="primary" @click="startRelogin()"><LogIn /> 重新登录</Btn>
-          <Btn v-else-if="fact.kind === 'quota' && provider === 'claude' && acc.disabledReason === 'quota'" size="sm" :loading="busy === 'reset'" @click="quotaReset()"><RotateCcw /> 清除本地额度暂停</Btn>
+          <Btn v-if="fact.kind === 'quota' && provider === 'claude' && acc.disabledReason === 'quota'" size="sm" :loading="busy === 'reset'" @click="quotaReset()"><RotateCcw /> 清除本地额度暂停</Btn>
           <Btn v-else-if="canClearAccount(fact) && i === accountGates.findIndex(canClearAccount)" size="sm" :loading="busy === 'errors'" @click="clearRuntime">清除本地退避</Btn>
         </section>
         <p v-for="(notice, i) in notices" :key="i" class="banner" :class="notice.tone"><TriangleAlert /><span>{{ notice.text }}</span></p>
         <p v-if="needsLogin && !accountGates.some(f => f.kind === 'auth_error')" class="banner red">
           <TriangleAlert /><span>账号授权需要处理</span>
-          <Btn size="sm" variant="primary" @click="startRelogin()"><LogIn /> 重新登录</Btn>
         </p>
       </div>
 
-      <!-- 3. 概要: subscription facts only -->
-      <dl v-if="facts.length" class="facts">
-        <div v-for="f in facts" :key="f.label" class="fact">
-          <dt>{{ f.label }}</dt>
-          <dd :class="[f.tone && f.tone !== 'neutral' ? `c-${f.tone}` : '', { mono: f.mono }]">{{ f.value }}</dd>
+      <dl class="overview">
+        <div>
+          <dt>额度剩余</dt>
+          <dd v-if="quota.left !== null" :title="quota.label">{{ pctValue(quota.left) }}<Meter :value="quota.left" remaining :aria-label="quota.label + '剩余'" /></dd>
+          <dd v-else>{{ quota.label }}</dd>
         </div>
+        <div><dt>可用模型</dt><dd>{{ availableModels }} / {{ acc.modelCount }}</dd></div>
+        <div><dt>最近刷新</dt><dd :title="fetchedAt ? dateTime(fetchedAt) : ''">{{ fetchedAt ? relative(fetchedAt, now) : '暂无记录' }}</dd></div>
       </dl>
 
-      <!-- 4. 高频操作: keep the controls used during normal account maintenance in view. -->
-      <DetailSection title="快速操作">
-        <template #actions>
-          <Btn variant="ghost" size="sm" :disabled="agChannelDisabled" :loading="busy === 'usage'" @click="refreshUsage"><RefreshCw /> 刷新额度</Btn>
-        </template>
-        <div class="settings">
-          <SettingRow title="启用账号" :hint="agChannelDisabled ? 'Antigravity OAuth 渠道开关已关闭，无法启用接入' : '停用后不再调度到这个账号'">
-            <Switch :model-value="acc.enabled" :disabled="agChannelDisabled && !acc.enabled" :loading="busy === 'enabled'" label="启用账号" @update:model-value="setEnabled" />
-          </SettingRow>
-          <div :id="`${scope}-settings`" class="slot" />
-        </div>
-      </DetailSection>
+      <div class="quick" role="group" aria-label="快速操作">
+        <label>启用账号 <Switch :model-value="acc.enabled" :disabled="agChannelDisabled && !acc.enabled" :loading="busy === 'enabled'" label="启用账号" @update:model-value="setEnabled" /></label>
+        <Btn size="sm" :disabled="agChannelDisabled" :loading="busy === 'usage'" @click="refreshUsage"><RefreshCw /> 刷新额度</Btn>
+        <Btn v-if="needsLogin || provider === 'qoder'" size="sm" :variant="needsLogin ? 'primary' : 'secondary'" :disabled="agChannelDisabled" @click="startRelogin()"><LogIn /> 重新授权</Btn>
+      </div>
 
-      <!-- 5. 额度: official quota, credits, reset cards and check-ins; refreshed in one place -->
-      <DetailSection title="额度" :note="data.usageFetchedAt ? `更新于 ${relative(data.usageFetchedAt, now)}` : '官方用量'">
+      <DetailSection title="额度">
         <p v-if="usageNote" class="progress"><span class="spin" /> {{ usageNote }}</p>
-        <p v-if="!quotaSections.length && provider !== 'claude'" class="faint small">暂无额度数据，点「刷新额度」从官方拉取。</p>
+        <p v-if="!quotaSections.length" class="faint small">暂无额度数据，点「刷新额度」从官方拉取。</p>
         <UsageView v-if="quotaSections.length" :sections="quotaSections" :now="now" />
-        <SubBlock v-if="provider === 'claude'" title="官方额度重置" note="消耗 Anthropic 发放的重置次数">
-          <template #actions>
-            <Btn variant="ghost" size="sm" @click="claudeResetOpen = true">
-              <Sparkles /> 额度重置<template v-if="claudeResetCount && claudeResetCount > 0">（{{ claudeResetCount }} 张）</template>…
-            </Btn>
-          </template>
-          <div v-if="claudeReset" class="kv-rows">
-            <p v-for="it in claudeReset.items" :key="it.label" class="kv-row">
-              <span>{{ it.label }}</span>
-              <span :class="['mono', num(it.remaining) && num(it.remaining)! > 0 ? 'c-green' : '']">{{ resetLine(it) }}</span>
-            </p>
-          </div>
-          <p v-else class="faint small">点右上角「刷新额度」或打开「额度重置…」即可拉取并缓存重置卡状态。</p>
-        </SubBlock>
-        <div :id="`${scope}-quota`" class="slot stack" />
+        <Disclosure v-if="['claude', 'openai', 'workbuddy', 'qoder', 'zhipu', 'antigravity'].includes(provider)" embedded title="平台额度工具">
+          <SubBlock v-if="provider === 'claude'" title="官方额度重置" note="消耗 Anthropic 发放的重置次数">
+            <template #actions>
+              <Btn variant="ghost" size="sm" @click="claudeResetOpen = true">
+                <Sparkles /> 额度重置<template v-if="claudeResetCount && claudeResetCount > 0">（{{ claudeResetCount }} 张）</template>…
+              </Btn>
+            </template>
+            <div v-if="claudeReset" class="kv-rows">
+              <p v-for="it in claudeReset.items" :key="it.label" class="kv-row">
+                <span>{{ it.label }}</span>
+                <span :class="['mono', num(it.remaining) && num(it.remaining)! > 0 ? 'c-green' : '']">{{ resetLine(it) }}</span>
+              </p>
+            </div>
+            <p v-else class="faint small">点右上角「刷新额度」或打开「额度重置…」即可拉取并缓存重置卡状态。</p>
+          </SubBlock>
+          <div :id="`${scope}-quota`" class="slot stack" />
+        </Disclosure>
       </DetailSection>
 
-      <!-- 7. 模型 -->
-      <AccountModels :account-id="id" :last-sync="data.lastModelSync" :channel-disabled="agChannelDisabled" />
+      <!-- Model switches stay visible. Diagnostics are opt-in. -->
+      <AccountModels class="switch-list" :account-id="id" :last-sync="data.lastModelSync" :channel-disabled="agChannelDisabled" />
 
-      <Disclosure title="高级设置与元信息" summary="并发、代理覆盖、额度策略、用量、诊断、标识符和历史记录" :count="advancedCount">
+      <Disclosure v-if="runtimeRows.length || poolGates.length" :title="'受限模型（' + restrictedCount + '）'">
+        <div class="stack">
+          <p v-for="(fact, i) in poolGates" :key="i" class="small">{{ pauseReason(fact) }} · {{ fact.modelCount }} 个模型 · {{ pauseTiming(fact, now) }}</p>
+          <ul v-if="runtimeRows.length" class="rerrs">
+            <li v-for="({ entry, fact }, i) in runtimeRows" :key="i">
+              <p class="line">
+                <button type="button" class="mlink mono truncate" @click="openModel(entry.modelId!)">{{ entry.modelId }}</button>
+                <Badge :tone="pauseTone(fact)">{{ pauseLabel(fact) }}</Badge>
+                <span v-if="entry.errorCount" class="faint small">累计失败 {{ entry.errorCount }} 次</span>
+              </p>
+              <p v-for="time in pauseDetails(fact, now)" :key="time" class="msg">{{ time }}</p>
+            </li>
+          </ul>
+          <Btn v-if="canClearModels" size="sm" :loading="busy === 'errors'" @click="clearRuntime"><Eraser /> 清除本地运行限制</Btn>
+        </div>
+      </Disclosure>
+
+      <Disclosure title="高级设置与元信息" class="advanced">
         <!-- Advanced configuration stays available without competing with daily controls. -->
         <DetailSection title="高级配置">
+          <dl v-if="facts.length" class="facts">
+            <div v-for="f in facts" :key="f.label" class="fact">
+              <dt>{{ f.label }}</dt>
+              <dd :class="[f.tone && f.tone !== 'neutral' ? `c-${f.tone}` : '', { mono: f.mono }]">{{ f.value }}</dd>
+            </div>
+          </dl>
+
           <div class="settings">
             <SettingRow title="最大并发" hint="同时处理的请求上限，0 表示不限">
               <span class="cc-in" @keydown.enter="saveConcurrency"><NumberInput v-model="ccDraft" :min="0" :max="10000" integer width="92px" /></span>
@@ -588,6 +624,10 @@ function onPanelChanged(): void {
 
         <!-- Usage, runtime diagnostics and provider metadata are intentionally secondary. -->
         <DetailSection title="本期用量" :note="compare?.previousComplete ? `${periodLabel} · 右上角对比前一段等长时间` : periodLabel" collapsible default-open>
+          <div v-if="outcomeFrom" class="recent">
+            <span>{{ outcome?.lastAt ? '最近请求 ' + dateTime(outcome.lastAt) : '24 小时内无请求' }}</span>
+            <OutcomeStrip :item="outcome" :from="outcomeFrom" :width="3" :gap="1.5" :height="18" />
+          </div>
           <UsageTiles v-if="tiles.length" :tiles="tiles" />
           <p v-else-if="stats?.requestCount" class="small">
             {{ integer(stats.requestCount) }} 次 · ↑{{ compact(stats.inputTokens) }} ↓{{ compact(stats.outputTokens) }} · {{ dollars(stats.costUsd) }}
@@ -622,11 +662,7 @@ function onPanelChanged(): void {
           </div>
         </DetailSection>
 
-        <!-- Exact model restrictions, independent from account gates and model switches. -->
-        <DetailSection v-if="poolGates.length || runtimeRows.length" title="模型运行状态" :note="`${runtimeRows.length} 条模型限制`" collapsible>
-          <template v-if="canClearModels && !accountGates.some(canClearAccount)" #actions>
-            <Btn variant="ghost" size="sm" :loading="busy === 'errors'" @click="clearRuntime"><Eraser /> 清除本地运行限制</Btn>
-          </template>
+        <DetailSection v-if="poolGates.length || runtimeRows.length" title="模型运行诊断" collapsible>
           <SubBlock v-if="poolGates.length" title="模型池" note="不等于账号停用">
             <div class="kv-rows">
               <p v-for="(fact, i) in poolGates" :key="i" class="kv-row">
@@ -640,7 +676,6 @@ function onPanelChanged(): void {
               <p class="line">
                 <button type="button" class="mlink mono truncate" @click="openModel(entry.modelId!)">{{ entry.modelId }}</button>
                 <Badge :tone="pauseTone(fact)">{{ pauseLabel(fact) }}</Badge>
-                <span v-if="entry.errorCount && ['cooldown', 'frozen'].includes(fact.kind)" class="faint small">累计失败 {{ entry.errorCount }} 次</span>
               </p>
               <p class="msg">{{ pauseReason(fact) }} · 范围：{{ pauseScope(fact) }}</p>
               <p v-for="time in pauseDetails(fact, now)" :key="time" class="msg">{{ time }}</p>
@@ -651,36 +686,33 @@ function onPanelChanged(): void {
         </DetailSection>
 
         <!-- Account identifiers and provider-maintenance actions remain complete when expanded. -->
-        <DetailSection title="账号信息" collapsible>
+        <DetailSection title="账号与平台连接信息" collapsible>
           <KeyValue :items="fields" />
           <div :id="`${scope}-info`" class="slot stack" />
           <div class="maint">
-            <Btn v-if="needsLogin" size="sm" variant="primary" :disabled="agChannelDisabled" @click="startRelogin()"><LogIn /> 重新登录</Btn>
-            <Btn v-else size="sm" :disabled="agChannelDisabled" :loading="busy === 'token'" @click="refreshToken"><KeyRound /> {{ provider === 'zhipu' ? '更新凭据' : '刷新令牌' }}</Btn>
+            <Btn v-if="!needsLogin" size="sm" :disabled="agChannelDisabled" :loading="busy === 'token'" @click="refreshToken"><KeyRound /> {{ provider === 'zhipu' ? '更新凭据' : '刷新令牌' }}</Btn>
             <Btn size="sm" :loading="busy === 'affinity'" title="让之前固定走这个账号的会话重新分配" @click="simple('/actions/clear-affinity', 'affinity', '已清除亲和绑定')"><Link2Off /> 清除亲和绑定</Btn>
             <span :id="`${scope}-maint`" class="slot-inline" />
             <Btn size="sm" variant="ghost" @click="goLogs({ channel: `oauth:${id}` })"><ListFilter /> 查看相关请求</Btn>
           </div>
         </DetailSection>
 
-        <DetailSection v-if="provider === 'zhipu' || provider === 'workbuddy'" title="操作记录" collapsible>
-          <div :id="`${scope}-records`" class="slot" />
-        </DetailSection>
-
-        <section class="danger">
-          <div>
-            <p>删除账号</p>
-            <p class="faint small">清除这个账号的统计与亲和绑定，并从调度顺序中移除，无法撤销。</p>
-          </div>
-          <Btn size="sm" variant="danger" :loading="busy === 'delete'" @click="remove"><Trash2 /> 删除账号</Btn>
-        </section>
+        <div v-if="provider === 'zhipu' || provider === 'workbuddy'" :id="`${scope}-records`" class="slot" />
       </Disclosure>
+
+      <section class="danger">
+        <div>
+          <p>危险区</p>
+          <p class="faint small">删除后将清除账号统计与亲和绑定，无法撤销。</p>
+        </div>
+        <Btn size="sm" variant="danger" :loading="busy === 'delete'" @click="remove"><Trash2 /> 删除账号</Btn>
+      </section>
 
       <OpenAiCreditsPanel v-if="provider === 'openai'" :account-id="id" :revision="acc.revision" :scope="scope" :tick="panelTick" :resetting="busy === 'reset'" @reset="quotaReset" />
       <WorkBuddyPanel v-if="provider === 'workbuddy'" :account-id="id" :revision="acc.revision" :scope="scope" :tick="panelTick" @changed="onPanelChanged" />
       <ZhipuPanel v-if="provider === 'zhipu'" :account-id="id" :revision="acc.revision" :scope="scope" :tick="panelTick" @changed="onPanelChanged" />
       <AntigravityPanel v-if="provider === 'antigravity'" :account-id="id" :name="acc.displayName" :revision="acc.revision" :scope="scope" :tick="panelTick" :channel-disabled="agChannelDisabled" @changed="onPanelChanged" />
-      <QoderPanel v-if="provider === 'qoder'" :account-id="id" :revision="acc.revision" :scope="scope" :tick="panelTick" @changed="onPanelChanged" @relogin="startRelogin" />
+      <QoderPanel v-if="provider === 'qoder'" :account-id="id" :revision="acc.revision" :scope="scope" :tick="panelTick" @changed="onPanelChanged" />
 
       <AddAccountModal :open="Boolean(relogin)" :relogin="relogin" @close="relogin = null" @created="(relogin = null), load()" />
       <ClaudeResetModal v-if="provider === 'claude'" :open="claudeResetOpen" :account-id="id" :name="acc.displayName" @close="claudeResetOpen = false" />
@@ -1146,5 +1178,32 @@ function onPanelChanged(): void {
 }
 .danger {
   background: color-mix(in srgb, var(--red) 8%, var(--rome-glass));
+}
+.overview, .quick {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  padding-inline: 4px;
+}
+.overview { align-items: flex-start; }
+.overview > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.overview dt, .recent { color: var(--text-2); font-size: 12px; }
+.overview dd { margin: 4px 0 0; font-weight: 600; }
+.overview .meter { margin-top: 5px; height: 5px; }
+.quick, .recent, .line, .banner { flex-wrap: wrap; }
+.quick label, .recent { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.d :deep(.faint), .sub, .fact dt, .mtable th { color: var(--text-2); }
+.advanced > :deep(.content) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.switch-list :deep(.model-list .badge:not(.t-neutral)) { display: none; }
+.switch-list :deep(.model-list .row.off .main) { opacity: 1; }
+.switch-list :deep(.model-list .meta) { color: var(--text-2); }
+@media (max-width: 560px) {
+  .quick { gap: 6px; padding-inline: 0; }
+  .quick label { gap: 5px; font-size: 12px; }
+  .mtable { display: block; overflow-x: auto; max-width: 100%; }
+  .hero { flex-wrap: wrap; }
+  .hero:has(.name-edit) .who { flex-basis: 70%; }
 }
 </style>

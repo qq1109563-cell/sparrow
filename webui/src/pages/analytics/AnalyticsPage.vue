@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ListFilter, RefreshCw } from '@lucide/vue'
+import { ListFilter, RefreshCw, Radio } from '@lucide/vue'
 import { api, type Schemas } from '@/api/client'
 import { refreshCatalog } from '@/stores/catalog'
 import { errorTitle } from '@/utils/errors'
 import { relative } from '@/utils/format'
-import { goLogs } from '@/links'
+import { goLogs, goPage } from '@/links'
 import Page from '@/components/ui/Page.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Empty from '@/components/ui/Empty.vue'
 import Segmented from '@/components/ui/Segmented.vue'
 import KpiGrid from './KpiGrid.vue'
 import { loadCompare, type Compare } from '@/utils/compare'
@@ -16,6 +17,7 @@ import FamilyCards from './FamilyCards.vue'
 import GroupTrend from './GroupTrend.vue'
 import RankingCard from './RankingCard.vue'
 import CacheMisses from './CacheMisses.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import { FOCI, inView, parseFocus, parsePeriod, parseView, PERIODS, periodStart, viewDim, type Focus, type Period, type RankView } from './metrics'
 
 type Summary = Schemas['StatsSummaryData']
@@ -57,6 +59,9 @@ const rowsTruncated = ref(false)
 const rowsLoading = ref(false)
 const rowsError = ref('')
 const rankRows = computed(() => rows.value.filter((r) => inView(view.value, r.key)))
+const overallTotal = computed(() => summary.value?.overall?.total ?? 0)
+const hasAnalyticsData = computed(() => overallTotal.value > 0)
+const detailSummary = computed(() => `${Object.keys(summary.value?.families || {}).length} 个协议家族 · 缓存样本按需加载`)
 const loadedAt = ref(0)
 /** This period against the one before it; null for 累计. */
 const compare = ref<Compare | null>(null)
@@ -170,24 +175,27 @@ onBeforeUnmount(() => {
     </template>
 
     <p v-if="summaryError" class="err">统计加载失败：{{ summaryError }}</p>
-    <KpiGrid
-      :metrics="summary?.overall || null"
-      :compare="compare"
-      :period="period === 'lifetime' ? null : period"
-      :focus="focus"
-      :error="summaryError"
-      :loading="summaryLoading"
-      @focus="focus = $event"
-      @retry="loadSummary"
-    />
-    <GroupTrend ref="trend" :dim="dim" :focus="focus" />
-    <RankingCard v-model:view="view" :rows="rankRows" :dim="dim" :period="period" :focus="focus" :loading="rowsLoading" :truncated="rowsTruncated" :error="rowsError" />
-    <div class="two">
-      <FamilyCards :families="summary?.families || null" :overall="summary?.overall || null" :loading="summaryLoading" />
-      <div class="side">
-        <CacheMisses ref="misses" :period="period" />
+    <template v-if="summaryLoading && !summary">
+      <KpiGrid :metrics="null" :compare="null" :period="period === 'lifetime' ? null : period" :focus="focus" :loading="true" />
+    </template>
+    <Empty v-else-if="summary && !hasAnalyticsData" title="先完成一次 API 请求，统计数据会显示在这里。">
+      <template #icon><Radio /></template>
+      <div class="empty-actions">
+        <Segmented v-model="period" size="sm" :options="PERIODS" aria-label="快捷时间范围" />
+        <Btn variant="primary" @click="goPage('/live')">去实时请求</Btn>
       </div>
-    </div>
+    </Empty>
+    <template v-else>
+      <KpiGrid :metrics="summary?.overall || null" :compare="compare" :period="period === 'lifetime' ? null : period" :focus="focus" :error="summaryError" :loading="summaryLoading" @focus="focus = $event" @retry="loadSummary" />
+      <GroupTrend ref="trend" :dim="dim" :focus="focus" />
+      <RankingCard v-model:view="view" :rows="rankRows" :dim="dim" :period="period" :focus="focus" :loading="rowsLoading" :truncated="rowsTruncated" :error="rowsError" />
+      <Disclosure title="详细分析" :summary="detailSummary">
+        <div class="two">
+          <FamilyCards :families="summary?.families || null" :overall="summary?.overall || null" :loading="summaryLoading" />
+          <div class="side"><CacheMisses ref="misses" :period="period" /></div>
+        </div>
+      </Disclosure>
+    </template>
   </Page>
 </template>
 
@@ -236,6 +244,7 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--red) 10%, transparent);
   font-size: 12.5px;
 }
+.empty-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
 .side {
   display: flex;
   flex-direction: column;

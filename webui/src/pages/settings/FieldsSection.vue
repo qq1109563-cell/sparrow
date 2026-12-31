@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useResource } from '@/composables/useResource'
 import { errorTitle } from '@/utils/errors'
 import { humanSeconds } from '@/utils/format'
@@ -9,7 +9,8 @@ import Field from '@/components/ui/Field.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Segmented from '@/components/ui/Segmented.vue'
-import type { FieldDef } from './fields'
+import { confirmAction } from '@/stores/dialogs'
+import { RECOMMENDED, type FieldDef } from './fields'
 
 // A flat settings resource rendered from field descriptors (GET + sparse PATCH with If-Match).
 const props = withDefaults(defineProps<{
@@ -46,10 +47,31 @@ const matchesQuery = (f: FieldDef): boolean => {
 }
 const visibleRegularFields = computed(() => regularFields.value.filter(matchesQuery))
 const visibleAdvancedFields = computed(() => advancedFields.value.filter(matchesQuery))
-const autoOpenAdvanced = computed(() => advancedOpen.value || advancedBad.value || Boolean(query.value && visibleAdvancedFields.value.length))
-const advancedSummary = computed(() => advancedBad.value ? '高级参数存在校验错误，请修正后保存' : '一般保持默认即可，按需微调')
+// Search reveals advanced matches once, then the user can freely collapse them again.
+const searchOpen = ref(false)
+watch(query, value => { searchOpen.value = Boolean(value && visibleAdvancedFields.value.length) }, { immediate: true })
+const autoOpenAdvanced = computed(() => advancedOpen.value || advancedBad.value || searchOpen.value)
+const advancedSummary = computed(() => {
+  if (advancedBad.value) return '高级参数存在校验错误，请修正后保存'
+  return props.path === '/settings/timeouts' ? '已设置合理等待时间，通常无需调整' : '通常无需调整'
+})
+const recommended = computed(() => RECOMMENDED[props.path])
+async function restoreRecommended(): Promise<void> {
+  const values = recommended.value
+  if (!values || saving.value || !res.data.value?.revision) return
+  const ok = await confirmAction({
+    title: '恢复「' + props.title + '」的推荐默认值？',
+    detail: '将替换本组所有设置，包括未保存的修改，并立即生效。其他设置保持不变。',
+    confirmText: '恢复并保存',
+  })
+  if (!ok || !draft.value || saving.value) return
+  Object.assign(draft.value, values)
+  inputVersion.value++
+  await save()
+}
 
 function setAdvancedOpen(value: boolean): void {
+  searchOpen.value = false
   advancedOpen.value = value
 }
 
@@ -104,21 +126,24 @@ defineExpose({ reload: res.load })
 </script>
 
 <template>
-  <div ref="target" @input="validate" @click="validate">
-  <SettingsSection
-    :title="title"
-    :description="description"
-    :dirty="dirty || bad"
-    :saving="saving"
-    :loading="loading && !draft"
-    :error="error ? errorTitle(error) : ''"
-    @save="save"
-    @reset="reset"
-  >
-    <template v-if="$slots.actions" #actions><slot name="actions" /></template>
-    <template v-if="draft">
-      <template v-if="showAllFields || !regularFields.length">
-        <Field v-for="f in [...visibleRegularFields, ...visibleAdvancedFields]" :key="f.key" :label="f.label" :hint="f.hint" inline>
+  <div ref="target" :inert="saving" @input="validate" @click="validate">
+    <SettingsSection
+      :title="title"
+      :description="description"
+      :dirty="dirty || bad"
+      :saving="saving"
+      :loading="loading && !draft"
+      :error="error ? errorTitle(error) : ''"
+      @save="save"
+      @reset="reset"
+    >
+      <template v-if="$slots.actions" #actions><slot name="actions" /></template>
+      <template v-if="draft">
+        <div v-if="recommended" class="recommendation">
+          <span>大多数用户无需调整，建议保持推荐默认</span>
+          <button type="button" :disabled="saving || !res.data.value?.revision" @click="restoreRecommended">恢复推荐默认</button>
+        </div>
+        <Field v-for="f in showAllFields ? [...visibleRegularFields, ...visibleAdvancedFields] : visibleRegularFields" :key="f.key" :label="f.label" :hint="f.hint" inline>
           <div v-if="f.type === 'bool'" class="control-note">
             <Switch :model-value="Boolean(draft[f.key])" :label="f.label" @update:model-value="setVal(f.key, $event)" />
             <span v-if="f.defaultLabel" class="default-label">{{ f.defaultLabel }}</span>
@@ -136,7 +161,7 @@ defineExpose({ reload: res.load })
             <span v-if="human(f)" class="human">{{ human(f) }}</span>
             <NumberInput
               :key="`${f.key}-${inputVersion}`"
-              :model-value="num(f.key)"
+              :aria-label="f.label" :model-value="num(f.key)"
               :min="f.min"
               :max="f.max"
               :integer="f.type === 'int'"
@@ -146,37 +171,7 @@ defineExpose({ reload: res.load })
             <span v-if="f.defaultLabel" class="default-label">{{ f.defaultLabel }}</span>
           </div>
         </Field>
-      </template>
-      <template v-else>
-        <Field v-for="f in visibleRegularFields" :key="f.key" :label="f.label" :hint="f.hint" inline>
-          <div v-if="f.type === 'bool'" class="control-note">
-            <Switch :model-value="Boolean(draft[f.key])" :label="f.label" @update:model-value="setVal(f.key, $event)" />
-            <span v-if="f.defaultLabel" class="default-label">{{ f.defaultLabel }}</span>
-          </div>
-          <div v-else-if="f.type === 'select'" class="control-note">
-            <Segmented
-              :model-value="String(draft[f.key])"
-              :options="f.options || []"
-              size="sm"
-              @update:model-value="setVal(f.key, $event)"
-            />
-            <span v-if="f.defaultLabel" class="default-label">{{ f.defaultLabel }}</span>
-          </div>
-          <div v-else class="numwrap">
-            <span v-if="human(f)" class="human">{{ human(f) }}</span>
-            <NumberInput
-              :key="`${f.key}-${inputVersion}`"
-              :model-value="num(f.key)"
-              :min="f.min"
-              :max="f.max"
-              :integer="f.type === 'int'"
-              :unit="f.unit"
-              @update:model-value="setVal(f.key, $event)"
-            />
-            <span v-if="f.defaultLabel" class="default-label">{{ f.defaultLabel }}</span>
-          </div>
-        </Field>
-        <div v-if="visibleAdvancedFields.length" ref="advancedWrap">
+        <div v-if="!showAllFields && visibleAdvancedFields.length" ref="advancedWrap">
           <Disclosure
             title="高级参数"
             :count="advancedFields.length"
@@ -202,7 +197,7 @@ defineExpose({ reload: res.load })
                 <span v-if="human(f)" class="human">{{ human(f) }}</span>
                 <NumberInput
                   :key="`${f.key}-${inputVersion}`"
-                  :model-value="num(f.key)"
+                  :aria-label="f.label" :model-value="num(f.key)"
                   :min="f.min"
                   :max="f.max"
                   :integer="f.type === 'int'"
@@ -214,14 +209,15 @@ defineExpose({ reload: res.load })
             </Field>
           </Disclosure>
         </div>
+        <slot :draft="draft" />
       </template>
-      <slot :draft="draft" />
-    </template>
-  </SettingsSection>
+    </SettingsSection>
   </div>
 </template>
 
 <style scoped>
+.recommendation { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; margin-block:6px 10px; font-size:12px; color:var(--text-2); }
+.recommendation button { min-height:34px; padding:6px 10px; background:var(--accent-soft); border-radius:10px; font-weight:600; color:var(--text); }
 .numwrap {
   display: flex;
   align-items: center;

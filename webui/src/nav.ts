@@ -36,6 +36,8 @@ export interface NavItem {
   features?: string[]
   /** Routed but kept out of the sidebar, tab bar and command palette. */
   hidden?: boolean
+  /** Kept in the default six-item simple navigation. */
+  simpleCore?: boolean
 }
 
 export interface NavGroup {
@@ -55,8 +57,8 @@ export const coreNavGroups: NavGroup[] = [
   {
     label: '监控',
     items: [
-      { key: 'overview', label: '概览', icon: LayoutDashboard, tint: tint.primary, to: '/', phase: 1 },
-      { key: 'live', label: '实时请求', icon: Activity, tint: tint.solid, to: '/live', phase: 1 },
+      { key: 'overview', simpleCore: true, label: '概览', icon: LayoutDashboard, tint: tint.primary, to: '/', phase: 1 },
+      { key: 'live', simpleCore: true, label: '实时请求', icon: Activity, tint: tint.solid, to: '/live', phase: 1 },
       {
         key: 'analytics',
         label: '统计分析',
@@ -74,6 +76,7 @@ export const coreNavGroups: NavGroup[] = [
     items: [
       {
         key: 'oauth',
+        simpleCore: true,
         label: 'OAuth 账户',
         icon: ShieldCheck,
         tint: tint.solid,
@@ -89,6 +92,7 @@ export const coreNavGroups: NavGroup[] = [
       },
       {
         key: 'channels',
+        simpleCore: true,
         label: 'API 渠道',
         icon: Waypoints,
         tint: tint.title,
@@ -99,6 +103,7 @@ export const coreNavGroups: NavGroup[] = [
       },
       {
         key: 'keys',
+        simpleCore: true,
         label: '下游 API Key',
         icon: KeyRound,
         tint: tint.primary,
@@ -134,6 +139,7 @@ export const coreNavGroups: NavGroup[] = [
       },
       {
         key: 'settings',
+        simpleCore: true,
         label: '系统设置',
         icon: Settings2,
         tint: tint.primary,

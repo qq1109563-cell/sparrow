@@ -35,17 +35,29 @@ const RECOVERY: { key: RecKey; label: string; hint: string }[] = [
   { key: 'claudeContext1mFallback', label: 'Claude 1M 上下文回退', hint: '账号没有 1M 上下文权限时，当前渠道改用普通上下文再试 1 次。' },
 ]
 
-const advancedSummary = computed(() => {
-  const value = draft.value
-  if (!value) return ''
-  const enabledErrors = ERRORS.filter((item) => value.transient.errors[item.key]).length
-  const enabledRecovery = RECOVERY.filter((item) => value.recovery[item.key]).length
-  return `${enabledErrors}/${ERRORS.length} 类错误 · ${enabledRecovery}/${RECOVERY.length} 项修复 · ${value.transient.backoffSeconds.length} 段退避`
+const strategies = [
+  { label: '稳妥默认', enabled: true, maxExtraAttempts: 2, backoffSeconds: [0.75, 1.75], hint: '先给当前渠道一点恢复时间，仍然失败再切换。' },
+  { label: '快速切渠道', enabled: true, maxExtraAttempts: 1, backoffSeconds: [0], hint: '短暂重试后尽快换到下一条可用渠道。' },
+  { label: '关闭原渠道重试', enabled: false, hint: '遇到临时错误直接换渠道。授权和请求修复仍按下方规则执行。' },
+]
+const strategy = computed(() => {
+  const value = draft.value?.transient
+  if (!value || bad.value) return undefined
+  return strategies.find(item => item.enabled === value.enabled && (!item.enabled || (
+    value.maxExtraAttempts === item.maxExtraAttempts &&
+    JSON.stringify(value.backoffSeconds) === JSON.stringify(item.backoffSeconds) &&
+    ERRORS.every(({ key }) => value.errors[key])
+  )))
 })
-
-function setBaseBackoff(value: number | null): void {
-  if (draft.value && value !== null) {
-    draft.value.transient.backoffSeconds = [value, ...draft.value.transient.backoffSeconds.slice(1)]
+function chooseStrategy(item: typeof strategies[number]): void {
+  const value = draft.value?.transient
+  if (!value || saving.value) return
+  value.enabled = item.enabled
+  if (item.enabled && item.backoffSeconds && item.maxExtraAttempts) {
+    value.maxExtraAttempts = item.maxExtraAttempts
+    value.backoffSeconds = [...item.backoffSeconds]
+    for (const { key } of ERRORS) value.errors[key] = true
+    inputVersion.value++
   }
 }
 
@@ -81,72 +93,67 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <div ref="target" @input="validate" @click="validate">
-  <SettingsSection
-    title="重试"
-    description="只在客户端收到第一段内容之前生效：当前渠道失败后会按调度顺序尝试其他渠道，所有候选都失败才返回错误。下面的设置决定遇到临时错误时是否先在原渠道再试几次。"
-    :dirty="dirty || bad"
-    :saving="saving"
-    :loading="loading && !draft"
-    :error="error ? errorTitle(error) : ''"
-    @save="save"
-    @reset="reset"
-  >
-    <template v-if="draft">
-      <Field label="总重试开关" hint="遇到上游临时错误时，先在同一渠道再试几次，再换下一个渠道。关闭后直接换渠道。" inline>
-        <Switch v-model="draft.transient.enabled" label="总重试开关" />
-      </Field>
-      <Field label="最大重试次数" hint="整个请求共享的加试机会（1–5 次），不会按渠道数量倍增；排队等待不计入。" inline>
-        <NumberInput
-          :key="`attempts-${inputVersion}`"
-          :model-value="draft.transient.maxExtraAttempts"
-          :min="1"
-          :max="5"
-          integer
-          unit="次"
-          @update:model-value="$event !== null && (draft!.transient.maxExtraAttempts = $event)"
-        />
-      </Field>
-      <Field label="基础延迟" hint="第一次加试前等待的秒数。完整退避阶梯可在高级重试细则中编辑。" inline>
-        <NumberInput
-          :key="`backoff0-${inputVersion}`"
-          :model-value="draft.transient.backoffSeconds[0] ?? 0"
-          :min="0"
-          :max="60"
-          unit="秒"
-          @update:model-value="setBaseBackoff"
-        />
-      </Field>
+  <div ref="target" :inert="saving" @input="validate" @click="validate">
+    <SettingsSection
+      title="请求失败自动处理"
+      description="系统已按默认策略自动处理偶发失败，通常无需调整"
+      :dirty="dirty || bad"
+      :saving="saving"
+      :loading="loading && !draft"
+      :error="error ? errorTitle(error) : ''"
+      @save="save"
+      @reset="reset"
+    >
+      <template v-if="draft">
+        <div class="choices" role="group" aria-label="原渠道重试策略">
+          <button v-for="item in strategies" :key="item.label" type="button" :aria-pressed="strategy === item" @click="chooseStrategy(item)">
+            {{ item.label }}
+          </button>
+        </div>
+        <p class="strategy-note">{{ strategy?.hint ?? '正在使用自定义规则。' }} 仅在收到首段内容前切换渠道。</p>
+        <div ref="advancedWrap">
+          <Disclosure v-model:open="advancedOpen" title="高级重试细则" :summary="advancedBad ? '重试参数有误，请修正后保存' : '调整重试次数、等待时间和自动修复方式'" :default-open="false">
+            <Field label="总重试开关" hint="遇到上游临时错误时，先在同一渠道再试几次，再换下一个渠道。关闭后直接换渠道。" inline>
+              <Switch v-model="draft.transient.enabled" label="总重试开关" />
+            </Field>
+            <Field label="最大重试次数" hint="整个请求共享的加试机会（1–5 次），不会按渠道数量倍增；排队等待不计入。" inline>
+              <NumberInput
+                :key="`attempts-${inputVersion}`"
+                :model-value="draft.transient.maxExtraAttempts"
+                :min="1"
+                :max="5"
+                integer
+                unit="次"
+                @update:model-value="$event !== null && (draft!.transient.maxExtraAttempts = $event)"
+              />
+            </Field>
+            <Field label="重试等待阶梯（秒）" hint="第一项是基础延迟，其余为后续重试前等待的秒数（1–5 项，每项 0–60 秒），实际另加 0–0.25 秒随机抖动；项数不足时沿用最后一项。">
+              <NumberList
+                :key="`backoff-${inputVersion}`"
+                v-model="draft.transient.backoffSeconds"
+                :min="0"
+                :max="60"
+                unit="秒"
+                :min-items="1"
+                :max-items="5"
+                :default-value="1"
+                :item-label="(i) => i === 0 ? '基础延迟' : `第 ${i + 1} 次`"
+              />
+            </Field>
 
-      <div ref="advancedWrap">
-      <Disclosure v-model:open="advancedOpen" title="高级重试细则" :summary="advancedBad ? '高级重试参数存在校验错误，请修正后保存' : advancedSummary" :count="ERRORS.length + RECOVERY.length + 1" :default-open="false">
-        <Field label="退避延迟阶梯（秒）" hint="第 N 次加试前等待的秒数（1–5 项，每项 0–60 秒），实际另加 0–0.25 秒随机抖动；项数不足时沿用最后一项。">
-        <NumberList
-          :key="`backoff-${inputVersion}`"
-          v-model="draft.transient.backoffSeconds"
-          :min="0"
-          :max="60"
-          unit="秒"
-          :min-items="1"
-          :max-items="5"
-          :default-value="1"
-          :item-label="(i) => `第 ${i + 1} 次`"
-        />
-      </Field>
+            <p class="group">哪些错误会触发加试</p>
+            <Field v-for="e in ERRORS" :key="e.key" :label="e.label" :hint="e.hint" inline>
+              <Switch v-model="draft.transient.errors[e.key]" :label="e.label" />
+            </Field>
 
-      <p class="group">哪些错误会触发加试</p>
-      <Field v-for="e in ERRORS" :key="e.key" :label="e.label" :hint="e.hint" inline>
-        <Switch v-model="draft.transient.errors[e.key]" :label="e.label" />
-      </Field>
-
-      <p class="group">授权与请求修复（每类最多 1 次，独立计数）</p>
-      <Field v-for="r in RECOVERY" :key="r.key" :label="r.label" :hint="r.hint" inline>
-        <Switch v-model="draft.recovery[r.key]" :label="r.label" />
-      </Field>
-      </Disclosure>
-      </div>
-    </template>
-  </SettingsSection>
+            <p class="group">授权与请求修复（每类最多 1 次，独立计数）</p>
+            <Field v-for="r in RECOVERY" :key="r.key" :label="r.label" :hint="r.hint" inline>
+              <Switch v-model="draft.recovery[r.key]" :label="r.label" />
+            </Field>
+          </Disclosure>
+        </div>
+      </template>
+    </SettingsSection>
   </div>
 </template>
 

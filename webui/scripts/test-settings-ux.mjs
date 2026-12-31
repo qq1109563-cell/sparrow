@@ -12,6 +12,8 @@ const paths = {
   presets: new URL('../src/pages/settings/PresetsCard.vue', import.meta.url),
   settings: new URL('../src/pages/settings/SettingsPage.vue', import.meta.url),
   fields: new URL('../src/pages/settings/fields.ts', import.meta.url),
+  ui: new URL('../src/stores/ui.ts', import.meta.url),
+  palette: new URL('../src/components/shell/CommandPalette.vue', import.meta.url),
 }
 
 function read(url, label) {
@@ -210,6 +212,22 @@ test('navigation keeps nine core items and every original advanced route', () =>
   assert.match(advancedSource, /key\s*:\s*['"]translation['"][\s\S]*?hidden\s*:\s*true/)
 })
 
+test('simple navigation keeps six常驻 items and separates three core extras', () => {
+  const source = read(paths.nav, 'nav.ts')
+  assert.equal((source.match(/simpleCore:\s*true/g) || []).length, 6)
+  for (const key of ['overview', 'live', 'oauth', 'channels', 'keys', 'settings']) {
+    const keyIndex = source.indexOf("key: '" + key + "'")
+    assert.ok(keyIndex >= 0, 'missing simple navigation key ' + key)
+    assert.match(source.slice(keyIndex, keyIndex + 180), /simpleCore:\s*true/)
+  }
+  const coreSource = source.slice(source.indexOf('export const coreNavGroups'), source.indexOf('export const advancedNavGroups'))
+  for (const key of ['analytics', 'models', 'routing']) {
+    assert.match(coreSource, new RegExp(`key:\\s*['"]${key}['"]`))
+    const item = coreSource.match(new RegExp(`key:\\s*['"]${key}['"][^}]*`))?.[0] || ''
+    assert.doesNotMatch(item, /simpleCore:\s*true/)
+  }
+})
+
 test('Sidebar persists advanced navigation collapse and keeps active-item contrast tokens', () => {
   const source = read(paths.sidebar, 'Sidebar.vue')
   assert.match(source, /['"]sparrow\.sidebar\.advanced['"]/)
@@ -237,20 +255,44 @@ test('PresetsCard exposes exactly three safe presets and revision-checked writes
   assert.match(source, /api\.get</)
 })
 
-test('SettingsPage provides search, common/advanced settings, presets and legacy section deep links', () => {
+test('SettingsPage provides 3+11 layers, cross-layer search and legacy deep links', () => {
   const source = read(paths.settings, 'SettingsPage.vue')
   assert.match(source, /<SearchField\b|<input\b[^>]*\btype\s*=\s*['"]search['"]/i)
-  assert.match(source, /sparrow\.settings\.advanced/)
-  assert.match(source, /常用/)
-  assert.match(source, /高级/)
+  assert.match(source, /基础设置（3）/)
+  assert.match(source, /专家参数（11）/)
+  assert.match(source, /const BASIC = \[([\s\S]*?)\] as const/)
+  assert.match(source, /const EXPERT = \[([\s\S]*?)\] as const/)
+  const basicBlock = [...source.matchAll(/const BASIC = \[([\s\S]*?)\] as const/g)][0]?.[1] || ''
+  const expertBlock = [...source.matchAll(/const EXPERT = \[([\s\S]*?)\] as const/g)][0]?.[1] || ''
+  const basicIds = [...basicBlock.matchAll(/id:\s*['"]([^'"]+)['"]/g)].map((match) => match[1])
+  const expertIds = [...expertBlock.matchAll(/id:\s*['"]([^'"]+)['"]/g)].map((match) => match[1])
+  assert.equal(basicIds.length, 3)
+  assert.equal(expertIds.length, 11)
+  assert.deepEqual(basicIds, ['appearance', 'quota-monitor', 'web-ui'])
+  assert.deepEqual(expertIds, ['retry-timeouts', 'channel-switches', 'notifications', 'cooldown', 'scoring', 'affinity', 'cch', 'concurrency', 'api-key-limits', 'api-key-guard', 'openai-ws'])
   assert.match(source, /PresetsCard/)
   assert.match(source, /(?:route|to|location)\.query\.section|query\[['"]section['"]\]/)
+  assert.match(source, /sectionAliases[\s\S]*retry:\s*['"]retry-timeouts['"]/ )
+  assert.match(source, /sectionAliases[\s\S]*timeouts:\s*['"]retry-timeouts['"]/ )
+  assert.match(source, /sectionAliases[\s\S]*runtime:\s*['"]web-ui['"]/ )
+  assert.match(source, /terms\.value\.every\(term => text\.includes\(term\)\)/)
+  assert.match(source, /showExpert = computed/)
 
   const activeNav = source.match(/\.nav\s+button\.on\s*\{([\s\S]*?)\}/)
   assert.ok(activeNav, 'SettingsPage must keep a .nav button.on rule')
   const usesAccentSoft = /background\s*:[^;]*--accent-soft/.test(activeNav[1]) && /color\s*:\s*var\(\s*--accent\s*\)/.test(activeNav[1])
   const usesSolidPrimary = /background\s*:[^;]*--rome-primary-solid/.test(activeNav[1]) && /color\s*:\s*var\(\s*--rome-primary-contrast\s*\)/.test(activeNav[1])
   assert.ok(usesAccentSoft || usesSolidPrimary, '.nav button.on must use a high-contrast background/foreground pair')
+})
+
+test('CommandPalette exposes basic and expert settings commands for cross-layer search', () => {
+  const source = read(paths.palette, 'CommandPalette.vue')
+  const commands = [...source.matchAll(/id:\s*['"]settings:([^'"]+)['"]/g)].map((match) => match[1])
+  assert.equal(commands.length, 14)
+  assert.deepEqual(commands.slice(0, 3), ['appearance', 'quota', 'webui'])
+  assert.deepEqual(commands.slice(3), ['retry', 'channel-switches', 'notifications', 'cooldown', 'scoring', 'affinity', 'cch', 'concurrency', 'apikey', 'keyguard', 'websocket'])
+  assert.match(source, /c\.label\.toLowerCase\(\)\.includes\(q\)/)
+  assert.match(source, /keywords/)
 })
 
 test('settings fields retain backend keys and expose advanced layering', () => {

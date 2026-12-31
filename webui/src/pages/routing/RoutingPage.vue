@@ -18,7 +18,7 @@ import Segmented from '@/components/ui/Segmented.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
-import { displayStatus, loadModels, modelStore, statusRank, statusSortLabel } from '@/pages/models/shared'
+import { displayStatus, loadModels, modelStore, sourceReady, statusRank, statusSortLabel } from '@/pages/models/shared'
 import OrderEditor from './OrderEditor.vue'
 import BulkOrderModal from './BulkOrderModal.vue'
 
@@ -30,28 +30,25 @@ type Affinity = Schemas['AffinityClearData']
 const route = useRoute()
 const router = useRouter()
 
-const MODES: { value: Mode; title: string; icon: typeof Brain; what: string; when: string; recommended?: boolean }[] = [
+const MODES: { value: Mode; title: string; icon: typeof Brain; what: string; help?: string }[] = [
   {
     value: 'smart',
     title: '智能调度',
     icon: Brain,
-    what: '自动按成功率和速度分配流量，持续避开异常渠道。',
-    when: '推荐大多数场景',
-    recommended: true,
+    what: '推荐：自动挑最快、最稳的渠道',
   },
   {
     value: 'order',
     title: '顺序调度',
     icon: ListOrdered,
-    what: '按渠道顺序依次尝试，前一个不可用时才切换。',
-    when: '适合主备关系明确的场景',
+    what: '按固定先后尝试，适合主备切换',
+    help: '按渠道配置顺序依次尝试，每次都从首选渠道开始，不做轮询。',
   },
   {
     value: 'priority',
     title: '优先级调度',
     icon: ListChecks,
-    what: '按你设定的顺序使用，支持模型专属顺序。',
-    when: '适合需要精确控制账号或成本的场景',
+    what: '严格按你排的顺序，适合控制成本或指定账号',
   },
 ]
 
@@ -109,6 +106,7 @@ async function loadGlobal(): Promise<void> {
 }
 
 async function saveGlobal(order: string[]): Promise<void> {
+  if (orderLocked.value) return
   globalSaving.value = true
   try {
     const res = await api.put<OrderData>('/load-balancing/channel-order', { order }, { ifMatch: lbRev.value })
@@ -146,7 +144,7 @@ const globalEditor = ref<InstanceType<typeof OrderEditor> | null>(null)
 const chatModels = computed(() =>
   modelStore.models
     .filter((m) => m.identity.type === 'chat')
-    .map((m) => ({ id: m.modelId, status: displayStatus(m), rank: statusRank(m), sortLabel: statusSortLabel(m), sources: (m.sources || []).length }))
+    .map((m) => ({ id: m.modelId, status: displayStatus(m), rank: statusRank(m), sortLabel: statusSortLabel(m), sources: (m.sources || []).length, ready: m.sources?.some(sourceReady) }))
     .sort((a, b) => a.rank - b.rank || a.sortLabel.localeCompare(b.sortLabel, 'zh-CN') || a.id.localeCompare(b.id, 'en', { numeric: true })),
 )
 const routingModels = computed(() => chatModels.value.filter((m) => m.sources).map((m) => m.id))
@@ -185,7 +183,7 @@ async function loadModelOrder(id: string, preserveOnError = false): Promise<void
 }
 
 async function selectModel(id: string, scroll = false, syncQuery = true): Promise<void> {
-  if (id === selectedModel.value) return
+  if (id === selectedModel.value || modelSaving.value || modelDeleting.value) return
   const editor = modelEditor.value
   if (editor?.dirty) {
     const ok = await confirmAction({ title: '放弃未保存的顺序？', detail: '当前模型的渠道顺序调整还没有保存。', confirmText: '放弃', danger: true })
@@ -213,6 +211,7 @@ async function confirmUnsavedOrder(): Promise<boolean> {
 
 async function saveModel(order: string[]): Promise<void> {
   const id = selectedModel.value
+  if (orderLocked.value || !id) return
   modelSaving.value = true
   try {
     const res = await api.put<OrderData>(`/load-balancing/model-orders/${enc(id)}`, { order }, { ifMatch: lbRev.value })
@@ -231,6 +230,7 @@ async function saveModel(order: string[]): Promise<void> {
 }
 
 async function deleteModel(): Promise<void> {
+  if (orderLocked.value) return
   const id = selectedModel.value
   const ok = await confirmAction({
     title: `恢复 ${id} 的默认顺序？`,
@@ -238,7 +238,7 @@ async function deleteModel(): Promise<void> {
     confirmText: '恢复默认',
     danger: true,
   })
-  if (!ok) return
+  if (!ok || orderLocked.value || selectedModel.value !== id) return
   modelDeleting.value = true
   try {
     await api.del(`/load-balancing/model-orders/${enc(id)}`, { ifMatch: lbRev.value })
@@ -295,12 +295,14 @@ async function refreshAll(): Promise<void> {
   refreshCatalog(true)
   await Promise.all([loadMode(), loadGlobal(), loadModels(true)])
   loadOrderSources()
-  if (selectedModel.value) loadModelOrder(selectedModel.value)
+  if (routingModels.value.includes(selectedModel.value)) loadModelOrder(selectedModel.value)
+  else if (routingModels.value.length) selectModel(routingModels.value[0], false, false)
+  else if (!modelStore.error) selectedModel.value = ''
 }
 
 function applyQuery(): void {
   const m = route.query.model
-  if (typeof m === 'string' && m) {
+  if (typeof m === 'string' && m && routingModels.value.includes(m)) {
     modelOrderOpen.value = true
     if (m !== selectedModel.value) selectModel(m, true)
   }
@@ -330,13 +332,16 @@ watch(
   { immediate: true },
 )
 
+const saving = computed(() => Boolean(modeBusy.value) || globalSaving.value || modelSaving.value || modelDeleting.value)
+const orderLocked = computed(() => mode.value !== 'priority' || saving.value)
+const noModels = computed(() => modelStore.loaded && !modelStore.error && !chatModels.value.some((m) => m.ready) && !hasUnsavedOrder.value)
 const notPriority = computed(() => mode.value !== null && mode.value !== 'priority')
 </script>
 
 <template>
-  <Page title="负载均衡" subtitle="决定一个请求有多个可用账户或渠道时先用哪个。" width="normal">
+  <Page class="routing-page" title="负载均衡" subtitle="多个账号或渠道都能用时，决定先用哪个。" width="normal">
     <template #actions>
-      <Btn icon title="刷新" @click="refreshAll"><RefreshCw /></Btn>
+      <Btn icon title="刷新" :disabled="saving" @click="refreshAll"><RefreshCw /></Btn>
     </template>
 
     <p v-if="loadError" class="err"><TriangleAlert /> {{ loadError }}</p>
@@ -353,90 +358,94 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
         class="mode"
         :class="{ on: mode === m.value }"
         :aria-pressed="mode === m.value"
-        :disabled="Boolean(modeBusy)"
+        :title="m.help"
+        :disabled="saving"
         @click="setMode(m.value)"
       >
         <span class="mode-head">
           <span class="mode-ic"><component :is="m.icon" /></span>
           <span class="mode-t">{{ m.title }}</span>
-          <span v-if="m.recommended" class="mode-reco">推荐</span>
           <span v-if="mode === m.value" class="mode-ck"><Check /> 当前</span>
           <span v-else-if="modeBusy === m.value" class="faint small">切换中…</span>
         </span>
         <span class="mode-what">{{ m.what }}</span>
-        <span class="mode-when">{{ m.when }}</span>
       </button>
     </section>
 
-    <p v-if="notPriority" class="hint"><TriangleAlert /> 手动渠道顺序会在切换到「优先级调度」后生效。</p>
+    <p v-if="modelStore.error && !routingModels.length && !hasUnsavedOrder" class="err"><TriangleAlert /> {{ errorTitle(modelStore.error) }}</p>
+    <Empty v-else-if="noModels" title="先添加账号或渠道，再配置渠道顺序。">
+      <Btn variant="primary" @click="router.push('/models')">去模型中心</Btn>
+    </Empty>
+    <template v-else-if="routingModels.length || hasUnsavedOrder">
+      <p v-if="notPriority" class="hint"><TriangleAlert /> 当前排序不会生效。切换到「优先级调度」后才能编辑并使用手动顺序。</p>
 
-    <Disclosure v-model:open="channelOrderOpen" title="渠道顺序" :summary="mode === 'priority' ? '越靠前越优先' : '切换到优先级调度后生效'">
-      <Card class="glass-card" title="统一渠道顺序" subtitle="所有模型默认使用的顺序；没有模型专属顺序时按这里调度。">
-        <template #icon><Scale /></template>
-        <OrderEditor v-if="globalOrder" ref="globalEditor" :order="globalOrder.order" :saving="globalSaving" @save="saveGlobal" />
-        <div v-else class="sk"><Skeleton v-for="i in 5" :key="i" h="36px" r="8px" /></div>
-      </Card>
-    </Disclosure>
-
-    <Disclosure v-model:open="modelOrderOpen" title="模型专属顺序" :summary="`${customCount} 个模型已自定义`" :count="customCount">
-      <div ref="modelCard" class="anchor">
-        <Card class="glass-card" title="按模型的渠道顺序" subtitle="模型专属顺序优先于统一渠道顺序。">
-          <template #icon><Shuffle /></template>
-          <template #actions>
-            <Btn size="sm" @click="bulkOpen = true"><ListChecks /> 批量设置</Btn>
-          </template>
-          <div class="per">
-            <aside class="mlist">
-              <SearchField v-model="modelQ" placeholder="搜索模型" />
-              <Segmented
-                v-model="modelFilter"
-                size="sm"
-                :options="[
-                  { value: 'all', label: `全部 ${chatModels.length}` },
-                  { value: 'custom', label: `已自定义 ${customCount}` },
-                ]"
-              />
-              <div ref="mscroll" class="mscroll">
-                <template v-if="modelStore.loading && !chatModels.length">
-                  <Skeleton v-for="i in 6" :key="i" h="30px" r="7px" />
-                </template>
-                <button
-                  v-for="m in visibleModels"
-                  :key="m.id"
-                  type="button"
-                  class="mitem"
-                  :class="{ on: m.id === selectedModel, off: m.status.tone === 'neutral' }"
-                  :title="m.status.title || (m.status.tone === 'neutral' ? `${m.status.label}：当前不参与调度` : undefined)"
-                  @click="selectModel(m.id)"
-                >
-                  <span class="mono truncate">{{ m.id }}</span>
-                  <Badge v-if="sourceOf[m.id] === 'modelOverride'" tone="blue">专属</Badge>
-                  <Badge :tone="m.status.tone" dot>{{ m.status.label }}</Badge>
-                </button>
-                <p v-if="!modelStore.loading && !visibleModels.length" class="faint small pad">没有匹配的模型</p>
-              </div>
-            </aside>
-            <div class="medit">
-              <template v-if="selectedModel">
-                <div class="mhead">
-                  <button class="mono mname" @click="openModel(selectedModel)">{{ selectedModel }}</button>
-                  <Badge v-if="modelOrder" :tone="modelOrder.source === 'modelOverride' ? 'blue' : 'neutral'">
-                    {{ modelOrder.source === 'modelOverride' ? '使用专属顺序' : '继承统一顺序' }}
-                  </Badge>
-                  <span class="spacer" />
-                  <Btn v-if="modelOrder?.source === 'modelOverride'" size="sm" variant="ghost" :loading="modelDeleting" @click="deleteModel"><RotateCcw /> 恢复默认</Btn>
-                </div>
-                <p class="faint small">只列出能提供这个模型的账户和渠道。保存后即成为这个模型的专属顺序。</p>
-                <p v-if="modelOrderError" class="err small">{{ modelOrderError }}</p>
-                <OrderEditor v-else-if="modelOrder" ref="modelEditor" :model="selectedModel" :order="modelOrder.order" :saving="modelSaving" empty-text="这个模型目前没有可调度的渠道。" @save="saveModel" />
-                <div v-else class="sk"><Skeleton v-for="i in 4" :key="i" h="36px" r="8px" /></div>
-              </template>
-              <Empty v-else title="选择一个模型" detail="从左侧选择模型，调整它专属的渠道顺序。" />
-            </div>
-          </div>
+      <Disclosure v-model:open="channelOrderOpen" title="渠道顺序" :summary="mode === 'priority' ? '越靠前越优先' : '切换到优先级调度后生效'">
+        <Card class="glass-card" title="统一渠道顺序" subtitle="没有专属顺序的模型都按这里的顺序尝试。">
+          <template #icon><Scale /></template>
+          <OrderEditor v-if="globalOrder" ref="globalEditor" :order="globalOrder.order" :saving="globalSaving" :disabled="orderLocked" @save="saveGlobal" />
+          <div v-else class="sk"><Skeleton v-for="i in 5" :key="i" h="36px" r="8px" /></div>
         </Card>
-      </div>
-    </Disclosure>
+      </Disclosure>
+
+      <Disclosure v-model:open="modelOrderOpen" title="模型专属顺序 · 高级设置" summary="留空即继承统一顺序" :count="customCount">
+        <div ref="modelCard" class="anchor">
+          <Card class="glass-card" title="模型专属顺序" subtitle="留空即继承统一顺序。保存后只对所选模型生效。">
+            <template #icon><Shuffle /></template>
+            <template #actions>
+              <Btn size="sm" :disabled="orderLocked" @click="bulkOpen = true"><ListChecks /> 批量设置</Btn>
+            </template>
+            <div class="per">
+              <aside class="mlist">
+                <SearchField v-model="modelQ" width="100%" placeholder="搜索模型" />
+                <Segmented
+                  v-model="modelFilter"
+                  size="sm"
+                  :options="[
+                    { value: 'all', label: `全部 ${chatModels.length}` },
+                    { value: 'custom', label: `已自定义 ${customCount}` },
+                  ]"
+                />
+                <div ref="mscroll" class="mscroll">
+                  <template v-if="modelStore.loading && !chatModels.length">
+                    <Skeleton v-for="i in 6" :key="i" h="30px" r="7px" />
+                  </template>
+                  <button
+                    v-for="m in visibleModels"
+                    :key="m.id"
+                    type="button"
+                    class="mitem"
+                    :class="{ on: m.id === selectedModel, off: m.status.tone === 'neutral' }"
+                    :title="m.status.title || (m.status.tone === 'neutral' ? `${m.status.label}：当前不参与调度` : undefined)"
+                    @click="selectModel(m.id)"
+                  >
+                    <span class="mono truncate">{{ m.id }}</span>
+                    <Badge v-if="sourceOf[m.id] === 'modelOverride'" tone="blue">专属</Badge>
+                    <Badge :tone="m.status.tone" dot>{{ m.status.label }}</Badge>
+                  </button>
+                  <p v-if="!modelStore.loading && !visibleModels.length" class="faint small pad">没有匹配的模型</p>
+                </div>
+              </aside>
+              <div class="medit">
+                <template v-if="selectedModel">
+                  <div class="mhead">
+                    <button class="mono mname" @click="openModel(selectedModel)">{{ selectedModel }}</button>
+                    <Badge v-if="modelOrder" :tone="modelOrder.source === 'modelOverride' ? 'blue' : 'neutral'">
+                      {{ modelOrder.source === 'modelOverride' ? '使用专属顺序' : '继承统一顺序' }}
+                    </Badge>
+                    <span class="spacer" />
+                    <Btn v-if="modelOrder?.source === 'modelOverride'" size="sm" variant="ghost" :loading="modelDeleting" :disabled="orderLocked" @click="deleteModel"><RotateCcw /> 恢复默认</Btn>
+                  </div>
+                  <p class="faint small">这里只列出能提供这个模型的账号和渠道。</p>
+                  <p v-if="modelOrderError" class="err small">{{ modelOrderError }}</p>
+                  <OrderEditor v-if="modelOrder" :disabled="orderLocked" ref="modelEditor" :model="selectedModel" :order="modelOrder.order" :saving="modelSaving" empty-text="这个模型目前没有可调度的渠道。" @save="saveModel" />
+                  <div v-else-if="!modelOrderError" class="sk"><Skeleton v-for="i in 4" :key="i" h="36px" r="8px" /></div>
+                </template>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </Disclosure>
+    </template>
 
     <Disclosure title="会话亲和清理" summary="仅在调整顺序或渠道异常时使用">
       <Card class="glass-card" title="会话亲和" subtitle="同一段对话尽量留在同一个渠道上，以提高缓存命中、保持上下文一致">
@@ -456,7 +465,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
     </Disclosure>
 
     <BulkOrderModal
-      :open="bulkOpen"
+      :open="bulkOpen && !orderLocked"
       :models="routingModels.map((id) => ({ value: id, hint: sourceOf[id] === 'modelOverride' ? '已有专属顺序' : undefined }))"
       :global-order="globalOrder?.order || []"
       :revision="lbRev"
@@ -468,7 +477,15 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
 </template>
 
 <style scoped>
+.routing-page :deep(h2) {
+  color: color-mix(in srgb, var(--rome-title) 55%, var(--text));
+}
+.routing-page :deep(.pi.k-glyph) {
+  background: var(--rome-primary-solid);
+  color: var(--rome-primary-contrast);
+}
 .err {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -493,7 +510,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   flex-direction: column;
   gap: 8px;
   height: 100%;
-  min-height: 178px;
+  min-height: 128px;
   padding: 18px 18px 20px;
   border-radius: 22px;
   text-align: left;
@@ -512,10 +529,10 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
 .mode::after {
   content: '';
   position: absolute;
-  right: -34px;
-  bottom: -52px;
-  width: 120px;
-  height: 120px;
+  right: 0;
+  bottom: 0;
+  width: 86px;
+  height: 68px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--accent) 11%, transparent);
   filter: blur(14px);
@@ -534,6 +551,8 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
 }
 .mode-head {
   display: flex;
+  width: 100%;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -555,37 +574,31 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   font-size: 14px;
   font-weight: 650;
 }
-.mode-reco {
-  flex: 0 0 auto;
-  padding: 3px 7px;
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--hairline));
-  border-radius: 999px;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent-soft) 64%, transparent);
-  font-size: 10.5px;
-  font-weight: 650;
-  line-height: 1.2;
-}
 .mode-ck {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--accent);
+  color: color-mix(in srgb, var(--accent) 55%, var(--text));
 }
 .mode-ck svg {
   width: 13px;
   height: 13px;
 }
 .mode-what {
-  font-size: 12.5px;
+  font-size: 13px;
+  font-weight: 550;
   line-height: 1.6;
 }
-.mode-when {
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--text-3);
+.routing-page :deep(.summary),
+.routing-page :deep(.card-sub),
+.routing-page :deep(.faint),
+.routing-page :deep(.count) {
+  color: var(--text-2);
+}
+.routing-page :deep(.badge) {
+  color: color-mix(in srgb, var(--tone) 32%, var(--text));
 }
 .hint {
   display: flex;
@@ -652,14 +665,11 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
 }
 .mitem.on {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--text);
 }
 .mitem.off .mono {
-  color: var(--text-3);
+  color: var(--text-2);
   font-style: italic;
-}
-.mitem.off.on .mono {
-  color: var(--accent);
 }
 .medit {
   display: flex;
@@ -732,7 +742,13 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   .modes {
     grid-template-columns: minmax(0, 1fr);
   }
+  .mode {
+    min-height: 0;
+    padding: 13px 16px;
+    gap: 5px;
+  }
   .per {
+    gap: 12px;
     grid-template-columns: minmax(0, 1fr);
   }
   .mscroll {

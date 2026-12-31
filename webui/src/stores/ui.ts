@@ -1,6 +1,7 @@
 import { markRaw, reactive, type Component } from 'vue'
 
 export type ThemePref = 'auto' | 'light' | 'dark'
+export type UiMode = 'simple' | 'expert'
 
 export type PaletteId = 'sky' | 'lavender' | 'mint' | 'neutral' | 'rose'
 
@@ -50,6 +51,19 @@ function readPrivacy(): boolean {
   }
 }
 
+function readMode(): UiMode {
+  try {
+    const stored = localStorage.getItem('sparrow.mode')
+    if (stored === 'simple' || stored === 'expert') return stored
+    const legacy = [localStorage.getItem('sparrow.settings.advanced'), localStorage.getItem('sparrow.sidebar.advanced')]
+    const mode: UiMode = legacy.some((value) => value === '1' || value === 'true') ? 'expert' : 'simple'
+    localStorage.setItem('sparrow.mode', mode)
+    return mode
+  } catch {
+    return 'simple'
+  }
+}
+
 function isPaletteId(value: string | null): value is PaletteId {
   return value !== null && PALETTES.some((palette) => palette.id === value)
 }
@@ -66,6 +80,9 @@ function readPalette(): PaletteId {
 export const ui = reactive({
   theme: readPref() as ThemePref,
   palette: readPalette() as PaletteId,
+  mode: readMode() as UiMode,
+  get isExpert(): boolean { return this.mode === 'expert' },
+  tempRevealRoute: null as string | null,
   /** Mask e-mails, phone numbers, API keys and IPs everywhere (see utils/privacy). */
   privacy: readPrivacy(),
   dark: typeof document === 'undefined' ? false : document.documentElement.dataset.theme !== 'light',
@@ -90,6 +107,27 @@ function applyTheme(): void {
 
 export function currentPaletteOption(): PaletteOption {
   return PALETTES.find((palette) => palette.id === ui.palette) ?? PALETTES[0]
+}
+
+export function setMode(mode: UiMode): void {
+  ui.mode = mode
+  try {
+    localStorage.setItem('sparrow.mode', mode)
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function toggleMode(): void {
+  setMode(ui.mode === 'expert' ? 'simple' : 'expert')
+}
+
+export function revealRouteTemporarily(route: string): void {
+  ui.tempRevealRoute = route
+}
+
+export function clearTemporaryRouteReveal(): void {
+  ui.tempRevealRoute = null
 }
 
 function applyPalette(): void {
