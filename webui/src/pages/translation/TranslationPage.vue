@@ -391,11 +391,11 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
           <div v-if="testResult" class="result" :class="testResult.ok ? 'ok' : 'bad'">
             <template v-if="testResult.ok">
               <div class="compare-grid">
-                <section class="compare-pane translated-pane">
-                  <p class="rk">译文 <Badge v-if="testResult.cached" tone="teal">命中缓存</Badge></p>
+                <section class="compare-pane translated-pane" aria-label="译文">
+                  <p class="rk"><span>译文</span> <Badge v-if="testResult.cached" tone="teal">命中缓存</Badge></p>
                   <p class="rv">{{ testResult.translated }}</p>
                 </section>
-                <section class="compare-pane original-pane">
+                <section class="compare-pane original-pane" aria-label="原文">
                   <p class="rk">原文</p>
                   <p class="rv faint">{{ testResult.original }}</p>
                 </section>
@@ -722,12 +722,21 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
 .step-three :deep(h3)::before { content: '03'; }
 .translation-card :deep(.card-head) { padding-bottom: 8px; }
 .translation-test-card { background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 7%, var(--surface-raised)), var(--surface)); }
-.compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
-.compare-pane { min-width: 0; padding: 11px 12px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface-sunken) 86%, transparent); box-shadow: inset 0 0 0 0.5px var(--border); }
+.compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+.compare-pane { min-width: 0; min-height: 112px; padding: 12px 14px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface-sunken) 86%, transparent); box-shadow: inset 0 0 0 0.5px var(--border); }
 .translated-pane { background: color-mix(in srgb, var(--accent) 7%, var(--surface-sunken)); }
-.original-pane { opacity: 0.84; }
+.original-pane { opacity: 0.94; }
 .code-surface { border: 0.5px solid color-mix(in srgb, var(--border) 76%, transparent); background: color-mix(in srgb, var(--surface-sunken) 90%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 0 12px 28px -26px rgba(0, 0, 0, 0.65); }
-@container (max-width: 560px) { .compare-grid { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 560px) {
+  .compare-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .compare-pane {
+    min-height: 0;
+    padding: 12px;
+  }
+}
 
 .translation-section,
 .translation-card {
@@ -741,10 +750,10 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
   background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 10%, var(--surface-raised)), var(--surface));
 }
 .compare-grid {
-  gap: 10px;
+  gap: 12px;
 }
 .compare-pane {
-  min-height: 112px;
+  min-height: 120px;
   border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
   background: color-mix(in srgb, var(--surface-sunken) 90%, transparent);
 }
@@ -758,6 +767,11 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
 }
 .translated-pane .rv { color: var(--text); font-weight: 520; }
 .original-pane .rv { color: var(--text-2); }
+.translation-debug-card :deep(.error) {
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--red) 9%, transparent);
+}
 .code-surface,
 .translation-debug-card :deep(textarea),
 .translation-prompt-card :deep(textarea) {

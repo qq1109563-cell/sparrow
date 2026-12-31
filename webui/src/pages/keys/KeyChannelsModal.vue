@@ -17,11 +17,13 @@ const emit = defineEmits<{ close: []; saved: [key: ApiKey] }>()
 const selected = ref<string[]>([])
 const binding = ref(false)
 const saving = ref(false)
+const listKey = ref(0)
 
 watch(
   () => props.open,
   (o) => {
     if (!o) return
+    listKey.value += 1
     selected.value = [...(props.k.allowedChannels || [])]
     binding.value = props.k.channelBindingEnabled
     refreshCatalog().catch(() => undefined)
@@ -65,7 +67,7 @@ async function save(): Promise<void> {
       <Field inline label="启用渠道绑定" hint="开启后，这个 Key 的请求只会发往下面选中的渠道或账号；关闭时选择会被保留但不生效。">
         <Switch v-model="binding" label="启用渠道绑定" />
       </Field>
-      <CheckList v-model="selected" :options="options" max-height="320px" empty-text="没有可选的渠道" />
+      <CheckList :key="listKey" v-model="selected" :options="options" max-height="320px" empty-text="没有可选的渠道" />
       <p v-if="invalid" class="err">开启绑定前请至少选择一个渠道</p>
     </div>
     <template #footer>
@@ -105,5 +107,18 @@ async function save(): Promise<void> {
 .form :deep(.field), .form :deep(.cl) {
   border: 1px solid color-mix(in srgb, var(--accent-line) 42%, var(--hairline));
   background: color-mix(in srgb, var(--rome-glass) 70%, var(--accent-soft));
+}
+.form :deep(.bar) { gap: 7px; background: color-mix(in srgb, var(--rome-glass) 82%, var(--surface-sunken)); }
+.form :deep(.count) { color: var(--text); background: color-mix(in srgb, var(--accent) 18%, var(--rome-glass)); border: 1px solid color-mix(in srgb, var(--accent-line) 56%, var(--rome-glass-border)); font-weight: 650; }
+.form :deep(.bar button) { color: var(--text-2); background: color-mix(in srgb, var(--rome-glass-highlight) 36%, transparent); }
+.form :deep(.bar button:hover) { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--rome-glass)); }
+.form :deep(.item) { border: 1px solid transparent; }
+.form :deep(.item:hover:not(:disabled)) { border-color: color-mix(in srgb, var(--accent-line) 36%, transparent); background: color-mix(in srgb, var(--accent-soft) 72%, var(--rome-glass)); }
+.form :deep(.item:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+@media (max-width: 560px) {
+  .form :deep(.bar) { flex-wrap: wrap; }
+  .form :deep(.search) { flex: 1 1 100%; order: 0; }
+  .form :deep(.count) { margin-left: 0; }
+  .form :deep(.bar button) { flex: 1 1 auto; }
 }
 </style>

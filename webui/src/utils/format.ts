@@ -39,6 +39,7 @@ export function axisNumber(n: number): string {
 
 export function capacity(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return '—'
+  n = Math.max(0, n)
   if (n >= 1_000_000) return `${+(n / 1_000_000).toFixed(2)}M`
   if (n >= 1000) return `${+(n / 1000).toFixed(1)}K`
   return String(n)
@@ -60,11 +61,11 @@ export function pct(ratio: number | null | undefined): string {
 
 /** A value already on the 0–100 scale. */
 export function pctValue(value: number | null | undefined): string {
-  return value === null || value === undefined ? '—' : pct(value / 100)
+  return value === null || value === undefined || !Number.isFinite(value) ? '—' : pct(value / 100)
 }
 
 export function percent(part: number, whole: number): string {
-  return whole ? pct(part / whole) : '—'
+  return Number.isFinite(part) && Number.isFinite(whole) && whole !== 0 ? pct(part / whole) : '—'
 }
 
 export function usd(ticks: number | null | undefined): string {
@@ -96,6 +97,7 @@ export function price(v: number | null | undefined): string {
 
 export function ms(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
+  value = Math.max(0, value)
   if (value < 1000) return `${Math.round(value)}ms`
   if (value < 60_000) return `${(value / 1000).toFixed(2)}s`
   const m = Math.floor(value / 60_000)
@@ -106,6 +108,7 @@ export function ms(value: number | null | undefined): string {
 /** Generation speed in tokens per second. */
 export function tps(v: number | null | undefined): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '—'
+  v = Math.max(0, v)
   return v >= 1000 ? `${(v / 1000).toFixed(1)}K t/s` : `${v.toFixed(1)} t/s`
 }
 
@@ -140,8 +143,9 @@ function parts(date: Date): Record<string, string> {
 
 export function toDate(value: string | number | Date | null | undefined): Date | null {
   if (value === null || value === undefined || value === '') return null
-  const d = value instanceof Date ? value : new Date(typeof value === 'number' && value < 1e12 ? value * 1000 : value)
-  return Number.isNaN(d.getTime()) ? null : d
+  if (typeof value === 'number' && !Number.isFinite(value)) return null
+  const d = value instanceof Date ? new Date(value.getTime()) : new Date(typeof value === 'number' && value < 1e12 ? value * 1000 : value)
+  return Number.isFinite(d.getTime()) ? d : null
 }
 
 export function clock(value: string | number | Date | null | undefined, withSeconds = true): string {
@@ -167,7 +171,7 @@ export function dayLabel(value: string | number | Date | null | undefined): stri
 
 export function relative(value: string | number | Date | null | undefined, now = Date.now()): string {
   const d = toDate(value)
-  if (!d) return '—'
+  if (!d || !Number.isFinite(now)) return '—'
   const diff = Math.round((now - d.getTime()) / 1000)
   if (diff < -60) return `${duration(-diff)}后`
   if (diff < 5) return '刚刚'
@@ -233,8 +237,9 @@ export function bytes(value: number | null | undefined): string {
 /** Full Beijing date-time, “2026-10-22 16:54”. */
 export function fullTime(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === '') return '—'
+  if (typeof value === 'number' && !Number.isFinite(value)) return '—'
   const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return '—'
+  if (!Number.isFinite(d.getTime())) return '—'
   const p: Record<string, string> = {}
   for (const x of new Intl.DateTimeFormat('zh-CN', {
     timeZone: 'Asia/Shanghai',
@@ -253,6 +258,9 @@ export function fullTime(value: string | number | null | undefined): string {
 export function newIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
   const buf = new Uint8Array(16)
-  crypto.getRandomValues(buf)
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') crypto.getRandomValues(buf)
+  else {
+    for (let i = 0; i < buf.length; i += 1) buf[i] = Math.floor(Math.random() * 256)
+  }
   return Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('')
 }

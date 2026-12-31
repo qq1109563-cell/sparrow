@@ -18,11 +18,11 @@ export type Json = Record<string, unknown>
 // ---------- identity ----------
 
 export function rowChannelName(r: LogRow): string {
-  return r.channelName || channelName(r.channelId)
+  return String(r.channelName || channelName(r.channelId) || '')
 }
 
 export function rowProvider(r: LogRow): string {
-  return channelProvider(r.channelId, r.channelProvider)
+  return String(channelProvider(r.channelId, r.channelProvider) || '')
 }
 
 /** Model display: requested → final when they differ. */
@@ -59,7 +59,8 @@ export function speedBadge(r: Pick<LogRow, 'speedMode' | 'serviceTier'>): string
 
 /** Full prompt (non-cached input + cache write + cache read). */
 export function promptTokens(r: LogRow): number {
-  return r.promptTokens || (r.inputTokens || 0) + (r.cacheCreationTokens || 0) + (r.cacheReadTokens || 0)
+  const value = Number(r.promptTokens || (r.inputTokens || 0) + (r.cacheCreationTokens || 0) + (r.cacheReadTokens || 0))
+  return Number.isFinite(value) && value >= 0 ? value : 0
 }
 
 export function usageNote(r: LogRow): string {
@@ -70,19 +71,19 @@ export function usageNote(r: LogRow): string {
 }
 
 export function cacheRatio(r: LogRow): number | null {
-  if (r.cacheReadRatio != null) return r.cacheReadRatio
+  if (r.cacheReadRatio != null) return Number.isFinite(r.cacheReadRatio) ? Math.max(0, r.cacheReadRatio) : null
   const p = promptTokens(r)
   return p > 0 && r.cacheReadTokens ? r.cacheReadTokens / p : null
 }
 
 /** Row tokens-per-second calculation. */
 export function rowTps(r: LogRow): number | null {
-  if (r.tokensPerSecond != null) return r.tokensPerSecond
+  if (r.tokensPerSecond != null) return Number.isFinite(r.tokensPerSecond) && r.tokensPerSecond >= 0 ? r.tokensPerSecond : null
   if (r.status !== 'success' || !r.outputTokens) return null
   const total = r.durationMilliseconds
   const first = r.firstTokenMilliseconds
   if (!total || total <= 0) return null
-  if (r.isStream && first != null && total > first) return (r.outputTokens * 1000) / (total - first)
+  if (r.isStream && first != null && Number.isFinite(first) && total > first) return (r.outputTokens * 1000) / (total - first)
   if (r.isStream === false) return (r.outputTokens * 1000) / total
   return null
 }
@@ -107,6 +108,7 @@ export function hasBilling(r: LogRow): boolean {
 /** Unwrap `HTTP nnn: {json error}` into a concise summary. */
 export function errorSummary(raw: string | null | undefined): string {
   if (!raw) return '未知错误'
+  raw = String(raw)
   let prefix = ''
   let jsonPart = raw
   if (raw.startsWith('HTTP ')) {
@@ -147,9 +149,9 @@ export const SAFETY_REVIEW_TEXT = '本次请求被标记为需要额外安全审
 export function conflictLines(c: ModelConflict | null | undefined): string[] {
   if (!c) return []
   const out: string[] = []
-  if (c.httpHeader?.length) out.push(`HTTP 模型头: ${c.httpHeader.join(' → ')}`)
-  if (c.eventHeaders?.length) out.push(`事件模型头: ${c.eventHeaders.join(' → ')}`)
-  if (c.bodyModels?.length) out.push(`正文模型: ${c.bodyModels.join(' → ')}`)
+  if (Array.isArray(c.httpHeader) && c.httpHeader.length) out.push(`HTTP 模型头: ${c.httpHeader.filter(Boolean).join(' → ')}`)
+  if (Array.isArray(c.eventHeaders) && c.eventHeaders.length) out.push(`事件模型头: ${c.eventHeaders.filter(Boolean).join(' → ')}`)
+  if (Array.isArray(c.bodyModels) && c.bodyModels.length) out.push(`正文模型: ${c.bodyModels.filter(Boolean).join(' → ')}`)
   return out
 }
 
@@ -218,7 +220,7 @@ export function timingMetrics(
   for (const [label, key] of pairs) {
     if (label === '首字' && !firstApplicable) continue
     const v = row[key]
-    if (typeof v === 'number') out.push({ label, value: v })
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out.push({ label, value: v })
   }
   return out
 }
@@ -238,7 +240,7 @@ export function stageMetrics(row: Json): Metric[] {
   const out: Metric[] = []
   for (const [label, key] of keys) {
     const v = row[key]
-    if (typeof v === 'number') out.push({ label, value: v })
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out.push({ label, value: v })
   }
   return out
 }
@@ -261,7 +263,7 @@ export function requestStageMetrics(stages: Record<string, number | null> | null
   const out: Metric[] = []
   for (const [label, key] of order) {
     const v = stages[key]
-    if (typeof v === 'number') out.push({ label, value: v })
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out.push({ label, value: v })
   }
   return out
 }
@@ -309,5 +311,5 @@ export function costFormula(attempt: Json): string {
 }
 
 export function pricedAttempts(list: Json[]): Json[] {
-  return list.filter((a) => a.costTicks !== null && a.costTicks !== undefined && ['actual', 'estimated'].includes(String(a.costSource || '')))
+  return (Array.isArray(list) ? list : []).filter((a) => a && a.costTicks !== null && a.costTicks !== undefined && ['actual', 'estimated'].includes(String(a.costSource || '')))
 }

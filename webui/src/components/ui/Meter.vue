@@ -19,7 +19,7 @@ const tone = computed(() => {
 </script>
 
 <template>
-  <div class="meter" :class="tone" role="meter" :aria-valuenow="pct" aria-valuemin="0" aria-valuemax="100">
+  <div class="meter" :class="tone" role="meter" :aria-valuenow="pct" aria-valuemin="0" aria-valuemax="100" :aria-valuetext="`${pct}%${tone === 'idle' ? '，暂无数据' : ''}`">
     <span :style="{ width: `${pct}%` }" />
   </div>
 </template>
@@ -29,7 +29,7 @@ const tone = computed(() => {
   position: relative;
   height: 8px;
   border-radius: 999px;
-  background: var(--track);
+  background: color-mix(in srgb, var(--track) 78%, var(--surface-sunken));
   box-shadow: inset 0 0 0 1px var(--rome-glass-border);
   overflow: hidden;
 }

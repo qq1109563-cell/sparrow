@@ -192,7 +192,9 @@ def test_automatic_optin_time_business_day_and_quota_recovery(action_env, monkey
     monkeypatch.setattr(actions, "datetime", Clock)
     assert actions.auto_checkin_once() == {}
     fixed = fixed.replace(minute=5)
-    assert actions.auto_checkin_once() == {}  # default off
+    assert om.get_account(key)["workbuddy_auto_checkin"] is True  # default on for cn
+    config.update(lambda c: c["oauthAccounts"][0].update(workbuddy_auto_checkin=False))
+    assert actions.auto_checkin_once() == {}  # explicit opt-out respected
     config.update(lambda c: c["oauthAccounts"][0].update(workbuddy_auto_checkin=True))
     om.set_disabled_by_quota(key, None)
     assert actions.auto_checkin_once()[key]["status"] == "succeeded"

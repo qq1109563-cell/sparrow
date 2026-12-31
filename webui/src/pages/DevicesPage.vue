@@ -17,6 +17,7 @@ const loading = ref(true)
 const error = ref('')
 const busy = ref('')
 const confirmOthers = ref(false)
+const confirmSessionId = ref('')
 
 async function load(): Promise<void> {
   loading.value = true
@@ -44,10 +45,15 @@ async function revoke(s: LoginSession): Promise<void> {
     router.replace({ name: 'login' })
     return
   }
+  if (confirmSessionId.value !== s.sessionId) {
+    confirmSessionId.value = s.sessionId
+    return
+  }
   busy.value = s.sessionId
   try {
     await api.del(`/auth/sessions/${enc(s.sessionId)}`)
     sessions.value = sessions.value.filter((x) => x.sessionId !== s.sessionId)
+    confirmSessionId.value = ''
     toast('该设备已下线', 'success')
   } catch (err) {
     toast('操作失败', 'error', (err as Error).message)
@@ -79,7 +85,7 @@ async function revokeOthers(): Promise<void> {
         <h2>受信任的设备</h2>
         <p class="muted">管理登录过 Sparrow 的设备，会话将在 3 天不使用后自动失效。</p>
       </div>
-      <div v-if="others.length" class="head-actions">
+      <div v-if="others.length" class="head-actions" :aria-live="confirmOthers ? 'polite' : undefined">
         <template v-if="!confirmOthers">
           <Btn variant="danger" @click="confirmOthers = true"><LogOut /> 移除其他设备</Btn>
         </template>
@@ -91,8 +97,17 @@ async function revokeOthers(): Promise<void> {
       </div>
     </header>
 
-    <p v-if="error" class="err"><TriangleAlert /> {{ error }}</p>
+    <div v-if="error" class="err" role="alert" aria-live="polite">
+      <TriangleAlert />
+      <span>{{ error }}</span>
+      <Btn variant="ghost" size="sm" @click="load">重试</Btn>
+    </div>
     <div v-else-if="loading" class="list"><Skeleton v-for="i in 3" :key="i" h="76px" r="14px" /></div>
+    <div v-else-if="!sessions.length" class="empty rome-glass" role="status">
+      <Laptop aria-hidden="true" />
+      <p>暂时没有其他登录设备</p>
+      <span>新的登录会话会显示在这里。</span>
+    </div>
     <div v-else class="list stagger">
       <p class="section-label">已登录的设备</p>
       <article v-for="s in sessions" :key="s.sessionId" class="item rome-glass" :class="{ current: s.current }">
@@ -112,7 +127,12 @@ async function revokeOthers(): Promise<void> {
           </p>
           <p class="meta faint">登录于 {{ dateTime(s.issuedAt) }} · 最晚 {{ dateTime(s.expiresAt) }} 失效</p>
         </div>
-        <Btn class="revoke" :variant="s.current ? 'secondary' : 'danger'" size="sm" :loading="busy === s.sessionId" @click="revoke(s)">
+        <div v-if="!s.current && confirmSessionId === s.sessionId" class="revoke-confirm" role="group" :aria-label="'确认移除' + (s.deviceSummary || s.clientName || '此设备')">
+          <span>确定移除？</span>
+          <Btn variant="danger" size="sm" :loading="busy === s.sessionId" @click="revoke(s)">确定</Btn>
+          <Btn variant="ghost" size="sm" @click="confirmSessionId = ''">取消</Btn>
+        </div>
+        <Btn v-else class="revoke" :aria-label="s.current ? '退出当前设备' : ('移除' + (s.deviceSummary || s.clientName || '此设备'))" :variant="s.current ? 'secondary' : 'danger'" size="sm" :loading="busy === s.sessionId" @click="revoke(s)">
           {{ s.current ? '退出' : '移除' }}
         </Btn>
       </article>
@@ -242,6 +262,14 @@ async function revokeOthers(): Promise<void> {
   margin-top: 3px;
   font-size: 12px;
   color: var(--text-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.mono {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .meta.faint {
   color: var(--text-3);
@@ -259,13 +287,55 @@ async function revokeOthers(): Promise<void> {
 .err {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--orange) 30%, var(--rome-glass-border));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--orange) 10%, var(--rome-glass));
   color: var(--text-2);
+}
+.err > span {
+  min-width: 0;
+  flex: 1 1 180px;
 }
 .err svg {
   width: 16px;
   height: 16px;
   color: var(--orange);
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 42px 20px;
+  border-radius: 22px;
+  text-align: center;
+  color: var(--text-2);
+}
+.empty svg {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+  color: var(--accent);
+}
+.empty p {
+  color: var(--text);
+  font-weight: 650;
+}
+.empty span {
+  font-size: 12px;
+}
+.revoke-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: 12px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -282,9 +352,23 @@ async function revokeOthers(): Promise<void> {
   }
   .item {
     flex-wrap: wrap;
+    align-items: flex-start;
   }
   .item .revoke {
     margin-left: 60px;
+    width: calc(100% - 60px);
+    max-width: calc(100% - 60px);
+  }
+  .item .revoke-confirm {
+    width: calc(100% - 60px);
+    margin-left: 60px;
+    justify-content: flex-start;
+  }
+  .head-actions {
+    width: 100%;
+  }
+  .confirm-text {
+    flex: 1 1 100%;
   }
 }
 </style>

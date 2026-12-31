@@ -19,6 +19,7 @@ withDefaults(
     class="btn"
     :class="[`v-${variant}`, `s-${size}`, { block, icon, loading }]"
     :disabled="disabled || loading"
+    :aria-busy="loading ? 'true' : undefined"
   >
     <span v-if="loading" class="spinner" aria-hidden="true" />
     <slot />
@@ -28,6 +29,7 @@ withDefaults(
 <style scoped>
 .btn {
   position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -42,9 +44,25 @@ withDefaults(
   -webkit-backdrop-filter: blur(18px) saturate(170%);
   backdrop-filter: blur(18px) saturate(170%);
   transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), transform 0.2s var(--ease-spring), opacity 0.2s var(--ease-out);
+  will-change: transform;
+  touch-action: manipulation;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 50% auto auto 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.btn > * {
+  position: relative;
+  z-index: 1;
 }
 .btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.965);
 }
 .btn:disabled {
   opacity: 0.45;
@@ -126,6 +144,7 @@ withDefaults(
 }
 .loading {
   color: transparent !important;
+  cursor: wait;
 }
 .loading :deep(svg) {
   opacity: 0;
@@ -148,5 +167,18 @@ withDefaults(
 .v-secondary .spinner,
 .v-ghost .spinner {
   border-color: var(--text-2) var(--fill) var(--fill);
+}
+@media (pointer: coarse) {
+  .btn::after {
+    pointer-events: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition-duration: 0.01ms;
+  }
+  .spinner {
+    animation-duration: 1.2s;
+  }
 }
 </style>

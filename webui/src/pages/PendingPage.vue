@@ -47,11 +47,19 @@ const item = computed(() => findNav(props.navKey))
   padding: 48px 38px 38px;
   border-radius: 28px;
   border: 1px solid var(--rome-glass-border);
-  background: color-mix(in srgb, var(--rome-glass) 90%, transparent);
+  background: color-mix(in srgb, var(--rome-glass) 92%, transparent);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 26px 68px -28px rgb(74 60 110 / 46%);
   backdrop-filter: blur(30px) saturate(170%);
   -webkit-backdrop-filter: blur(30px) saturate(170%);
   animation: fade-up 0.5s var(--ease-out) both;
+}
+.card::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  content: '';
+  background: var(--rome-glass-highlight);
+  pointer-events: none;
 }
 .ic {
   width: 64px;
@@ -126,6 +134,29 @@ h2 {
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 0 4px var(--accent-soft);
+}
+:root[data-theme='dark'] .page {
+  background:
+    radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 38%),
+    radial-gradient(circle at 82% 80%, color-mix(in srgb, var(--purple) 18%, transparent), transparent 36%);
+}
+:root[data-theme='dark'] .card {
+  border-color: color-mix(in srgb, var(--rome-glass-border) 88%, var(--accent));
+  background: color-mix(in srgb, #24172f 88%, var(--rome-glass));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 26px 68px -28px rgb(0 0 0 / 68%);
+}
+:root[data-theme='dark'] .summary,
+:root[data-theme='dark'] .status {
+  color: color-mix(in srgb, var(--text-2) 88%, white);
+}
+:root[data-theme='dark'] .features {
+  border-color: color-mix(in srgb, var(--rome-glass-border) 82%, var(--accent));
+  background: color-mix(in srgb, #160f22 72%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
 }
 @media (max-width: 520px) {
   .card {

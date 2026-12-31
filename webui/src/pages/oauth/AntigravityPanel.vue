@@ -214,6 +214,7 @@ async function execute(): Promise<void> {
 .reset-info { min-width: 0; }
 .reset-name { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere; }
 .small { font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.mono, .availability span { font-variant-numeric: tabular-nums; }
 .muted { color: var(--text-3); }
 .message { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .warning { color: var(--orange); }

@@ -95,15 +95,17 @@ export async function runOperation(
 
 /** Fetch every page of a paged list endpoint whose data is `{ items, revision }`. */
 export async function fetchAllPages<T>(path: string, pageSize = 200): Promise<{ items: T[]; revision: string }> {
+  const safePageSize = Number.isFinite(pageSize) ? Math.max(1, Math.min(500, Math.floor(pageSize))) : 200
   const items: T[] = []
   let revision = ''
-  for (let page = 1; page < 100; page++) {
-    const res = await api.get<{ items: T[]; revision: string }>(path, { page, pageSize })
-    items.push(...res.data.items)
-    revision = res.data.revision
-    if (!res.meta.hasNext) break
+  for (let page = 1; page <= 100; page++) {
+    const res = await api.get<{ items?: T[]; revision?: string }>(path, { page, pageSize: safePageSize })
+    const nextItems = Array.isArray(res.data.items) ? res.data.items : []
+    items.push(...nextItems)
+    if (typeof res.data.revision === 'string' && res.data.revision) revision = res.data.revision
+    if (!res.meta?.hasNext) return { items, revision }
   }
-  return { items, revision }
+  throw new Error('分页结果超过最大页数：' + path)
 }
 
 /** First error field code of an ApiError (the backend puts machine reasons there). */

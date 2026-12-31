@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ArrowDown, ArrowUp, ChevronRight, FlaskConical, GripVertical, Plus, Search, SearchX, Waypoints } from '@lucide/vue'
+import { ArrowDown, ArrowUp, ChevronRight, FlaskConical, GripVertical, Plus, Search, SearchX, Waypoints, X } from '@lucide/vue'
 import { api } from '@/api/client'
 import { useResource, useSection } from '@/composables/useResource'
 import { inspector, openInspector } from '@/stores/ui'
@@ -86,6 +86,14 @@ const filteredOrder = computed(() => {
   if (!q) return order.value
   return order.value.filter((b) => `${b.name} ${TYPE_NAME[b.type] || b.type} ${credentialText(b)}`.toLocaleLowerCase().includes(q))
 })
+const spotlightCountLabel = computed(() => {
+  const total = order.value.length
+  const shown = filteredOrder.value.length
+  return spotlightQuery.value.trim() ? '显示 ' + shown + ' / ' + total + ' 个来源' : '共 ' + total + ' 个来源'
+})
+function clearSpotlight(): void {
+  spotlightQuery.value = ''
+}
 function sourcePosition(id: string): number {
   return order.value.findIndex((x) => x.id === id)
 }
@@ -212,7 +220,9 @@ onMounted(() => {
 
     <div class="spotlight-search">
       <Search class="spotlight-icon" aria-hidden="true" />
-      <input v-model="spotlightQuery" type="search" placeholder="搜索来源、类型或凭据" aria-label="搜索来源、类型或凭据" />
+      <input v-model="spotlightQuery" type="search" placeholder="搜索来源、类型或凭据" aria-label="搜索来源、类型或凭据" @keydown.esc.prevent="clearSpotlight" />
+      <span class="spotlight-count" aria-live="polite">{{ spotlightCountLabel }}</span>
+      <button v-if="spotlightQuery" type="button" class="spotlight-clear" aria-label="清空搜索" title="清空搜索" @click="clearSpotlight"><X /></button>
     </div>
 
     <p v-if="loadError" class="err">搜索设置加载失败：{{ loadError }}</p>
@@ -235,6 +245,7 @@ onMounted(() => {
           :class="{ dragging: dragId === b.id, sel: selected === b.id, off: !b.enabled }"
           role="button"
           tabindex="0"
+          :aria-label="b.name + '，' + (TYPE_NAME[b.type] || b.type) + '，' + stateOf(b).label + '，按 Enter 打开详情'"
           :draggable="!spotlightQuery.trim()"
           @dragstart="onDragStart($event, b)"
           @dragover="onDragOver($event, b)"
@@ -425,6 +436,11 @@ onMounted(() => {
   font-size: 14px;
 }
 .spotlight-search input::placeholder { color: var(--text-3); }
+.spotlight-count { flex-shrink: 0; padding-inline: 4px; color: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spotlight-clear { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 999px; color: var(--text-3); }
+.spotlight-clear:hover { color: var(--accent); background: var(--accent-soft); }
+.spotlight-clear:focus-visible, .brow:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.spotlight-clear svg { width: 15px; height: 15px; }
 .pad {
   display: flex;
   flex-direction: column;
@@ -467,6 +483,7 @@ onMounted(() => {
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
 }
+.brow:focus-visible { transform: translateY(-1px); }
 .brow.off .nm > .truncate {
   color: var(--text-2);
 }

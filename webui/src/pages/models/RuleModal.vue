@@ -33,7 +33,13 @@ function reset(): void {
 }
 watch(
   () => props.open,
-  (o) => o && reset(),
+  (o) => {
+    if (o) reset()
+    else {
+      picking.value = ''
+      touched.value = false
+    }
+  },
 )
 
 const sourceOptions = computed(() => [
@@ -160,6 +166,10 @@ function onPick(id: string): void {
   border-radius: 14px;
   background: color-mix(in srgb, var(--pink) 6%, var(--fill-3));
   border: 0.5px solid var(--hairline);
+}
+.pick:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--hairline));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-soft) 72%, transparent);
 }
 .pick > :first-child {
   flex: 1;

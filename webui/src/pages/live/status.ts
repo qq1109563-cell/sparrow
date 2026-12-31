@@ -1,20 +1,22 @@
 export type Tone = 'green' | 'red' | 'orange' | 'blue' | 'neutral'
 
 export function statusTone(status: string | null | undefined): Tone {
-  if (status === 'success') return 'green'
-  if (status === 'error') return 'red'
-  if (status === 'cancelled') return 'orange'
-  if (status === 'pending') return 'blue'
+  const value = String(status || '').trim()
+  if (value === 'success') return 'green'
+  if (value === 'error') return 'red'
+  if (value === 'cancelled') return 'orange'
+  if (value === 'pending') return 'blue'
   return 'neutral'
 }
 
 export function statusLabel(status: string | null | undefined): string {
-  return (
-    { success: '成功', error: '失败', cancelled: '已取消', pending: '进行中' }[status || ''] || status || '未知'
-  )
+  const value = String(status || '').trim()
+  const labels: Record<string, string> = { success: '成功', error: '失败', cancelled: '已取消', pending: '进行中' }
+  return labels[value] || value || '未知'
 }
 
 export function protocolLabel(protocol: string | null | undefined): string {
+  const value = String(protocol || '').trim()
   return (
     {
       anthropic: 'Anthropic',
@@ -24,8 +26,8 @@ export function protocolLabel(protocol: string | null | undefined): string {
       'openai-chat': 'Chat',
       'openai-responses': 'Responses',
       gemini: 'Gemini',
-    }[protocol || ''] ||
-    protocol ||
+    }[value] ||
+    value ||
     '—'
   )
 }
@@ -51,7 +53,8 @@ const KIND_LABEL: Record<string, string> = {
 }
 
 export function kindLabel(kind: string): string {
-  return KIND_LABEL[kind] || kind
+  const value = String(kind || '').trim()
+  return KIND_LABEL[value] || value || '未知'
 }
 
 export function kindTone(kind: string): Tone {

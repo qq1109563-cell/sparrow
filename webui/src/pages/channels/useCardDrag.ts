@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue'
+import { onBeforeUnmount, ref, type Ref } from 'vue'
 
 /**
  * Drag-to-reorder for a grid of cards (mouse and touch). Each card carries `data-drag-id`; the
@@ -7,6 +7,7 @@ import { ref, type Ref } from 'vue'
  */
 export function useCardDrag(order: Ref<string[]>, onDrop: (next: string[], previous: string[]) => void) {
   const dragging = ref('')
+  let cancelActive: (() => void) | null = null
 
   function scroller(el: HTMLElement | null): HTMLElement | null {
     for (let n = el?.parentElement || null; n; n = n.parentElement) {
@@ -64,22 +65,44 @@ export function useCardDrag(order: Ref<string[]>, onDrop: (next: string[], previ
       order.value = next
       lastSwap = performance.now()
     }
-    const onUp = () => {
-      cancelAnimationFrame(raf)
-      dragging.value = ''
-      document.body.style.userSelect = prevSelect
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-      window.removeEventListener('pointercancel', onUp)
-      if (order.value.join('\n') !== before.join('\n')) onDrop([...order.value], before)
+    // Keep the pointer stream alive for touch and avoid the page scrolling under the handle.
+    const onMoveWithGuard = (ev: PointerEvent) => {
+      ev.preventDefault()
+      onMove(ev)
     }
+    let ended = false
+    const cleanup = () => {
+      cancelAnimationFrame(raf)
+      document.body.style.userSelect = prevSelect
+      window.removeEventListener('pointermove', onMoveWithGuard)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onCancel)
+      window.removeEventListener('blur', onCancel)
+      document.removeEventListener('visibilitychange', onCancel)
+      cancelActive = null
+    }
+    const finish = (cancelled = false) => {
+      if (ended) return
+      ended = true
+      if (cancelled) order.value = before
+      dragging.value = ''
+      cleanup()
+      if (!cancelled && order.value.join('\n') !== before.join('\n')) onDrop([...order.value], before)
+    }
+    const onUp = () => finish()
+    const onCancel = () => finish(true)
+    cancelActive = onCancel
     // Listen on the window rather than capturing the pointer: the card re-renders while dragging.
     const prevSelect = document.body.style.userSelect
     document.body.style.userSelect = 'none'
-    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointermove', onMoveWithGuard, { passive: false })
     window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointercancel', onUp)
+    window.addEventListener('pointercancel', onCancel)
+    window.addEventListener('blur', onCancel)
+    document.addEventListener('visibilitychange', onCancel)
   }
+
+  onBeforeUnmount(() => cancelActive?.())
 
   return { dragging, start }
 }

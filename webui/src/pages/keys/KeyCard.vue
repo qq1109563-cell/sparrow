@@ -50,7 +50,8 @@ const usage = computed(() => toUsage(props.k.monthStats))
     tabindex="0"
     :data-drag-id="k.keyId"
     @click="emit('open')"
-    @keydown.enter="emit('open')"
+    @keydown.enter.prevent="emit('open')"
+    @keydown.space.prevent="emit('open')"
   >
     <div class="head">
       <StatusDot :tone="status.tone" :pulse="status.tone === 'blue'" />
@@ -60,9 +61,11 @@ const usage = computed(() => toUsage(props.k.monthStats))
         type="button"
         class="handle"
         :class="{ disabled: !draggable }"
+        :aria-disabled="!draggable"
         :title="draggable ? '拖动调整顺序' : '清除搜索和筛选后可以拖动排序'"
-        aria-label="拖动调整顺序"
+        :aria-label="draggable ? `拖动 ${k.name} 调整顺序` : '当前筛选条件下无法拖动排序'"
         @click.stop
+        @keydown.stop
         @pointerdown="draggable && emit('dragstart', $event)"
       >
         <GripVertical />
@@ -106,6 +109,10 @@ const usage = computed(() => toUsage(props.k.monthStats))
   cursor: pointer;
   transition: background 0.2s ease, box-shadow 0.2s ease, opacity 0.15s, transform 0.2s var(--ease-out);
 }
+.kc:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 78%, white);
+  outline-offset: 3px;
+}
 .kc:hover {
   background: linear-gradient(145deg, color-mix(in srgb, var(--surface-hover) 92%, var(--accent-soft)), var(--surface-hover));
   box-shadow: var(--shadow-md), inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 46%, transparent), inset 0 0 0 0.5px var(--accent-line);
@@ -129,10 +136,12 @@ const usage = computed(() => toUsage(props.k.monthStats))
 }
 .name {
   flex: 1;
+  min-width: 0;
   font-size: 14.5px;
   font-weight: 650;
 }
 .st {
+  flex-shrink: 0;
   font-size: 12px;
   font-weight: 600;
 }
@@ -179,6 +188,10 @@ const usage = computed(() => toUsage(props.k.monthStats))
   gap: 8px;
   font-size: 12px;
   min-width: 0;
+}
+.limit .num {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .protection {
   overflow-wrap: anywhere;

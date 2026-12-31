@@ -676,7 +676,7 @@ const JSON_HINT: Record<string, string> = {
 
     <!-- 3. login flow -->
     <div v-else-if="step === 'flow'" class="form">
-      <p v-if="flowError" class="alert"><TriangleAlert /> {{ flowError }}</p>
+      <p v-if="flowError" class="alert" role="alert" aria-live="assertive"><TriangleAlert /> {{ flowError }}</p>
 
       <!-- Qoder device profile draft -->
       <template v-if="flow && qoderPreparing">
@@ -817,6 +817,12 @@ const JSON_HINT: Record<string, string> = {
   background: var(--surface-hover);
   border-color: var(--accent-line);
   transform: translateY(-1px);
+}
+.prov:focus-visible,
+.choice:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .prov:active { transform: scale(.985); }
 .prov-disabled {
@@ -1042,6 +1048,7 @@ const JSON_HINT: Record<string, string> = {
   line-height: 1.5;
   color: var(--text);
   background: color-mix(in srgb, var(--orange) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--orange) 30%, var(--glass-border));
 }
 .alert svg {
   width: 15px;
@@ -1074,6 +1081,26 @@ const JSON_HINT: Record<string, string> = {
 @media (max-width: 480px) {
   .providers {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .flow-steps,
+  .sheet-steps {
+    margin-inline: -2px;
+    padding-inline: 7px;
+  }
+  .provider-context,
+  .bt {
+    align-items: flex-start;
+  }
+  .bt {
+    flex-direction: column;
+  }
+  .bt-r {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .kv {
+    grid-template-columns: minmax(68px, auto) minmax(0, 1fr);
+    column-gap: 8px;
   }
 }
 

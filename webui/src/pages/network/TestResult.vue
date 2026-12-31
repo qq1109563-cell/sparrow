@@ -22,7 +22,7 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <div class="tr-box" :class="plan.passed ? 'pass' : 'fail'">
+  <div class="tr-box" :class="plan.passed ? 'pass' : 'fail'" :role="plan.passed ? 'status' : 'alert'" aria-live="polite">
     <p class="head">
       <CircleCheck v-if="plan.passed" />
       <TriangleAlert v-else />
@@ -64,6 +64,7 @@ const rows = computed(() =>
   border: 0.5px solid var(--hairline);
   background: color-mix(in srgb, var(--surface-raised) 68%, transparent);
   box-shadow: inset 0 0 0 0.5px var(--border);
+  min-width: 0;
 }
 .tr-box.pass {
   background: color-mix(in srgb, var(--green) 7%, transparent);
@@ -79,6 +80,7 @@ const rows = computed(() =>
   gap: 6px;
   font-size: 12.5px;
   font-weight: 500;
+  line-height: 1.45;
 }
 .head svg {
   width: 15px;
@@ -123,6 +125,7 @@ li > svg {
 }
 .nm b {
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 .nm small {
   font-size: 11px;
@@ -137,6 +140,7 @@ li > svg {
   min-width: 0;
   font-size: 12px;
   color: var(--text-2);
+  overflow-wrap: anywhere;
 }
 .ips {
   font-size: 11.5px;
@@ -153,6 +157,13 @@ li > svg {
   }
   .meta {
     grid-column: 2;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tr-box,
+  .tr-box.pass,
+  .tr-box.fail {
+    background: var(--surface-solid);
   }
 }
 </style>

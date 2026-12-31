@@ -22,6 +22,11 @@ const query = ref('')
 const cursor = ref(0)
 const input = ref<HTMLInputElement | null>(null)
 const listRef = ref<HTMLElement | null>(null)
+let previousFocus: HTMLElement | null = null
+const activeDescendant = computed(() => {
+  const active = results.value[cursor.value]
+  return active ? 'command-option-' + active.id : undefined
+})
 
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -74,7 +79,13 @@ const grouped = computed(() => {
 watch(
   () => ui.paletteOpen,
   async (open) => {
-    if (!open) return
+    if (!open) {
+      await nextTick()
+      if (previousFocus?.isConnected) previousFocus.focus()
+      previousFocus = null
+      return
+    }
+    previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     query.value = ''
     cursor.value = 0
     await nextTick()
@@ -82,6 +93,10 @@ watch(
   },
 )
 watch(query, () => (cursor.value = 0))
+watch(results, (items) => {
+  if (!items.length) cursor.value = 0
+  else if (cursor.value >= items.length) cursor.value = items.length - 1
+})
 
 function run(cmd: Cmd | undefined): void {
   if (!cmd) return
@@ -93,7 +108,7 @@ function move(delta: number): void {
   const n = results.value.length
   if (!n) return
   cursor.value = (cursor.value + delta + n) % n
-  nextTick(() => listRef.value?.querySelector('.on')?.scrollIntoView({ block: 'nearest' }))
+  nextTick(() => listRef.value?.querySelector('[data-command-index="' + cursor.value + '"]')?.scrollIntoView({ block: 'nearest' }))
 }
 
 function onKey(e: KeyboardEvent): void {
@@ -125,18 +140,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <div class="palette glass" role="dialog" aria-modal="true" aria-label="搜索">
         <div class="field">
           <Search />
-          <input ref="input" v-model="query" placeholder="搜索页面、操作，或粘贴请求 ID" spellcheck="false" autocomplete="off" />
+          <input ref="input" v-model="query" role="combobox" aria-label="搜索页面和操作" aria-controls="command-palette-list" aria-autocomplete="list" :aria-expanded="ui.paletteOpen" :aria-activedescendant="activeDescendant" placeholder="搜索页面、操作，或粘贴请求 ID" spellcheck="false" autocomplete="off" />
           <kbd class="keycap">Esc</kbd>
         </div>
-        <div ref="listRef" class="list">
+        <div id="command-palette-list" ref="listRef" class="list" role="listbox" aria-label="搜索结果">
           <p v-if="!results.length" class="none">没有匹配的结果</p>
           <section v-for="g in grouped" :key="g.name">
             <p class="g">{{ g.name }}</p>
             <button
               v-for="{ cmd, index } in g.items"
               :key="cmd.id"
+              :id="'command-option-' + cmd.id"
+              :data-command-index="index"
               class="row"
               :class="{ on: index === cursor }"
+              role="option"
+              :aria-selected="index === cursor"
               @mousemove="cursor = index"
               @click="run(cmd)"
             >

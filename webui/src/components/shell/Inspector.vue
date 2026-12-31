@@ -1,23 +1,92 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronLeft, X } from '@lucide/vue'
 import { backInspector, closeInspector, inspector, inspectorHistory, markInspectorInteraction, ui } from '@/stores/ui'
 
 // Details float over the page (like a drawer) so opening one never reflows the list underneath.
 const mode = computed(() => (ui.width >= 768 ? 'overlay' : 'sheet'))
+const panel = ref<HTMLElement | null>(null)
+const closeButton = ref<HTMLButtonElement | null>(null)
+const grabber = ref<HTMLButtonElement | null>(null)
+let previousFocus: HTMLElement | null = null
+let lockedBodyStyles: { overflow: string; overscrollBehavior: string } | null = null
+let dragStartY: number | null = null
+let dragOffset = 0
+
+function restoreFocus(): void {
+  const target = previousFocus
+  previousFocus = null
+  if (target?.isConnected) target.focus()
+}
+
+function lockBody(): void {
+  if (lockedBodyStyles) return
+  lockedBodyStyles = { overflow: document.body.style.overflow, overscrollBehavior: document.body.style.overscrollBehavior }
+  document.body.style.overflow = 'hidden'
+  document.body.style.overscrollBehavior = 'none'
+}
+
+function unlockBody(): void {
+  if (!lockedBodyStyles) return
+  document.body.style.overflow = lockedBodyStyles.overflow
+  document.body.style.overscrollBehavior = lockedBodyStyles.overscrollBehavior
+  lockedBodyStyles = null
+}
+
+function onGrabberPointerDown(e: PointerEvent): void {
+  if (mode.value !== 'sheet') return
+  dragStartY = e.clientY
+  dragOffset = 0
+  grabber.value?.setPointerCapture(e.pointerId)
+}
+
+function onGrabberPointerMove(e: PointerEvent): void {
+  if (dragStartY === null || !panel.value) return
+  dragOffset = Math.max(0, e.clientY - dragStartY)
+  panel.value.style.setProperty('--sheet-drag-offset', dragOffset + 'px')
+}
+
+function onGrabberPointerUp(): void {
+  if (dragStartY === null) return
+  const shouldClose = dragOffset > 72
+  dragStartY = null
+  dragOffset = 0
+  panel.value?.style.removeProperty('--sheet-drag-offset')
+  if (shouldClose) closeInspector()
+}
+
+watch(() => inspector.open, async (open) => {
+  if (open) {
+    previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    if (mode.value === 'sheet') lockBody()
+    await nextTick()
+    ;(closeButton.value ?? panel.value)?.focus()
+  } else {
+    unlockBody()
+    await nextTick()
+    restoreFocus()
+  }
+})
+watch(mode, (nextMode) => {
+  if (inspector.open && nextMode === 'sheet') lockBody()
+  else if (nextMode === 'overlay') unlockBody()
+})
 
 function onKey(e: KeyboardEvent): void {
   if (e.key === 'Escape' && inspector.open && !ui.paletteOpen) closeInspector()
 }
 onMounted(() => window.addEventListener('keydown', onKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  unlockBody()
+})
 </script>
 
 <template>
   <Transition name="backdrop">
     <div v-if="inspector.open" class="backdrop" @click="closeInspector" />
   </Transition>
-  <aside class="inspector" :class="[mode, { open: inspector.open }]" :aria-hidden="!inspector.open" @pointerdown.capture="markInspectorInteraction">
+  <aside ref="panel" class="inspector" :class="[mode, { open: inspector.open }]" :role="inspector.open ? 'dialog' : undefined" :aria-modal="inspector.open ? 'true' : undefined" :aria-hidden="!inspector.open" tabindex="-1" aria-label="详情" @pointerdown.capture="markInspectorInteraction">
     <div class="inner">
       <header class="head">
         <button v-if="inspectorHistory.length" class="back" :title="`返回 ${inspectorHistory[inspectorHistory.length - 1].title}`" @click="backInspector">
@@ -27,8 +96,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <p class="title">{{ inspector.title }}</p>
           <p v-if="inspector.subtitle" class="sub mono" :data-private="inspector.key.startsWith('account:') ? '' : undefined">{{ inspector.subtitle }}</p>
         </div>
-        <button class="close" aria-label="关闭" @click="closeInspector"><X /></button>
+        <button ref="closeButton" class="close" aria-label="关闭" @click="closeInspector"><X /></button>
       </header>
+      <button v-if="mode === 'sheet'" ref="grabber" class="grabber" type="button" aria-label="关闭详情面板" @pointerdown="onGrabberPointerDown" @pointermove="onGrabberPointerMove" @pointerup="onGrabberPointerUp" @pointercancel="onGrabberPointerUp" @click="onGrabberPointerUp" />
       <div class="body">
         <component :is="inspector.component" v-if="inspector.component && inspector.open" :key="inspector.key" v-bind="inspector.props" />
       </div>
@@ -90,12 +160,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 92%, transparent);
   border-bottom: 0;
   box-shadow: 0 -24px 64px -28px rgb(74 60 110 / 52%), inset 0 1px 0 var(--rome-glass-highlight);
-  transform: translateY(102%);
+  transform: translateY(calc(102% + var(--sheet-drag-offset, 0px)));
   transition: transform 0.36s var(--ease-out);
   padding-bottom: env(safe-area-inset-bottom);
 }
 .inspector.sheet::after {
-  content: '';
+  content: none;
   position: absolute;
   top: 8px;
   left: 50%;
@@ -106,8 +176,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   transform: translateX(-50%);
   pointer-events: none;
 }
+.grabber {
+  position: absolute;
+  z-index: 3;
+  top: 5px;
+  left: 50%;
+  width: 54px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(var(--rome-primary-solid), var(--rome-primary-solid)) center / 38px 5px no-repeat;
+  transform: translateX(-50%);
+  touch-action: none;
+  cursor: grab;
+}
+.grabber:active { cursor: grabbing; }
 .inspector.sheet.open {
-  transform: none;
+  transform: translateY(var(--sheet-drag-offset, 0px));
 }
 .head {
   position: sticky;
@@ -180,6 +266,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
 }
 .backdrop {
   position: fixed;
@@ -219,6 +307,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   .backdrop-leave-active {
     transition: none;
   }
+  .body { scroll-behavior: auto; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .inspector,

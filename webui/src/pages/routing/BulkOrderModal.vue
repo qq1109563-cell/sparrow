@@ -30,6 +30,7 @@ const draft = ref<string[]>([])
 const loading = ref(false)
 const saving = ref(false)
 const rev = ref('')
+const loadError = ref('')
 
 watch(
   () => props.open,
@@ -39,10 +40,12 @@ watch(
     selected.value = [...(props.initial || [])]
     union.value = []
     rev.value = props.revision
+    loadError.value = ''
   },
 )
 
 async function next(): Promise<void> {
+  loadError.value = ''
   loading.value = true
   step.value = 2
   try {
@@ -56,6 +59,9 @@ async function next(): Promise<void> {
     draft.value = [...union.value]
     const r = orders.find((o) => o)?.revision
     if (r) rev.value = r
+  } catch (err) {
+    step.value = 1
+    loadError.value = errorTitle(err)
   } finally {
     loading.value = false
   }
@@ -83,6 +89,7 @@ const options = computed(() => props.models.map((m) => ({ value: m.value, label:
     <div v-if="step === 1" class="body">
       <div class="steps"><span class="step active"><b>01</b> 选择模型</span><span class="step-line" /><span class="step"><b>02</b> 调整顺序</span></div>
       <p class="explain">选好模型后，会把这些模型可用的渠道合在一起排序，一次保存到所有所选模型。保存时每个模型只保留它真正支持的渠道。</p>
+      <p v-if="loadError" class="form-error" role="alert">{{ loadError }}</p>
       <CheckList v-model="selected" :options="options" max-height="380px" empty-text="没有可选的模型" />
     </div>
     <div v-else class="body">
@@ -158,9 +165,48 @@ const options = computed(() => props.models.map((m) => ({ value: m.value, label:
   color: var(--text-2);
   line-height: 1.6;
 }
+.form-error {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--red) 32%, var(--hairline));
+  border-radius: 12px;
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 10%, var(--surface-raised));
+  font-size: 12px;
+  line-height: 1.5;
+}
 .sk {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+@media (max-width: 560px) {
+  .body {
+    gap: 10px;
+  }
+  .steps {
+    gap: 5px;
+  }
+  .step {
+    min-width: 0;
+    flex: 1;
+    font-size: 11px;
+  }
+  .step b {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+  }
+  .step-line {
+    flex: 0 1 24px;
+  }
+  .explain {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .form-error {
+    background: var(--surface-raised);
+  }
 }
 </style>

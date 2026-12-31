@@ -51,6 +51,7 @@ const errors = reactive<Record<string, string>>({})
 const draft = reactive<Record<string, Draft>>({})
 const initial = ref<Record<string, Draft>>({})
 const catalogOpen = ref(false)
+let loadSeq = 0
 
 const scopeQuery = computed(() => (props.scope.type === 'global' ? {} : { scopeId: props.scope.id }))
 const layer = computed<Record<string, unknown>>(() => {
@@ -81,17 +82,21 @@ function resetDraft(): void {
 }
 
 async function load(): Promise<void> {
+  const my = ++loadSeq
   loading.value = true
   loadError.value = ''
   try {
-    record.value = (await api.get<ModelMetadata>(`/model-metadata/${enc(props.modelId)}`, scopeQuery.value)).data
+    const next = (await api.get<ModelMetadata>(`/model-metadata/${enc(props.modelId)}`, scopeQuery.value)).data
+    if (my !== loadSeq) return
+    record.value = next
     resetDraft()
   } catch (err) {
+    if (my !== loadSeq) return
     record.value = null
     loadError.value =
       err instanceof ApiError && err.code === 'RESOURCE_NOT_FOUND' ? '这个模型或来源目前没有元数据记录，可能来源已移除。' : errorTitle(err)
   } finally {
-    loading.value = false
+    if (my === loadSeq) loading.value = false
   }
 }
 
@@ -367,6 +372,8 @@ function close(): void {
   background: color-mix(in srgb, var(--glass-bg) 78%, var(--fill-3));
   border: 0.5px solid color-mix(in srgb, var(--pink) 24%, var(--hairline));
   box-shadow: var(--glass-specular), 0 8px 24px color-mix(in srgb, var(--purple) 11%, transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 .mf-head {
   display: flex;
@@ -412,7 +419,9 @@ function close(): void {
   gap: 10px 16px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 78%, var(--fill-3));
+  border: 0.5px solid var(--hairline);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent);
 }
 .bind-info {
   flex: 1;
@@ -467,6 +476,10 @@ function close(): void {
 .row:hover {
   background: color-mix(in srgb, var(--pink) 8%, transparent);
 }
+.row:focus-within {
+  background: color-mix(in srgb, var(--accent-soft) 58%, transparent);
+  box-shadow: inset 0 0 0 0.75px color-mix(in srgb, var(--accent) 34%, transparent);
+}
 .row:last-child {
   border-bottom: 0;
 }
@@ -476,6 +489,7 @@ function close(): void {
 }
 .name {
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 .row.on .name {
   font-weight: 600;

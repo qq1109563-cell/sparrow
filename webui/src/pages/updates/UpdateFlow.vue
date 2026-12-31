@@ -224,14 +224,23 @@ function reset(): void {
 }
 
 const stagedVersion = computed(() => props.state?.targetVersion || props.state?.toVersion || '')
+const stepStates = computed(() => [
+  view.value === 'staging' || view.value === 'working' ? 'active' : ['staged', 'activating', 'reconnecting', 'done'].includes(view.value) ? 'done' : '',
+  view.value === 'staged' ? 'active' : ['activating', 'reconnecting', 'done'].includes(view.value) ? 'done' : '',
+  view.value === 'activating' || view.value === 'reconnecting' ? 'active' : view.value === 'done' && outcome.value === 'updated' ? 'done' : '',
+])
 </script>
 
 <template>
   <div class="flow">
-    <div class="steps">
-      <span :class="{ on: view === 'staging' || view === 'working', done: ['staged', 'activating', 'reconnecting', 'done'].includes(view) }">① 备份并下载</span>
-      <span :class="{ on: view === 'staged', done: ['activating', 'reconnecting', 'done'].includes(view) }">② 确认重启</span>
-      <span :class="{ on: view === 'activating' || view === 'reconnecting', done: view === 'done' && outcome === 'updated' }">③ 健康检查</span>
+    <div class="flow-head">
+      <span class="flow-eyebrow">更新流程</span>
+      <span class="flow-hint">备份 · 暂存 · 验证</span>
+    </div>
+    <div class="steps" aria-label="更新步骤">
+      <span v-for="(label, index) in ['备份并下载', '确认重启', '健康检查']" :key="label" :class="stepStates[index]" :aria-current="stepStates[index] === 'active' ? 'step' : undefined">
+        <i>{{ index + 1 }}</i>{{ label }}
+      </span>
     </div>
 
     <template v-if="view === 'idle'">
@@ -304,20 +313,41 @@ const stagedVersion = computed(() => props.state?.targetVersion || props.state?.
   border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 14%, var(--border));
   border-radius: 18px;
   background: color-mix(in srgb, var(--rome-glass) 62%, var(--surface));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 8%, transparent), 0 10px 24px -22px rgb(37 17 54 / 70%);
+}
+.flow-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.flow-eyebrow {
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 650;
+}
+.flow-hint {
+  color: var(--text-3);
+  font-size: 11px;
 }
 .steps {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 6px 8px;
 }
 .steps span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 120px;
   padding: 3px 10px;
   border-radius: 999px;
   font-size: 11.5px;
   color: var(--text-3);
   background: var(--fill-3);
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
 }
-.steps span.on {
+.steps span.active {
   color: var(--rome-primary-contrast);
   background: color-mix(in srgb, var(--rome-primary-solid) 62%, var(--accent-soft));
   font-weight: 500;
@@ -325,6 +355,26 @@ const stagedVersion = computed(() => props.state?.targetVersion || props.state?.
 .steps span.done {
   color: var(--green);
   background: color-mix(in srgb, var(--green) 10%, transparent);
+}
+.steps span i {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  color: var(--text-3);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  font-size: 10px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.steps span.active i {
+  color: var(--rome-primary-contrast);
+  background: color-mix(in srgb, var(--rome-primary-solid) 74%, transparent);
+}
+.steps span.done i {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 16%, transparent);
 }
 .txt {
   font-size: 12.5px;
@@ -336,6 +386,10 @@ const stagedVersion = computed(() => props.state?.targetVersion || props.state?.
   align-items: center;
   gap: 4px 8px;
   font-size: 12.5px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
 }
 .last.t-green {
   color: var(--green);
@@ -388,6 +442,21 @@ const stagedVersion = computed(() => props.state?.targetVersion || props.state?.
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+@media (max-width: 480px) {
+  .flow {
+    padding: 12px;
+  }
+  .flow-hint {
+    display: none;
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .steps span {
+    flex-basis: auto;
   }
 }
 </style>

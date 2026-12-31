@@ -95,6 +95,18 @@ function close(): void {
 .stack :deep(.sec > *) {
   position: relative;
 }
+.stack :deep(.sec:hover) {
+  box-shadow: var(--glass-specular), var(--shadow-md);
+}
+.stack :deep(.field),
+.stack :deep(.settings-row) {
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .stack { gap: 10px; }
+  .stack :deep(.sec) { border-radius: var(--radius-md); }
+  .stack :deep(.field) { align-items: stretch; }
+}
 
 
 /* Rome glass alignment. */

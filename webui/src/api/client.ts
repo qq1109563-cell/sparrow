@@ -84,6 +84,7 @@ export async function request<T>(method: string, path: string, opts: RequestOpti
   const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers }
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
   if (opts.ifMatch) headers['If-Match'] = opts.ifMatch
+  if (opts.signal?.aborted) throw new DOMException('aborted', 'AbortError')
   let response: Response
   try {
     response = await fetch(buildUrl(path, opts.query), {
@@ -109,10 +110,13 @@ export async function request<T>(method: string, path: string, opts: RequestOpti
   }
   if (!response.ok) {
     const raw = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}
-    const body = (raw.error as ApiErrorBody | undefined) || { message: text.slice(0, 200) }
+    const body = raw.error && typeof raw.error === 'object' ? (raw.error as ApiErrorBody) : { message: text.slice(0, 200) }
     const error = new ApiError(response.status, body, raw)
     if (error.isAuth && unauthorizedHandler) unauthorizedHandler()
     throw error
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new ApiError(response.status, { code: 'INVALID_RESPONSE', message: 'Sparrow 服务返回了无效数据' })
   }
   return payload as Envelope<T>
 }

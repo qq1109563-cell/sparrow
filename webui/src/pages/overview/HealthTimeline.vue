@@ -114,24 +114,26 @@ function open(c: Cell): void {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 .rate {
   padding: 2px 10px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 650;
+  border: 1px solid color-mix(in srgb, currentColor 26%, transparent);
 }
 .rate.g {
-  color: #3fa796;
-  background: color-mix(in srgb, #3fa796 14%, transparent);
+  color: var(--text-green);
+  background: color-mix(in srgb, var(--green) 20%, var(--surface-raised));
 }
 .rate.o {
-  color: #f2ae45;
-  background: color-mix(in srgb, #f2ae45 14%, transparent);
+  color: var(--text-orange);
+  background: color-mix(in srgb, var(--orange) 20%, var(--surface-raised));
 }
 .rate.r {
-  color: #ee4480;
-  background: color-mix(in srgb, #ee4480 14%, transparent);
+  color: var(--text-red);
+  background: color-mix(in srgb, var(--red) 20%, var(--surface-raised));
 }
 .counts {
   display: flex;
@@ -158,6 +160,7 @@ function open(c: Cell): void {
 }
 .hm {
   flex: 1;
+  min-width: 560px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -195,6 +198,7 @@ function open(c: Cell): void {
   outline: 2px solid #f2ae45;
   outline-offset: 2px;
 }
+.cell:disabled { cursor: default; }
 .none {
   background: var(--track);
 }
@@ -250,5 +254,18 @@ function open(c: Cell): void {
   gap: 12px;
   font-size: 11.5px;
   color: var(--text-3);
+}
+@media (max-width: 767px) {
+  .wrap { overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .wrap::after {
+    content: '左右滑动查看更多';
+    align-self: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: var(--text-3);
+    background: color-mix(in srgb, var(--surface-raised) 86%, transparent);
+    font-size: 11px;
+    pointer-events: none;
+  }
 }
 </style>

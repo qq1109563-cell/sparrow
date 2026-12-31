@@ -21,7 +21,7 @@ const props = withDefaults(
 
 const list = computed<UsageSection[]>(() => {
   if (props.sections?.length) return props.sections
-  const items: UsageItem[] = (props.windows || [])
+  const items: UsageItem[] = (Array.isArray(props.windows) ? props.windows : [])
     .filter((w) => num(w.usedPercent) !== null)
     .map((w) => ({ label: WINDOW_LABEL[w.name] || w.name, usedPercent: w.usedPercent, resetsAt: w.resetsAt }))
   return items.length ? [{ id: 'windows', title: '用量窗口', items }] : []
@@ -65,6 +65,10 @@ function note(it: UsageItem): string {
 function tone(left: number): string {
   return left < 15 ? 'r' : left < 40 ? 'o' : ''
 }
+function remainingPercent(used: unknown): number {
+  const value = typeof used === 'number' && Number.isFinite(used) ? used : 0
+  return Math.min(100, Math.max(0, 100 - value))
+}
 function localLine(it: UsageItem): string {
   return localUsageLine(it.local, it)
 }
@@ -79,9 +83,9 @@ function localLine(it: UsageItem): string {
             <span class="k-wrap">
               <span class="k truncate" :title="r.label">{{ r.label }}</span>
             </span>
-            <span class="v">剩余 <b class="mono" :class="tone(100 - r.pct)">{{ pctValue(100 - r.pct) }}</b><template v-if="remainingAmount(r.item)"> · {{ remainingAmount(r.item) }}</template><template v-if="reset(r.item)"> · {{ reset(r.item) }}</template></span>
+            <span class="v">剩余 <b class="mono" :class="tone(remainingPercent(r.pct))">{{ pctValue(remainingPercent(r.pct)) }}</b><template v-if="remainingAmount(r.item)"> · {{ remainingAmount(r.item) }}</template><template v-if="reset(r.item)"> · {{ reset(r.item) }}</template></span>
           </div>
-          <Meter :value="100 - r.pct" remaining />
+          <Meter :value="remainingPercent(r.pct)" remaining />
           <p v-if="localLine(r.item)" class="loc mono">{{ localLine(r.item) }}</p>
         </div>
         <div v-else class="vrow">
@@ -101,9 +105,9 @@ function localLine(it: UsageItem): string {
               <span class="k-wrap">
                 <span class="k" :title="it.label">{{ windowName(it.label) }}</span>
               </span>
-              <span class="v" :title="usageTimeTitle(it)">剩余 <b class="mono" :class="tone(100 - (it.usedPercent ?? 0))">{{ pctValue(100 - (it.usedPercent ?? 0)) }}</b><template v-if="remainingAmount(it)"> · {{ remainingAmount(it) }}</template><template v-if="reset(it)"> · {{ reset(it) }}</template></span>
+              <span class="v" :title="usageTimeTitle(it)">剩余 <b class="mono" :class="tone(remainingPercent(it.usedPercent))">{{ pctValue(remainingPercent(it.usedPercent)) }}</b><template v-if="remainingAmount(it)"> · {{ remainingAmount(it) }}</template><template v-if="reset(it)"> · {{ reset(it) }}</template></span>
             </div>
-            <Meter :value="100 - (it.usedPercent ?? 0)" remaining />
+            <Meter :value="remainingPercent(it.usedPercent)" remaining />
             <p v-if="localLine(it)" class="loc mono">{{ localLine(it) }}</p>
             <p v-if="(!remainingAmount(it) && usageValue(it)) || it.note" class="sub">
               <template v-if="!remainingAmount(it)">{{ usageValue(it) }}</template><template v-if="it.note"><template v-if="!remainingAmount(it) && usageValue(it)"> · </template>{{ note(it) }}</template>
@@ -172,6 +176,7 @@ function localLine(it: UsageItem): string {
   color: var(--text-3);
   text-align: right;
   min-width: 0;
+  white-space: nowrap;
 }
 .v b {
   font-size: 13px;
@@ -214,6 +219,7 @@ function localLine(it: UsageItem): string {
   font-size: 11px;
   color: var(--text-3);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .more {
   font-size: 11px;
@@ -232,11 +238,28 @@ function localLine(it: UsageItem): string {
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 42%, transparent), inset 0 0 0 0.5px var(--hairline);
   -webkit-backdrop-filter: blur(16px) saturate(125%);
   backdrop-filter: blur(16px) saturate(125%);
+  min-width: 0;
 }
 .st {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-2);
+}
+@media (max-width: 460px) {
+  .v {
+    width: 100%;
+    margin-left: 0;
+    text-align: left;
+  }
+  .wh {
+    gap: 4px;
+  }
+  .vrow {
+    grid-template-columns: minmax(64px, 34%) minmax(0, 1fr);
+  }
+  .vrow .r {
+    grid-column: 2;
+  }
 }
 .uv:not(.compact) .k {
   word-break: break-word;

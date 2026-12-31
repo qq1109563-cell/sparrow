@@ -25,6 +25,10 @@ const artLoading = ref(false)
 const preview = ref<Artifact | null>(null)
 const broken = ref(new Set<string>())
 
+function markBroken(id: string): void {
+  broken.value = new Set(broken.value).add(id)
+}
+
 async function load(): Promise<void> {
   try {
     data.value = (await api.get<Detail>(`/media-logs/${enc(props.id)}`)).data
@@ -165,7 +169,7 @@ const rows = computed(() => {
           <figure v-for="a in artifacts" :key="a.id" class="art">
             <video v-if="a.mediaType === 'video'" :src="url(a)" controls preload="metadata" playsinline />
             <button v-else-if="!broken.has(a.id)" type="button" class="thumb" title="放大查看" @click="preview = a">
-              <img :src="url(a)" :alt="a.fileName" loading="lazy" @error="broken.add(a.id)" />
+              <img :src="url(a)" :alt="a.fileName" loading="lazy" decoding="async" @error="markBroken(a.id)" />
               <span class="zoom"><Maximize2 /></span>
             </button>
             <div v-else class="thumb none"><ImageOff /><span>无法加载</span></div>
@@ -203,7 +207,7 @@ const rows = computed(() => {
 
     <Modal :open="Boolean(preview)" :title="preview?.fileName" width="xl" @close="preview = null">
       <div v-if="preview" class="big">
-        <img :src="url(preview)" :alt="preview.fileName" />
+        <img :src="url(preview)" :alt="preview.fileName" decoding="async" />
       </div>
       <template #footer>
         <a v-if="preview" class="dl-btn" :href="url(preview)" :download="preview.fileName"><Download /> 下载</a>
@@ -332,13 +336,14 @@ const rows = computed(() => {
 .gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 10px;
+  gap: 12px;
+  padding: 2px;
 }
 .art {
   margin: 0;
   padding: 8px;
   border-radius: calc(var(--radius-lg) + 2px);
-  background: color-mix(in srgb, var(--surface-raised) 74%, transparent);
+  background: color-mix(in srgb, var(--surface-raised) 84%, var(--surface-sunken));
   border: 0.5px solid color-mix(in srgb, var(--border) 70%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 52%, transparent), 0 14px 28px -26px rgba(0, 0, 0, 0.7);
   display: flex;
@@ -351,7 +356,7 @@ const rows = computed(() => {
   width: 100%;
   aspect-ratio: 1 / 1;
   border-radius: var(--radius-md);
-  background: var(--surface-sunken);
+  background: color-mix(in srgb, var(--surface-sunken) 92%, var(--accent-soft));
   box-shadow: inset 0 0 0 0.5px var(--border);
   object-fit: contain;
   overflow: hidden;
@@ -378,6 +383,7 @@ const rows = computed(() => {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  display: block;
 }
 .zoom {
   position: absolute;
@@ -405,6 +411,8 @@ const rows = computed(() => {
   gap: 4px;
   font-size: 11.5px;
   color: var(--text-3);
+  border: 1px dashed color-mix(in srgb, var(--border) 84%, transparent);
+  background: color-mix(in srgb, var(--red) 5%, var(--surface-sunken));
 }
 .thumb.none svg {
   width: 20px;
@@ -548,5 +556,14 @@ figcaption {
 .zoom {
   color: var(--text-inverse);
   background: color-mix(in srgb, var(--accent) 82%, #fff);
+}
+@media (max-width: 560px) {
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .art {
+    padding: 6px;
+  }
 }
 </style>

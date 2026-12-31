@@ -162,6 +162,7 @@ const phaseLabel = computed(() => PHASE_OPTIONS.find((p) => p.value === obs.valu
   border-radius: 12px;
   background: color-mix(in srgb, var(--c) 11%, transparent);
   border: 0.5px solid color-mix(in srgb, var(--c) 32%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 38%, transparent), 0 8px 22px color-mix(in srgb, var(--c) 10%, transparent);
 }
 .verdict.none {
   background: var(--fill-2);
@@ -202,6 +203,10 @@ const phaseLabel = computed(() => PHASE_OPTIONS.find((p) => p.value === obs.valu
   background: var(--fill-2);
   color: var(--text);
   word-break: break-word;
+  max-height: 180px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 .block-title {
   font-size: 11.5px;
@@ -261,6 +266,10 @@ const phaseLabel = computed(() => PHASE_OPTIONS.find((p) => p.value === obs.valu
   background: var(--surface-sunken, var(--fill-2));
   border: 0.5px solid var(--hairline);
   font-size: 11.5px;
+  max-height: 220px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 .reply-status {
   font-weight: 650;
@@ -292,7 +301,7 @@ const phaseLabel = computed(() => PHASE_OPTIONS.find((p) => p.value === obs.valu
   border-radius: 6px;
   color: var(--text-3);
 }
-.rows li.matched { border: 0.5px solid color-mix(in srgb, var(--teal) 30%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--teal) 15%, transparent), color-mix(in srgb, var(--accent) 5%, transparent)); color: var(--text); box-shadow: inset 3px 0 0 var(--teal), 0 5px 16px color-mix(in srgb, var(--teal) 10%, transparent); }
+.rows li.matched { border: 0.5px solid color-mix(in srgb, var(--teal) 42%, var(--border-strong)); background: linear-gradient(90deg, color-mix(in srgb, var(--teal) 18%, var(--fill-2)), color-mix(in srgb, var(--accent) 8%, var(--fill-2))); color: var(--text); box-shadow: inset 4px 0 0 var(--teal), 0 5px 16px color-mix(in srgb, var(--teal) 13%, transparent); }
 .rows li.skipped {
   opacity: 0.7;
 }
@@ -336,6 +345,10 @@ const phaseLabel = computed(() => PHASE_OPTIONS.find((p) => p.value === obs.valu
   font-size: 12px;
   color: var(--accent);
   cursor: pointer;
+}
+.more:focus-visible {
+  outline: 2px solid var(--rome-primary-solid);
+  outline-offset: 3px;
 }
 .m-ico {
   width: 14px;

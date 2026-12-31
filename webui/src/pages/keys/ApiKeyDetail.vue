@@ -707,6 +707,10 @@ const mcpText = computed(() => {
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 82%, var(--accent-line));
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 16px 38px -26px rgb(117 48 93 / 48%);
 }
+.hero .sub {
+  max-width: 72ch;
+  line-height: 1.55;
+}
 .rows, .load, .models {
   background: color-mix(in srgb, var(--rome-glass) 64%, var(--surface-sunken));
   border: 1px solid color-mix(in srgb, var(--accent-line) 48%, var(--hairline));
@@ -733,4 +737,68 @@ const mcpText = computed(() => {
   background: color-mix(in srgb, var(--purple) 18%, var(--surface-sunken));
 }
 .t-blue { color: var(--accent); }
+@media (max-width: 760px) {
+  .d {
+    padding-inline: 14px;
+  }
+  .hero .top {
+    align-items: flex-start;
+  }
+  .hero .top :deep(.switch) {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+  .hero .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero .actions :deep(.btn) {
+    width: 100%;
+    justify-content: center;
+  }
+  .hero .actions :deep(.btn:last-child) {
+    grid-column: 1 / -1;
+  }
+  .ds :deep(.a) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .ds :deep(.a .btn) {
+    min-height: 32px;
+  }
+  .r-head {
+    align-items: flex-start;
+  }
+  .r-head > span {
+    min-width: 0;
+  }
+  .edit {
+    flex: 0 1 auto;
+    max-width: 62%;
+    text-align: right;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 420px) {
+  .hero .actions {
+    grid-template-columns: 1fr;
+  }
+  .hero .actions :deep(.btn:last-child) {
+    grid-column: auto;
+  }
+  .ds :deep(header) {
+    align-items: flex-start;
+  }
+}
+:root[data-theme='dark'] .hero {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 82%, #17131d), color-mix(in srgb, var(--surface-solid) 92%, #211827));
+  border-color: color-mix(in srgb, var(--accent-line) 64%, var(--border-strong));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent), 0 18px 42px -28px rgb(0 0 0 / 72%);
+}
+:root[data-theme='dark'] .rows,
+:root[data-theme='dark'] .load,
+:root[data-theme='dark'] .models {
+  background: color-mix(in srgb, var(--surface-solid) 86%, #24192b);
+  border-color: color-mix(in srgb, var(--accent-line) 54%, var(--border-strong));
+}
 </style>

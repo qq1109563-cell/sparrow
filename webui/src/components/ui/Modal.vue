@@ -28,7 +28,7 @@ function popDialog(id: symbol): void {
 </script>
 
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { X } from '@lucide/vue'
 
 const props = withDefaults(
@@ -38,24 +38,97 @@ const props = withDefaults(
 const emit = defineEmits<{ close: [] }>()
 
 const dialogId = Symbol('modal')
+const dialogEl = ref<HTMLElement | null>(null)
+const previousFocus = ref<HTMLElement | null>(null)
+const titleId = `modal-title-${Math.random().toString(36).slice(2)}`
+
+function focusableElements(): HTMLElement[] {
+  const root = dialogEl.value
+  if (!root) return []
+  return Array.from(
+    root.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  ).filter((element) => !element.hasAttribute('inert') && element.getClientRects().length > 0)
+}
+
+function restoreFocus(): void {
+  const target = previousFocus.value
+  previousFocus.value = null
+  if (!target?.isConnected) return
+  try {
+    target.focus({ preventScroll: true })
+  } catch {
+    target.focus()
+  }
+}
+
+function focusInitialElement(): void {
+  const target = focusableElements()[0] || dialogEl.value
+  if (!target) return
+  try {
+    target.focus({ preventScroll: true })
+  } catch {
+    target.focus()
+  }
+}
+
+function onDialogKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'Tab' || openStack[openStack.length - 1] !== dialogId) return
+  const focusables = focusableElements()
+  if (!focusables.length) {
+    event.preventDefault()
+    dialogEl.value?.focus()
+    return
+  }
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  const active = document.activeElement
+  if (event.shiftKey && (active === first || !dialogEl.value?.contains(active))) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && (active === last || !dialogEl.value?.contains(active))) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
 watch(
   () => props.open,
   (open) => {
-    if (open) pushDialog(dialogId, () => props.dismissible && emit('close'))
-    else popDialog(dialogId)
+    if (open) {
+      previousFocus.value = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      pushDialog(dialogId, () => props.dismissible && emit('close'))
+      void nextTick(() => focusInitialElement())
+    } else {
+      popDialog(dialogId)
+      restoreFocus()
+    }
   },
   { immediate: true },
 )
-onBeforeUnmount(() => popDialog(dialogId))
+onBeforeUnmount(() => {
+  popDialog(dialogId)
+  if (props.open) restoreFocus()
+})
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="modal">
       <div v-if="open" class="wrap" :style="{ zIndex: layer }" @mousedown.self="dismissible && emit('close')">
-        <div class="modal glass" :class="`w-${width}`" role="dialog" aria-modal="true">
+        <div
+          ref="dialogEl"
+          class="modal"
+          :class="`w-${width}`"
+          role="dialog"
+          aria-modal="true"
+          tabindex="-1"
+          :aria-labelledby="title ? titleId : undefined"
+          @keydown="onDialogKeydown"
+        >
           <div class="sheet-grabber" aria-hidden="true" />
-          <header v-if="title || $slots.header" class="head">
+          <header v-if="title || $slots.header" :id="title ? titleId : undefined" class="head">
             <slot name="header">
               <div class="titles">
                 <p class="title">{{ title }}</p>
@@ -77,6 +150,7 @@ onBeforeUnmount(() => popDialog(dialogId))
   position: fixed;
   inset: 0;
   z-index: 85;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -91,13 +165,15 @@ onBeforeUnmount(() => popDialog(dialogId))
   flex-direction: column;
   width: 100%;
   max-height: min(86dvh, 860px);
-  border: 0.5px solid color-mix(in srgb, var(--text-1) 12%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--text-1) 14%, transparent);
   border-radius: 24px;
-  background: color-mix(in srgb, var(--popover) 88%, transparent);
-  -webkit-backdrop-filter: blur(30px) saturate(145%);
-  backdrop-filter: blur(30px) saturate(145%);
-  box-shadow: 0 26px 80px color-mix(in srgb, #4b2d52 30%, transparent), 0 8px 24px color-mix(in srgb, #4b2d52 16%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 68%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--text-1) 8%, transparent);
+  background: color-mix(in srgb, var(--popover) 96%, var(--bg));
+  box-shadow: 0 26px 80px color-mix(in srgb, #4b2d52 34%, transparent), 0 8px 24px color-mix(in srgb, #4b2d52 18%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 68%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--text-1) 8%, transparent);
   overflow: hidden;
+}
+:root[data-theme='dark'] .modal {
+  border-color: color-mix(in srgb, var(--glass-border) 100%, transparent);
+  box-shadow: 0 28px 84px rgb(8 3 16 / 68%), 0 8px 26px rgb(8 3 16 / 45%), inset 0 1px 0 rgb(255 255 255 / 12%), inset 0 0 0 0.5px rgb(255 214 230 / 10%);
 }
 .modal::before {
   position: absolute;
@@ -141,24 +217,43 @@ onBeforeUnmount(() => popDialog(dialogId))
   color: var(--text-2);
 }
 .close {
-  width: 26px;
-  height: 26px;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  margin: -9px -9px 0 0;
+  padding: 9px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   color: var(--text-2);
-  background: color-mix(in srgb, var(--fill-2) 78%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--text-1) 9%, transparent);
+  background: transparent;
   transition: transform 0.2s var(--ease-out), background 0.2s var(--ease-out);
 }
+.close::before {
+  position: absolute;
+  inset: 9px;
+  z-index: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fill-2) 78%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--text-1) 9%, transparent);
+  content: '';
+}
 .close:hover {
-  background: color-mix(in srgb, var(--fill-2) 100%, transparent);
   transform: scale(1.06);
 }
+.close:hover::before {
+  background: color-mix(in srgb, var(--fill-2) 100%, transparent);
+}
 .close svg {
+  position: relative;
+  z-index: 1;
   width: 14px;
   height: 14px;
+}
+.close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .body {
   flex: 1;
@@ -215,6 +310,31 @@ onBeforeUnmount(() => popDialog(dialogId))
   .modal-enter-from .modal,
   .modal-leave-to .modal {
     transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .wrap {
+    background: color-mix(in srgb, var(--text-1) 28%, var(--surface-solid));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .modal {
+    background: var(--popover);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-enter-active,
+  .modal-leave-active,
+  .modal-enter-active .modal,
+  .modal-leave-active .modal,
+  .close {
+    transition-duration: 0.01ms;
+  }
+  .modal-enter-from .modal,
+  .modal-leave-to .modal {
+    transform: none;
   }
 }
 </style>

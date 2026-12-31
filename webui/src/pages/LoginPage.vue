@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Moon, Sun, TriangleAlert } from '@lucide/vue'
+import { Eye, EyeOff, Moon, Sun, TriangleAlert } from '@lucide/vue'
 import { api, ApiError, type Schemas } from '@/api/client'
 import type { LoginOptions } from '@/api/types'
 import { deviceSummary, loadSession } from '@/stores/session'
@@ -19,6 +19,7 @@ const router = useRouter()
 const options = ref<ManagementLoginOptions | null>(null)
 const phase = ref<Phase>('idle')
 const keyValue = ref('')
+const keyVisible = ref(false)
 const keyBusy = ref(false)
 const keyError = ref('')
 
@@ -27,6 +28,10 @@ const isDark = computed(() => ui.dark)
 
 function toggleTheme(): void {
   setTheme(isDark.value ? 'light' : 'dark')
+}
+
+function toggleKeyVisibility(): void {
+  keyVisible.value = !keyVisible.value
 }
 
 onMounted(async () => {
@@ -110,7 +115,7 @@ async function submitKey(): Promise<void> {
           <p class="subtitle">模型聚合与智能调度控制台</p>
         </header>
 
-        <p v-if="expiredBanner && phase === 'idle'" class="banner"><TriangleAlert /> 登录已过期，请重新登录。</p>
+        <p v-if="expiredBanner && phase === 'idle'" class="banner" role="status" aria-live="polite"><TriangleAlert /> 登录已过期，请重新登录。</p>
 
         <Transition name="swap" mode="out-in">
           <section v-if="phase === 'approved'" key="ok" class="stage">
@@ -128,16 +133,31 @@ async function submitKey(): Promise<void> {
             <form class="key-form" @submit.prevent="submitKey">
               <label for="mk">管理密钥</label>
               <div class="key-row">
-                <input
-                  id="mk"
-                  v-model="keyValue"
-                  type="password"
-                  autocomplete="current-password"
-                  placeholder="请输入管理密钥"
-                />
+                <div class="input-wrap">
+                  <input
+                    id="mk"
+                    v-model="keyValue"
+                    :type="keyVisible ? 'text' : 'password'"
+                    autocomplete="current-password"
+                    placeholder="请输入管理密钥"
+                    :aria-invalid="keyError ? 'true' : 'false'"
+                    :aria-describedby="keyError ? 'key-error' : undefined"
+                  />
+                  <button
+                    type="button"
+                    class="reveal-key"
+                    :aria-label="keyVisible ? '隐藏管理密钥' : '显示管理密钥'"
+                    :title="keyVisible ? '隐藏管理密钥' : '显示管理密钥'"
+                    @click="toggleKeyVisibility"
+                  >
+                    <EyeOff v-if="keyVisible" aria-hidden="true" />
+                    <Eye v-else aria-hidden="true" />
+                  </button>
+                </div>
                 <Btn type="submit" variant="primary" size="lg" :loading="keyBusy" :disabled="!keyValue.trim()">登录</Btn>
               </div>
-              <p v-if="keyError" class="key-error">{{ keyError }}</p>
+              <p v-if="keyError" id="key-error" class="key-error" role="alert" aria-live="polite">{{ keyError }}</p>
+              <p class="sr-only" aria-live="polite">{{ keyBusy ? '正在验证管理密钥。' : '' }}</p>
             </form>
           </section>
         </Transition>
@@ -330,10 +350,14 @@ async function submitKey(): Promise<void> {
   flex-direction: column;
   gap: 11px;
 }
+.input-wrap {
+  position: relative;
+  min-width: 0;
+}
 .key-row input {
   width: 100%;
   height: 46px;
-  padding: 0 16px;
+  padding: 0 48px 0 16px;
   border-radius: 16px;
   border: 1px solid var(--border-strong);
   outline: 0;
@@ -341,6 +365,38 @@ async function submitKey(): Promise<void> {
   color: var(--text);
   font-size: 14px;
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.key-row input[aria-invalid='true'] {
+  border-color: var(--text-red);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--text-red) 18%, transparent);
+}
+.reveal-key {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  color: var(--text-2);
+  background: transparent;
+  transform: translateY(-50%);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+.reveal-key:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.reveal-key:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.reveal-key svg {
+  width: 16px;
+  height: 16px;
 }
 .key-row input:focus {
   border-color: var(--accent);
@@ -377,6 +433,17 @@ async function submitKey(): Promise<void> {
   margin-top: 8px;
   font-size: 12.5px;
   color: var(--text-red);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 .swap-enter-active,
 .swap-leave-active {

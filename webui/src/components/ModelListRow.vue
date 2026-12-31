@@ -31,6 +31,7 @@ defineProps<{ id: string; off?: boolean; meta?: string; metaTitle?: string }>()
   padding: 7px 11px;
   border-bottom: 0.5px solid var(--hairline);
   transition: background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
+  min-width: 0;
 }
 .row:last-child {
   border-bottom: 0;
@@ -58,6 +59,7 @@ defineProps<{ id: string; off?: boolean; meta?: string; metaTitle?: string }>()
   align-items: center;
   gap: 6px;
   min-width: 0;
+  flex-wrap: wrap;
 }
 .mid {
   font-size: 12.5px;
@@ -65,6 +67,10 @@ defineProps<{ id: string; off?: boolean; meta?: string; metaTitle?: string }>()
   color: var(--text);
   text-align: left;
   max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.3;
 }
 .mid:hover {
   color: var(--accent);
@@ -81,5 +87,26 @@ defineProps<{ id: string; off?: boolean; meta?: string; metaTitle?: string }>()
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+@media (max-width: 560px) {
+  .row {
+    align-items: flex-start;
+    padding-inline: 9px;
+  }
+  .line {
+    align-items: flex-start;
+  }
+  .side {
+    align-self: center;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .row:hover, .row:focus-within {
+    background: var(--fill-2);
+  }
+}
+:root[data-theme='dark'] .meta,
+:root[data-theme='dark'] .main :slotted(.sub) {
+  color: color-mix(in srgb, var(--text-2) 90%, var(--text-3));
 }
 </style>

@@ -32,20 +32,21 @@ const tile = computed(() => providerTile(props.provider))
 <template>
   <span
     class="pi"
-    :class="[`k-${avatar.kind}`, { img: Boolean(avatar.url) }]"
+    :class="[`k-${avatar.kind}`, { img: Boolean(avatar.url), failed }]"
     :data-state="state"
     :style="{ '--s': `${size}px`, '--c': tile.color }"
     :title="title ?? tile.label"
     role="img"
     :aria-label="title ?? tile.label"
   >
-    <img v-if="avatar.url" :src="avatar.url" alt="" loading="lazy" decoding="async" draggable="false" @error="failed = true" />
+    <img v-if="avatar.url" :src="avatar.url" alt="" decoding="async" draggable="false" @error="failed = true" />
     <template v-else>{{ tile.glyph }}</template>
   </span>
 </template>
 
 <style scoped>
 .pi {
+  position: relative;
   flex-shrink: 0;
   display: inline-grid;
   place-items: center;
@@ -61,7 +62,22 @@ const tile = computed(() => providerTile(props.provider))
   line-height: 1;
   user-select: none;
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 60%, transparent), 0 2px 7px color-mix(in srgb, var(--c) 24%, transparent);
-  transition: transform 0.2s var(--ease-spring), filter 0.2s ease, outline-color 0.2s ease;
+  transition: transform 0.2s var(--ease-spring), filter 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.pi::after {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: max(5px, calc(var(--s) * 0.2));
+  height: max(5px, calc(var(--s) * 0.2));
+  content: '';
+  border: 1.5px solid var(--surface-solid);
+  border-radius: 50%;
+  background: var(--state-color, transparent);
+  box-shadow: 0 1px 4px rgb(30 12 24 / 28%);
+  opacity: 0;
+  transform: scale(0.65);
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 .pi.k-rome {
   padding: 0;
@@ -94,17 +110,40 @@ const tile = computed(() => providerTile(props.provider))
   border-radius: 26%;
 }
 .pi[data-state='disabled'] {
-  filter: grayscale(0.85) opacity(0.72);
+  --state-color: var(--text-3);
+  filter: grayscale(0.82) opacity(0.68);
+  border-color: color-mix(in srgb, var(--text-3) 56%, var(--border-strong));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 2px 6px rgb(30 12 24 / 12%);
 }
 .pi[data-state='error'] {
-  outline: 2px solid var(--red);
+  --state-color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 72%, var(--border-strong));
+  outline: 2px solid color-mix(in srgb, var(--red) 78%, transparent);
   outline-offset: 1px;
   transform: rotate(-6deg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 0 0 3px color-mix(in srgb, var(--red) 13%, transparent), 0 4px 12px color-mix(in srgb, var(--red) 28%, transparent);
 }
 .pi[data-state='busy'] {
-  outline: 2px dashed var(--accent);
+  --state-color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border-strong));
+  outline: 2px dashed color-mix(in srgb, var(--accent) 82%, transparent);
   outline-offset: 1px;
   animation: rome-avatar-bob 1.4s ease-in-out infinite;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent), 0 4px 12px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.pi[data-state='disabled']::after,
+.pi[data-state='error']::after,
+.pi[data-state='busy']::after {
+  opacity: 1;
+  transform: scale(1);
+}
+.pi.failed {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 78%, var(--surface-solid)), var(--c));
+  animation: pi-fallback-in 0.24s ease-out both;
+}
+@keyframes pi-fallback-in {
+  from { opacity: 0.35; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
 }
 @keyframes rome-avatar-bob {
   50% {
@@ -113,7 +152,8 @@ const tile = computed(() => providerTile(props.provider))
 }
 @media (prefers-reduced-motion: reduce) {
   .pi,
-  .pi[data-state='busy'] {
+  .pi[data-state='busy'],
+  .pi::after {
     animation: none;
     transition: none;
   }

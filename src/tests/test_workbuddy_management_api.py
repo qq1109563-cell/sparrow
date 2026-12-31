@@ -91,15 +91,15 @@ def test_views_policy_settings_cas_and_refresh_status(api, monkeypatch):
     assert view.status_code == 200 and view.json()["data"]["snapshot"]["realm"] == "cn"
     assert "fixture-at" not in view.text and "fixture-rt" not in view.text
     policy = call("GET", "/oauth/workbuddy/settings").json()["data"]
-    assert policy["autoCheckinDefault"] is False and policy["autoTrial"] is False
+    assert policy["autoCheckinDefault"] is True and policy["autoTrial"] is False
     assert policy["autoCheckinTimes"] == ["09:05", "21:05"]
     detail = call("GET", f"/oauth/accounts/{key}")
     assert detail.status_code == 200, detail.text
     revision = detail.json()["data"]["account"]["revision"]
-    changed = call("PATCH", path + "/settings", {"autoCheckin": True}, {"If-Match": revision})
+    changed = call("PATCH", path + "/settings", {"autoCheckin": False}, {"If-Match": revision})
     assert changed.status_code == 200 and changed.json()["data"]["scheduledTime"] == "09:05"
     assert changed.json()["data"]["scheduledTimes"] == ["09:05", "21:05"]
-    assert call("PATCH", path + "/settings", {"autoCheckin": False}, {"If-Match": revision}).status_code == 409
+    assert call("PATCH", path + "/settings", {"autoCheckin": True}, {"If-Match": revision}).status_code == 409
     assert call("PATCH", path + "/settings", {"autoCheckin": "false"}).status_code == 422
     assert call("GET", path + "?unexpected=1").status_code == 422
     refreshed = call("POST", path + "/actions/refresh-status")

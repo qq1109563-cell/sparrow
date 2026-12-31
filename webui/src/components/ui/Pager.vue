@@ -65,7 +65,15 @@ button:active:not(:disabled) {
   color: var(--accent);
 }
 button:disabled {
-  opacity: 0.35;
+  color: var(--text-3);
+  background: color-mix(in srgb, var(--surface-sunken) 72%, transparent);
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+button:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+  z-index: 1;
 }
 button svg {
   width: 15px;
@@ -73,5 +81,15 @@ button svg {
 }
 @media (prefers-reduced-motion: reduce) {
   button { transition: none; }
+}
+@media (max-width: 420px) {
+  .pager { gap: 6px; }
+  .info {
+    padding-inline: 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .actions { gap: 1px; padding: 2px; }
+  button { width: 29px; height: 27px; }
 }
 </style>

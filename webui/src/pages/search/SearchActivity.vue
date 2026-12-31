@@ -14,7 +14,7 @@ import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import SearchLogDetail from './SearchLogDetail.vue'
 import { errorLabel, OPERATION_LABEL, ORIGIN_LABEL, STATUS_LABEL, usdFloat } from './labels'
-import { searchRes, searchUi } from './store'
+import { clearSearchLogSource, searchRes, searchUi } from './store'
 
 type Stat = Schemas['SearchSourceStatsData']
 type Log = Schemas['SearchCallLogData']
@@ -142,6 +142,8 @@ const selected = computed(() => (inspector.open && inspector.key.startsWith('sea
           type="button"
           class="srow"
           :class="{ on: searchUi.logSource === r.sourceId }"
+          :aria-pressed="searchUi.logSource === r.sourceId"
+          :aria-label="r.sourceName + '，点击筛选调用记录'"
           title="只看这个来源的调用记录"
           @click="searchUi.logSource = searchUi.logSource === r.sourceId ? '' : r.sourceId"
         >
@@ -167,7 +169,7 @@ const selected = computed(() => (inspector.open && inspector.key.startsWith('sea
       <template #icon><ScrollText /></template>
       <template #actions>
         <Select v-model="searchUi.logSource" width="150px" :options="sourceOptions" />
-        <Btn v-if="searchUi.logSource" size="sm" variant="ghost" icon title="清除来源筛选" @click="searchUi.logSource = ''"><X /></Btn>
+        <Btn v-if="searchUi.logSource" size="sm" variant="ghost" icon title="清除来源筛选" @click="clearSearchLogSource"><X /></Btn>
         <Btn size="sm" variant="ghost" icon title="刷新" :loading="logsLoading" @click="reload"><RefreshCw /></Btn>
       </template>
       <p v-if="logsError" class="state">{{ logsError }}</p>
@@ -183,6 +185,7 @@ const selected = computed(() => (inspector.open && inspector.key.startsWith('sea
             type="button"
             class="lrow"
             :class="[`s-${l.status}`, { sel: selected === String(l.id) }]"
+            :aria-label="l.sourceName + '，打开调用详情'"
             @click="openLog(l)"
           >
             <span class="lt mono">{{ dateTime(l.startedAt) }}</span>
@@ -232,6 +235,7 @@ const selected = computed(() => (inspector.open && inspector.key.startsWith('sea
 .logs { border-top: 0; padding: 10px; }
 .lrow { margin-bottom: 5px; min-height: 42px; border: 0.5px solid transparent; border-radius: 12px; background: color-mix(in srgb, var(--surface-raised) 72%, transparent); }
 .lrow:hover, .lrow.sel { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.srow:focus-visible, .lrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @container (max-width: 1100px) {
   .act-grid {
     grid-template-columns: minmax(0, 1fr);

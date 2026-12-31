@@ -20,6 +20,7 @@ let socket: WebSocket | null = null
 let retryTimer: number | undefined
 let watchdog: number | undefined
 let wanted = false
+let connectionId = 0
 
 function url(): string {
   const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -40,6 +41,7 @@ function dispatch(type: ServerEventType, data: unknown, ts: string): void {
 
 function scheduleRetry(): void {
   if (!wanted) return
+  window.clearTimeout(retryTimer)
   eventLink.state = 'retrying'
   const delay = Math.min(30_000, 1000 * 2 ** Math.min(eventLink.retries, 5)) + Math.random() * 500
   eventLink.retries += 1
@@ -54,10 +56,12 @@ function armWatchdog(): void {
 function open(): void {
   window.clearTimeout(retryTimer)
   if (!wanted) return
+  const id = ++connectionId
   eventLink.state = 'connecting'
   const ws = new WebSocket(url())
   socket = ws
   ws.onopen = () => {
+    if (socket !== ws || id !== connectionId) return
     eventLink.state = 'open'
     eventLink.connectedAt = Date.now()
     eventLink.retries = 0
@@ -69,6 +73,7 @@ function open(): void {
     }
   }
   ws.onmessage = (msg) => {
+    if (socket !== ws || id !== connectionId) return
     eventLink.lastMessageAt = Date.now()
     armWatchdog()
     let parsed: { type?: ServerEventType; ts?: string; data?: unknown }
@@ -77,10 +82,12 @@ function open(): void {
     } catch {
       return
     }
-    if (parsed.type) dispatch(parsed.type, parsed.data ?? {}, parsed.ts || new Date().toISOString())
+    if (parsed && typeof parsed === 'object' && typeof parsed.type === 'string') {
+      dispatch(parsed.type as ServerEventType, parsed.data ?? {}, parsed.ts || new Date().toISOString())
+    }
   }
   ws.onclose = (ev) => {
-    if (socket !== ws) return
+    if (socket !== ws || id !== connectionId) return
     socket = null
     window.clearTimeout(watchdog)
     if (ev.code === 4401) {
@@ -103,6 +110,7 @@ export function connectEvents(): void {
 
 export function disconnectEvents(): void {
   wanted = false
+  connectionId += 1
   window.clearTimeout(retryTimer)
   window.clearTimeout(watchdog)
   socket?.close(1000, 'bye')
@@ -122,7 +130,7 @@ export function onEvent<K extends ServerEventType>(type: K, fn: Handler<K>): () 
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && wanted && !socket) {
+  if (document.visibilityState === 'visible' && wanted && !socket && eventLink.state !== 'unauthorized') {
     eventLink.retries = 0
     open()
   }

@@ -27,6 +27,9 @@ const defaultTerm = ref('')
 const channelTerms = ref<Record<string, string>>({})
 const newChannel = ref('')
 const newChannelTerm = ref('')
+const defaultError = ref('')
+const channelErrors = ref<Record<string, string>>({})
+const newChannelError = ref('')
 
 async function load(): Promise<void> {
   loading.value = true
@@ -78,9 +81,11 @@ async function mutate(key: string, fn: () => Promise<unknown>, ok: string): Prom
 async function addDefault(): Promise<void> {
   const t = defaultTerm.value.trim()
   const e = termError(t)
-  if (e) return toast(e, 'warning')
-  if (data.value?.default.includes(t)) return toast('这个关键词已经在默认规则里了', 'info')
+  defaultError.value = e
+  if (e) return
+  if (data.value?.default.includes(t)) { defaultError.value = '这个关键词已经在默认规则里了'; return }
   if (await mutate('add:default', () => api.post('/content-blacklist/default', { term: t }, { ifMatch: data.value?.revision }), '已添加默认关键词')) defaultTerm.value = ''
+  if (!defaultTerm.value) defaultError.value = ''
 }
 async function delDefault(t: string): Promise<void> {
   const ok = await confirmAction({ title: '删除默认关键词？', detail: `「${t}」将不再对所有渠道生效。`, confirmText: '删除', danger: true })
@@ -88,20 +93,34 @@ async function delDefault(t: string): Promise<void> {
   await mutate(`del:default:${t}`, () => api.del(`/content-blacklist/default/${enc(t)}`, { ifMatch: data.value?.revision }), '已删除')
 }
 
-async function addChannel(channelId: string, term: string, after?: () => void): Promise<void> {
+async function addChannel(channelId: string, term: string, after?: () => void, target: 'channel' | 'new' = 'new'): Promise<void> {
   const t = term.trim()
   const e = termError(t)
-  if (e) return toast(e, 'warning')
-  if (!channelId) return toast('请先选择渠道', 'warning')
+  if (!channelId) {
+    if (target === 'new') newChannelError.value = '请先选择渠道'
+    return
+  }
+  const setError = (message: string) => {
+    if (target === 'new') newChannelError.value = message
+    else channelErrors.value[channelId] = message
+  }
+  setError(e)
+  if (e) return
   const existing = data.value?.byChannel.find((c) => c.channelId === channelId)
-  if (existing?.terms.includes(t)) return toast('这个渠道已经有这个关键词了', 'info')
+  if (existing?.terms.includes(t)) { setError('这个渠道已经有这个关键词了'); return }
   const ok = await mutate(
     `add:${channelId}`,
     () => api.post(`/content-blacklist/channels/${enc(channelId)}`, { term: t }, { ifMatch: data.value?.revision }),
     `已为 ${channelName(channelId)} 添加关键词`,
   )
-  if (ok) after?.()
+  if (ok) {
+    setError('')
+    after?.()
+  }
 }
+function clearDefaultError(): void { defaultError.value = '' }
+function clearNewChannelError(): void { newChannelError.value = '' }
+function clearChannelError(channelId: string): void { channelErrors.value[channelId] = '' }
 async function delChannel(channelId: string, t: string): Promise<void> {
   const ok = await confirmAction({ title: '删除渠道关键词？', detail: `「${t}」将不再对 ${channelName(channelId)} 生效。`, confirmText: '删除', danger: true })
   if (!ok) return
@@ -123,15 +142,16 @@ async function delChannel(channelId: string, t: string): Promise<void> {
         <template #actions><span class="count">{{ data.default.length }} 条</span></template>
         <div class="terms">
           <p v-if="!data.default.length" class="none">还没有默认关键词</p>
-          <span v-for="t in data.default" :key="t" class="term">
+          <span v-for="t in data.default" :key="t" class="term" tabindex="0" @keydown.delete.prevent="delDefault(t)" @keydown.backspace.prevent="delDefault(t)">
             <span class="mono">{{ t }}</span>
-            <button type="button" title="删除" :disabled="busy === `del:default:${t}`" @click="delDefault(t)"><X /></button>
+            <button type="button" :aria-label="`删除关键词 ${t}`" title="删除关键词" :disabled="busy === `del:default:${t}`" @click="delDefault(t)" @keydown.delete.stop.prevent="delDefault(t)" @keydown.backspace.stop.prevent="delDefault(t)"><X /></button>
           </span>
         </div>
         <div class="add">
-          <TextInput v-model="defaultTerm" mono placeholder="输入要屏蔽的关键词" @enter="addDefault" />
+          <TextInput v-model="defaultTerm" mono placeholder="输入要屏蔽的关键词" @update:model-value="clearDefaultError" @enter="addDefault" />
           <Btn :loading="busy === 'add:default'" @click="addDefault"><Plus /> 添加</Btn>
         </div>
+        <p v-if="defaultError" class="form-error" role="alert">{{ defaultError }}</p>
       </Card>
 
       <Card title="按渠道规则" subtitle="只对指定渠道或账号生效，与默认规则叠加">
@@ -147,24 +167,26 @@ async function delChannel(channelId: string, t: string): Promise<void> {
               <span class="mono faint id truncate">{{ c.channelId }}</span>
             </div>
             <div class="terms">
-              <span v-for="t in c.terms" :key="t" class="term">
+            <span v-for="t in c.terms" :key="t" class="term" tabindex="0" @keydown.delete.prevent="delChannel(c.channelId, t)" @keydown.backspace.prevent="delChannel(c.channelId, t)">
                 <span class="mono">{{ t }}</span>
-                <button type="button" title="删除" :disabled="busy === `del:${c.channelId}:${t}`" @click="delChannel(c.channelId, t)"><X /></button>
+              <button type="button" :aria-label="`删除关键词 ${t}`" title="删除关键词" :disabled="busy === `del:${c.channelId}:${t}`" @click="delChannel(c.channelId, t)" @keydown.delete.stop.prevent="delChannel(c.channelId, t)" @keydown.backspace.stop.prevent="delChannel(c.channelId, t)"><X /></button>
               </span>
             </div>
             <div class="add">
-              <TextInput v-model="channelTerms[c.channelId]" mono placeholder="为这个渠道再加一个关键词" @enter="addChannel(c.channelId, channelTerms[c.channelId] || '', () => (channelTerms[c.channelId] = ''))" />
-              <Btn :loading="busy === `add:${c.channelId}`" @click="addChannel(c.channelId, channelTerms[c.channelId] || '', () => (channelTerms[c.channelId] = ''))"><Plus /> 添加</Btn>
+              <TextInput v-model="channelTerms[c.channelId]" mono placeholder="为这个渠道再加一个关键词" @update:model-value="clearChannelError(c.channelId)" @enter="addChannel(c.channelId, channelTerms[c.channelId] || '', () => (channelTerms[c.channelId] = ''), 'channel')" />
+              <Btn :loading="busy === `add:${c.channelId}`" @click="addChannel(c.channelId, channelTerms[c.channelId] || '', () => (channelTerms[c.channelId] = ''), 'channel')"><Plus /> 添加</Btn>
             </div>
+            <p v-if="channelErrors[c.channelId]" class="form-error" role="alert">{{ channelErrors[c.channelId] }}</p>
           </section>
         </div>
         <div class="new">
           <p class="new-t">为其他渠道添加</p>
           <div class="new-row">
-            <Select v-model="newChannel" :options="channelOptions" placeholder="选择渠道或账号" width="100%" />
-            <TextInput v-model="newChannelTerm" mono placeholder="关键词" @enter="addChannel(newChannel, newChannelTerm, () => (newChannelTerm = ''))" />
+            <Select v-model="newChannel" :options="channelOptions" placeholder="选择渠道或账号" width="100%" @update:model-value="clearNewChannelError" />
+            <TextInput v-model="newChannelTerm" mono placeholder="关键词" @update:model-value="clearNewChannelError" @enter="addChannel(newChannel, newChannelTerm, () => (newChannelTerm = ''))" />
             <Btn variant="primary" :loading="busy === `add:${newChannel}`" :disabled="!newChannel" @click="addChannel(newChannel, newChannelTerm, () => (newChannelTerm = ''))"><Plus /> 添加</Btn>
           </div>
+          <p v-if="newChannelError" class="form-error" role="alert">{{ newChannelError }}</p>
         </div>
       </Card>
       <p class="faint foot">共 {{ total }} 条关键词</p>
@@ -221,6 +243,11 @@ async function delChannel(channelId: string, t: string): Promise<void> {
   color: var(--red);
   background: color-mix(in srgb, var(--red) 14%, transparent);
 }
+.term:focus-visible,
+.term button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .term svg {
   width: 12px;
   height: 12px;
@@ -234,6 +261,11 @@ async function delChannel(channelId: string, t: string): Promise<void> {
 }
 .add :deep(.ctl) {
   flex: 1;
+}
+.form-error {
+  margin: 7px 0 0;
+  color: var(--red);
+  font-size: 12px;
 }
 .channels {
   display: flex;
@@ -315,6 +347,14 @@ async function delChannel(channelId: string, t: string): Promise<void> {
 @container (max-width: 600px) {
   .new-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ch,
+  .new {
+    background: var(--surface-raised);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 </style>

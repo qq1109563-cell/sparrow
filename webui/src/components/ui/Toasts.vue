@@ -7,15 +7,15 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
 
 <template>
   <Teleport to="body">
-    <div class="toasts" :class="{ shifted: inspector.open && ui.width >= 1280 }" aria-live="polite">
+    <div class="toasts" :class="{ shifted: inspector.open && ui.width >= 1280 }">
       <TransitionGroup name="toast">
-        <div v-for="t in toasts" :key="t.id" class="toast glass" :class="`t-${t.tone}`">
+        <div v-for="t in toasts" :key="t.id" class="toast glass" :class="`t-${t.tone}`" role="status" :aria-live="t.tone === 'error' ? 'assertive' : 'polite'" aria-atomic="true">
           <component :is="icons[t.tone]" class="ic" />
           <div class="body">
             <p class="title">{{ t.title }}</p>
             <p v-if="t.detail" class="detail">{{ t.detail }}</p>
           </div>
-          <button class="close" aria-label="关闭" @click="dismissToast(t.id)"><X /></button>
+          <button type="button" class="close" aria-label="关闭提示" title="关闭提示" @click="dismissToast(t.id)"><X /></button>
         </div>
       </TransitionGroup>
     </div>
@@ -51,6 +51,11 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
   box-shadow: 0 14px 34px color-mix(in srgb, #4b2d52 18%, transparent), 0 3px 10px color-mix(in srgb, #4b2d52 9%, transparent), inset 0 1px 0 var(--rome-glass-highlight);
   transform-origin: top right;
 }
+:root[data-theme='dark'] .toast {
+  border-color: color-mix(in srgb, #f7d9ff 20%, transparent);
+  background: color-mix(in srgb, #24172d 88%, #6f4a79 12%);
+  box-shadow: 0 18px 38px color-mix(in srgb, #09050d 42%, transparent), 0 4px 12px color-mix(in srgb, #09050d 24%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent);
+}
 .ic {
   width: 17px;
   height: 17px;
@@ -76,8 +81,10 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
   word-break: break-word;
 }
 .close {
-  width: 24px;
-  height: 24px;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px 0 0;
+  padding: 10px;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
@@ -88,6 +95,10 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
 .close:hover {
   color: var(--text-1);
   background: var(--fill-2);
+}
+.close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .close svg {
   width: 14px;
@@ -118,6 +129,23 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
     width: min(100%, 420px);
     border-radius: 22px;
     transform-origin: bottom center;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .toast {
+    background: var(--popover);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-enter-active,
+  .toast-leave-active {
+    transition-duration: 0.01ms;
+  }
+  .toast-enter-from,
+  .toast-leave-to {
+    transform: none;
   }
 }
 </style>

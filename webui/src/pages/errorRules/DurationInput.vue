@@ -63,4 +63,9 @@ function setUnit(v: number): void {
   align-items: center;
   gap: 6px;
 }
+@media (max-width: 420px) {
+  .dur { width: 100%; }
+  .dur :deep(.number-input),
+  .dur :deep(.select) { flex: 1 1 0; width: auto !important; }
+}
 </style>

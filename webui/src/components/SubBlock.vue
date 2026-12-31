@@ -26,6 +26,7 @@ defineProps<{ title?: string; note?: string }>()
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
 .sbh {
   display: flex;
@@ -57,5 +58,15 @@ defineProps<{ title?: string; note?: string }>()
   gap: 6px;
   padding-top: 9px;
   border-top: 0.5px solid var(--hairline);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sb {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+:root[data-theme='dark'] .sbn {
+  color: color-mix(in srgb, var(--text-2) 90%, var(--text-3));
 }
 </style>

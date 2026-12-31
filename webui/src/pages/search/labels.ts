@@ -56,6 +56,10 @@ export const STATUS_LABEL: Record<string, string> = { running: '进行中', succ
 export const COST_SOURCE: Record<string, string> = { actual: '实际结算', estimated: '估算', unpriced: '未计价' }
 export const CREDENTIAL_KIND: Record<string, string> = { api_key: 'API Key', oauth: 'OAuth 账户' }
 
+export function sourceCountLabel(shown: number, total: number, filtered: boolean): string {
+  return filtered ? `显示 ${shown} / ${total} 个来源` : `共 ${total} 个来源`
+}
+
 const ERROR_LABEL: Record<string, string> = {
   empty_extract_response: '提取结果为空',
   invalid_search_response: '上游返回格式错误',

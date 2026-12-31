@@ -53,6 +53,7 @@ function label(c: Check): string {
   border: 0.5px solid transparent;
   border-bottom-color: var(--hairline);
   border-radius: 12px;
+  min-width: 0;
 }
 .row:hover {
   background: color-mix(in srgb, var(--accent) 8%, var(--surface-raised));
@@ -81,12 +82,23 @@ function label(c: Check): string {
   white-space: nowrap;
   display: flex;
 }
+.cat {
+  min-width: 0;
+}
+.cat :deep(.badge) {
+  max-width: 100%;
+  color: var(--text-2);
+  border-color: color-mix(in srgb, var(--border) 80%, var(--accent));
+  background: color-mix(in srgb, var(--surface-raised) 78%, var(--accent-soft));
+}
 .lat,
 .at {
   font-size: 12px;
   color: var(--text-2);
   text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
 }
 .latency-pill {
   justify-self: end;
@@ -94,6 +106,8 @@ function label(c: Check): string {
   border-radius: 99px;
   background: color-mix(in srgb, var(--accent-soft) 52%, var(--surface));
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 16%, transparent);
+  min-width: 54px;
+  text-align: center;
 }
 .at {
   text-align: left;
@@ -121,6 +135,15 @@ function label(c: Check): string {
   .dt {
     grid-column: 2 / -1;
     text-align: left;
+  }
+  .latency-pill {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .latency-pill,
+  .cat :deep(.badge) {
+    background: var(--surface-solid);
   }
 }
 </style>

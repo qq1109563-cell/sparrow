@@ -61,11 +61,15 @@ function fromData(d: Compat): void {
 }
 
 watch(
-  () => props.open,
-  async (o) => {
+  [() => props.open, () => props.channel.id],
+  async ([o]) => {
     if (!o) return
     data.value = null
     loadError.value = ''
+    drafts.value = {
+      context1m: { mode: 'auto', scope: 'all', models: [] },
+      fast: { mode: 'auto', scope: 'all', models: [] },
+    }
     try {
       data.value = (await api.get<Compat>(`/channels/${enc(props.channel.id)}/compatibility`)).data
       fromData(data.value)
@@ -110,7 +114,7 @@ async function save(): Promise<void> {
       <span class="intro-mark">i</span>
       <p class="lead">这些设置只影响这个渠道发往上游的请求。「自动」表示原样透传下游的请求；「强制」表示由 Sparrow 为命中的模型主动开启。</p>
     </section>
-    <p v-if="loadError" class="c-red">{{ loadError }}</p>
+    <p v-if="loadError" class="c-red" role="alert">{{ loadError }}</p>
     <div v-else-if="!data" class="sk"><Skeleton h="80px" r="10px" /><Skeleton h="80px" r="10px" /></div>
     <template v-else>
       <section v-for="f in features" :key="f.key" class="feat">
@@ -228,5 +232,19 @@ async function save(): Promise<void> {
   border-color: color-mix(in srgb, var(--rome-glass-border) 82%, var(--hairline));
   background: color-mix(in srgb, var(--rome-glass) 88%, var(--surface));
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
+}
+@media (max-width: 520px) {
+  .f-head,
+  .scope {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .feat {
+    padding: 12px;
+  }
+}
+:root[data-theme='dark'] .feat,
+:root[data-theme='dark'] .intro {
+  background: color-mix(in srgb, var(--rome-glass) 84%, var(--surface-solid));
 }
 </style>

@@ -185,6 +185,10 @@ async function run(): Promise<void> {
   background: var(--fill);
   color: var(--text);
 }
+.ex:focus-visible {
+  outline: 2px solid var(--rome-primary-solid);
+  outline-offset: 2px;
+}
 .grid2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -204,6 +208,10 @@ async function run(): Promise<void> {
   background: linear-gradient(145deg, color-mix(in srgb, var(--teal) 5%, var(--glass-bg-strong, var(--surface-raised))), var(--glass-bg, var(--surface-raised)));
   box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), var(--shadow-sm);
   backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
+  max-height: min(720px, calc(100dvh - 180px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 .cta {
   margin-top: 14px;
@@ -228,6 +236,7 @@ async function run(): Promise<void> {
   }
   .output {
     position: static;
+    max-height: none;
   }
 }
 </style>

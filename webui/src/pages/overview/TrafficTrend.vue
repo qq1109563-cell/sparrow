@@ -5,8 +5,15 @@ import { chartColors, tooltipBase } from '@/components/charts/palette'
 import EChart from '@/components/charts/EChart.vue'
 import Card from '@/components/ui/Card.vue'
 import { axisNumber, compact, integer, usd } from '@/utils/format'
+import { ui } from '@/stores/ui'
 
 const props = defineProps<{ points: TimePoint[]; ready: boolean }>()
+
+const legendColors = computed(() => {
+  void ui.dark
+  const c = chartColors()
+  return { request: c.pink, token: c.green }
+})
 
 const option = computed(() => {
   const c = chartColors()
@@ -18,7 +25,7 @@ const option = computed(() => {
   const tokens = pts.map((p) => p.inputTokens + p.cacheReadTokens + p.cacheCreationTokens + p.outputTokens)
   return {
     animation: false,
-    grid: { left: 46, right: 40, top: 16, bottom: 26 },
+    grid: { left: 42, right: 18, top: 16, bottom: 32, containLabel: true },
     tooltip: {
       ...tooltipBase(c),
       trigger: 'axis',
@@ -43,7 +50,7 @@ const option = computed(() => {
       data: labels,
       axisLine: { lineStyle: { color: c.grid } },
       axisTick: { show: false },
-      axisLabel: { color: c.axis, fontSize: 11, interval: 'auto', hideOverlap: true },
+      axisLabel: { color: c.axis, fontSize: 10, interval: 'auto', hideOverlap: true, margin: 10, overflow: 'truncate', ellipsis: '…' },
     },
     yAxis: [
       // Requests and tokens are whole numbers: no 0.2 ticks rounding to repeated labels on a quiet day.
@@ -90,11 +97,15 @@ const option = computed(() => {
 <template>
   <Card title="流量趋势（近 24 小时）">
     <template #actions>
-      <span class="legend"><i class="lb" />请求</span>
-      <span class="legend"><i class="lg" />Token</span>
+      <span class="legend"><i class="legend-dot" :style="{ '--legend-color': legendColors.request }" />请求</span>
+      <span class="legend"><i class="legend-dot" :style="{ '--legend-color': legendColors.token }" />Token</span>
     </template>
     <div class="box">
       <EChart v-if="ready && points.length" :option="option" height="262px" />
+      <div v-else class="chart-placeholder" role="status">
+        <span class="placeholder-mark" aria-hidden="true">⌁</span>
+        <span>{{ ready ? '暂无流量数据' : '正在加载流量数据…' }}</span>
+      </div>
     </div>
   </Card>
 </template>
@@ -111,15 +122,33 @@ const option = computed(() => {
   color: var(--text-2);
   white-space: nowrap;
 }
-.legend i {
+.legend-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  background: var(--legend-color);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--legend-color) 18%, transparent);
 }
-.lb {
-  background: var(--pink);
+.chart-placeholder {
+  height: 262px;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  color: var(--text-3);
+  font-size: 12px;
+  text-align: center;
+  border: 1px dashed color-mix(in srgb, var(--rome-glass-border) 80%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-sunken) 42%, transparent);
 }
-.lg {
-  background: var(--green);
+.placeholder-mark {
+  color: var(--text-2);
+  font-size: 24px;
+  line-height: 1;
+}
+@media (max-width: 390px) {
+  .box { height: 252px; }
+  .chart-placeholder { height: 240px; }
+  .legend { font-size: 11px; }
 }
 </style>

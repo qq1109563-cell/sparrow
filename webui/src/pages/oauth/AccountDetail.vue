@@ -698,6 +698,11 @@ function onPanelChanged(): void {
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 58%, transparent), var(--shadow-sm);
   -webkit-backdrop-filter: blur(22px) saturate(135%);
   backdrop-filter: blur(22px) saturate(135%);
+  isolation: isolate;
+}
+.hero :deep(.provider-icon) {
+  flex: 0 0 auto;
+  filter: drop-shadow(0 5px 12px color-mix(in srgb, var(--accent) 22%, transparent));
 }
 .who {
   flex: 1;
@@ -710,6 +715,13 @@ function onPanelChanged(): void {
   font-size: 16px;
   font-weight: 650;
   word-break: break-all;
+  overflow-wrap: anywhere;
+}
+.name > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .edit {
   display: grid;
@@ -731,6 +743,8 @@ function onPanelChanged(): void {
 .sub {
   font-size: 12px;
   color: var(--text-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .banners {
   display: flex;
@@ -754,6 +768,7 @@ function onPanelChanged(): void {
   border-radius: var(--radius-md);
   font-size: 12.5px;
   line-height: 1.5;
+  min-width: 0;
 }
 .banner svg {
   width: 14px;
@@ -898,6 +913,7 @@ function onPanelChanged(): void {
   font-size: 12.5px;
   font-weight: 500;
   word-break: break-word;
+  overflow-wrap: anywhere;
 }
 .models-top {
   display: flex;
@@ -985,6 +1001,7 @@ function onPanelChanged(): void {
   flex-wrap: wrap;
   gap: 6px;
   padding-top: 4px;
+  align-items: center;
 }
 .danger {
   display: flex;
@@ -996,6 +1013,7 @@ function onPanelChanged(): void {
   font-size: 13px;
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--red) 35%, transparent);
   background: color-mix(in srgb, var(--red) 4%, transparent);
+  min-width: 0;
 }
 .mt-row {
   display: flex;
@@ -1003,6 +1021,48 @@ function onPanelChanged(): void {
   justify-content: space-between;
   gap: 8px;
   margin-top: 6px;
+}
+@media (max-width: 520px) {
+  .d {
+    padding-inline: 12px;
+    gap: 14px;
+  }
+  .hero {
+    align-items: flex-start;
+    padding: 13px;
+  }
+  .hero > :last-child {
+    margin-left: auto;
+  }
+  .name {
+    font-size: 15px;
+  }
+  .banner {
+    align-items: flex-start;
+  }
+  .banner .btn {
+    margin-left: 22px;
+    width: 100%;
+  }
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mt-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .mtable {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .danger {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .danger .btn {
+    width: 100%;
+  }
 }
 @media (max-width: 400px) {
   .cells {

@@ -79,7 +79,22 @@ async function load(): Promise<void> {
 watch(
   () => props.open,
   (o) => {
-    if (!o) return
+    if (!o) {
+      window.clearTimeout(timer)
+      timer = undefined
+      seq++
+      facetSeq++
+      q.value = ''
+      page.value = 1
+      items.value = []
+      total.value = 0
+      hasNext.value = false
+      error.value = ''
+      providers.value = []
+      provider.value = ''
+      loading.value = false
+      return
+    }
     q.value = props.initialQuery || ''
     provider.value = ''
     page.value = 1
@@ -89,6 +104,7 @@ watch(
 )
 watch(q, () => {
   window.clearTimeout(timer)
+  if (!props.open) return
   timer = window.setTimeout(() => {
     page.value = 1
     load()
@@ -113,7 +129,7 @@ function go(d: number): void {
         <template v-if="loading && !items.length">
           <Skeleton v-for="i in 6" :key="i" h="48px" r="8px" />
         </template>
-        <button v-for="c in items" :key="c.key" type="button" class="opt" :class="{ on: c.key === currentKey }" @click="emit('pick', c)">
+        <button v-for="c in items" :key="c.key" type="button" class="opt" :class="{ on: c.key === currentKey }" role="option" :aria-selected="c.key === currentKey" @click="emit('pick', c)">
           <span class="name">{{ c.name }} <Badge v-if="c.key === currentKey" tone="pink">当前</Badge></span>
           <span class="prov">{{ c.providerName }}</span>
           <span class="mono faint small truncate">{{ c.key }}</span>
@@ -176,6 +192,11 @@ function go(d: number): void {
   border: 0.5px solid transparent;
   transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.18s var(--ease-out);
 }
+.opt:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  background: color-mix(in srgb, var(--accent-soft) 78%, var(--surface));
+}
 .opt:hover {
   background: color-mix(in srgb, var(--pink) 11%, var(--fill-3));
   border-color: color-mix(in srgb, var(--pink) 26%, var(--hairline));
@@ -191,11 +212,15 @@ function go(d: number): void {
   min-width: 0;
   font-size: 13px;
   font-weight: 550;
+  overflow-wrap: anywhere;
 }
 .prov {
+  min-width: 0;
+  max-width: 38%;
   font-size: 12px;
   color: var(--text-2);
   text-align: right;
+  overflow-wrap: anywhere;
 }
 .r {
   text-align: right;
@@ -224,12 +249,12 @@ function go(d: number): void {
 }
 @media (max-width: 560px) {
   .opt {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
     gap: 4px;
   }
-  .meta {
-    align-items: flex-start;
+  .prov,
+  .r {
     max-width: none;
     text-align: left;
   }

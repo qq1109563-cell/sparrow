@@ -73,6 +73,9 @@ function tone(left: number | null): string {
     :class="{ selected, dragging, dim: state.key === 'invalid' || state.key === 'disabled' }"
     role="button"
     tabindex="0"
+    :aria-label="account.displayName + '，' + state.label"
+    aria-roledescription="OAuth 账号行，可拖动排序"
+    aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
     @click="emit('open')"
     @keydown.space.prevent="emit('open')"
   >
@@ -465,7 +468,6 @@ function tone(left: number | null): string {
     transition: none;
   }
 }
-
 /* Dense table rows stay tactile without introducing a separate blue/gray palette. */
 .arow {
   position: relative;
@@ -516,5 +518,16 @@ function tone(left: number | null): string {
 .act.primary {
   border-color: color-mix(in srgb, var(--accent) 26%, transparent);
   background: color-mix(in srgb, var(--rome-primary-solid) 25%, var(--accent-soft));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .arow,
+  .c-quota {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface-raised);
+  }
+  .arow::before {
+    display: none;
+  }
 }
 </style>

@@ -28,18 +28,22 @@ export function modeLabel(mode: string | null | undefined): string {
 }
 
 let inflight: Promise<void> | null = null
+let requestSeq = 0
 
 export function refreshSystem(): Promise<void> {
   if (inflight) return inflight
+  const seq = ++requestSeq
   inflight = Promise.all([api.get<Overview>('/overview'), api.get<LoadBalancingData>('/load-balancing')])
     .then(([ov, lb]) => {
+      if (seq !== requestSeq) return
       system.overview = ov.data
       system.loadBalancing = lb.data
       system.loadedAt = Date.now()
       system.error = ''
     })
-    .catch((err: Error) => {
-      system.error = err.message
+    .catch((err: unknown) => {
+      if (seq !== requestSeq) return
+      system.error = err instanceof Error ? err.message : String(err)
     })
     .finally(() => {
       inflight = null

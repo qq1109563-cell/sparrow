@@ -69,7 +69,7 @@ onMounted(() => {
     </template>
 
     <div class="network-content">
-      <p v-if="netError" class="err"><TriangleAlert /> {{ netError }} <Btn size="sm" @click="loadNet">重试</Btn></p>
+      <p v-if="netError" class="err" role="alert"><TriangleAlert /> <span>{{ netError }}</span> <Btn size="sm" @click="loadNet">重试</Btn></p>
       <div v-else-if="!net" class="sk"><Skeleton h="96px" r="22px" /><Skeleton h="240px" r="22px" /></div>
       <template v-else>
         <div class="summary">
@@ -98,7 +98,7 @@ onMounted(() => {
         <template #actions>
           <Btn size="sm" variant="ghost" :loading="checksLoading" @click="loadChecks()"><RefreshCw /> 刷新</Btn>
         </template>
-        <p v-if="checksError" class="err"><TriangleAlert /> {{ checksError }}</p>
+        <p v-if="checksError" class="err" role="alert"><TriangleAlert /> <span>{{ checksError }}</span></p>
         <div v-else-if="checksLoading && !checks.length" class="sk"><Skeleton v-for="i in 3" :key="i" h="30px" /></div>
         <Empty v-else-if="!checks.length" title="还没有检测记录" detail="自动监控开启后，定时检测和「立即运行」的结果都会记录在这里；总开关关闭时的手动检测只在上方显示。" />
         <template v-else>
@@ -132,6 +132,7 @@ onMounted(() => {
   background: color-mix(in srgb, var(--surface-raised) 74%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 0 12px 30px color-mix(in srgb, #000 5%, transparent);
   backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   text-align: left;
   transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
@@ -170,6 +171,7 @@ onMounted(() => {
   font-size: 13px;
   font-weight: 550;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .kv.link:hover {
   background: color-mix(in srgb, var(--accent) 7%, var(--surface-raised));
@@ -183,6 +185,8 @@ onMounted(() => {
   gap: 8px;
   font-size: 12.5px;
   color: var(--text-2);
+  flex-wrap: wrap;
+  line-height: 1.45;
 }
 .err svg {
   width: 15px;
@@ -218,6 +222,7 @@ onMounted(() => {
   background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent), 0 16px 36px color-mix(in srgb, #000 5%, transparent);
   backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 .network-content :deep(.settings-section .body) {
   background: color-mix(in srgb, var(--rome-glass) 86%, transparent);
@@ -228,6 +233,19 @@ onMounted(() => {
   }
   .kv {
     min-height: 76px;
+    padding: 14px 15px;
+  }
+  .network-content {
+    gap: 14px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .kv,
+  .network-content :deep(.card),
+  .network-content :deep(.settings-section) {
+    background: var(--surface-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 </style>

@@ -12,6 +12,7 @@ import Segmented from '@/components/ui/Segmented.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Empty from '@/components/ui/Empty.vue'
+import Btn from '@/components/ui/Btn.vue'
 import { entityName, openEntity, UNKNOWN_KEYS, type Dim, type Focus } from './metrics'
 
 type Group = 'none' | Dim
@@ -49,21 +50,24 @@ const ratio = computed(() => metric.value === 'latency' || metric.value === 'cac
 const effectiveKind = computed<Kind>(() => (ratio.value ? 'line' : kind.value))
 
 let seq = 0
+let controller: AbortController | undefined
 async function load(): Promise<void> {
   const my = ++seq
+  controller?.abort()
+  controller = new AbortController()
   loading.value = true
   try {
     const res = await api.get<TimeSeriesData>('/stats/timeseries', {
       range: range.value,
       groupBy: group.value,
       limit: group.value === 'none' ? undefined : limit.value,
-    })
+    }, controller.signal)
     if (my !== seq) return
     data.value = res.data
     hidden.clear()
     error.value = ''
   } catch (err) {
-    if (my === seq) error.value = errorTitle(err)
+    if (my === seq && (err as Error).name !== 'AbortError') error.value = errorTitle(err)
   } finally {
     if (my === seq) loading.value = false
   }
@@ -76,29 +80,36 @@ onMounted(() => {
 })
 onBeforeUnmount(() => window.clearInterval(timer))
 watch([range, group, limit], load)
+onBeforeUnmount(() => controller?.abort())
 defineExpose({ reload: load })
 
 function value(p: TimePoint): number | null {
   switch (metric.value) {
     case 'requests':
-      return p.total
+      return finite(p.total)
     case 'errors':
-      return p.errorCount
-    case 'tokens':
-      return p.inputTokens + p.outputTokens + p.cacheReadTokens + p.cacheCreationTokens
+      return finite(p.errorCount)
+    case 'tokens': {
+      const total = finite(p.inputTokens) + finite(p.outputTokens) + finite(p.cacheReadTokens) + finite(p.cacheCreationTokens)
+      return Number.isFinite(total) ? total : null
+    }
     case 'cost':
-      return p.costTicks / TICKS_PER_USD
+      return finite(p.costTicks) / TICKS_PER_USD
     case 'latency':
-      return p.averageFirstTokenMilliseconds ?? null
+      return typeof p.averageFirstTokenMilliseconds === 'number' && Number.isFinite(p.averageFirstTokenMilliseconds) ? p.averageFirstTokenMilliseconds : null
     case 'cache': {
-      const d = p.inputTokens + p.cacheReadTokens + p.cacheCreationTokens
-      return d ? (p.cacheReadTokens / d) * 100 : null
+      const d = finite(p.inputTokens) + finite(p.cacheReadTokens) + finite(p.cacheCreationTokens)
+      return d > 0 ? (finite(p.cacheReadTokens) / d) * 100 : null
     }
   }
 }
 
+function finite(value: number | null | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0
+}
+
 function fmt(v: number | null | undefined): string {
-  if (v === null || v === undefined) return '—'
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—'
   if (metric.value === 'cost') return usd(v * TICKS_PER_USD)
   if (metric.value === 'latency') return ms(v)
   if (metric.value === 'cache') return pctValue(v)
@@ -134,7 +145,7 @@ const legend = computed(() =>
       const v = value(p)
       if (v === null) continue
       sum += v
-      const w = metric.value === 'latency' ? p.successCount : p.inputTokens + p.cacheReadTokens + p.cacheCreationTokens
+      const w = metric.value === 'latency' ? finite(p.successCount) : finite(p.inputTokens) + finite(p.cacheReadTokens) + finite(p.cacheCreationTokens)
       wsum += v * w
       weight += w
     }
@@ -197,6 +208,7 @@ const option = computed(() => {
 })
 
 const visible = computed(() => (data.value?.series || []).filter((s) => !hidden.has(s.key)))
+const hasSeries = computed(() => Boolean(data.value?.series.length))
 
 function onPoint(p: unknown): void {
   const { dataIndex, seriesIndex } = p as { dataIndex?: number; seriesIndex?: number }
@@ -283,13 +295,17 @@ function toggle(key: string): void {
         />
       </span>
     </div>
-    <p v-if="error" class="na">{{ error }}</p>
+    <div v-if="error" class="state-error">
+      <p class="na">{{ error }}</p>
+      <Btn size="sm" variant="ghost" @click="load">重试</Btn>
+    </div>
     <template v-else>
       <Skeleton v-if="loading && !data" h="260px" r="10px" />
       <Empty v-else-if="data && !data.series.length" title="这段时间没有请求" />
-      <div v-else class="chart-box" :class="{ dim: loading }">
+      <div v-else-if="hasSeries" class="chart-box" :class="{ dim: loading }">
         <EChart :option="option" height="100%" :not-merge="true" @click="onPoint" />
       </div>
+      <Empty v-else-if="data" title="这段时间没有请求" />
       <ul v-if="legend.length > 1 || group !== 'none'" class="legend">
         <li v-for="l in legend" :key="l.key" :class="{ off: hidden.has(l.key) }">
           <button type="button" class="sw-btn" :title="hidden.has(l.key) ? '显示这条线' : '隐藏这条线'" @click="toggle(l.key)">
@@ -397,9 +413,15 @@ function toggle(key: string): void {
 .na {
   display: grid;
   place-items: center;
-  height: 260px;
+  min-height: 180px;
   color: var(--text-3);
   font-size: 12.5px;
+}
+.state-error {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-height: 220px;
 }
 
 .controls {
@@ -421,5 +443,19 @@ function toggle(key: string): void {
 .legend li {
   border: 1px solid color-mix(in srgb, var(--glass-border) 72%, transparent);
   background: color-mix(in srgb, var(--rome-glass) 54%, var(--fill-3));
+}
+@media (max-width: 767px) {
+  .controls {
+    gap: 6px;
+    padding: 7px;
+  }
+  .controls :deep(.segmented) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .legend {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
 }
 </style>

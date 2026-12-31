@@ -1,11 +1,21 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Check, Copy } from '@lucide/vue'
+import { ref, watch } from 'vue'
+import { Check, Copy, Eye, EyeOff } from '@lucide/vue'
 
 // The full downstream key with a one-click copy button. Until the backend returns `secret`,
 // only the masked hint is available and copying is disabled.
 const props = defineProps<{ secret: string | null; masked: string; size?: 'sm' | 'md' }>()
 const done = ref(false)
+const revealed = ref(false)
+watch(() => props.secret, () => {
+  revealed.value = false
+  done.value = false
+})
+
+function toggleReveal(): void {
+  if (!props.secret) return
+  revealed.value = !revealed.value
+}
 
 async function copy(): Promise<void> {
   if (!props.secret) return
@@ -33,8 +43,12 @@ async function copy(): Promise<void> {
 
 <template>
   <div class="ks" :class="[size === 'md' ? 'md' : 'sm', { missing: !secret }]" @click.stop>
-    <code class="v" :title="secret || '后端尚未返回完整密钥'">{{ secret || masked }}</code>
-    <button type="button" class="b" :class="{ done }" :disabled="!secret" :aria-label="secret ? (done ? '已复制完整 Key' : '复制完整 Key') : '后端尚未返回完整密钥，暂时无法复制'" :title="secret ? (done ? '已复制' : '复制完整 Key') : '后端尚未返回完整密钥，暂时无法复制'" @click.stop="copy">
+    <code class="v" :class="{ 'pm-blur': Boolean(secret) && !revealed }" :title="secret ? (revealed ? secret : '点击显示完整密钥') : '后端尚未返回完整密钥'">{{ secret && revealed ? secret : masked }}</code>
+    <button type="button" class="b reveal" :disabled="!secret" :aria-pressed="revealed" :aria-label="secret ? (revealed ? '隐藏完整 Key' : '显示完整 Key') : '后端尚未返回完整密钥，暂时无法显示'" :title="secret ? (revealed ? '隐藏完整 Key' : '显示完整 Key') : '后端尚未返回完整密钥，暂时无法显示'" @click.stop="toggleReveal" @keydown.stop>
+      <EyeOff v-if="revealed" /><Eye v-else />
+      <span v-if="size === 'md'">{{ revealed ? '隐藏' : '显示' }}</span>
+    </button>
+    <button type="button" class="b copy" :class="{ done }" :disabled="!secret" :aria-label="secret ? (done ? '已复制完整 Key' : '复制完整 Key') : '后端尚未返回完整密钥，暂时无法复制'" :title="secret ? (done ? '已复制' : '复制完整 Key') : '后端尚未返回完整密钥，暂时无法复制'" @click.stop="copy" @keydown.stop>
       <Check v-if="done" /><Copy v-else />
       <span v-if="size === 'md'">{{ done ? '已复制' : '复制' }}</span>
     </button>
@@ -97,6 +111,15 @@ async function copy(): Promise<void> {
   background: var(--accent-soft);
   transition: transform 0.16s var(--ease-spring), background 0.16s ease, color 0.16s ease;
 }
+.reveal {
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--surface-raised) 72%, transparent);
+  border-color: color-mix(in srgb, var(--border-strong) 70%, transparent);
+}
+.reveal:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--fill-2);
+}
 .b:hover:not(:disabled) {
   transform: translateY(-1px) scale(1.03);
   background: color-mix(in srgb, var(--accent) 17%, transparent);
@@ -117,6 +140,10 @@ async function copy(): Promise<void> {
 .b svg {
   width: 13px;
   height: 13px;
+}
+.b:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 78%, white);
+  outline-offset: 2px;
 }
 @keyframes copied-pop {
   0% { transform: scale(0.86); }
@@ -151,5 +178,13 @@ async function copy(): Promise<void> {
   color: var(--text-green);
   background: color-mix(in srgb, var(--green) 15%, transparent);
   border-color: color-mix(in srgb, var(--green) 30%, transparent);
+}
+
+:root[data-theme='dark'] .ks {
+  background: color-mix(in srgb, var(--rome-glass) 88%, var(--surface-sunken));
+  border-color: color-mix(in srgb, var(--accent-line) 66%, var(--rome-glass-border));
+}
+:root[data-theme='dark'] .v {
+  color: var(--text);
 }
 </style>

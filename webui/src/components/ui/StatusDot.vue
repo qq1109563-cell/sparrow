@@ -20,15 +20,16 @@ withDefaults(
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--tone);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 18%, transparent), 0 0 7px color-mix(in srgb, var(--tone) 38%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 20%, transparent), 0 0 8px color-mix(in srgb, var(--tone) 42%, transparent);
 }
 .pulse::after {
   content: '';
   position: absolute;
-  inset: -2px;
+  inset: -3px;
   border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--tone) 72%, transparent);
-  animation: status-dot-pulse 1.8s var(--ease-out) infinite;
+  border: 1px solid color-mix(in srgb, var(--tone) 76%, transparent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tone) 30%, transparent);
+  animation: status-dot-pulse 1.9s var(--ease-out) infinite;
   pointer-events: none;
 }
 @keyframes status-dot-pulse {
@@ -42,13 +43,20 @@ withDefaults(
     opacity: 0;
   }
 }
-.t-green { --tone: #147766; }
-.t-orange { --tone: #a86612; }
-.t-red { --tone: #b9334e; }
-.t-blue { --tone: #3278ad; }
+.t-green { --tone: #096451; }
+.t-orange { --tone: #874600; }
+.t-red { --tone: #a51f3c; }
+.t-blue { --tone: #1d5f91; }
 .t-gray { --tone: var(--text-3); }
 :root[data-theme='dark'] .t-green { --tone: #7be0c9; }
 :root[data-theme='dark'] .t-orange { --tone: #ffd17e; }
 :root[data-theme='dark'] .t-red { --tone: #ffabb4; }
 :root[data-theme='dark'] .t-blue { --tone: #9cd2f2; }
+@media (prefers-reduced-motion: reduce) {
+  .pulse::after {
+    animation: none;
+    opacity: 0.55;
+    transform: none;
+  }
+}
 </style>

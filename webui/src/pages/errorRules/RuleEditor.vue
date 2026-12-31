@@ -544,6 +544,15 @@ function save(): void {
   border-bottom: 0;
   padding: 0 0 6px;
 }
+.name-row :deep(button:focus-visible),
+.name-row :deep(input:focus-visible),
+.fieldchip:focus-visible,
+.cat:focus-visible,
+.var:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--rome-primary-solid);
+  outline-offset: 3px;
+}
 .step {
   display: flex;
   flex-direction: column;
@@ -812,6 +821,10 @@ function save(): void {
   color: var(--text-2);
   white-space: pre-wrap;
   word-break: break-word;
+  max-height: 180px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 .side {
   position: sticky;
@@ -976,6 +989,14 @@ function save(): void {
   }
 }
 @media (max-width: 560px) {
+  .name-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cats {
+    grid-template-columns: 1fr;
+  }
   .row {
     flex-direction: column;
     align-items: flex-start;

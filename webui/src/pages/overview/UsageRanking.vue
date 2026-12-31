@@ -92,6 +92,8 @@ function open(key: string): void {
   background: color-mix(in srgb, var(--surface-raised) 70%, transparent);
   box-shadow: 0 5px 14px -12px rgb(104 42 92 / 42%);
   text-align: left;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease;
 }
 .item:hover {
   background: color-mix(in srgb, var(--surface-hover) 88%, var(--pink) 8%);
@@ -113,16 +115,24 @@ function open(key: string): void {
   border: 1px solid color-mix(in srgb, var(--purple) 28%, transparent);
 }
 .rank.r1 {
-  color: #5b2b1e;
-  background: var(--orange);
+  color: #3b2116;
+  background: #f4b45a;
+  border-color: #d98b2b;
 }
 .rank.r2 {
-  color: #ffffff;
+  color: #fff;
   background: #7b5cd6;
+  border-color: #6041b8;
 }
 .rank.r3 {
-  color: #ffffff;
+  color: #fff;
   background: #c4264a;
+  border-color: #a91537;
+}
+.item:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 .main {
   flex: 1;
@@ -189,6 +199,10 @@ function open(key: string): void {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+.who :deep(.pi),
+.owner :deep(.pi) {
+  flex: 0 0 auto;
 }
 .more {
   font-size: 12.5px;

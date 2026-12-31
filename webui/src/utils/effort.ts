@@ -16,10 +16,11 @@ export const EFFORT_LABEL: Record<string, string> = {
 }
 
 export function effortLabel(v: string | null | undefined): string {
-  if (!v) return '—'
-  return EFFORT_LABEL[v] || v
+  if (typeof v !== 'string' || !v.trim()) return '—'
+  const value = v.trim()
+  return EFFORT_LABEL[value] || value
 }
 
 export function effortList(list: readonly string[] | null | undefined): string {
-  return (list || []).map(effortLabel).join(' / ')
+  return Array.isArray(list) ? list.map(effortLabel).join(' / ') : ''
 }

@@ -96,7 +96,7 @@ async function execute(): Promise<void> {
       <span :class="{ current: !plan, done: Boolean(plan) }">1 选择账号</span>
       <span :class="{ current: Boolean(plan) }">2 确认删除</span>
     </nav>
-    <p v-if="error" class="err">{{ error }}</p>
+    <p v-if="error" class="err" role="alert" aria-live="assertive">{{ error }}</p>
     <div v-else-if="loading" class="sk"><Skeleton v-for="i in 3" :key="i" h="30px" /></div>
     <Empty v-else-if="!items.length" title="没有失效账号" detail="所有账号的认证都正常。">
       <template #icon><CircleCheck /></template>
@@ -143,7 +143,10 @@ async function execute(): Promise<void> {
   border-radius: var(--radius-md);
   background: var(--glass-bg);
   box-shadow: var(--glass-specular);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.sheet-steps::-webkit-scrollbar { display: none; }
 .sheet-steps span { flex: 1; padding: 5px 8px; border-radius: var(--radius-xs); color: var(--text-3); font-size: 11.5px; text-align: center; }
 .sheet-steps span.current { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
 .sheet-steps span.done { color: var(--text-green); }
@@ -181,6 +184,10 @@ async function execute(): Promise<void> {
 }
 .err {
   color: var(--text-2);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--red) 9%, var(--glass-bg));
+  border: 1px solid color-mix(in srgb, var(--red) 26%, var(--glass-border));
 }
 
 
@@ -190,4 +197,12 @@ async function execute(): Promise<void> {
 :deep(.modal) { border-color: color-mix(in srgb, var(--accent) 24%, var(--glass-border)); }
 .sheet-steps,
 .plan li { border-color: color-mix(in srgb, var(--accent) 18%, var(--glass-border)); }
+.plan li:focus-within {
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+@media (max-width: 520px) {
+  .sheet-steps span { min-width: 112px; }
+  .plan li { align-items: flex-start; }
+  .plan li > .faint { max-width: 34%; text-align: right; overflow-wrap: anywhere; }
+}
 </style>

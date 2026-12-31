@@ -41,24 +41,26 @@ withDefaults(
   font-variant-numeric: tabular-nums;
 }
 .dot {
+  flex: 0 0 5px;
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: currentColor;
+  align-self: center;
 }
 .t-neutral {
   --tone: var(--text-2);
   background: color-mix(in srgb, var(--fill-2) 90%, transparent);
   border-color: var(--border);
 }
-.t-blue { --tone: #3278ad; }
-.t-green { --tone: #147766; }
-.t-orange { --tone: #a86612; }
-.t-red { --tone: #b9334e; }
-.t-purple { --tone: #7056a8; }
-.t-teal { --tone: #167e78; }
-.t-yellow { --tone: #866300; }
-.t-pink { --tone: #bb3c6a; }
+.t-blue { --tone: #1d5f91; }
+.t-green { --tone: #096451; }
+.t-orange { --tone: #874600; }
+.t-red { --tone: #a51f3c; }
+.t-purple { --tone: #5a3d91; }
+.t-teal { --tone: #0e665f; }
+.t-yellow { --tone: #6c5000; }
+.t-pink { --tone: #9d2857; }
 :root[data-theme='dark'] .t-blue { --tone: #9cd2f2; }
 :root[data-theme='dark'] .t-green { --tone: #7be0c9; }
 :root[data-theme='dark'] .t-orange { --tone: #ffd17e; }

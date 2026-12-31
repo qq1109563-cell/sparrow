@@ -24,7 +24,7 @@ const emit = defineEmits<{ save: []; reset: [] }>()
       <div v-if="$slots.actions" class="actions"><slot name="actions" /></div>
     </header>
     <div class="body">
-      <p v-if="error" class="err">{{ error }}</p>
+      <p v-if="error" class="err" role="alert" aria-live="polite">{{ error }}</p>
       <div v-else-if="loading" class="sk"><Skeleton h="16px" /><Skeleton h="16px" w="70%" /><Skeleton h="16px" w="85%" /></div>
       <slot v-else />
     </div>
@@ -97,16 +97,19 @@ h3 {
 }
 .sec.dirty .body {
   border-radius: var(--radius-lg, 20px) var(--radius-lg, 20px) 0 0;
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--rome-glass-border));
 }
 .foot {
   position: sticky;
   bottom: 0;
+  z-index: 6;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
   padding: 10px 14px;
-  border: 1px solid var(--rome-glass-border);
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--rome-glass-border));
   border-top-color: var(--rome-glass-highlight);
   border-radius: 0 0 var(--radius-lg, 20px) var(--radius-lg, 20px);
   background: var(--rome-glass);

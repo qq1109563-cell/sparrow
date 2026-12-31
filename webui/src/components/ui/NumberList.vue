@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { Plus, X } from '@lucide/vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 
@@ -21,21 +22,28 @@ const props = withDefaults(
   { minItems: 1, maxItems: 20, defaultValue: 1 },
 )
 const emit = defineEmits<{ 'update:modelValue': [value: number[]] }>()
+const feedback = ref('')
 
 function set(i: number, v: number | null): void {
-  if (v === null) return
+  if (v === null || !Number.isFinite(v) || (props.integer && !Number.isInteger(v))) return
+  if (props.min !== undefined && v < props.min) return
+  if (props.max !== undefined && v > props.max) return
   const next = [...props.modelValue]
   next[i] = v
   emit('update:modelValue', next)
 }
 function remove(i: number): void {
+  if (props.modelValue.length <= props.minItems) return
   const next = [...props.modelValue]
   next.splice(i, 1)
   emit('update:modelValue', next)
+  feedback.value = `已删除第 ${i + 1} 项`
 }
 function add(): void {
+  if (props.modelValue.length >= props.maxItems) return
   const last = props.modelValue[props.modelValue.length - 1]
   emit('update:modelValue', [...props.modelValue, last ?? props.defaultValue])
+  feedback.value = `已添加第 ${props.modelValue.length + 1} 项`
 }
 </script>
 
@@ -45,14 +53,16 @@ function add(): void {
       <span class="lab">{{ itemLabel ? itemLabel(i) : `#${i + 1}` }}</span>
       <NumberInput :model-value="v" :min="min" :max="max" :integer="integer" :unit="unit" width="120px" @update:model-value="set(i, $event)" />
       <span v-if="caption" class="cap">{{ caption(v, i) }}</span>
-      <button type="button" class="rm" :disabled="modelValue.length <= minItems" aria-label="删除" @click="remove(i)"><X /></button>
+      <button type="button" class="rm" :disabled="modelValue.length <= minItems" :aria-label="`删除第 ${i + 1} 项`" @click="remove(i)"><X /></button>
     </div>
-    <button v-if="modelValue.length < maxItems" type="button" class="add" @click="add"><Plus /> 添加一项</button>
+    <button v-if="modelValue.length < maxItems" type="button" class="add" aria-label="添加一项" @click="add"><Plus /> 添加一项</button>
+    <p class="sr-status" role="status" aria-live="polite">{{ feedback }}</p>
   </div>
 </template>
 
 <style scoped>
 .nl {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -66,7 +76,8 @@ function add(): void {
   padding: 3px 8px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--surface-solid) 72%, var(--fill-3));
-  box-shadow: inset 0 0 0 0.75px color-mix(in srgb, #ecd2dd 48%, var(--border));
+  border: 0.75px solid color-mix(in srgb, #ecd2dd 54%, var(--border-strong));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent), 0 2px 8px color-mix(in srgb, var(--shadow-color, #2b1220) 8%, transparent);
 }
 .lab {
   width: 68px;
@@ -119,5 +130,26 @@ function add(): void {
 .add svg {
   width: 13px;
   height: 13px;
+}
+.rm:focus-visible,
+.add:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:root[data-theme='dark'] .item {
+  background: color-mix(in srgb, var(--surface-solid) 90%, #241526);
+  border-color: color-mix(in srgb, #f3b1c9 32%, var(--border-strong));
+}
+:root[data-theme='dark'] .cap {
+  color: color-mix(in srgb, var(--text-2) 82%, white);
+}
+.sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 </style>

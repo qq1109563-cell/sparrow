@@ -89,5 +89,9 @@ const RECOVERY: { key: RecKey; label: string; hint: string }[] = [
   color: var(--text-3);
   border-bottom: 0.5px solid var(--hairline);
   background: color-mix(in srgb, var(--fill-3) 68%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .group { background: var(--surface-solid); box-shadow: none; }
 }
 </style>

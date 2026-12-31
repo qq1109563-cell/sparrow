@@ -395,9 +395,15 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   gap: 7px;
 }
 .filter-group {
+  flex: 1 1 620px;
   min-width: 0;
 }
+.filter-group :deep(.sf) {
+  flex: 1 1 240px;
+  min-width: min(260px, 100%);
+}
 .toolbar-actions {
+  flex: 0 0 auto;
   margin-left: auto;
 }
 .models-page :deep(.sf) {
@@ -436,6 +442,12 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 .models-page :deep(.toolbar-actions .btn) {
   height: 34px;
   border-radius: 999px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .models-page :deep(.seg button),
+  .models-page :deep(.toolbar-actions .btn) {
+    transition: none;
+  }
 }
 .compression-notice {
   display: flex;
@@ -582,6 +594,10 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   .filter-group,
   .toolbar-actions {
     width: 100%;
+  }
+  .filter-group :deep(.sf) {
+    flex-basis: 100%;
+    min-width: 100%;
   }
   .toolbar-actions {
     margin-left: 0;

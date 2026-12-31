@@ -24,7 +24,7 @@ const geometry = computed(() => {
 </script>
 
 <template>
-  <svg class="spark" :viewBox="`0 0 ${W} ${height}`" preserveAspectRatio="none" :style="{ height: `${height}px` }" aria-hidden="true">
+  <svg class="spark" :viewBox="`0 0 ${W} ${height}`" preserveAspectRatio="none" :style="{ height: `${height}px` }" aria-hidden="true" focusable="false" shape-rendering="geometricPrecision">
     <defs>
       <linearGradient :id="`g${id}`" x1="0" x2="0" y1="0" y2="1">
         <stop offset="0%" :style="{ stopColor: color, stopOpacity: 0.32 }" />

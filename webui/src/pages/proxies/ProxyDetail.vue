@@ -291,7 +291,7 @@ async function remove(): Promise<void> {
 
 <template>
   <div class="d">
-    <div v-if="error" class="err"><TriangleAlert /> <span>{{ error }}</span></div>
+    <div v-if="error" class="err" role="alert"><TriangleAlert /> <span>{{ error }}</span></div>
     <template v-else-if="item && stats">
       <section class="hero">
         <div class="top">
@@ -309,7 +309,7 @@ async function remove(): Promise<void> {
       </section>
 
       <DetailSection v-if="testResult || testError" title="测试结果" :note="testSummary">
-        <p v-if="testError" class="c-red small">{{ testError }}</p>
+        <p v-if="testError" class="c-red small" role="alert">{{ testError }}</p>
         <ProbeResult v-else-if="testResult" :items="testResult" />
       </DetailSection>
 
@@ -431,7 +431,8 @@ async function remove(): Promise<void> {
   padding: 5px 9px;
   border-radius: 999px;
   color: var(--text-green);
-  background: color-mix(in srgb, var(--green) 10%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--green) 30%, var(--hairline));
+  background: color-mix(in srgb, var(--green) 14%, var(--surface-sunken));
 }
 .health-dot {
   width: 6px;
@@ -500,6 +501,10 @@ async function remove(): Promise<void> {
   font-size: 15px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+}
+.d :deep(.kv-value),
+.d :deep(.key-value-value) {
+  overflow-wrap: anywhere;
 }
 .d :deep(.ds) {
   padding: 15px 16px 16px;

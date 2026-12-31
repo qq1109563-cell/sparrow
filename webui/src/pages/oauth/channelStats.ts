@@ -24,7 +24,7 @@ export async function loadAccountModelStats(accountId: string, period: StatsPeri
     channel: `oauth:${accountId}`,
     pageSize: 20,
   })
-  return res.data
+  return Array.isArray(res.data) ? res.data : []
 }
 
 /** Structural: works for StatsMetricData, OAuthLocalUsageStatsData and OAuthLocalStatsData. */
@@ -39,15 +39,21 @@ type AnyStats = {
 /** promptTokens includes input, cache creation, and cache read tokens. */
 export function promptTokens(m: AnyStats): number {
   if (!m) return 0
-  return m.promptTokens ?? (m.inputTokens || 0) + (m.cacheCreationTokens || 0) + (m.cacheReadTokens || 0)
+  const direct = m.promptTokens
+  if (typeof direct === 'number' && Number.isFinite(direct)) return Math.max(0, direct)
+  return [m.inputTokens, m.cacheCreationTokens, m.cacheReadTokens].reduce<number>((sum, value) => sum + (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0), 0)
 }
 
 /** Cache-read share of prompt tokens in percent (server: cacheReadRatio 0–1). */
 export function cacheShare(m: AnyStats): number | null {
   if (!m) return null
-  if (m.cacheReadRatio !== null && m.cacheReadRatio !== undefined) return m.cacheReadRatio > 0 ? m.cacheReadRatio * 100 : null
+  if (typeof m.cacheReadRatio === 'number' && Number.isFinite(m.cacheReadRatio)) {
+    const ratio = Math.min(1, Math.max(0, m.cacheReadRatio))
+    return ratio > 0 ? ratio * 100 : null
+  }
   const p = promptTokens(m)
-  return p && m.cacheReadTokens ? (m.cacheReadTokens / p) * 100 : null
+  const cached = typeof m.cacheReadTokens === 'number' && Number.isFinite(m.cacheReadTokens) ? Math.max(0, m.cacheReadTokens) : 0
+  return p > 0 && cached > 0 ? Math.min(100, (cached / p) * 100) : null
 }
 
 
@@ -76,16 +82,17 @@ export function windowQuotaProjection(
   if (!l || !item || !isWeeklyWindowLabel(item.label)) return null
   const used =
     typeof item.usedPercent === 'number' && Number.isFinite(item.usedPercent)
-      ? item.usedPercent
+        ? item.usedPercent
       : typeof item.remainingPercent === 'number' && Number.isFinite(item.remainingPercent)
         ? 100 - item.remainingPercent
         : null
   if (used === null || used <= 0 || used > 100) return null
-  const totalTokens = promptTokens(l) + (l.outputTokens || 0)
+  const output = typeof l.outputTokens === 'number' && Number.isFinite(l.outputTokens) ? Math.max(0, l.outputTokens) : 0
+  const totalTokens = promptTokens(l) + output
   if (totalTokens <= 0) return null
   const tokens = Math.round((totalTokens * 100) / used)
-  const costRaw = l.costTicks || 0
-  const costed = costRaw > 0 || (l.costedSuccess || 0) > 0
+  const costRaw = typeof l.costTicks === 'number' && Number.isFinite(l.costTicks) ? Math.max(0, l.costTicks) : 0
+  const costed = costRaw > 0 || (typeof l.costedSuccess === 'number' && l.costedSuccess > 0)
   const costTicks = costed ? Math.round((costRaw * 100) / used) : null
   return { tokens, costTicks }
 }
@@ -94,13 +101,14 @@ export function windowQuotaProjection(
 export function localUsageLine(l: LocalUsage | null | undefined, item?: WindowQuotaContext): string {
   if (!l) return ''
   const prompt = promptTokens(l)
-  const output = l.outputTokens || 0
+  const output = typeof l.outputTokens === 'number' && Number.isFinite(l.outputTokens) ? Math.max(0, l.outputTokens) : 0
   // An idle window still gets its line (all zeros) so every bar in a list has the same shape.
   const parts = [`↑${compact(prompt)} ↓${compact(output)}`]
   const share = cacheShare(l)
-  parts.push(`缓存 ${compact(l.cacheReadTokens || 0)}${share != null ? `（${pctValue(share)}）` : ''}`)
-  parts.push(`均 ${l.averageTokensPerSecond ? tps(l.averageTokensPerSecond) : '—'}`)
-  parts.push(usd(l.costTicks || 0))
+  const cached = typeof l.cacheReadTokens === 'number' && Number.isFinite(l.cacheReadTokens) ? Math.max(0, l.cacheReadTokens) : 0
+  parts.push(`缓存 ${compact(cached)}${share != null ? `（${pctValue(share)}）` : ''}`)
+  parts.push(`均 ${typeof l.averageTokensPerSecond === 'number' && Number.isFinite(l.averageTokensPerSecond) && l.averageTokensPerSecond > 0 ? tps(l.averageTokensPerSecond) : '—'}`)
+  parts.push(usd(typeof l.costTicks === 'number' && Number.isFinite(l.costTicks) ? l.costTicks : 0))
   const proj = windowQuotaProjection(l, item)
   if (proj) {
     parts.push(`7 天额度预测 ${compact(proj.tokens)}${proj.costTicks ? `（${usd(proj.costTicks)}）` : ''}`)

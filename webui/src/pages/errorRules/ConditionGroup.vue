@@ -51,11 +51,11 @@ function removeAt(i: number): void {
       <span class="g-lead">{{ depth === 0 ? '满足以下' : '这一组' }}</span>
       <Segmented v-model="group.mode" :options="MODES" size="sm" />
       <span class="g-lead">条件</span>
-      <button v-if="depth > 0" type="button" class="g-del" title="删除这一组" @click="emit('remove')"><Trash2 /></button>
+      <button v-if="depth > 0" type="button" class="g-del" title="删除这一组" aria-label="删除这一组条件" @click="emit('remove')"><Trash2 aria-hidden="true" /></button>
     </div>
     <div class="items">
       <template v-for="(item, i) in group.items" :key="keyOf(item)">
-        <div v-if="i > 0" class="joiner"><span>{{ group.mode === 'all' ? '且' : '或' }}</span></div>
+        <div v-if="i > 0" class="joiner" aria-hidden="true"><span>{{ group.mode === 'all' ? '且' : '或' }}</span></div>
         <ConditionGroup
           v-if="item.kind === 'group'"
           :group="item"
@@ -77,9 +77,9 @@ function removeAt(i: number): void {
       </template>
     </div>
     <div class="g-foot">
-      <button type="button" class="add" @click="addCond"><Plus /> 添加条件</button>
-      <button v-if="depth < MAX_DEPTH - 1" type="button" class="add" @click="addGroup">
-        <Brackets /> 添加{{ group.mode === 'all' ? '「或」' : '「且」' }}条件组
+      <button type="button" class="add" aria-label="添加条件" @click="addCond"><Plus aria-hidden="true" /> 添加条件</button>
+      <button v-if="depth < MAX_DEPTH - 1" type="button" class="add" :aria-label="`添加${group.mode === 'all' ? '或' : '且'}条件组`" @click="addGroup">
+        <Brackets aria-hidden="true" /> 添加{{ group.mode === 'all' ? '「或」' : '「且」' }}条件组
       </button>
     </div>
   </div>
@@ -175,4 +175,26 @@ function removeAt(i: number): void {
 .joiner::before { content: ''; position: absolute; left: -9px; right: 0; top: 50%; height: 1px; background: color-mix(in srgb, var(--purple) 46%, transparent); }
 .joiner span { position: relative; z-index: 1; min-width: 25px; padding: 2px 7px; border: 0.5px solid color-mix(in srgb, var(--purple) 36%, var(--hairline)); border-radius: 999px; background: var(--glass-bg, var(--surface-raised)); color: var(--purple); text-align: center; box-shadow: 0 2px 8px color-mix(in srgb, var(--purple) 12%, transparent); }
 .grp.any > .items > .joiner span { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 36%, var(--hairline)); }
+:root[data-theme='dark'] .grp.d1,
+:root[data-theme='dark'] .grp.d2 {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--hairline));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-raised));
+}
+:root[data-theme='dark'] .grp.d2 {
+  border-color: color-mix(in srgb, var(--purple) 48%, var(--hairline));
+  background: color-mix(in srgb, var(--purple) 12%, var(--surface-raised));
+}
+:root[data-theme='dark'] .joiner::before {
+  background: color-mix(in srgb, var(--purple) 68%, var(--hairline));
+}
+:root[data-theme='dark'] .joiner span {
+  background: color-mix(in srgb, var(--surface-raised) 86%, var(--purple) 14%);
+  border-color: color-mix(in srgb, var(--purple) 54%, var(--hairline));
+  box-shadow: 0 3px 10px rgb(0 0 0 / 22%);
+}
+@media (max-width: 560px) {
+  .g-head { flex-wrap: wrap; }
+  .g-head :deep(.segmented) { max-width: 100%; }
+  .g-foot { flex-wrap: wrap; gap: 8px 12px; }
+}
 </style>

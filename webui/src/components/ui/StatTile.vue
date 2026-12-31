@@ -74,6 +74,15 @@ function onKeyActivate(): void {
 }
 .tile.interactive {
   cursor: pointer;
+  transition: transform 180ms var(--ease-spring, cubic-bezier(.2, .8, .2, 1)), box-shadow 180ms ease, border-color 180ms ease;
+}
+.tile.interactive:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--c) 28%, var(--rome-glass-border));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 24px color-mix(in srgb, var(--c) 12%, transparent);
+}
+.tile.interactive:active {
+  transform: translateY(0) scale(.99);
 }
 .tile.interactive:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -103,8 +112,9 @@ function onKeyActivate(): void {
   height: 28px;
   flex-shrink: 0;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--c) 13%, transparent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 19%, transparent), color-mix(in srgb, var(--c) 8%, transparent));
   color: var(--c);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 4px 10px color-mix(in srgb, var(--c) 12%, transparent);
 }
 .ic :deep(svg) {
   width: 16px;
@@ -143,6 +153,7 @@ function onKeyActivate(): void {
   line-height: 1.15;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
   white-space: nowrap;
 }
 .value small {
@@ -174,6 +185,9 @@ function onKeyActivate(): void {
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+:root[data-theme='dark'] .sub {
+  color: color-mix(in srgb, var(--text-2) 82%, var(--text-3));
+}
 .trend {
   margin-top: auto;
   padding-top: 2px;
@@ -197,5 +211,14 @@ function onKeyActivate(): void {
 }
 .dense .value {
   font-size: 23px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile.interactive {
+    transition: none;
+  }
+  .tile.interactive:hover,
+  .tile.interactive:active {
+    transform: none;
+  }
 }
 </style>

@@ -39,7 +39,7 @@ const rows = computed(() => {
 
 <template>
   <Card title="按协议家族（今日）" flush>
-    <div class="scroll">
+    <div class="scroll" tabindex="0" aria-label="协议家族数据表，可横向滚动">
       <table>
         <thead>
           <tr>
@@ -100,7 +100,7 @@ const rows = computed(() => {
           <tr v-if="!ready">
             <td colspan="12" class="dim l">加载中…</td>
           </tr>
-          <tr v-else-if="!rows.length">
+          <tr v-if="ready && !rows.length">
             <td colspan="12" class="dim l">暂无协议家族数据</td>
           </tr>
         </tbody>
@@ -112,6 +112,24 @@ const rows = computed(() => {
 <style scoped>
 .scroll {
   overflow-x: auto;
+  position: relative;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+}
+.scroll::after {
+  content: '左右滑动查看更多';
+  display: none;
+  position: sticky;
+  right: 8px;
+  float: right;
+  margin: -28px 8px 0 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--surface-raised) 86%, transparent);
+  box-shadow: 0 4px 12px -8px rgb(70 34 80 / 45%);
+  font-size: 11px;
+  pointer-events: none;
 }
 table {
   width: 100%;
@@ -130,6 +148,7 @@ th {
   border-top: 1px solid color-mix(in srgb, var(--purple) 42%, var(--hairline));
   border-bottom: 2px solid color-mix(in srgb, var(--purple) 46%, var(--hairline));
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--pink) 18%, transparent);
+  font-variant-numeric: tabular-nums;
 }
 td {
   padding: 16px 12px;
@@ -138,6 +157,7 @@ td {
   border-bottom: 1px solid color-mix(in srgb, var(--purple) 16%, var(--hairline));
   vertical-align: middle;
   transition: background .18s ease, color .18s ease;
+  font-variant-numeric: tabular-nums;
 }
 tbody tr:hover td {
   background: color-mix(in srgb, var(--surface-hover) 88%, var(--pink) 8%);
@@ -200,6 +220,7 @@ tr.all td {
   font-size: 12px;
   color: var(--text-2);
   text-align: left;
+  align-items: center;
 }
 .tops button:hover {
   color: var(--accent);
@@ -209,5 +230,9 @@ tr.all td {
   padding-left: 8px;
   font-style: normal;
   color: var(--text-3);
+}
+@media (max-width: 767px) {
+  .scroll::after { display: block; }
+  .scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
 </style>

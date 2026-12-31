@@ -1,20 +1,29 @@
 <script setup lang="ts">
 import { Search, X } from '@lucide/vue'
 
-defineProps<{ modelValue: string; placeholder?: string; width?: string }>()
+const props = defineProps<{ modelValue: string; placeholder?: string; width?: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+
+function onKeydown(e: KeyboardEvent): void {
+  if (e.key === 'Escape' && props.modelValue) {
+    e.preventDefault()
+    emit('update:modelValue', '')
+  }
+}
 </script>
 
 <template>
-  <div class="ctl sf" :style="{ width: width || '240px' }">
+  <div class="ctl sf" role="search" :style="{ width: width || '240px' }">
     <Search class="ic" />
     <input
       :value="modelValue"
       :placeholder="placeholder || '搜索'"
+      :aria-label="placeholder || '搜索'"
       spellcheck="false"
+      @keydown="onKeydown"
       @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
     />
-    <button v-if="modelValue" type="button" class="x" aria-label="清除" @click="emit('update:modelValue', '')"><X /></button>
+    <button v-if="modelValue" type="button" class="x" aria-label="清除搜索内容" title="清除搜索内容" @click="emit('update:modelValue', '')"><X /></button>
   </div>
 </template>
 
@@ -29,6 +38,10 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
   background: color-mix(in srgb, var(--surface-solid) 88%, var(--surface-sunken));
   box-shadow: inset 0 0 0 0.75px color-mix(in srgb, #ecd2dd 56%, var(--border-strong)),
     inset 0 1px 0 color-mix(in srgb, white 30%, transparent), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.sf:focus-within {
+  background: color-mix(in srgb, var(--surface-solid) 94%, var(--accent-soft));
+  box-shadow: inset 0 0 0 0.9px var(--accent), inset 0 1px 0 color-mix(in srgb, white 34%, transparent), 0 0 0 3px color-mix(in srgb, var(--accent-soft) 72%, transparent), 0 5px 18px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .ic {
   width: 13px;
@@ -58,6 +71,10 @@ input {
 .x:hover {
   color: var(--accent);
   background: var(--accent-soft);
+}
+.x:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .x svg {
   width: 13px;

@@ -4,13 +4,15 @@ import { Activity, CircleCheck, Coins, Database, Gauge, Layers, Repeat, Timer } 
 import { compact, integer, ms, usd } from '@/utils/format'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Spark from '@/components/ui/Spark.vue'
+import Empty from '@/components/ui/Empty.vue'
+import Btn from '@/components/ui/Btn.vue'
 import { cacheEligibleOf, deltas, sparks, type Compare, type ComparePeriod, type Delta } from '@/utils/compare'
 import { cacheShare, cancelledOf, promptOf } from '@/pages/overview/metrics'
 import { cacheRate, pct, successRate, totalTokens, tps, type Focus, type Metric } from './metrics'
 
 /** `compare` is this period against the one before it (absent for 累计). */
-const props = defineProps<{ metrics: Metric | null; focus: Focus; loading?: boolean; compare?: Compare | null; period?: ComparePeriod | null }>()
-const emit = defineEmits<{ focus: [value: Focus] }>()
+const props = defineProps<{ metrics: Metric | null; focus: Focus; error?: string; loading?: boolean; compare?: Compare | null; period?: ComparePeriod | null }>()
+const emit = defineEmits<{ focus: [value: Focus]; retry: [] }>()
 
 interface Cell {
   key: string
@@ -163,6 +165,14 @@ function onClick(c: Cell): void {
   <div v-if="loading && !metrics" class="grid">
     <Skeleton v-for="i in 8" :key="i" h="118px" r="14px" />
   </div>
+  <div v-else-if="error && !metrics" class="state">
+    <Empty title="统计暂时无法加载" :detail="error">
+      <Btn size="sm" variant="ghost" @click="emit('retry')">重试</Btn>
+    </Empty>
+  </div>
+  <div v-else-if="!cells.length" class="state">
+    <Empty title="暂无统计数据" detail="选择其他时间范围，或稍后再试" />
+  </div>
   <div v-else class="grid" :class="{ dim: loading }">
     <component
       :is="c.focus ? 'button' : 'div'"
@@ -205,6 +215,11 @@ function onClick(c: Cell): void {
   gap: 14px;
   align-items: stretch;
   transition: opacity 0.2s;
+}
+.state {
+  min-height: 192px;
+  display: grid;
+  place-items: center;
 }
 .grid.dim {
   opacity: 0.55;
@@ -314,6 +329,15 @@ function onClick(c: Cell): void {
   }
   .lines div {
     font-size: 11px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1120px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  .kpi {
+    padding-inline: 14px;
   }
 }
 :root[data-theme='dark'] .grid {

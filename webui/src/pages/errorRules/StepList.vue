@@ -114,9 +114,9 @@ function boundaryList(hours: number | null | undefined): string {
           <p class="hint">{{ s.type === 'pause' ? MODE_OPTIONS.find((o) => o.value === s.mode)?.hint : STEP_META[s.type].hint }}</p>
         </div>
         <div class="ops">
-          <button type="button" title="上移" :disabled="i === 0" @click="move(i, -1)"><ArrowUp /></button>
-          <button type="button" title="下移" :disabled="i === steps.length - 1" @click="move(i, 1)"><ArrowDown /></button>
-          <button type="button" title="删除" class="danger" @click="steps.splice(i, 1)"><Trash2 /></button>
+          <button type="button" title="上移" :aria-label="`步骤 ${i + 1} 上移`" :disabled="i === 0" @click="move(i, -1)"><ArrowUp aria-hidden="true" /></button>
+          <button type="button" title="下移" :aria-label="`步骤 ${i + 1} 下移`" :disabled="i === steps.length - 1" @click="move(i, 1)"><ArrowDown aria-hidden="true" /></button>
+          <button type="button" title="删除" :aria-label="`删除步骤 ${i + 1}`" class="danger" @click="steps.splice(i, 1)"><Trash2 aria-hidden="true" /></button>
         </div>
       </li>
     </ol>
@@ -239,6 +239,11 @@ function boundaryList(hours: number | null | undefined): string {
   opacity: 0.35;
   cursor: default;
 }
+.ops button:focus-visible,
+.add:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .ops svg {
   width: 13px;
   height: 13px;
@@ -291,5 +296,10 @@ function boundaryList(hours: number | null | undefined): string {
     grid-column: 2;
     justify-content: flex-end;
   }
+  .line,
+  .sub { align-items: flex-start; }
+  .line > span,
+  .sub > span { line-height: 28px; }
+  .adder-label { flex-basis: 100%; }
 }
 </style>

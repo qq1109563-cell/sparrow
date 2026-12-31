@@ -29,6 +29,7 @@ watch(
   () => props.open,
   (o) => {
     if (!o) return
+    saving.value = false
     const ov = props.k.limitOverride || {}
     const lim = props.k.limiter
     enabled.value = ov.enabled === true ? 'on' : ov.enabled === false ? 'off' : 'inherit'
@@ -44,6 +45,12 @@ watch(
 const invalid = computed(
   () => (conc.value === 'set' && concVal.value == null) || (queue.value === 'set' && queueVal.value == null) || (wait.value === 'set' && waitVal.value == null),
 )
+const invalidMessage = computed(() => {
+  if (conc.value === 'set' && concVal.value == null) return '请输入并发上限。'
+  if (queue.value === 'set' && queueVal.value == null) return '请输入队列上限。'
+  if (wait.value === 'set' && waitVal.value == null) return '请输入最长等待时间。'
+  return ''
+})
 
 async function submit(body: Schemas['ApiKeyUpdateRequest'], text: string): Promise<void> {
   saving.value = true
@@ -116,6 +123,7 @@ const numOpts = [
         </div>
       </Field>
     </div>
+    <p v-if="invalidMessage" class="validation" role="alert" aria-live="polite">{{ invalidMessage }}</p>
     <template #footer>
       <Btn v-if="k.limitOverride" variant="ghost" :disabled="saving" @click="restore">恢复默认</Btn>
       <span class="grow" />
@@ -166,5 +174,11 @@ const numOpts = [
   padding: 10px 12px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--accent-soft) 58%, var(--surface));
+}
+.validation {
+  margin-top: 12px;
+  color: color-mix(in srgb, var(--red) 82%, var(--text-2));
+  font-size: 12px;
+  line-height: 1.45;
 }
 </style>

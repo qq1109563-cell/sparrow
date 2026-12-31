@@ -1,4 +1,4 @@
-import { ref, shallowRef } from 'vue'
+import { onBeforeUnmount, ref, shallowRef } from 'vue'
 import { ApiError } from '@/api/client'
 import { waitOperation, type Operation } from '@/api/operations'
 import { toast } from '@/stores/ui'
@@ -22,20 +22,32 @@ export function useOperation() {
   const op = shallowRef<Operation | null>(null)
   const running = ref(false)
   const error = ref('')
+  let disposed = false
+  let sequence = 0
+  let controller: AbortController | undefined
 
   async function run(start: () => Promise<{ data: Operation }>, opts: { intervalMs?: number; quiet?: boolean } = {}): Promise<Operation | null> {
+    if (disposed) return null
+    const currentSequence = ++sequence
+    controller?.abort()
+    controller = new AbortController()
+    const signal = controller.signal
+    const current = () => !disposed && currentSequence === sequence
     running.value = true
     error.value = ''
     op.value = null
     try {
       const res = await start()
+      if (!current()) return null
       op.value = res.data
       const final = await waitOperation(res.data, {
         intervalMs: opts.intervalMs ?? 800,
+        signal,
         onProgress: (o) => {
-          op.value = o
+          if (current()) op.value = o
         },
       })
+      if (!current()) return null
       op.value = final
       if (final.status !== 'succeeded') {
         error.value = operationFailureText(final)
@@ -43,18 +55,29 @@ export function useOperation() {
       }
       return final
     } catch (err) {
+      if (!current() || (err as Error)?.name === 'AbortError') return null
       error.value = errorTitle(err)
       if (!opts.quiet) toast(errorTitle(err), 'error', errorDetail(err), 7000)
       return null
     } finally {
-      running.value = false
+      if (current()) running.value = false
     }
   }
 
   function reset(): void {
+    ++sequence
+    controller?.abort()
+    if (disposed) return
     op.value = null
     error.value = ''
+    running.value = false
   }
+
+  onBeforeUnmount(() => {
+    disposed = true
+    ++sequence
+    controller?.abort()
+  })
 
   return { op, running, error, run, reset }
 }

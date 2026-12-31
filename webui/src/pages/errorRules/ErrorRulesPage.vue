@@ -658,6 +658,11 @@ function scrollTo(id: string): void {
   background: var(--fill-2);
   transform: translateY(-1px);
 }
+.stage:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--rome-primary-solid);
+  outline-offset: 3px;
+}
 .st-n {
   position: absolute;
   top: 10px;
@@ -674,7 +679,7 @@ function scrollTo(id: string): void {
   border-radius: 10px;
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--text-inverse);
 }
 .st-ico svg {
   width: 17px;
@@ -685,16 +690,16 @@ function scrollTo(id: string): void {
   color: var(--rome-primary-contrast);
 }
 .st-ico.preset {
-  background: #7b5cd6;
-  color: #fff;
+  background: var(--purple);
+  color: var(--text-inverse);
 }
 .st-ico.builtin {
-  background: #17836e;
-  color: #fff;
+  background: var(--teal);
+  color: var(--text-inverse);
 }
 .st-ico.fallback {
-  background: #6e4258;
-  color: #fff;
+  background: var(--text-2);
+  color: var(--text-inverse);
 }
 .st-name {
   font-size: 13.5px;

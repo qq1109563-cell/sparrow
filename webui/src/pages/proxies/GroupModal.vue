@@ -18,11 +18,12 @@ const members = ref<string[]>([])
 const saving = ref(false)
 
 watch(
-  () => props.open,
-  (o) => {
+  () => [props.open, props.group?.groupId] as const,
+  ([o]) => {
     if (!o) return
     name.value = props.group?.name || ''
     members.value = [...(props.group?.members || [])]
+    saving.value = false
   },
 )
 

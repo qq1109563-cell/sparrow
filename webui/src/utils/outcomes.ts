@@ -11,7 +11,8 @@ export interface OutcomeTimeline {
 
 /** Hours elapsed today in Beijing time, counting the current one. */
 export function hoursToday(): number {
-  return ((new Date().getUTCHours() + 8) % 24) + 1
+  const hour = new Date().getUTCHours()
+  return Number.isFinite(hour) ? ((hour + 8) % 24) + 1 : 1
 }
 
 /**
@@ -22,7 +23,9 @@ export async function loadOutcomeTimeline(dimension: 'channel' | 'apiKey' | 'mod
   try {
     const buckets = opts.today ? hoursToday() : 24
     const res = await api.get<Schemas['OutcomeTimelineData']>('/stats/outcome-timeline', { dimension, bucketMinutes: 60, buckets })
-    return { from: res.data.from, step: res.data.bucketSeconds, count: buckets, items: Object.fromEntries(res.data.items.map((i) => [i.key, i])) }
+    const data = res?.data
+    const items = Array.isArray(data?.items) ? data.items.filter((i) => i && typeof i.key === 'string') : []
+    return { from: typeof data?.from === 'string' ? data.from : '', step: typeof data?.bucketSeconds === 'number' && Number.isFinite(data.bucketSeconds) ? data.bucketSeconds : 3600, count: buckets, items: Object.fromEntries(items.map((i) => [i.key, i])) }
   } catch {
     return null
   }

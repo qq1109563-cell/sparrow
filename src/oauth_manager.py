@@ -4698,7 +4698,7 @@ def _add_account_serialized(
         for key in workbuddy_provider.ACCOUNT_FIELDS:
             if key in entry:
                 normalized[key] = copy.deepcopy(entry[key])
-        normalized.setdefault("workbuddy_auto_checkin", False)
+        normalized.setdefault("workbuddy_auto_checkin", normalized.get("realm") != "global")
     elif provider == "qoder":
         for key in qoder_provider.ACCOUNT_FIELDS:
             if key in entry:

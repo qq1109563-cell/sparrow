@@ -129,6 +129,15 @@ const locked = computed(() => !!props.busy)
   transform: translateY(-1px);
   box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), var(--shadow-md);
 }
+.rule:focus-within {
+  border-color: color-mix(in srgb, var(--c) 42%, var(--border-strong));
+  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), 0 0 0 3px color-mix(in srgb, var(--c) 12%, transparent), var(--shadow-sm);
+}
+.rule :deep(button:focus-visible),
+.rule :deep(input:focus-visible) {
+  outline: 2px solid var(--rome-primary-solid);
+  outline-offset: 2px;
+}
 .rule.off {
   opacity: 0.55;
 }
@@ -278,6 +287,13 @@ const locked = computed(() => !!props.busy)
   line-height: 1.5;
 }
 @media (max-width: 720px) {
+  .rule {
+    padding: 13px 13px 13px 16px;
+  }
+  .hits {
+    flex-basis: 100%;
+    padding-left: 27px;
+  }
   .ops {
     margin-left: 0;
     width: 100%;

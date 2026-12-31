@@ -42,8 +42,8 @@ const cells = computed(() => {
 </script>
 
 <template>
-  <span class="strip" :style="{ gap: `${gap}px`, height: `${height}px` }">
-    <i v-for="(c, i) in cells" :key="i" :class="c.tone" :title="c.title" :style="{ width: `${width}px` }" />
+  <span class="strip" role="img" aria-label="每小时请求结果" :style="{ gap: `${gap}px`, height: `${height}px` }">
+    <i v-for="(c, i) in cells" :key="i" :class="c.tone" :title="c.title" aria-hidden="true" :style="{ width: `${width}px` }" />
   </span>
 </template>
 
@@ -54,14 +54,14 @@ const cells = computed(() => {
   padding: 3px 4px;
   border: 1px solid var(--rome-glass-border);
   border-radius: 999px;
-  background: var(--rome-glass);
+  background: color-mix(in srgb, var(--rome-glass) 78%, var(--surface-sunken));
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
   flex-shrink: 0;
 }
 i {
   min-width: 2px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--rome-primary-solid) 12%, transparent);
+  background: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--surface-sunken));
   transition: background 0.25s var(--ease-out), transform 0.2s var(--ease-spring);
 }
 i:hover {
@@ -77,8 +77,8 @@ i.bad {
   background: var(--red);
 }
 i.future {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--rome-glass-border);
+  background: color-mix(in srgb, var(--surface-sunken) 58%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rome-glass-border) 86%, var(--text-3));
 }
 @media (prefers-reduced-motion: reduce) {
   i { transition: none; }

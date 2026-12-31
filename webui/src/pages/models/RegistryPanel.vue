@@ -302,6 +302,10 @@ async function addRule(rule: Rule): Promise<void> {
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
+.reg :deep(.card-head .title),
+.toggle-title {
+  color: var(--text-1);
+}
 .reg :deep(.card-head) {
   padding-top: 17px;
 }
@@ -311,6 +315,12 @@ async function addRule(rule: Rule): Promise<void> {
   gap: 4px;
   padding: 12px 0;
   border-bottom: 0.5px solid var(--hairline);
+  border-radius: 10px;
+  padding-inline: 10px;
+  transition: background 0.18s var(--ease-out);
+}
+.item:hover {
+  background: color-mix(in srgb, var(--purple) 7%, transparent);
 }
 .item:first-of-type {
   padding-top: 0;
@@ -350,6 +360,12 @@ async function addRule(rule: Rule): Promise<void> {
   color: var(--accent);
   text-align: left;
   word-break: break-all;
+  overflow-wrap: anywhere;
+}
+.lnk:focus-visible,
+.rule:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .lnk:hover {
   text-decoration: underline;
@@ -394,6 +410,7 @@ async function addRule(rule: Rule): Promise<void> {
   align-items: center;
   gap: 4px 6px;
   font-size: 12.5px;
+  overflow-wrap: anywhere;
 }
 .pin {
   flex-shrink: 0;

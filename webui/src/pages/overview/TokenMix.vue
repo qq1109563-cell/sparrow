@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import Card from '@/components/ui/Card.vue'
 import { compact, pct } from '@/utils/format'
-import type { Metrics } from './metrics'
+import { hasUsageData, type Metrics } from './metrics'
 
 const props = defineProps<{ m: Metrics | null; ready: boolean }>()
 
@@ -21,7 +21,7 @@ const parts = computed(() => {
 
 <template>
   <Card title="Token 构成（今日）">
-    <div class="wrap">
+    <div v-if="ready && hasUsageData(m)" class="wrap">
       <div class="total">
         <span>总 Token</span>
         <b class="num">{{ ready ? compact(parts.total) : '—' }}</b>
@@ -41,6 +41,10 @@ const parts = computed(() => {
         <div class="bar"><span :style="{ width: `${Math.max(r.share * 100, r.value ? 1 : 0)}%`, background: r.color }" /></div>
       </div>
     </div>
+    <div v-else class="empty-state" role="status">
+      <span class="empty-mark" aria-hidden="true">◌</span>
+      <span>{{ ready ? '暂无 Token 数据' : '正在加载 Token 数据…' }}</span>
+    </div>
   </Card>
 </template>
 
@@ -50,6 +54,23 @@ const parts = computed(() => {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+.empty-state {
+  height: 274px;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  color: var(--text-3);
+  font-size: 12px;
+  text-align: center;
+  border: 1px dashed color-mix(in srgb, var(--rome-glass-border) 80%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-sunken) 42%, transparent);
+}
+.empty-mark {
+  color: var(--text-2);
+  font-size: 24px;
+  line-height: 1;
 }
 .total {
   display: flex;
@@ -82,6 +103,8 @@ const parts = computed(() => {
   align-items: center;
   gap: 8px;
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
 }
 .lab {
   flex: 1;
@@ -103,6 +126,12 @@ const parts = computed(() => {
   text-align: right;
   font-size: 12px;
   color: var(--text-3);
+}
+@media (max-width: 390px) {
+  .wrap,
+  .empty-state { height: 252px; }
+  .line { gap: 6px; font-size: 12px; }
+  .pct { width: 44px; }
 }
 .bar {
   height: 8px;

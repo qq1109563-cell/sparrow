@@ -184,12 +184,17 @@ async function remove(m: Mapping): Promise<void> {
   background: color-mix(in srgb, var(--pink) 13%, var(--surface));
   border-color: color-mix(in srgb, var(--pink) 26%, var(--hairline));
 }
+.al:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--hairline));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-soft) 72%, transparent);
+}
 .al .name {
   flex: 1;
   min-width: 0;
   font-size: 12.5px;
   font-weight: 600;
   word-break: break-all;
+  overflow-wrap: anywhere;
 }
 .al > :deep(.ctl) {
   flex: 1;

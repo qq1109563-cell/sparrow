@@ -30,6 +30,8 @@ watch(
     if (o) {
       q.value = ''
       loadModels()
+    } else {
+      q.value = ''
     }
   },
 )
@@ -57,6 +59,8 @@ const list = computed(() => {
           type="button"
           class="opt"
           :class="{ on: m.modelId === current }"
+          role="option"
+          :aria-selected="m.modelId === current"
           @click="emit('pick', m.modelId)"
         >
           <span class="main">
@@ -108,6 +112,11 @@ const list = computed(() => {
   border-color: color-mix(in srgb, var(--pink) 26%, var(--hairline));
   transform: translateX(2px);
 }
+.opt:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  background: color-mix(in srgb, var(--accent-soft) 78%, var(--surface));
+}
 .opt.on {
   background: var(--accent-soft);
 }
@@ -120,6 +129,7 @@ const list = computed(() => {
 }
 .main .mono {
   font-size: 12.5px;
+  overflow-wrap: anywhere;
 }
 .sub {
   font-size: 11.5px;

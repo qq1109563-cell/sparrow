@@ -37,5 +37,6 @@ const cells = computed<UsageTile[]>(() => {
   font-weight: 600;
   color: var(--text);
   letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
 }
 </style>

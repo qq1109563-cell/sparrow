@@ -32,8 +32,10 @@ export const PROVIDER_ORDER: Provider[] = ['claude', 'openai', 'xai', 'cursor', 
 
 export function providerMeta(p: string | null | undefined): ProviderMeta {
   if (p && PROVIDERS[p]) return PROVIDERS[p]
-  const s = p || '?'
-  return { label: s, color: 'var(--text-3)', glyph: s.slice(0, 1).toUpperCase(), hint: '' }
+  const raw = typeof p === 'string' ? p.trim() : ''
+  const s = raw || '?'
+  const label = s.length > 32 ? s.slice(0, 29) + '…' : s
+  return { label, color: 'var(--text-3)', glyph: Array.from(s)[0]?.toUpperCase() || '?', hint: '' }
 }
 
 export const WINDOW_LABEL: Record<string, string> = {

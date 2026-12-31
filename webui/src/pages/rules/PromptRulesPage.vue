@@ -562,7 +562,7 @@ async function runTest(): Promise<void> {
     <div v-else-if="!data" class="sk"><Skeleton h="90px" r="14px" /><Skeleton h="240px" r="14px" /></div>
 
     <template v-else>
-      <Card title="规则引擎总开关" subtitle="按列表顺序依次执行；修改后热生效，无需重启">
+      <Card class="engine-card" title="规则引擎总开关" subtitle="按列表顺序依次执行；修改后热生效，无需重启">
         <template #icon><SlidersHorizontal /></template>
         <template #actions>
           <span class="meta-stat">{{ enabledCount }} / {{ data.rules.length }} 条启用</span>
@@ -576,7 +576,7 @@ async function runTest(): Promise<void> {
         </div>
       </Card>
 
-      <Card title="规则列表" subtitle="每条规则可作用于所有模型或指定模型/渠道，并可自由选择全部文本或指定区域">
+      <Card class="rules-card" title="规则列表" subtitle="每条规则可作用于所有模型或指定模型/渠道，并可自由选择全部文本或指定区域">
         <Empty
           v-if="!data.rules.length"
           title="还没有配置任何改写规则"
@@ -595,10 +595,10 @@ async function runTest(): Promise<void> {
                 <Badge v-if="r.stopOnMatch" tone="yellow">命中即停</Badge>
               </div>
               <div class="rule-ops">
-                <Btn icon size="sm" title="上移" :disabled="idx === 0 || !!busy" @click="moveRule(idx, -1)"><ArrowUp /></Btn>
-                <Btn icon size="sm" title="下移" :disabled="idx === data.rules.length - 1 || !!busy" @click="moveRule(idx, 1)"><ArrowDown /></Btn>
-                <Btn icon size="sm" title="编辑" :disabled="!!busy" @click="openEdit(r)"><Pencil /></Btn>
-                <Btn icon size="sm" title="删除" :disabled="!!busy" @click="deleteRule(r)"><Trash2 /></Btn>
+                <Btn icon size="sm" title="上移" aria-label="上移规则" :disabled="idx === 0 || !!busy" @click="moveRule(idx, -1)"><ArrowUp aria-hidden="true" /></Btn>
+                <Btn icon size="sm" title="下移" aria-label="下移规则" :disabled="idx === data.rules.length - 1 || !!busy" @click="moveRule(idx, 1)"><ArrowDown aria-hidden="true" /></Btn>
+                <Btn icon size="sm" title="编辑" aria-label="编辑规则" :disabled="!!busy" @click="openEdit(r)"><Pencil aria-hidden="true" /></Btn>
+                <Btn icon size="sm" title="删除" aria-label="删除规则" :disabled="!!busy" @click="deleteRule(r)"><Trash2 aria-hidden="true" /></Btn>
               </div>
             </div>
 
@@ -630,7 +630,7 @@ async function runTest(): Promise<void> {
         </div>
       </Card>
 
-      <Card title="试运行测试器（Dry-run）" subtitle="使用当前已保存规则在本地预览改写效果，不会发送上游请求">
+      <Card class="test-card" title="试运行测试器（Dry-run）" subtitle="使用当前已保存规则在本地预览改写效果，不会发送上游请求">
         <template #icon><Play /></template>
         <div class="test-grid">
           <Field label="测试模型">
@@ -795,7 +795,7 @@ async function runTest(): Promise<void> {
           <div v-if="form.apiKeys.length" class="chips">
             <span v-for="k in form.apiKeys" :key="k" class="chip">
               {{ k }}
-              <button type="button" @click="removeApiKeyFromRule(k)">×</button>
+              <button type="button" aria-label="移除 API Key" @click="removeApiKeyFromRule(k)">×</button>
             </span>
           </div>
         </Field>
@@ -815,7 +815,7 @@ async function runTest(): Promise<void> {
               <ProviderIcon v-if="isOAuthChannel(ch)" :provider="channelProvider(ch)" :size="14" />
               <span v-else class="chip-tag">API</span>
               <span>{{ isOAuthChannel(ch) ? formatChannelLabel(ch) : (catalog.channels[ch]?.name || channelName(ch)) }}</span>
-              <button type="button" @click="removeChannelFromRule(ch)">×</button>
+              <button type="button" aria-label="移除渠道" @click="removeChannelFromRule(ch)">×</button>
             </span>
           </div>
         </Field>
@@ -884,6 +884,9 @@ async function runTest(): Promise<void> {
   flex-direction: column;
   gap: 12px;
 }
+.engine-card { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--surface-raised)), color-mix(in srgb, var(--purple) 5%, var(--surface-raised))); }
+.rules-card { background: color-mix(in srgb, var(--surface-raised) 88%, var(--accent) 12%); }
+.test-card { background: linear-gradient(145deg, color-mix(in srgb, var(--purple) 8%, var(--surface-raised)), color-mix(in srgb, var(--accent) 5%, var(--surface-raised))); }
 .rule-row {
   position: relative;
   padding: 16px 16px 15px 20px;
@@ -911,6 +914,7 @@ async function runTest(): Promise<void> {
   transform: translateY(-1px);
   box-shadow: var(--glass-specular), var(--shadow-md);
 }
+.rule-row:focus-within { border-color: color-mix(in srgb, var(--accent) 54%, var(--glass-border)); box-shadow: var(--glass-specular), 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent), var(--shadow-md); }
 .rule-row.disabled {
   opacity: 0.58;
 }
@@ -954,6 +958,7 @@ async function runTest(): Promise<void> {
   color: var(--text-3);
   font-weight: 500;
 }
+.rule-meta span { padding: 4px 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--surface-sunken) 52%, transparent); }
 .rule-preview {
   font-size: 12px;
   padding: 9px 11px;
@@ -996,6 +1001,7 @@ async function runTest(): Promise<void> {
   flex-direction: column;
   gap: 10px;
 }
+.test-result { padding: 14px; border: 0.5px solid color-mix(in srgb, var(--accent) 26%, var(--hairline)); border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface-sunken) 56%, transparent); }
 .res-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1106,6 +1112,7 @@ async function runTest(): Promise<void> {
   color: var(--text-3);
   cursor: pointer;
 }
+.chip button:focus-visible, .pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .err {
   display: flex;
   align-items: center;
@@ -1117,6 +1124,10 @@ async function runTest(): Promise<void> {
 .pill.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 14%, transparent); }
 .preview-line { border: 0.5px solid color-mix(in srgb, var(--purple) 28%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--purple) 12%, transparent), color-mix(in srgb, var(--accent) 7%, transparent)); }
 .chip { border: 0.5px solid color-mix(in srgb, var(--accent) 18%, var(--hairline)); background: color-mix(in srgb, var(--accent) 7%, var(--fill-2)); }
+:root[data-theme='dark'] .engine-card { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 15%, var(--surface-raised)), color-mix(in srgb, var(--purple) 10%, var(--surface-raised))); }
+:root[data-theme='dark'] .rules-card { background: color-mix(in srgb, var(--surface-raised) 92%, var(--accent) 8%); }
+:root[data-theme='dark'] .test-card { background: linear-gradient(145deg, color-mix(in srgb, var(--purple) 16%, var(--surface-raised)), color-mix(in srgb, var(--accent) 10%, var(--surface-raised))); }
+:root[data-theme='dark'] .rule-row { background: color-mix(in srgb, var(--surface-raised) 90%, var(--purple) 10%); border-color: color-mix(in srgb, var(--purple) 26%, var(--glass-border)); }
 @media (max-width: 720px) {
   .test-grid,
   .test-inputs,
@@ -1124,5 +1135,11 @@ async function runTest(): Promise<void> {
   .switch-grid {
     grid-template-columns: 1fr;
   }
+  .rule-row { padding: 13px 12px 12px 16px; gap: 9px; }
+  .rule-head { align-items: flex-start; }
+  .rule-ops { width: 100%; justify-content: flex-end; }
+  .rule-meta span { max-width: 100%; overflow-wrap: anywhere; }
+  .test-actions { justify-content: stretch; }
+  .test-actions :deep(button) { width: 100%; justify-content: center; }
 }
 </style>

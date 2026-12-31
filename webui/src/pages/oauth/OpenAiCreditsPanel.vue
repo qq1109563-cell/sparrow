@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RefreshCw, RotateCcw } from '@lucide/vue'
 import { api } from '@/api/client'
 import { toast } from '@/stores/ui'
@@ -20,19 +20,27 @@ const data = ref<ResetCredits | null>(null)
 const error = ref('')
 const live = ref(false)
 const selected = ref<string>('')
+let epoch = 0
+
+onBeforeUnmount(() => { epoch++ })
 
 async function load(refresh = false): Promise<void> {
+  const current = ++epoch
+  const id = props.accountId
   if (refresh) live.value = true
   try {
-    data.value = (await api.get<ResetCredits>(accountPath(props.accountId, '/openai/reset-credits'), { refresh: refresh || undefined })).data
+    const next = (await api.get<ResetCredits>(accountPath(id, '/openai/reset-credits'), { refresh: refresh || undefined })).data
+    if (current !== epoch || id !== props.accountId) return
+    data.value = next
     error.value = ''
     if (refresh) toast('已从 OpenAI 实时查询重置卡', 'success')
     if (selected.value && !data.value.cards.some((c) => c.creditId === selected.value && usable(c))) selected.value = ''
   } catch (err) {
+    if (current !== epoch || id !== props.accountId) return
     if (refresh) errorToast(err)
     else error.value = errorLine(err)
   } finally {
-    live.value = false
+    if (current === epoch && id === props.accountId) live.value = false
   }
 }
 onMounted(() => load())
@@ -175,6 +183,13 @@ function reset(): void {
 }
 .small {
   font-size: 11.5px;
+}
+.mono {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.cl, .hint {
+  min-width: 0;
 }
 
 

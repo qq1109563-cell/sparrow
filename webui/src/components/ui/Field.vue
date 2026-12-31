@@ -1,19 +1,37 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ label?: string; hint?: string; error?: string; inline?: boolean; required?: boolean }>(), {
+import { computed, useId } from 'vue'
+
+const fieldId = useId()
+const labelId = `${fieldId}-label`
+const hintId = `${fieldId}-hint`
+const errorId = `${fieldId}-error`
+
+const props = withDefaults(defineProps<{ label?: string; hint?: string; error?: string; inline?: boolean; required?: boolean }>(), {
   inline: false,
 })
+
+const describedBy = computed(() => [props.hint ? hintId : '', props.error ? errorId : ''].filter(Boolean).join(' ') || undefined)
 </script>
 
 <template>
   <div class="field" :class="{ inline }">
     <div v-if="label || hint" class="meta">
-      <label v-if="label" class="label">{{ label }}<span v-if="required" class="req">*</span></label>
-      <p v-if="hint && inline" class="hint">{{ hint }}</p>
+      <label v-if="label" :id="labelId" class="label">{{ label }}<span v-if="required" class="req" aria-hidden="true">*</span></label>
+      <p v-if="hint && inline" :id="hintId" class="hint">{{ hint }}</p>
     </div>
-    <div class="control">
-      <slot />
-      <p v-if="hint && !inline" class="hint">{{ hint }}</p>
-      <p v-if="error" class="error">{{ error }}</p>
+    <div
+      class="control"
+      :id="fieldId"
+      :aria-labelledby="label ? labelId : undefined"
+      :aria-describedby="describedBy"
+      :aria-errormessage="error ? errorId : undefined"
+      :aria-invalid="error ? 'true' : undefined"
+      :aria-required="required ? 'true' : undefined"
+      role="group"
+    >
+      <slot :id="fieldId" :aria-describedby="describedBy" />
+      <p v-if="hint && !inline" :id="hintId" class="hint">{{ hint }}</p>
+      <p v-if="error" :id="errorId" class="error" role="alert" aria-live="polite">{{ error }}</p>
     </div>
   </div>
 </template>

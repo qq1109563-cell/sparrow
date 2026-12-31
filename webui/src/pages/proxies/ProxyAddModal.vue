@@ -58,6 +58,7 @@ watch(
     rows.value = []
     running.value = false
     added.value = []
+    testAfter.value = true
   },
 )
 
@@ -212,7 +213,7 @@ async function submitPaste(): Promise<void> {
           </Field>
         </template>
       </div>
-      <p v-if="formResult" class="result" :class="formResult.ok ? 'ok' : 'fail'">{{ formResult.text }}</p>
+      <p v-if="formResult" class="result" role="status" aria-live="polite" :class="formResult.ok ? 'ok' : 'fail'">{{ formResult.text }}</p>
     </template>
 
     <template v-else>
@@ -237,10 +238,10 @@ async function submitPaste(): Promise<void> {
             <div class="main">
               <div class="line">
                 <input v-model="r.name" class="ctl mono name" :class="{ invalid: r.status !== 'ok' && rowError(r, i) }" :disabled="r.status === 'ok' || running" placeholder="名称" />
-                <span class="url mono truncate" :title="r.url">{{ r.url.replace(/:\/\/[^@]*@/, '://***@') }}</span>
+                <span class="url mono" :title="r.url">{{ r.url.replace(/:\/\/[^@]*@/, '://***@') }}</span>
               </div>
-              <p v-if="r.status !== 'ok' && rowError(r, i)" class="msg err">{{ rowError(r, i) }}</p>
-              <p v-if="r.message" class="msg" :class="{ err: r.status === 'fail' }">{{ r.message }}</p>
+              <p v-if="r.status !== 'ok' && rowError(r, i)" class="msg err" role="alert">{{ rowError(r, i) }}</p>
+              <p v-if="r.message" class="msg" :class="{ err: r.status === 'fail' }" :role="r.status === 'fail' ? 'alert' : 'status'">{{ r.message }}</p>
             </div>
           </li>
         </ul>
@@ -339,6 +340,8 @@ async function submitPaste(): Promise<void> {
   flex: 1;
   font-size: 11.5px;
   color: var(--text-2);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .msg {
   margin-top: 4px;

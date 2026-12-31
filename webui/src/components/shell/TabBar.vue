@@ -1,21 +1,39 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Activity, Ellipsis, LayoutDashboard, ShieldCheck, Waypoints, X } from '@lucide/vue'
 import { visibleNavGroups as navGroups } from '@/nav'
 
 const route = useRoute()
 const moreOpen = ref(false)
+const moreTrigger = ref<HTMLButtonElement | null>(null)
+const moreClose = ref<HTMLButtonElement | null>(null)
+const sheetTitleId = 'tabbar-more-title'
+let previousFocus: HTMLElement | null = null
+
+function closeMore(): void {
+  moreOpen.value = false
+}
 
 function onEsc(e: KeyboardEvent): void {
   if (e.key === 'Escape' && moreOpen.value) {
     e.preventDefault()
-    moreOpen.value = false
+    closeMore()
   }
 }
 watch(moreOpen, (open) => {
-  if (open) window.addEventListener('keydown', onEsc)
-  else window.removeEventListener('keydown', onEsc)
+  if (open) {
+    previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : moreTrigger.value
+    window.addEventListener('keydown', onEsc)
+    void nextTick(() => moreClose.value?.focus())
+  } else {
+    window.removeEventListener('keydown', onEsc)
+    void nextTick(() => {
+      const target = previousFocus ?? moreTrigger.value
+      if (target?.isConnected) target.focus()
+      previousFocus = null
+    })
+  }
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', onEsc))
 
@@ -37,25 +55,25 @@ function active(to: string): boolean {
       <component :is="t.icon" />
       <span>{{ t.label }}</span>
     </RouterLink>
-    <button class="tab" :class="{ on: moreOpen }" @click="moreOpen = true">
+    <button ref="moreTrigger" class="tab" :class="{ on: moreOpen }" @click="moreOpen = true">
       <Ellipsis />
       <span>更多</span>
     </button>
   </nav>
 
   <Transition name="sheet">
-    <div v-if="moreOpen" class="sheet-wrap" @click.self="moreOpen = false">
-      <div class="sheet glass">
+    <div v-if="moreOpen" class="sheet-wrap" role="presentation" @click.self="closeMore">
+      <div class="sheet glass" role="dialog" aria-modal="true" :aria-labelledby="sheetTitleId">
         <div class="sheet-head">
           <span class="grabber" />
-          <p>全部功能</p>
-          <button class="close" aria-label="关闭" @click="moreOpen = false"><X /></button>
+          <p :id="sheetTitleId">全部功能</p>
+          <button ref="moreClose" class="close" aria-label="关闭" @click="closeMore"><X /></button>
         </div>
         <div class="sheet-body">
           <section v-for="g in navGroups" :key="g.label">
             <p class="g-label">{{ g.label }}</p>
             <div class="grid">
-              <RouterLink v-for="item in g.items" :key="item.key" :to="item.to" class="cell" @click="moreOpen = false">
+              <RouterLink v-for="item in g.items" :key="item.key" :to="item.to" class="cell" @click="closeMore">
                 <span class="cell-ic" :style="{ color: item.tint }"><component :is="item.icon" /></span>
                 <span class="cell-label">{{ item.label }}</span>
               </RouterLink>
@@ -243,6 +261,14 @@ function active(to: string): boolean {
 }
 @media (prefers-reduced-transparency: reduce) {
   .tabbar {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .sheet-wrap {
+    background: var(--overlay);
+  }
+  .sheet {
     background: var(--surface-solid);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

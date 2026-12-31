@@ -17,11 +17,17 @@ const props = defineProps<{
   dragging?: boolean
   draggable?: boolean
 }>()
-const emit = defineEmits<{ open: []; dragstart: [e: PointerEvent] }>()
+const emit = defineEmits<{ open: []; dragstart: [e: PointerEvent]; reorder: [delta: -1 | 1] }>()
 
 const status = computed(() => channelStatus(props.channel))
 const usage = computed(() => toUsage(props.channel.monthStats))
 const provider = computed(() => channelProvider(props.channel.id, props.channel.providerId))
+function onKeydown(event: KeyboardEvent): void {
+  if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+  event.preventDefault()
+  event.stopPropagation()
+  emit('reorder', event.key === 'ArrowUp' ? -1 : 1)
+}
 </script>
 
 <template>
@@ -30,10 +36,12 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
     :class="{ selected, off: !channel.enabled, dragging }"
     role="button"
     tabindex="0"
+    aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
     :data-drag-id="channel.id"
     @click="emit('open')"
     @keydown.enter="emit('open')"
     @keydown.space.prevent="emit('open')"
+    @keydown="onKeydown"
   >
     <div class="head">
       <ProviderIcon :provider="provider" :size="36" :state="!channel.enabled ? 'disabled' : status.tone === 'red' ? 'error' : 'idle'" />

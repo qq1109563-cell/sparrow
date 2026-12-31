@@ -62,5 +62,12 @@ function setNum<K extends 'oauthGraceCount' | 'ladderMinIntervalSeconds' | 'perm
 <style scoped>
 :deep(.field.inline) {
   min-height: 52px;
+  padding-block: 11px;
+}
+@media (max-width: 560px) {
+  :deep(.field.inline .control) {
+    flex: 0 1 140px;
+    max-width: 140px;
+  }
 }
 </style>

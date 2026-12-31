@@ -16,12 +16,15 @@ const options = ref<{ value: string; hint?: string }[] | null>(null)
 const loadError = ref('')
 const selected = ref<string[]>([])
 const saving = ref(false)
+const listKey = ref(0)
 
 watch(
   () => props.open,
   async (o) => {
     if (!o) return
+    listKey.value += 1
     selected.value = [...props.k.allowedModels]
+    options.value = null
     loadError.value = ''
     try {
       options.value = await loadModelOptions()
@@ -59,7 +62,7 @@ async function save(): Promise<void> {
     <p class="lead">勾选这个 Key 能调用的模型。<b>一个都不选表示不限制</b>。图片、视频接口还需要单独开启对应权限。</p>
     <p v-if="loadError" class="c-red small">模型列表加载失败：{{ loadError }}</p>
     <Skeleton v-if="!options" h="260px" r="10px" />
-    <CheckList v-else v-model="selected" :options="allOptions" max-height="340px" empty-text="当前没有可用模型，请先添加渠道或 OAuth 账号" />
+    <CheckList v-else :key="listKey" v-model="selected" :options="allOptions" max-height="340px" empty-text="当前没有可用模型，请先添加渠道或 OAuth 账号" />
     <template #footer>
       <Btn variant="ghost" :disabled="saving" @click="emit('close')">取消</Btn>
       <Btn variant="primary" :loading="saving" :disabled="!options" @click="save">{{ selected.length ? `保存（${selected.length} 个）` : '保存（不限制）' }}</Btn>
@@ -84,4 +87,13 @@ async function save(): Promise<void> {
   border-radius: 12px;
   background: color-mix(in srgb, var(--accent-soft) 58%, var(--surface));
 }
+:deep(.cl) { border-color: color-mix(in srgb, var(--accent-line) 52%, var(--rome-glass-border)); background: color-mix(in srgb, var(--rome-glass) 78%, var(--surface-sunken)); }
+:deep(.cl .bar) { flex-wrap: wrap; background: color-mix(in srgb, var(--rome-glass) 82%, var(--surface-sunken)); }
+:deep(.cl .count) { color: var(--text); background: color-mix(in srgb, var(--accent) 18%, var(--rome-glass)); border: 1px solid color-mix(in srgb, var(--accent-line) 56%, var(--rome-glass-border)); font-weight: 650; }
+:deep(.cl .bar button) { color: var(--text-2); background: color-mix(in srgb, var(--rome-glass-highlight) 36%, transparent); }
+:deep(.cl .bar button:hover) { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--rome-glass)); }
+:deep(.cl .item) { border: 1px solid transparent; }
+:deep(.cl .item:hover:not(:disabled)) { border-color: color-mix(in srgb, var(--accent-line) 36%, transparent); background: color-mix(in srgb, var(--accent-soft) 72%, var(--rome-glass)); }
+:deep(.cl .item:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+@media (max-width: 560px) { :deep(.cl .bar button) { flex: 1 1 auto; } }
 </style>

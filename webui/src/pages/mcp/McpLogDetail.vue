@@ -178,6 +178,7 @@ const isSearch = computed(() => l.value.toolName === 'web_search' || l.value.too
 dt {
   font-size: 11px;
   color: var(--text-3);
+  letter-spacing: .01em;
 }
 dd {
   margin: 2px 0 0;
@@ -185,6 +186,8 @@ dd {
   min-width: 0;
   word-break: break-all;
 }
+.kv > div { min-width: 0; }
+.kv dd { overflow-wrap: anywhere; }
 .lk {
   color: var(--accent);
   text-align: left;
@@ -216,6 +219,6 @@ dd {
 .ic { color: #bd356b; background: #ffe1ec; }
 :root[data-theme='dark'] .ic { color: #ffabc8; background: #5a304f; }
 .kv { border-color: color-mix(in srgb, var(--border) 74%, var(--accent)); background: color-mix(in srgb, var(--surface-raised) 80%, var(--accent-soft) 20%); }
-.json { border-color: #72527b; background: #fff5f7 !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%); }
-:root[data-theme='dark'] .json { background: #241a30 !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%); }
+.json { border-color: #72527b; background: #fff5f7 !important; color: #241a30; box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%); }
+:root[data-theme='dark'] .json { background: #1b1525 !important; color: #f5eefa; border-color: #8f6aa0; box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%); }
 </style>

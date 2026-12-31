@@ -54,6 +54,6 @@ export function settleDialog(value: boolean | string | null): void {
   const cur = dialogs.current
   dialogs.current = null
   if (!cur) return
-  if (cur.kind === 'confirm') cur.resolve(Boolean(value))
+  if (cur.kind === 'confirm') cur.resolve(value === true)
   else cur.resolve(typeof value === 'string' ? value : null)
 }

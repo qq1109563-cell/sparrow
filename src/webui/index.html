@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#1e1530" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#fffdfe" media="(prefers-color-scheme: light)" />
+    <meta id="theme-color-dark" name="theme-color" content="#1e1530" media="(prefers-color-scheme: dark)" />
+    <meta id="theme-color-light" name="theme-color" content="#fffdfe" media="(prefers-color-scheme: light)" />
     <meta name="robots" content="noindex" />
     <link rel="icon" type="image/png" sizes="16x16" href="/ui/assets/favicon-16-B0McLjDk.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/ui/assets/favicon-32-Dg1oBuwJ.png" />
@@ -13,19 +13,35 @@
     <title>Sparrow</title>
     <script>
       (function () {
-        try {
-          var pref = localStorage.getItem('parrot.theme') || 'auto'
-          var dark = pref === 'dark' || (pref === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
-          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-        } catch (e) {
-          document.documentElement.dataset.theme = 'dark'
+        var root = document.documentElement
+        var darkMeta = document.getElementById('theme-color-dark')
+        var lightMeta = document.getElementById('theme-color-light')
+
+        function syncThemeColor() {
+          var dark = root.dataset.theme === 'dark'
+          if (darkMeta && lightMeta) {
+            darkMeta.media = dark ? 'all' : 'not all'
+            lightMeta.media = dark ? 'not all' : 'all'
+          }
         }
+
+        try {
+          var pref = localStorage.getItem('parrot.theme')
+          if (pref !== 'light' && pref !== 'dark') pref = 'auto'
+          var dark = pref === 'dark' || (pref === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
+          root.dataset.theme = dark ? 'dark' : 'light'
+        } catch (e) {
+          root.dataset.theme = 'dark'
+        }
+
+        syncThemeColor()
+        new MutationObserver(syncThemeColor).observe(root, { attributes: true, attributeFilter: ['data-theme'] })
       })()
     </script>
-    <script type="module" crossorigin src="/ui/assets/index-BXRARr0K.js"></script>
-    <link rel="modulepreload" crossorigin href="/ui/assets/vendor-C0hGeKGf.js">
-    <link rel="modulepreload" crossorigin href="/ui/assets/ui-Dak0p4dA.js">
-    <link rel="stylesheet" crossorigin href="/ui/assets/index-B-uY_0n9.css">
+    <script type="module" crossorigin src="/ui/assets/index-BMsGm96D.js"></script>
+    <link rel="modulepreload" crossorigin href="/ui/assets/vendor-B87UVHbZ.js">
+    <link rel="modulepreload" crossorigin href="/ui/assets/_plugin-vue_export-helper-BoUkyvwV.js">
+    <link rel="stylesheet" crossorigin href="/ui/assets/index-CEZf1sde.css">
   </head>
   <body>
     <div id="app"></div>

@@ -17,11 +17,12 @@ const url = ref('')
 const saving = ref(false)
 
 watch(
-  () => props.open,
-  (o) => {
+  () => [props.open, props.proxy.proxyId] as const,
+  ([o]) => {
     if (!o) return
     name.value = props.proxy.name
     url.value = ''
+    saving.value = false
   },
 )
 

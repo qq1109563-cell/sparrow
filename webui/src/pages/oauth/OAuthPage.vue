@@ -549,8 +549,8 @@ function onCreated(id: string | null): void {
 
     <template #toolbar>
       <div class="ptabs">
-        <button :class="{ on: !providerFilter }" @click="providerFilter = ''">全部 <i v-if="accounts.length">{{ accounts.length }}</i></button>
-        <button v-for="p in providers" :key="p.value" :class="{ on: providerFilter === p.value }" @click="providerFilter = p.value">
+        <button :class="{ on: !providerFilter }" :aria-pressed="!providerFilter" @click="providerFilter = ''">全部 <i v-if="accounts.length">{{ accounts.length }}</i></button>
+        <button v-for="p in providers" :key="p.value" :class="{ on: providerFilter === p.value }" :aria-pressed="providerFilter === p.value" @click="providerFilter = p.value">
           <ProviderIcon :provider="p.value" :size="20" />{{ providerMeta(p.value).label }} <i>{{ p.count }}</i>
         </button>
       </div>
@@ -895,6 +895,11 @@ function onCreated(id: string | null): void {
   }
 }
 @media (max-width: 767px) {
+  .ptabs {
+    flex-wrap: nowrap;
+    margin-inline: -2px;
+    padding-inline: 6px;
+  }
   .lbl {
     display: none;
   }
@@ -912,6 +917,14 @@ function onCreated(id: string | null): void {
   box-shadow: var(--glass-specular), var(--shadow-sm);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
+}
+.ptabs {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+}
+.ptabs button {
+  flex: 0 0 auto;
 }
 .ptabs button {
   border-radius: 999px;
@@ -934,6 +947,10 @@ function onCreated(id: string | null): void {
   box-shadow: var(--glass-specular);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
+}
+.frow:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--glass-border));
+  box-shadow: var(--glass-specular), 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .kpis {
   padding: 4px;
@@ -965,5 +982,21 @@ function onCreated(id: string | null): void {
   color: var(--text-inverse);
   background: var(--rome-primary-solid);
   box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ptabs,
+  .frow,
+  .atable,
+  .grid,
+  .progress {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface-raised);
+  }
+  .kpis > :deep(*),
+  .ptabs,
+  .frow {
+    box-shadow: var(--shadow-sm);
+  }
 }
 </style>

@@ -41,6 +41,7 @@ defineProps<{ tiles: UsageTile[] }>()
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   overflow: hidden;
+  font-variant-numeric: tabular-nums;
 }
 .cells > div {
   margin: -0.5px 0 0 -0.5px;
@@ -97,5 +98,16 @@ defineProps<{ tiles: UsageTile[] }>()
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .cells {
+    background: color-mix(in srgb, var(--glass-bg) 92%, var(--fill-1));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+:root[data-theme='dark'] .ck,
+:root[data-theme='dark'] .cs {
+  color: color-mix(in srgb, var(--text-2) 92%, var(--text-3));
 }
 </style>

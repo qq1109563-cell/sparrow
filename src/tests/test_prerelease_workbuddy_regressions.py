@@ -35,4 +35,4 @@ def test_policy_describes_real_login_regions_and_accepted_profiles(api, monkeypa
     assert rejected.status_code == 422, rejected.text
     assert calls == [("cn", "cli"), ("global", "workbuddy-cli")]
     assert ledger["calls"] == 0
-    assert not policy["autoCheckinDefault"] and not policy["autoTrial"]
+    assert policy["autoCheckinDefault"] is True and not policy["autoTrial"]

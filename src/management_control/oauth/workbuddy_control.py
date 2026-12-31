@@ -49,7 +49,7 @@ class WorkBuddyControlMixin:
                 "supported_client_profiles_by_realm": {"cn": ["cli"], "global": ["workbuddy-cli"]},
                 "client_routes": {"workbuddy-cli": "WorkBuddy 国际区 · www.workbuddy.ai"},
                 "browser_login_realms": ["cn", "global"], "import_realms": [],
-                "effects_enabled": self.backend.workbuddy_effects_enabled(), "auto_checkin_default": False,
+                "effects_enabled": self.backend.workbuddy_effects_enabled(), "auto_checkin_default": True,
                 "auto_checkin_time": "09:05", "auto_checkin_times": ["09:05", "21:05"],
                 "timezone": "Asia/Shanghai", "auto_trial": False}
 

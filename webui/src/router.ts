@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory, type RouteLocationNormalizedLoaded } from 'vue-router'
+import { nextTick } from 'vue'
 import { loadSession, session, setSignedOutHandler } from '@/stores/session'
 import { findNav, navItems } from '@/nav'
 import { modulePages } from '@/pageRegistry'
@@ -25,6 +26,35 @@ export const router = createRouter({
   ],
 })
 
+const CHUNK_LOAD_ERROR = /(?:failed to fetch dynamically imported module|importing a module script failed|loading chunk .* failed|chunkloaderror)/i
+const CHUNK_RELOAD_KEY = 'sparrow:router-chunk-reload'
+let chunkReloadAttempted = false
+
+function clearChunkReloadMarker(): void {
+  try {
+    window.sessionStorage.removeItem(CHUNK_RELOAD_KEY)
+  } catch {
+    // Storage can be unavailable in privacy-restricted contexts.
+  }
+}
+
+router.onError((error, to) => {
+  if (!CHUNK_LOAD_ERROR.test(String(error))) return
+
+  let canReload = !chunkReloadAttempted
+  try {
+    canReload = canReload && window.sessionStorage.getItem(CHUNK_RELOAD_KEY) !== '1'
+    if (canReload) window.sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
+  } catch {
+    // The in-memory marker still limits this to one reload when storage is unavailable.
+  }
+
+  if (canReload) {
+    chunkReloadAttempted = true
+    window.location.assign(router.resolve(to).href)
+  }
+})
+
 router.beforeEach(async (to) => {
   if (session.status === 'unknown') {
     try {
@@ -44,17 +74,41 @@ router.beforeEach(async (to) => {
 })
 
 export function routeTitle(route: RouteLocationNormalizedLoaded): string {
-  return route.meta.title || 'Sparrow'
+  return typeof route.meta.title === 'string' && route.meta.title.trim() ? route.meta.title : 'Sparrow'
+}
+
+async function scrollContent(to: RouteLocationNormalizedLoaded, from: RouteLocationNormalizedLoaded): Promise<void> {
+  await nextTick()
+  const content = document.querySelector<HTMLElement>('.content')
+  if (!content) return
+
+  if (to.hash) {
+    let hashId = to.hash.slice(1)
+    try {
+      hashId = decodeURIComponent(hashId)
+    } catch {
+      // Keep the raw fragment when a URL contains an invalid escape sequence.
+    }
+    const target = document.getElementById(hashId)
+    if (target) {
+      target.scrollIntoView({ block: 'start' })
+      return
+    }
+  }
+
+  const navigationChanged = to.fullPath.split('#', 1)[0] !== from.fullPath.split('#', 1)[0]
+  if (navigationChanged) content.scrollTo({ top: 0, left: 0 })
 }
 
 router.afterEach((to, from) => {
   if (to.path !== from.path) {
     closeInspector()
-    // Pages share one scrolling container, so a new page would otherwise open at the old offset.
-    document.querySelector('.content')?.scrollTo({ top: 0 })
   }
+  // Pages share one scrolling container. Query changes reset it, while hash navigation targets its anchor.
+  void scrollContent(to, from)
   const title = routeTitle(to)
   document.title = title === 'Sparrow' ? title : `${title} · Sparrow`
+  clearChunkReloadMarker()
 })
 
 setSignedOutHandler(() => {

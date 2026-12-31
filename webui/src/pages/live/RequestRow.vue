@@ -200,6 +200,11 @@ const costKind = computed(() => {
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 8px 20px rgba(15, 23, 42, 0.035);
   transition: border-color 0.18s, background 0.18s, box-shadow 0.18s, transform 0.18s;
 }
+.row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px var(--accent-soft), var(--shadow-md);
+}
 .row:hover {
   transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
@@ -232,6 +237,11 @@ const costKind = computed(() => {
 .main {
   min-width: 0;
   line-height: 1.35;
+}
+.num,
+.ln b,
+.tip i {
+  font-variant-numeric: tabular-nums;
 }
 .sub {
   font-size: 11.5px;
@@ -345,11 +355,13 @@ const costKind = computed(() => {
 }
 .p-green {
   color: var(--text-green);
-  background: color-mix(in srgb, var(--green) 12%, transparent);
+  background: color-mix(in srgb, var(--green) 14%, var(--surface-solid));
+  border: 1px solid color-mix(in srgb, var(--green) 26%, transparent);
 }
 .p-red {
   color: var(--text-red);
-  background: color-mix(in srgb, var(--red) 11%, transparent);
+  background: color-mix(in srgb, var(--red) 14%, var(--surface-solid));
+  border: 1px solid color-mix(in srgb, var(--red) 28%, transparent);
 }
 .p-orange,
 .p-neutral {
@@ -358,7 +370,8 @@ const costKind = computed(() => {
 }
 .p-blue {
   color: var(--accent);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-solid));
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
 }
 .p-blue i {
   animation: blink 2.4s ease-in-out infinite;
@@ -514,6 +527,16 @@ const costKind = computed(() => {
   }
   .c-err {
     min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .row:hover,
+  .row.fresh,
+  .p-blue i {
+    animation: none;
+    transition: none;
+    transform: none;
   }
 }
 </style>

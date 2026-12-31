@@ -186,6 +186,7 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   overflow-y: auto;
   overflow-x: hidden;
   margin: 0 -8px;
+  scrollbar-width: thin;
 }
 .ic {
   display: grid;
@@ -211,12 +212,21 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   background: color-mix(in srgb, var(--surface-raised) 70%, transparent);
   box-shadow: 0 5px 14px -12px rgb(104 42 92 / 40%);
   text-align: left;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+  box-shadow: inset 0 1px 0 var(--glass-specular), 0 5px 14px -12px rgb(104 42 92 / 40%);
+  backdrop-filter: blur(var(--glass-blur, 12px));
 }
 .item:hover {
   background: color-mix(in srgb, var(--surface-hover) 88%, var(--pink) 8%);
   border-color: color-mix(in srgb, var(--pink) 40%, var(--border));
   box-shadow: 0 10px 22px -16px rgb(180 63 120 / 42%);
   transform: translateY(-1px);
+}
+.item:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 .main {
   flex: 1;
@@ -258,18 +268,19 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   padding: 3px 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--fill-2) 72%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 26%, transparent);
 }
 .rate.g {
   color: var(--text-green);
-  background: color-mix(in srgb, var(--green) 14%, transparent);
+  background: color-mix(in srgb, var(--green) 20%, var(--surface-raised));
 }
 .rate.o {
   color: var(--text-orange);
-  background: color-mix(in srgb, var(--orange) 16%, transparent);
+  background: color-mix(in srgb, var(--orange) 20%, var(--surface-raised));
 }
 .rate.r {
   color: var(--text-red);
-  background: color-mix(in srgb, var(--red) 14%, transparent);
+  background: color-mix(in srgb, var(--red) 20%, var(--surface-raised));
 }
 .more {
   font-size: 12.5px;
@@ -279,5 +290,19 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   padding: 40px 0;
   text-align: center;
   color: var(--text-3);
+}
+@media (max-width: 767px) {
+  .list { overflow-x: auto; padding-bottom: 4px; }
+  .item { min-width: 440px; }
+  .list::after {
+    content: '左右滑动查看更多';
+    align-self: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: var(--text-3);
+    background: color-mix(in srgb, var(--surface-raised) 86%, transparent);
+    font-size: 11px;
+    pointer-events: none;
+  }
 }
 </style>

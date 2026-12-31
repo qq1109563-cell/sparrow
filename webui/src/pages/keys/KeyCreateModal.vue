@@ -27,6 +27,7 @@ watch(
     name.value = ''
     mode.value = 'generated'
     secret.value = ''
+    saving.value = false
     touched.value = false
     server.value = {}
   },

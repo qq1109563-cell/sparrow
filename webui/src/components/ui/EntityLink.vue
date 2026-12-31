@@ -14,7 +14,7 @@ function open(): void {
 </script>
 
 <template>
-  <button type="button" class="lnk truncate" :class="{ mono: kind === 'model' }" :title="id" @click.stop="open">{{ text }}</button>
+  <button type="button" class="lnk truncate" :class="{ mono: kind === 'model' }" :title="text" :aria-label="`${kind === 'channel' ? '打开渠道' : '打开模型'}：${text}`" @click.stop="open">{{ text }}</button>
 </template>
 
 <style scoped>
@@ -25,6 +25,9 @@ function open(): void {
   padding: 3px 9px;
   max-width: 100%;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   border: 1px solid transparent;
   border-radius: 999px;
   background: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--rome-glass));
@@ -38,6 +41,10 @@ function open(): void {
 }
 .lnk:active {
   transform: scale(0.96);
+}
+.lnk:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {
   .lnk { transition: none; }

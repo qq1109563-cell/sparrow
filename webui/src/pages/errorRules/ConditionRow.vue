@@ -99,18 +99,19 @@ const single = computed({
             class="pill"
             :class="{ on: cond.values?.includes(p.id) }"
             :title="p.channelCount ? `${p.channelCount} 个渠道` : '暂无渠道'"
+            :aria-pressed="cond.values?.includes(p.id)"
             @click="toggle(p.id)"
           >
             <ProviderIcon :provider="p.id" :size="13" /> {{ providerLabel(p.id) }}
           </button>
         </div>
         <div v-else-if="meta.kind === 'phase'" class="pills">
-          <button v-for="p in PHASE_OPTIONS" :key="p.value" type="button" class="pill" :class="{ on: cond.values?.includes(p.value) }" :title="p.hint" @click="toggle(p.value)">
+          <button v-for="p in PHASE_OPTIONS" :key="p.value" type="button" class="pill" :class="{ on: cond.values?.includes(p.value) }" :aria-pressed="cond.values?.includes(p.value)" :title="p.hint" @click="toggle(p.value)">
             {{ p.label }}
           </button>
         </div>
         <div v-else-if="meta.kind === 'channelType'" class="pills">
-          <button v-for="(label, v) in CHANNEL_TYPE_LABELS" :key="v" type="button" class="pill" :class="{ on: cond.values?.[0] === v }" @click="cond.values = [String(v)]">
+          <button v-for="(label, v) in CHANNEL_TYPE_LABELS" :key="v" type="button" class="pill" :class="{ on: cond.values?.[0] === v }" :aria-pressed="cond.values?.[0] === v" @click="cond.values = [String(v)]">
             {{ label }}
           </button>
         </div>
@@ -126,14 +127,14 @@ const single = computed({
           <div v-if="cond.values?.length" class="chips">
             <span v-for="c in cond.values" :key="c" class="chip">
               {{ channelLabel(c) }}
-              <button type="button" :aria-label="`移除 ${channelLabel(c)}`" @click="toggle(c)">×</button>
+              <button type="button" :aria-label="`移除渠道 ${channelLabel(c)}`" @click="toggle(c)">×</button>
             </span>
           </div>
         </div>
         <TagInput v-else-if="isList" :model-value="cond.values || []" @update:model-value="(v) => (cond.values = v)" :mono="meta.kind !== 'text'" :placeholder="`${meta.placeholder || '值'}，回车添加多个`" />
         <TextInput v-else v-model="single" :mono="meta.kind !== 'text'" :placeholder="meta.placeholder || '值'" />
       </div>
-      <button v-if="removable" type="button" class="del" title="删除这个条件" @click="emit('remove')"><Trash2 /></button>
+      <button v-if="removable" type="button" class="del" title="删除这个条件" aria-label="删除这个条件" @click="emit('remove')"><Trash2 aria-hidden="true" /></button>
     </div>
     <p
       v-if="meta.hint && ['path', 'code', 'status'].includes(cond.field) && (cond.field === 'path' ? !validPath(cond.path) : !(cond.values?.length))"
@@ -234,5 +235,29 @@ const single = computed({
   font-size: 11.5px;
   color: var(--text-3);
   line-height: 1.45;
+}
+.pill {
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--border));
+  background: color-mix(in srgb, var(--surface-raised) 72%, var(--fill-2));
+}
+.pill:focus-visible,
+.del:focus-visible,
+.chip button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:root[data-theme='dark'] .pill {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--hairline));
+  background: color-mix(in srgb, var(--surface-raised) 84%, var(--accent) 16%);
+}
+:root[data-theme='dark'] .pill.on {
+  background: color-mix(in srgb, var(--accent) 24%, var(--surface-raised));
+}
+@media (max-width: 560px) {
+  .head { gap: 5px; }
+  .head > :deep(.text-input),
+  .head > :deep(.select),
+  .value { flex: 1 1 100%; width: 100% !important; }
+  .del { margin-left: auto; }
 }
 </style>

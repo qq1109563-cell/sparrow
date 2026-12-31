@@ -25,6 +25,7 @@ const saving = ref(false)
 const models = ref<ModelOption[]>([])
 const loading = ref(false)
 const loadError = ref('')
+const listKey = ref(0)
 let loadVersion = 0
 let nextId = 0
 const presets: { value: NonNullable<ModelBlockRule['preset']>; label: string; status: number; message: string }[] = [
@@ -59,6 +60,7 @@ async function loadModels() {
 // k even for the same key. Keep that edit session (including its revision) intact.
 watch([() => props.open, () => props.k.keyId], ([open]) => {
   ++loadVersion // Ignore requests from a closed dialog or a different key.
+  listKey.value += 1
   models.value = []
   loadError.value = ''
   loading.value = false
@@ -125,7 +127,7 @@ async function save() {
         <div class="rule-body">
           <fieldset :disabled="saving || loading" :aria-busy="loading">
             <legend>拦截模型（可多选）<span class="required">*</span></legend>
-            <CheckList :model-value="group.models" :options="options(group)" max-height="220px"
+            <CheckList :key="`${group.id}-${listKey}`" :model-value="group.models" :options="options(group)" max-height="220px"
               empty-text="没有可选模型；搜索仅筛选列表，不创建模型" @update:model-value="select(group, $event)" />
             <p class="hint">从列表勾选模型；精确匹配请求名或有效模型（含其别名），不做子串匹配。</p>
           </fieldset>
@@ -205,5 +207,18 @@ summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; b
 .rule.disabled {
   border-color: color-mix(in srgb, var(--orange) 48%, var(--border));
   background: color-mix(in srgb, var(--orange) 8%, var(--surface));
+}
+.rule :deep(.cl) { border-color: color-mix(in srgb, var(--accent-line) 52%, var(--rome-glass-border)); background: color-mix(in srgb, var(--rome-glass) 78%, var(--surface-sunken)); }
+.rule :deep(.bar) { flex-wrap: wrap; background: color-mix(in srgb, var(--rome-glass) 82%, var(--surface-sunken)); }
+.rule :deep(.count) { color: var(--text); background: color-mix(in srgb, var(--accent) 18%, var(--rome-glass)); border: 1px solid color-mix(in srgb, var(--accent-line) 56%, var(--rome-glass-border)); font-weight: 650; }
+.rule :deep(.bar button) { color: var(--text-2); background: color-mix(in srgb, var(--rome-glass-highlight) 36%, transparent); }
+.rule :deep(.bar button:hover) { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--rome-glass)); }
+.rule :deep(.item) { border: 1px solid transparent; }
+.rule :deep(.item:hover:not(:disabled)) { border-color: color-mix(in srgb, var(--accent-line) 36%, transparent); background: color-mix(in srgb, var(--accent-soft) 72%, var(--rome-glass)); }
+.rule :deep(.item:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+@media (max-width: 560px) {
+  .rule header { align-items: flex-start; }
+  .rule :deep(.bar button) { flex: 1 1 auto; }
+  .add-row { align-items: stretch; flex-direction: column; }
 }
 </style>

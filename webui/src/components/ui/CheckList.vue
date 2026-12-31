@@ -45,7 +45,7 @@ function invertVisible(): void {
     <div class="bar">
       <div v-if="searchable" class="ctl search">
         <Search />
-        <input v-model="q" placeholder="搜索" />
+        <input v-model="q" placeholder="搜索" aria-label="搜索选项" />
       </div>
       <span class="count num">{{ modelValue.length }}/{{ options.length }}</span>
       <button type="button" @click="selectVisible(true)">全选</button>
@@ -61,6 +61,8 @@ function invertVisible(): void {
         class="item"
         :class="{ on: selected.has(o.value) }"
         :disabled="o.disabled"
+        :aria-pressed="selected.has(o.value)"
+        :title="o.hint ? `${o.label || o.value} · ${o.hint}` : (o.label || o.value)"
         @click="toggle(o.value)"
       >
         <span class="box"><Check v-if="selected.has(o.value)" /></span>
@@ -143,6 +145,12 @@ function invertVisible(): void {
 .bar button:active {
   transform: scale(0.94);
 }
+.bar button:focus-visible,
+.item:focus-visible,
+.search input:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+}
 .list {
   overflow-y: auto;
   padding: 7px;
@@ -208,6 +216,9 @@ function invertVisible(): void {
 .hint {
   font-size: 11px;
   color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .none {
   padding: 22px 16px;

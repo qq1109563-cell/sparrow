@@ -23,6 +23,13 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ toggle: []; open: [] }>()
 
+function onKeydown(e: KeyboardEvent): void {
+  if ((e.target as HTMLElement).closest('input, button, a, [role="switch"]')) return
+  if (e.key !== 'Enter' && e.key !== ' ') return
+  e.preventDefault()
+  emit('open')
+}
+
 const groups = computed(() => groupSources(props.model))
 const live = computed(() => groups.value.filter((g) => g.items.some(sourceReady)).length)
 const total = computed(() => groups.value.length)
@@ -83,15 +90,16 @@ const usageTitle = computed(() => {
     :class="{ selected, checked, off: status.tone === 'neutral' }"
     role="button"
     tabindex="0"
+    :aria-label="`打开模型 ${model.modelId} 详情`"
     @click="emit('open')"
-    @keydown.enter.prevent="emit('open')"
+    @keydown="onKeydown"
   >
     <span class="c-check" @click.stop>
       <input type="checkbox" :checked="checked" :disabled="!selectable" :aria-label="`选择 ${model.modelId}`" @change="emit('toggle')" />
     </span>
     <span class="c-model">
       <span class="name-line">
-        <span class="id mono truncate">{{ model.modelId }}</span>
+        <span class="id mono truncate" :title="model.modelId">{{ model.modelId }}</span>
         <span v-if="compression" class="tag comp" title="当前压缩模型：用于内部上下文压缩"><Minimize2 />压缩</span>
         <EyeOff v-if="model.visible === false" class="hid" aria-label="已对下游隐藏" />
       </span>
@@ -210,6 +218,10 @@ const usageTitle = computed(() => {
 .id {
   font-weight: 600;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
 }
 .off .id {
   color: var(--text-2);

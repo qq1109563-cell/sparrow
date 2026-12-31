@@ -16,7 +16,7 @@ defineProps<{ items: ProbeItem[] }>()
           <span v-else>连接失败</span>
         </p>
         <p v-if="r.ok && r.traffic.totalBytes" class="sub">测试流量 {{ bytes(r.traffic.totalBytes) }}</p>
-        <p v-if="!r.ok && r.error" class="sub err">{{ r.error.message === 'Proxy probe failed' ? '代理连接测试失败，请核对地址、密码和网络。' : r.error.message }}</p>
+        <p v-if="!r.ok && r.error" class="sub err" role="alert">{{ r.error.message === 'Proxy probe failed' ? '代理连接测试失败，请核对地址、密码和网络。' : r.error.message }}</p>
       </div>
     </li>
   </ul>
@@ -42,12 +42,12 @@ li {
 li.ok {
   border: 1px solid color-mix(in srgb, var(--green) 18%, var(--hairline));
   background: linear-gradient(135deg, color-mix(in srgb, var(--green) 12%, var(--glass-bg)), color-mix(in srgb, var(--green) 5%, transparent));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent), 0 5px 16px -14px var(--green);
 }
 li.fail {
   border: 1px solid color-mix(in srgb, var(--red) 18%, var(--hairline));
   background: linear-gradient(135deg, color-mix(in srgb, var(--red) 12%, var(--glass-bg)), color-mix(in srgb, var(--red) 5%, transparent));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent), 0 5px 16px -14px var(--red);
 }
 .ic {
   width: 15px;
@@ -81,7 +81,7 @@ li.fail {
   gap: 5px;
   min-height: 22px;
   padding: 0 8px;
-  border: 0.5px solid color-mix(in srgb, var(--blue) 22%, var(--hairline));
+  border: 0.5px solid color-mix(in srgb, var(--blue) 34%, var(--hairline));
   border-radius: 999px;
   color: var(--text-2);
   background: color-mix(in srgb, var(--blue) 8%, transparent);

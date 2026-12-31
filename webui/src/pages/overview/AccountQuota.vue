@@ -112,6 +112,7 @@ const rows = computed(() => {
   overflow-y: auto;
   overflow-x: hidden;
   margin: 0 -8px;
+  scrollbar-width: thin;
 }
 .item {
   display: flex;
@@ -124,6 +125,9 @@ const rows = computed(() => {
   box-shadow: 0 5px 14px -12px rgb(104 42 92 / 40%);
   text-align: left;
   transition: background .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 var(--glass-specular), 0 5px 14px -12px rgb(104 42 92 / 40%);
+  backdrop-filter: blur(var(--glass-blur, 12px));
 }
 .item + .item {
   border-top: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
@@ -133,6 +137,11 @@ const rows = computed(() => {
   border-color: color-mix(in srgb, var(--pink) 40%, var(--border));
   box-shadow: 0 10px 22px -16px rgb(180 63 120 / 42%);
   transform: translateY(-1px);
+}
+.item:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 .head {
   display: flex;
@@ -180,18 +189,20 @@ const rows = computed(() => {
   padding: 0 6px;
   border-radius: 999px;
   font-size: 11px;
+  font-weight: 650;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
 }
 .tag.red {
   color: var(--text-red);
-  background: color-mix(in srgb, var(--red) 12%, transparent);
+  background: color-mix(in srgb, var(--red) 20%, var(--surface-raised));
 }
 .tag.orange {
   color: var(--text-orange);
-  background: color-mix(in srgb, var(--orange) 12%, transparent);
+  background: color-mix(in srgb, var(--orange) 20%, var(--surface-raised));
 }
 .tag.neutral {
   color: var(--text-3);
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--fill-2) 86%, var(--surface-raised));
 }
 /* One grid per account, so its bars line up whatever the widths of their texts. */
 .quota {
@@ -216,9 +227,10 @@ const rows = computed(() => {
   white-space: nowrap;
 }
 .qbar {
-  height: 6px;
+  height: 7px;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--purple) 18%, var(--track));
+  background: color-mix(in srgb, var(--purple) 30%, var(--track));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-strong) 38%, transparent);
   overflow: hidden;
 }
 .qbar span {
@@ -268,5 +280,19 @@ const rows = computed(() => {
   padding: 40px 0;
   text-align: center;
   color: var(--text-3);
+}
+@media (max-width: 767px) {
+  .list { overflow-x: auto; padding-bottom: 4px; }
+  .item { min-width: 340px; }
+  .list::after {
+    content: '左右滑动查看更多';
+    align-self: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: var(--text-3);
+    background: color-mix(in srgb, var(--surface-raised) 86%, transparent);
+    font-size: 11px;
+    pointer-events: none;
+  }
 }
 </style>

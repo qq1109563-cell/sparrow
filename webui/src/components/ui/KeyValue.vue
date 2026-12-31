@@ -57,17 +57,33 @@ dd {
   font-size: 12.5px;
   line-height: 1.4;
   text-align: right;
+  overflow-wrap: anywhere;
   word-break: break-word;
   color: var(--text);
 }
 dd.mono {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   letter-spacing: -0.015em;
 }
 @media (max-width: 640px) {
   .kv {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  dd {
+    text-align: left;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .kv {
+    background: var(--surface-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 </style>

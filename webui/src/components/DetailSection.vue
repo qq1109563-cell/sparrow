@@ -24,6 +24,7 @@ defineProps<{ title: string; note?: string }>()
   box-shadow: var(--glass-specular), var(--shadow-sm);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
+  min-width: 0;
 }
 header {
   display: flex;
@@ -48,6 +49,16 @@ header {
   display: flex;
   gap: 6px;
   align-items: center;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ds {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+:root[data-theme='dark'] .ds {
+  border-color: color-mix(in srgb, var(--glass-border) 82%, var(--accent-line));
 }
 @media (prefers-reduced-motion: no-preference) {
   .ds {

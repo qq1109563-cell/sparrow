@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Fingerprint, Gift } from '@lucide/vue'
 import { api, type Schemas } from '@/api/client'
 import { confirmAction } from '@/stores/dialogs'
@@ -26,12 +26,20 @@ const view = ref<View | null>(null)
 const error = ref('')
 const checking = ref(false)
 const savingAuto = ref(false)
+let epoch = 0
+
+onBeforeUnmount(() => { epoch++ })
 
 async function load(): Promise<void> {
+  const current = ++epoch
+  const id = props.accountId
   try {
-    view.value = (await api.get<View>(accountPath(props.accountId, '/qoder'))).data
+    const next = (await api.get<View>(accountPath(id, '/qoder'))).data
+    if (current !== epoch || id !== props.accountId) return
+    view.value = next
     error.value = ''
   } catch (err) {
+    if (current !== epoch || id !== props.accountId) return
     error.value = errorTitle(err)
   }
 }
@@ -112,9 +120,13 @@ const proxyText = computed(() => {
 
 
 async function doCheckin(): Promise<void> {
+  if (checking.value) return
+  const id = props.accountId
+  const current = epoch
   checking.value = true
   try {
-    const r = (await api.post<Checkin>(accountPath(props.accountId, '/qoder/actions/checkin'))).data
+    const r = (await api.post<Checkin>(accountPath(id, '/qoder/actions/checkin'))).data
+    if (current !== epoch || id !== props.accountId) return
     const good = r.status === 'claimed' || r.status === 'already_done'
     const why = r.errorKind ? ERROR_KIND[r.errorKind] || '原因未知' : undefined
     toast(CHECKIN[r.status] || r.status, good ? 'success' : 'warning', r.credit ? `获得 ${amount(r.credit)} 积分` : why, 7000)
@@ -127,6 +139,7 @@ async function doCheckin(): Promise<void> {
 }
 
 async function setAuto(on: boolean): Promise<void> {
+  if (savingAuto.value) return
   if (on) {
     const ok = await confirmAction({
       title: '开启每日自动签到？',
@@ -186,6 +199,13 @@ async function setAuto(on: boolean): Promise<void> {
 <style scoped>
 .small {
   font-size: 11.5px;
+}
+.mono {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.small, :deep(.kv-value) {
+  overflow-wrap: anywhere;
 }
 :deep(.sb) {
   background: var(--glass-bg);

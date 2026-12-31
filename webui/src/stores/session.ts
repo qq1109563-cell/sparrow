@@ -10,14 +10,19 @@ export const session = reactive({
   summary: null as SessionSummary | null,
 })
 
+let requestSeq = 0
+
 export async function loadSession(): Promise<boolean> {
+  const seq = ++requestSeq
   try {
     const res = await api.get<SessionSummary>('/auth/session')
+    if (seq !== requestSeq) return session.status === 'authenticated'
     session.summary = res.data
     session.status = 'authenticated'
     connectEvents()
     return true
   } catch (err) {
+    if (seq !== requestSeq) return session.status === 'authenticated'
     session.summary = null
     session.status = 'anonymous'
     if (!(err instanceof ApiError) || !err.isAuth) throw err
@@ -35,13 +40,14 @@ export async function logout(): Promise<void> {
 }
 
 export function markSignedOut(): void {
+  requestSeq += 1
   disconnectEvents()
   session.summary = null
   session.status = 'anonymous'
 }
 
 export function deviceSummary(): string {
-  const ua = navigator.userAgent
+  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent
   const os = /iPhone|iPad/.test(ua)
     ? 'iOS'
     : /Android/.test(ua)

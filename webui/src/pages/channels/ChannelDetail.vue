@@ -311,13 +311,17 @@ async function remove(): Promise<void> {
           <ProviderIcon :provider="provider" :size="40" :state="!c.enabled ? 'disabled' : status.tone === 'red' ? 'error' : 'idle'" />
           <div class="titles">
             <p class="name">{{ c.name }}</p>
-            <p class="state">
+            <p class="state" role="status" aria-live="polite">
               <StatusDot :tone="dotTone(status.tone)" />
               <span :class="`t-${status.tone}`">{{ status.text }}</span>
               <span class="faint">·</span>
               <ProtocolTag :protocol="c.protocol" />
               <span class="faint">· {{ c.modelCount }} 个模型</span>
             </p>
+          </div>
+          <div class="hero-actions" aria-label="渠道快捷操作">
+            <Btn icon size="sm" variant="ghost" title="编辑连接" aria-label="编辑连接" @click="editOpen = true"><Pencil /></Btn>
+            <Btn v-if="c.providerUsage.supported" icon size="sm" variant="ghost" :loading="busy === 'usage'" title="刷新额度" aria-label="刷新额度" @click="refreshUsage"><RefreshCw /></Btn>
           </div>
         </div>
       </section>
@@ -511,6 +515,13 @@ async function remove(): Promise<void> {
   gap: 12px;
   min-width: 0;
 }
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
 .titles {
   flex: 1;
   min-width: 0;
@@ -519,6 +530,7 @@ async function remove(): Promise<void> {
   font-size: 17px;
   font-weight: 650;
   word-break: break-word;
+  overflow-wrap: anywhere;
   color: var(--text);
 }
 .state {
@@ -548,6 +560,17 @@ async function remove(): Promise<void> {
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--fill-3) 82%, transparent);
   box-shadow: inset 0 0 0 0.5px var(--hairline), inset 0 1px 0 color-mix(in srgb, white 45%, transparent);
+}
+.d :deep(.kv .item) {
+  min-width: 0;
+}
+.d :deep(.kv dd) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.d :deep(.kv dd.mono) {
+  font-variant-numeric: tabular-nums;
 }
 .inline-link:hover {
   color: var(--accent);
@@ -629,5 +652,19 @@ async function remove(): Promise<void> {
 }
 .spin {
   animation: spin 0.9s linear infinite;
+}
+@media (max-width: 560px) {
+  .hero {
+    padding: 14px;
+  }
+  .top {
+    align-items: flex-start;
+  }
+  .hero-actions {
+    margin-top: -2px;
+  }
+  .state {
+    row-gap: 4px;
+  }
 }
 </style>

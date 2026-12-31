@@ -167,14 +167,23 @@ const emptyText = computed(() =>
         <Btn size="sm" variant="primary" :loading="refresher.running.value" @click="refresh"><RefreshCw /> 立即刷新</Btn>
       </template>
       <div class="bar">
-        <Segmented v-model="view" :options="VIEWS" />
-        <Select v-model="provider" :options="providerOptions" width="140px" />
+        <div class="view-filter">
+          <span class="filter-label">事件范围</span>
+          <Segmented v-model="view" :options="VIEWS" />
+        </div>
+        <label class="provider-filter">
+          <span class="filter-label">服务</span>
+          <Select v-model="provider" :options="providerOptions" width="140px" />
+        </label>
       </div>
       <OpProgress v-if="refresher.op.value && refresher.running.value" :op="refresher.op.value" title="正在读取官方状态页" :steps="{ STATUS_PROVIDER_REFRESHED: '读取服务状态' }" class="gap" />
 
-      <p v-if="listError" class="err"><TriangleAlert /> {{ listError }} <Btn size="sm" @click="loadList()">重试</Btn></p>
+      <p v-if="listError" class="err" role="alert"><TriangleAlert /> <span><strong>事件加载失败</strong>{{ listError }}</span> <Btn size="sm" @click="loadList()">重试</Btn></p>
       <div v-else-if="listLoading && !items.length" class="sk"><Skeleton v-for="i in 3" :key="i" h="56px" /></div>
-      <Empty v-else-if="!items.length" :title="emptyText.title" :detail="emptyText.detail" />
+      <div v-else-if="!items.length" class="empty-wrap" role="status">
+        <Empty :title="emptyText.title" :detail="emptyText.detail" />
+        <p class="empty-scope">当前筛选：{{ VIEWS.find((x) => x.value === view)?.label }} · {{ provider ? providerLabel(provider) : '全部服务' }}</p>
+      </div>
       <template v-else>
         <ul class="list" :class="{ dim: listLoading }">
           <li v-for="i in items" :key="i.provider + i.id" class="inc">
@@ -215,6 +224,7 @@ const emptyText = computed(() =>
   border: 0.5px solid var(--hairline);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent);
 }
 .target {
   height: 30px;
@@ -231,6 +241,11 @@ const emptyText = computed(() =>
   background: var(--rome-primary-solid);
   box-shadow: none;
 }
+.target:focus-visible,
+.ext:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 .bar {
   display: flex;
@@ -243,6 +258,25 @@ const emptyText = computed(() =>
   border: 0.5px solid var(--hairline);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface-raised) 60%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent);
+}
+.view-filter,
+.provider-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.provider-filter {
+  padding: 2px 2px 2px 10px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface) 56%, transparent);
+}
+.filter-label {
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 .gap {
   margin-bottom: 10px;
@@ -281,6 +315,14 @@ const emptyText = computed(() =>
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), border-color 0.18s;
+}
+.inc::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  content: '';
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent);
 }
 .inc:hover {
   transform: translateY(-1px);
@@ -383,6 +425,23 @@ const emptyText = computed(() =>
   font-size: 12.5px;
   color: var(--text-2);
 }
+.err span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.err strong {
+  color: var(--text);
+}
+.empty-wrap {
+  padding: 4px 0 8px;
+  text-align: center;
+}
+.empty-scope {
+  margin: -8px 0 0;
+  color: var(--text-3);
+  font-size: 11px;
+}
 .err svg {
   width: 15px;
   height: 15px;
@@ -394,6 +453,19 @@ const emptyText = computed(() =>
   gap: 8px;
 }
 @container (max-width: 640px) {
+  .bar {
+    align-items: stretch;
+  }
+  .view-filter,
+  .provider-filter {
+    justify-content: space-between;
+  }
+  .view-filter {
+    flex-wrap: wrap;
+  }
+  .provider-filter {
+    padding-left: 8px;
+  }
   .list {
     padding-left: 0;
   }
@@ -411,6 +483,19 @@ const emptyText = computed(() =>
   .acts {
     width: 100%;
     justify-content: flex-end;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .targets,
+  .bar,
+  .provider-filter,
+  .inc {
+    background: var(--surface-raised);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .inc::after {
+    display: none;
   }
 }
 </style>

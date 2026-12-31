@@ -372,7 +372,7 @@ function showLogs(): void {
         <p v-else-if="!accounts.length" class="faint small">此来源暂时没有符合条件的账户。</p>
         <ul v-else class="accs">
           <li v-for="a in accounts" :key="a.id">
-            <button type="button" class="ck" :class="{ on: picked.includes(a.id) }" :aria-pressed="picked.includes(a.id)" @click="togglePick(a.id)">
+            <button type="button" class="ck" :class="{ on: picked.includes(a.id) }" :aria-pressed="picked.includes(a.id)" :aria-label="`选择账户 ${a.name}`" @click="togglePick(a.id)">
               <Check v-if="picked.includes(a.id)" />
             </button>
             <button type="button" class="an truncate" :title="a.id" @click="openAccount(a.id, a.name)">{{ a.name }}</button>

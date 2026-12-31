@@ -465,6 +465,10 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   position: relative;
   overflow: hidden;
 }
+.mode:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 .mode::after {
   content: '';
   position: absolute;
@@ -482,10 +486,6 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   border-color: var(--border-strong);
   transform: translateY(-2px);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent), 0 18px 36px color-mix(in srgb, #000 9%, transparent);
-}
-.mode:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
 }
 .mode.on {
   border-color: transparent;
@@ -630,7 +630,11 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   font-size: 14px;
   font-weight: 650;
   text-align: left;
-  word-break: break-all;
+  min-width: 0;
+  max-width: min(100%, 46ch);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mname:hover {
   color: var(--accent);
@@ -682,6 +686,18 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   }
   .mscroll {
     max-height: 220px;
+  }
+  .mname {
+    max-width: 100%;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .mode,
+  .mlist,
+  .medit,
+  .glass-card {
+    background: var(--surface-raised);
+    backdrop-filter: none;
   }
 }
 </style>

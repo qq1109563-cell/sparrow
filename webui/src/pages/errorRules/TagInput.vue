@@ -10,6 +10,7 @@ const props = withDefaults(defineProps<{ modelValue: string[]; placeholder?: str
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
 
 const draft = ref('')
+const duplicateNotice = ref('')
 
 function commit(): void {
   const parts = draft.value
@@ -18,8 +19,15 @@ function commit(): void {
     .filter(Boolean)
   if (!parts.length) return
   const next = props.single ? [parts[parts.length - 1]] : [...props.modelValue]
-  if (!props.single) for (const p of parts) if (!next.includes(p)) next.push(p)
+  let skipped = 0
+  if (!props.single) {
+    for (const p of parts) {
+      if (next.includes(p)) skipped += 1
+      else next.push(p)
+    }
+  }
   emit('update:modelValue', next)
+  duplicateNotice.value = skipped ? `已跳过 ${skipped} 个重复标签` : ''
   draft.value = ''
 }
 
@@ -43,7 +51,7 @@ function onKey(e: KeyboardEvent): void {
   <label class="tags" :class="{ mono }">
     <span v-for="(v, i) in modelValue" :key="v" class="tag">
       <span class="tag-text">{{ v }}</span>
-      <button type="button" :aria-label="`移除 ${v}`" @click.prevent="remove(i)"><X /></button>
+      <button type="button" :aria-label="`删除标签 ${v}`" title="删除标签" @click.prevent="remove(i)"><X aria-hidden="true" /></button>
     </span>
     <input
       v-model="draft"
@@ -52,6 +60,7 @@ function onKey(e: KeyboardEvent): void {
       @keydown="onKey"
       @blur="commit"
     />
+    <span v-if="duplicateNotice" class="duplicate" role="status" aria-live="polite">{{ duplicateNotice }}</span>
   </label>
 </template>
 
@@ -125,4 +134,18 @@ input {
 .tags:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent), inset 0 1px 0 color-mix(in srgb, white 45%, transparent); }
 .tag { border: 0.5px solid color-mix(in srgb, var(--accent) 28%, transparent); background: color-mix(in srgb, var(--accent) 11%, var(--fill-2)); color: var(--text); }
 .tag button:hover { background: color-mix(in srgb, var(--accent) 16%, var(--fill)); color: var(--accent); }
+.duplicate {
+  flex-basis: 100%;
+  padding: 1px 3px 2px;
+  font-size: 11px;
+  color: var(--orange, var(--text-3));
+}
+.tag button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+:root[data-theme='dark'] .tags {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--hairline));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--surface-solid, var(--surface))), var(--surface-solid, var(--surface)));
+}
 </style>

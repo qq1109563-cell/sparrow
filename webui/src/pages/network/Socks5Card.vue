@@ -127,6 +127,7 @@ async function toggle(v: boolean): Promise<void> {
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--accent-soft) 28%, var(--surface-raised));
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent);
+  min-width: 0;
 }
 .lab {
   font-size: 12px;
@@ -139,6 +140,7 @@ async function toggle(v: boolean): Promise<void> {
   background: color-mix(in srgb, var(--surface) 72%, var(--accent-soft));
   box-shadow: inset 0 0 0 0.5px var(--glass-border);
   overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .pv {
   margin-top: 6px;
@@ -162,5 +164,22 @@ async function toggle(v: boolean): Promise<void> {
 }
 .acts :deep(button) {
   min-height: 36px;
+}
+@media (max-width: 640px) {
+  .cur {
+    align-items: flex-start;
+  }
+  .lab {
+    flex-basis: 100%;
+  }
+  .url {
+    max-width: 100%;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .cur,
+  .url {
+    background: var(--surface-solid);
+  }
 }
 </style>

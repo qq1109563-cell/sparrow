@@ -61,7 +61,7 @@ defineExpose({ reload: () => load(1) })
       <Btn size="sm" variant="ghost" :loading="loading" @click="load()"><RefreshCw /> 刷新</Btn>
       <Btn size="sm" variant="danger" :disabled="!total" :loading="clearing" @click="clear"><Trash2 /> 清空</Btn>
     </template>
-    <p v-if="error" class="err"><TriangleAlert /> {{ error }}</p>
+    <p v-if="error" class="err" role="alert"><TriangleAlert /> <span>{{ error }}</span></p>
     <div v-else-if="loading && !items.length" class="sk"><Skeleton v-for="i in 3" :key="i" h="30px" /></div>
     <Empty v-else-if="!items.length" title="缓存为空" detail="有请求访问上游后，解析结果会出现在这里。" />
     <template v-else>
@@ -94,6 +94,7 @@ defineExpose({ reload: () => load(1) })
   font-size: 12.5px;
   border-bottom: 0.5px solid var(--hairline);
   border-radius: 12px;
+  min-width: 0;
 }
 .tr:not(.th):hover {
   background: color-mix(in srgb, var(--accent) 8%, var(--surface-raised));
@@ -102,6 +103,7 @@ defineExpose({ reload: () => load(1) })
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 .cache-dot {
   width: 6px;
@@ -121,6 +123,7 @@ defineExpose({ reload: () => load(1) })
   font-size: 12px;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
 }
 .status-pill {
   width: fit-content;
@@ -128,10 +131,12 @@ defineExpose({ reload: () => load(1) })
   border-radius: 99px;
   background: color-mix(in srgb, var(--accent-soft) 52%, var(--surface));
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 16%, transparent);
+  white-space: nowrap;
 }
 .ips {
   font-size: 11.5px;
   color: var(--text-2);
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 .err {
@@ -140,6 +145,8 @@ defineExpose({ reload: () => load(1) })
   gap: 6px;
   font-size: 12.5px;
   color: var(--text-2);
+  flex-wrap: wrap;
+  line-height: 1.45;
 }
 .err svg {
   width: 14px;
@@ -166,6 +173,12 @@ defineExpose({ reload: () => load(1) })
   .ips {
     grid-column: 1 / -1;
     grid-row: 2;
+    padding-top: 2px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .status-pill {
+    background: var(--surface-solid);
   }
 }
 </style>

@@ -35,6 +35,10 @@ function rec(v: unknown): Rec {
   return v && typeof v === 'object' ? (v as Rec) : {}
 }
 
+function countValue(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0
+}
+
 const WB_TYPE: Record<string, string> = { personal: '个人', pro: '个人 Pro', ultimate: '企业版', exclusive: '专享版', premise: '私有部署' }
 const ZHIPU_ENTITLEMENT: Record<string, string> = { available: '可用', unknown: '未知', unassigned: '未分配席位', expired: '已过期', unavailable: '无有效套餐' }
 const CLAUDE_SUB: Record<string, string> = { active: '有效', trialing: '试用中', past_due: '已逾期', canceled: '已取消', cancelled: '已取消', unpaid: '未付款' }
@@ -72,7 +76,9 @@ export function planFacts(
   const out: Fact[] = []
   const p = plan || {}
   const d = opts.detail
-  const enabled = a.modelCount - a.disabledModelCount
+  const modelCount = countValue(a.modelCount)
+  const disabledModelCount = Math.min(modelCount, countValue(a.disabledModelCount))
+  const enabled = modelCount - disabledModelCount
   switch (a.provider) {
     case 'openai': {
       if (p.workspaceLabel || (d && d.workspaceName)) out.push({ label: '工作区', value: p.workspaceLabel || d?.workspaceName || '' })
@@ -108,12 +114,13 @@ export function planFacts(
       if (p.access?.grokCode !== undefined && p.access?.grokCode !== null) out.push({ label: 'Grok Code', value: p.access.grokCode ? '可用' : '不可用', tone: p.access.grokCode ? 'green' : 'orange' })
       break
     case 'cursor':
-      out.push({ label: '模型', value: `${d ? `${enabled} 已启用` : a.modelCount}${p.variantCount ? ` · 变体 ${p.variantCount}` : ''}` })
+      out.push({ label: '模型', value: `${d ? `${enabled} 已启用` : modelCount}${countValue(p.variantCount) ? ` · 变体 ${countValue(p.variantCount)}` : ''}` })
       if (d?.workspaceName) out.push({ label: '姓名', value: d.workspaceName })
       break
     case 'antigravity': {
-      const text = p.textModelCount ?? a.modelCount
-      out.push({ label: '模型', value: `文本 ${text}${p.imageModelCount ? ` · 出图 ${p.imageModelCount}` : ''}` })
+      const text = countValue(p.textModelCount ?? modelCount)
+      const image = countValue(p.imageModelCount)
+      out.push({ label: '模型', value: `文本 ${text}${image ? ` · 出图 ${image}` : ''}` })
       const credits = sectionItem(sections, 'antigravityCredits', '积分')
       if (credits) {
         const r = num(credits.remaining)
@@ -133,20 +140,21 @@ export function planFacts(
       if (d && (p.organizationId || p.projectId)) out.push({ label: '组织 / 项目', value: `${p.organizationId || '—'} / ${p.projectId || '—'}`, mono: true })
       if (d) {
         const g = p.globalDisabledModelCount ?? 0
-        out.push({ label: '模型目录', value: `${a.modelCount} 个 · 启用 ${Math.max(0, a.modelCount - a.disabledModelCount - g)} · 禁用 ${a.disabledModelCount + g}（全局 ${g} · 账号 ${a.disabledModelCount}）` })
+        const globalDisabled = Math.min(modelCount - disabledModelCount, countValue(g))
+        out.push({ label: '模型目录', value: `${modelCount} 个 · 启用 ${Math.max(0, modelCount - disabledModelCount - globalDisabled)} · 禁用 ${disabledModelCount + globalDisabled}（全局 ${globalDisabled} · 账号 ${disabledModelCount}）` })
       }
       break
     }
     case 'workbuddy':
       if (p.region) out.push({ label: '区域', value: p.region === 'cn' ? '中国区' : '国际区' })
-      out.push({ label: '模型', value: d ? `${enabled} 可用 · 禁用 ${a.disabledModelCount}` : `${a.modelCount}` })
+      out.push({ label: '模型', value: d ? `${enabled} 可用 · 禁用 ${disabledModelCount}` : `${modelCount}` })
       if (d && p.accountType) out.push({ label: '官方账户类型', value: p.accountType, mono: true })
       break
     case 'qoder': {
       if (p.region) out.push({ label: '路线', value: p.region === 'cn' ? 'Qoder 中国 · qoder.cn' : 'Qoder 国际 · qoder.com' })
       if (p.authMethod) out.push({ label: '接入', value: (p.authMethod === 'pat' ? 'PAT' : '设备授权') + (p.deviceChat ? ' · 设备 Token 对话' : '') })
       const pl = qoderPlanItem(sections)
-      if (pl?.resetsAt && !pl.resetsAt.startsWith('9999')) out.push({ label: '套餐到期', value: dateTime(pl.resetsAt) })
+      if (typeof pl?.resetsAt === 'string' && pl.resetsAt && !pl.resetsAt.startsWith('9999')) out.push({ label: '套餐到期', value: dateTime(pl.resetsAt) })
       if (d && pick(rec(d.qoder), 'autoCheckin') === true) out.push({ label: '自动签到', value: '已开', tone: 'green' })
       break
     }
@@ -188,9 +196,9 @@ export function accountPauseSummary(a: AccountSummary, now: number): PauseLines 
 
 /** Usage sections; the detail falls back to the legacy windows when no section is cached. */
 export function allSections(sections: UsageSection[] | null | undefined, windows?: AccountDetail['usageWindows']): UsageSection[] {
-  if (sections?.length) return sections
+  if (Array.isArray(sections) && sections.length) return sections.filter((section) => section && Array.isArray(section.items))
   const items: UsageItem[] = (windows || [])
-    .filter((w) => num(w.usedPercent) !== null)
+    .filter((w) => w && typeof w.name === 'string' && num(w.usedPercent) !== null)
     .map((w) => ({ label: ({ fiveHour: '5 小时', sevenDay: '7 天', thirtyDay: '30 天' } as Record<string, string>)[w.name] || w.name, usedPercent: w.usedPercent, resetsAt: w.resetsAt }))
   return items.length ? [{ id: 'windows', title: '用量窗口', items }] : []
 }

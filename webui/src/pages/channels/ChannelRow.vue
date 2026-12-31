@@ -25,11 +25,17 @@ const props = defineProps<{
   draggable?: boolean
   busy?: boolean
 }>()
-const emit = defineEmits<{ open: []; dragstart: [e: PointerEvent]; toggle: [on: boolean] }>()
+const emit = defineEmits<{ open: []; dragstart: [e: PointerEvent]; toggle: [on: boolean]; reorder: [delta: -1 | 1] }>()
 
 const status = computed(() => channelStatus(props.channel))
 const usage = computed(() => toUsage(props.channel.monthStats))
 const provider = computed(() => channelProvider(props.channel.id, props.channel.providerId))
+function onKeydown(event: KeyboardEvent): void {
+  if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+  event.preventDefault()
+  event.stopPropagation()
+  emit('reorder', event.key === 'ArrowUp' ? -1 : 1)
+}
 const cacheShare = computed(() => {
   const u = usage.value
   const r = u ? u.cacheReadRatio ?? (u.prompt ? u.cacheRead / u.prompt : null) : null
@@ -39,7 +45,7 @@ const cacheShare = computed(() => {
 </script>
 
 <template>
-  <div class="crow" :class="{ selected, off: !channel.enabled, dragging }" role="button" tabindex="0" :data-drag-id="channel.id" @click="emit('open')" @keydown.enter="emit('open')" @keydown.space.prevent="emit('open')">
+  <div class="crow" :class="{ selected, off: !channel.enabled, dragging }" role="button" tabindex="0" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" :data-drag-id="channel.id" @click="emit('open')" @keydown.enter="emit('open')" @keydown.space.prevent="emit('open')" @keydown="onKeydown">
     <button
       type="button"
       class="grip"

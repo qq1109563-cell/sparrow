@@ -24,6 +24,7 @@ defineProps<{ title: string; hint?: string }>()
   margin-top: -0.5px;
   border-top: 0.5px solid var(--hairline);
   transition: background 0.18s var(--ease-out);
+  min-width: 0;
 }
 .sr:hover {
   background: color-mix(in srgb, var(--accent-soft) 48%, var(--glass-bg));
@@ -44,5 +45,13 @@ defineProps<{ title: string; hint?: string }>()
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sr:hover {
+    background: var(--fill-2);
+  }
+}
+:root[data-theme='dark'] .sr-hint {
+  color: color-mix(in srgb, var(--text-2) 92%, var(--text-3));
 }
 </style>

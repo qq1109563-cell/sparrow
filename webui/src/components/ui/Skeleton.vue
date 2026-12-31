@@ -3,7 +3,7 @@ defineProps<{ w?: string; h?: string; r?: string }>()
 </script>
 
 <template>
-  <span class="sk" :style="{ width: w || '100%', height: h || '12px', borderRadius: r || '6px' }" />
+  <span class="sk" aria-hidden="true" role="presentation" :style="{ width: w || '100%', height: h || '12px', borderRadius: r || '6px' }" />
 </template>
 
 <style scoped>
@@ -12,7 +12,7 @@ defineProps<{ w?: string; h?: string; r?: string }>()
   position: relative;
   display: block;
   overflow: hidden;
-  background: #f8e8ee;
+  background: color-mix(in srgb, var(--rome-empty) 78%, var(--fill-2));
   opacity: 0;
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 20%, transparent);
   animation:
@@ -23,14 +23,15 @@ defineProps<{ w?: string; h?: string; r?: string }>()
   position: absolute;
   inset: 0;
   content: '';
-  background: #fff6f9;
-  opacity: 0.52;
+  background: color-mix(in srgb, #fff 70%, var(--rome-empty));
+  opacity: 0.42;
 }
 :root[data-theme='dark'] .sk {
-  background: #3a2947;
+  background: color-mix(in srgb, #3a2947 82%, var(--fill-2));
 }
 :root[data-theme='dark'] .sk::before {
   background: #4c3659;
+  opacity: 0.3;
 }
 .sk::after {
   position: absolute;
@@ -65,6 +66,9 @@ defineProps<{ w?: string; h?: string; r?: string }>()
   }
   .sk {
     opacity: 0.85;
+  }
+  .sk::after {
+    display: none;
   }
 }
 </style>

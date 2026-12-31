@@ -145,6 +145,7 @@ async function syncSystem(): Promise<void> {
   border-radius: 16px;
   background: color-mix(in srgb, var(--accent-soft) 34%, var(--surface-raised));
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
+  min-width: 0;
 }
 .lab {
   display: inline-flex;
@@ -166,6 +167,7 @@ async function syncSystem(): Promise<void> {
   flex-wrap: wrap;
   gap: 4px;
   min-width: 0;
+  flex: 1 1 220px;
 }
 .chip {
   padding: 4px 9px;
@@ -174,11 +176,14 @@ async function syncSystem(): Promise<void> {
   background: color-mix(in srgb, var(--surface) 72%, var(--accent-soft));
   box-shadow: inset 0 0 0 0.5px var(--glass-border);
   overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .ttl {
   margin-left: auto;
   font-size: 11.5px;
   color: var(--text-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .acts {
   display: flex;
@@ -196,5 +201,20 @@ async function syncSystem(): Promise<void> {
 }
 .acts :deep(button) {
   min-height: 36px;
+}
+@media (max-width: 640px) {
+  .cur {
+    align-items: flex-start;
+  }
+  .ttl {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .cur,
+  .chip {
+    background: var(--surface-solid);
+  }
 }
 </style>

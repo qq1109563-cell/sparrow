@@ -14,11 +14,15 @@ const emit = defineEmits<{ close: []; saved: [channel: Channel] }>()
 
 const models = ref<ModelPair[]>([])
 const saving = ref(false)
+const pickerKey = ref(0)
 
 watch(
-  () => props.open,
-  (o) => {
-    if (o) models.value = props.channel.models.map((m) => ({ real: m.real, alias: m.alias }))
+  [() => props.open, () => props.channel.id],
+  ([o]) => {
+    if (o) {
+      models.value = props.channel.models.map((m) => ({ real: m.real, alias: m.alias }))
+      pickerKey.value++
+    }
   },
   { immediate: true },
 )
@@ -55,7 +59,7 @@ async function save(): Promise<void> {
         </div>
         <span class="count">{{ models.length }} 个</span>
       </div>
-      <ModelPicker v-model="models" :discover="discover" />
+      <ModelPicker :key="pickerKey" v-model="models" :reset-key="pickerKey" :discover="discover" />
       <p v-if="!models.length" class="err">至少保留一个模型</p>
       <p v-else-if="dupAlias" class="err">别名不能重复</p>
     </section>

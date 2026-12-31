@@ -50,6 +50,7 @@ const apiKey = ref('')
 const models = ref<ModelPair[]>([])
 const probes = ref<Record<string, ProbeState>>({})
 const probeKey = ref(0)
+const pickerKey = ref(0)
 const saving = ref(false)
 const serverErrors = ref<Record<string, string>>({})
 const touched = ref(false)
@@ -67,6 +68,7 @@ function reset(): void {
   models.value = []
   probes.value = {}
   probeKey.value++
+  pickerKey.value++
   serverErrors.value = {}
   touched.value = false
 }
@@ -106,6 +108,7 @@ const protocolDesc = computed(() => {
 const presetEndpoint = computed(() => preset.value?.protocols.find((p) => p.protocol === protocol.value)?.endpoint || '')
 
 function pickProvider(id: string): void {
+  pickerKey.value++
   providerId.value = id
   const p = catalog.value?.providers.find((x) => x.id === id)
   if (p) pickPreset(p.presets[0]?.id || '')
@@ -115,6 +118,7 @@ function pickProvider(id: string): void {
   }
 }
 function pickPreset(id: string): void {
+  pickerKey.value++
   presetId.value = id
   customUrl.value = false
   const supported = preset.value?.protocols.map((p) => p.protocol) || []
@@ -311,7 +315,7 @@ async function save(): Promise<void> {
         <section class="sec">
           <p class="st">模型 <span v-if="models.length" class="cnt">已选 {{ models.length }}</span></p>
           <p v-if="discoverable && !connectionReady" class="hint">填好地址和密钥后，可以从上游获取模型列表；也可以直接手动添加。</p>
-          <ModelPicker v-model="models" :discover="discoverable ? discover : null" :static-models="usePreset ? preset?.staticModels : []" />
+          <ModelPicker :key="pickerKey" v-model="models" :reset-key="pickerKey" :discover="discoverable ? discover : null" :static-models="usePreset ? preset?.staticModels : []" />
           <p v-if="touched && modelsError" class="c-red small">{{ modelsError }}</p>
         </section>
 

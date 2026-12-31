@@ -33,6 +33,7 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
         :src="src"
         alt=""
         class="rome-bob"
+        decoding="async"
         :style="{ animationDelay: `${-idx * 1.1}s` }"
       />
     </div>
@@ -51,8 +52,26 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
   padding: 16px 28px 0;
   overflow: hidden;
   border-radius: 26px;
+  isolation: isolate;
+}
+.rome-banner::before,
+.rome-banner::after {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  content: '';
+  inset: 0;
+}
+.rome-banner::before {
+  background: linear-gradient(112deg, color-mix(in srgb, var(--rome-primary-solid) 15%, transparent), transparent 48%, color-mix(in srgb, #fff 10%, transparent));
+}
+.rome-banner::after {
+  background: linear-gradient(90deg, transparent 48%, color-mix(in srgb, var(--rome-glass-highlight) 38%, transparent));
+  opacity: 0.7;
 }
 .rb-copy {
+  position: relative;
+  z-index: 1;
   min-width: min(270px, 36%);
   flex: 0 1 330px;
   align-self: center;
@@ -68,10 +87,12 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
   color: var(--text-2);
 }
 .rb-crew {
+  position: relative;
+  z-index: 1;
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 min(620px, 58%);
   min-width: 0;
-  max-width: 100%;
+  max-width: min(620px, 62%);
   align-items: flex-end;
   justify-content: flex-end;
   padding-left: clamp(18px, 2.2vw, 30px);
@@ -79,11 +100,13 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
 }
 .rb-crew img {
   display: block;
-  height: clamp(74px, 6.8vw, 110px);
-  width: auto;
-  max-width: none;
+  width: clamp(42px, 6.8vw, 92px);
+  height: auto;
+  max-width: 10.5%;
   margin-left: clamp(-30px, -2.2vw, -18px);
-  flex: 0 1 auto;
+  flex: 0 1 10.5%;
+  object-fit: contain;
+  object-position: bottom center;
 }
 @media (max-width: 1100px) {
   .rome-banner {
@@ -96,13 +119,16 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
   }
   .rb-crew {
     width: 100%;
+    max-width: 100%;
     align-self: center;
     justify-content: center;
     padding-left: clamp(18px, 4vw, 30px);
   }
   .rb-crew img {
-    height: clamp(66px, 8vw, 88px);
+    width: clamp(40px, 8vw, 78px);
+    max-width: 12.5%;
     margin-left: clamp(-30px, -4vw, -18px);
+    flex-basis: 12.5%;
   }
 }
 @media (max-width: 767px) {
@@ -134,10 +160,16 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
   }
   .rb-crew img {
     margin-left: -16px;
-    height: clamp(54px, 14vw, 76px);
-    flex: 0 0 auto;
+    width: clamp(42px, 16vw, 64px);
+    max-width: none;
+    flex: 0 0 clamp(42px, 16vw, 64px);
   }
   .rb-crew img:nth-child(n + 5) {
+    display: none;
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .rb-crew img:nth-child(n + 9) {
     display: none;
   }
 }

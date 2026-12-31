@@ -14,6 +14,7 @@ const emit = defineEmits<{ close: []; saved: [key: ApiKey] }>()
 
 const selected = ref<McpTool[]>([])
 const saving = ref(false)
+const listKey = ref(0)
 const mcp = useResource<Schemas['McpSettingsData']>('/mcp', { immediate: false })
 const supported = (name: McpTool) => typeof mcp.data.value?.tools[name] === 'boolean'
 function setSelected(values: string[]): void {
@@ -29,6 +30,7 @@ watch(
   () => props.open,
   (o) => {
     if (!o) return
+    listKey.value += 1
     selected.value = [...props.k.mcpTools]
     mcp.load()
   },
@@ -56,7 +58,7 @@ async function save(): Promise<void> {
     <p v-else-if="unavailable" class="lead" role="alert">无法确认可授权的工具，请刷新后重试。</p>
     <template v-else>
       <p class="lead">不选表示<b>跟随全局开关</b>。勾选后只允许使用已在全局开启且在此选中的工具。</p>
-      <CheckList :model-value="selected" :options="options" :searchable="false" @update:model-value="setSelected" />
+      <CheckList :key="listKey" :model-value="selected" :options="options" :searchable="false" @update:model-value="setSelected" />
     </template>
     <template #footer>
       <Btn variant="ghost" :disabled="saving" @click="emit('close')">取消</Btn>
@@ -91,4 +93,12 @@ async function save(): Promise<void> {
   border: 1px solid color-mix(in srgb, var(--accent-line) 42%, var(--hairline));
   background: color-mix(in srgb, var(--accent-soft) 58%, var(--surface));
 }
+:deep(.cl .bar) { flex-wrap: wrap; background: color-mix(in srgb, var(--rome-glass) 82%, var(--surface-sunken)); }
+:deep(.cl .count) { color: var(--text); background: color-mix(in srgb, var(--accent) 18%, var(--rome-glass)); border: 1px solid color-mix(in srgb, var(--accent-line) 56%, var(--rome-glass-border)); font-weight: 650; }
+:deep(.cl .bar button) { color: var(--text-2); background: color-mix(in srgb, var(--rome-glass-highlight) 36%, transparent); }
+:deep(.cl .bar button:hover) { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--rome-glass)); }
+:deep(.cl .item) { border: 1px solid transparent; }
+:deep(.cl .item:hover:not(:disabled)) { border-color: color-mix(in srgb, var(--accent-line) 36%, transparent); background: color-mix(in srgb, var(--accent-soft) 72%, var(--rome-glass)); }
+:deep(.cl .item:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+@media (max-width: 560px) { :deep(.cl .bar button) { flex: 1 1 auto; } }
 </style>

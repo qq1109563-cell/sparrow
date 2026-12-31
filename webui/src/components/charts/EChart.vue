@@ -16,6 +16,9 @@ const emit = defineEmits<{ click: [params: unknown] }>()
 const el = ref<HTMLDivElement | null>(null)
 const chart = shallowRef<echarts.ECharts | null>(null)
 let observer: ResizeObserver | null = null
+let resizeFrame: number | null = null
+let motionQuery: MediaQueryList | null = null
+let disposed = false
 
 function themeOption(option: EChartsCoreOption): EChartsCoreOption {
   const c = chartColors()
@@ -65,17 +68,29 @@ function applyAxisTheme(option: EChartsCoreOption, c: ReturnType<typeof chartCol
   return themed
 }
 
-function showLoading(): void {
+function hasEmptySeries(option: EChartsCoreOption): boolean {
+  const series = (option as { series?: unknown }).series
+  if (!Array.isArray(series)) return false
+  if (series.length === 0) return true
+  const dataSets = series
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+    .map((item) => item.data)
+    .filter((data): data is unknown[] => Array.isArray(data))
+  return dataSets.length > 0 && dataSets.every((data) => data.length === 0)
+}
+
+function showLoading(empty = false): void {
   if (!chart.value) return
   const c = chartColors()
   chart.value.showLoading('default', {
     color: c.pink,
     textColor: c.text2,
-    maskColor: ui.dark ? 'rgba(30,21,48,.42)' : 'rgba(255,253,254,.42)',
+    text: empty ? '暂无数据' : undefined,
+    maskColor: empty ? 'transparent' : ui.dark ? 'rgba(30,21,48,.42)' : 'rgba(255,253,254,.42)',
     lineWidth: 2,
     fontSize: 12,
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif',
-    spinnerRadius: 10,
+    spinnerRadius: empty ? 0 : 10,
   })
 }
 
@@ -85,8 +100,9 @@ function prefersReducedMotion(): boolean {
 }
 
 function render(replace = false): void {
-  if (!chart.value) return
-  showLoading()
+  if (disposed || !chart.value) return
+  const empty = hasEmptySeries(props.option)
+  showLoading(empty)
   const colors = chartColors()
   const themedOption = applyAxisTheme(props.option, colors)
   const motionOverride = prefersReducedMotion()
@@ -104,22 +120,64 @@ function render(replace = false): void {
   if (base.legend && themedOption.legend && typeof themedOption.legend === 'object' && !Array.isArray(themedOption.legend)) {
     merged.legend = { ...(base.legend as Record<string, unknown>), ...(themedOption.legend as Record<string, unknown>) }
   }
+  if (merged.tooltip && typeof merged.tooltip === 'object' && !Array.isArray(merged.tooltip)) {
+    merged.tooltip = { ...(merged.tooltip as Record<string, unknown>), confine: true }
+  }
   chart.value.setOption(merged, { notMerge: replace || props.notMerge, lazyUpdate: true })
-  chart.value.hideLoading()
+  if (!empty) chart.value.hideLoading()
+}
+
+function resizeChart(): void {
+  resizeFrame = null
+  const instance = chart.value
+  const container = el.value
+  if (disposed || !instance || !container) return
+  if (container.clientWidth <= 0 || container.clientHeight <= 0) return
+  instance.resize({ animation: { duration: 0 } })
+}
+
+function scheduleResize(): void {
+  if (disposed || resizeFrame !== null || typeof window === 'undefined') return
+  resizeFrame = window.requestAnimationFrame(resizeChart)
+}
+
+function handleMotionPreferenceChange(): void {
+  render(true)
+}
+
+function handleChartClick(params: unknown): void {
+  emit('click', params)
 }
 
 onMounted(() => {
   if (!el.value) return
+  disposed = false
   chart.value = echarts.init(el.value, undefined, { renderer: 'canvas' })
-  chart.value.on('click', (p) => emit('click', p))
+  chart.value.on('click', handleChartClick)
   render(true)
-  observer = new ResizeObserver(() => chart.value?.resize())
-  observer.observe(el.value)
+  if (typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(() => scheduleResize())
+    observer.observe(el.value)
+  }
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    motionQuery.addEventListener?.('change', handleMotionPreferenceChange)
+  }
 })
 
 onBeforeUnmount(() => {
+  disposed = true
   observer?.disconnect()
+  observer = null
+  if (resizeFrame !== null && typeof window !== 'undefined') {
+    window.cancelAnimationFrame(resizeFrame)
+    resizeFrame = null
+  }
+  motionQuery?.removeEventListener?.('change', handleMotionPreferenceChange)
+  motionQuery = null
+  chart.value?.off('click', handleChartClick)
   chart.value?.dispose()
+  chart.value = null
 })
 
 watch(() => props.option, () => render(), { deep: false })

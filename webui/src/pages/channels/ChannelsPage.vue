@@ -43,7 +43,7 @@ async function loadAll(): Promise<ChannelListItem[]> {
   let page = 1
   for (;;) {
     const res = await api.get<ChannelListItem[]>('/channels', { page, pageSize: 200 })
-    all.push(...res.data)
+    if (Array.isArray(res.data)) all.push(...res.data)
     orderRevision.value = (res.meta as { orderRevision?: string }).orderRevision || ''
     if (!res.meta.hasNext) return all
     page++
@@ -130,14 +130,15 @@ const visible = computed(() => {
 })
 const priorityOf = computed(() => new Map(ordered.value.map((c, i) => [c.id, i + 1])))
 const selectedId = computed(() => (inspector.open && inspector.key.startsWith('channel:') ? inspector.key.slice(8) : ''))
+const enabledCount = computed(() => counts.value.all - counts.value.off)
+const providerCount = computed(() => new Set(channels.value.map((c) => c.providerId || 'custom')).size)
 
-// Drag a card by its handle; the new order is saved as soon as it is dropped.
-const drag = useCardDrag(order, async (next, previous) => {
+async function persistOrder(next: string[], previous: string[]): Promise<void> {
   savingOrder.value = true
   try {
     const res = await api.put<{ revision: string }>('/channels/order', { channelIds: next } satisfies Schemas['ChannelOrderRequest'], { ifMatch: orderRevision.value })
     orderRevision.value = res.data.revision
-    channels.value = next.map((id) => byId.value[id]).filter((c): c is ChannelListItem => Boolean(c))
+    order.value = next
     toast('已保存渠道顺序', 'success')
   } catch (err) {
     order.value = previous
@@ -146,6 +147,23 @@ const drag = useCardDrag(order, async (next, previous) => {
   } finally {
     savingOrder.value = false
   }
+}
+
+function moveChannel(id: string, delta: -1 | 1): void {
+  if (filtered.value || savingOrder.value) return
+  const previous = [...order.value]
+  const index = previous.indexOf(id)
+  const target = index + delta
+  if (index < 0 || target < 0 || target >= previous.length) return
+  const next = [...previous]
+  ;[next[index], next[target]] = [next[target], next[index]]
+  order.value = next
+  void persistOrder(next, previous)
+}
+
+// Drag a card by its handle; the new order is saved as soon as it is dropped.
+const drag = useCardDrag(order, async (next, previous) => {
+  await persistOrder(next, previous)
 })
 
 async function clearAllErrors(): Promise<void> {
@@ -209,18 +227,20 @@ onBeforeUnmount(() => window.clearInterval(timer))
       <Btn variant="primary" @click="createOpen = true"><Plus /> 添加渠道</Btn>
     </template>
     <template #toolbar>
-      <SearchField v-model="q" placeholder="搜索名称、地址或模型" />
-      <Segmented
-        v-model="filter"
-        size="sm"
-        :options="[
-          { value: 'all', label: `全部 ${counts.all}` },
-          { value: 'ok', label: `正常 ${counts.ok}` },
-          { value: 'problem', label: `需关注 ${counts.problem}` },
-          { value: 'off', label: `已停用 ${counts.off}` },
-        ]"
-      />
-      <span class="grow" />
+      <div class="toolbar-main">
+        <SearchField v-model="q" placeholder="搜索名称、地址或模型" />
+        <Segmented
+          v-model="filter"
+          size="sm"
+          :options="[
+            { value: 'all', label: `全部 ${counts.all}` },
+            { value: 'ok', label: `正常 ${counts.ok}` },
+            { value: 'problem', label: `需关注 ${counts.problem}` },
+            { value: 'off', label: `已停用 ${counts.off}` },
+          ]"
+        />
+      </div>
+      <div class="toolbar-side">
       <span v-if="savingOrder" class="saving">正在保存顺序…</span>
       <Segmented
         v-model="view"
@@ -230,11 +250,17 @@ onBeforeUnmount(() => window.clearInterval(timer))
         ]"
       />
       <Btn icon title="刷新" :loading="loading && !!channels.length" @click="load()"><RefreshCw /></Btn>
+      </div>
     </template>
 
     <p v-if="error" class="err"><TriangleAlert /> {{ error }} <Btn size="sm" @click="load()">重试</Btn></p>
     <div v-else-if="loading && !channels.length" class="grid">
       <Skeleton v-for="i in 6" :key="i" h="300px" r="14px" />
+    </div>
+    <div v-else-if="channels.length" class="channel-kpis">
+      <div class="kpi"><span>渠道总数</span><strong>{{ counts.all }}</strong><small>{{ providerCount }} 个服务商</small></div>
+      <div class="kpi"><span>可用渠道</span><strong>{{ enabledCount }}</strong><small>{{ counts.problem ? `${counts.problem} 个需关注` : '当前无异常' }}</small></div>
+      <div class="kpi"><span>当前视图</span><strong>{{ visible.length }}</strong><small>{{ filtered ? '已应用筛选' : '显示全部渠道' }}</small></div>
     </div>
     <Empty v-else-if="!channels.length" title="还没有 API 渠道" detail="添加一个第三方服务商的 API 渠道，就能把它的模型提供给下游使用。">
       <template #icon><Waypoints /></template>
@@ -269,6 +295,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
           :busy="toggling === c.id"
           @open="openChannel(c.id)"
           @dragstart="drag.start($event, c.id)"
+          @reorder="moveChannel(c.id, $event)"
           @toggle="toggleChannel(c, $event)"
         />
       </TransitionGroup>
@@ -285,6 +312,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
         :draggable="!filtered && !savingOrder && channels.length > 1"
         @open="openChannel(c.id)"
         @dragstart="drag.start($event, c.id)"
+        @reorder="moveChannel(c.id, $event)"
       />
     </TransitionGroup>
 
@@ -378,6 +406,59 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .grow {
   flex: 1;
 }
+.toolbar-main,
+.toolbar-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.toolbar-main {
+  flex: 1 1 520px;
+}
+.toolbar-side {
+  margin-left: auto;
+}
+.channel-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 2px 4px;
+}
+.kpi {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-raised) 74%, white 26%), color-mix(in srgb, var(--glass-bg) 92%, var(--accent-soft)));
+  box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.kpi span,
+.kpi small {
+  color: var(--text-2);
+}
+.kpi span {
+  font-size: 12px;
+  font-weight: 600;
+}
+.kpi strong {
+  grid-row: span 2;
+  color: var(--rome-title);
+  font-size: 26px;
+  line-height: 1;
+}
+.kpi small {
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .saving {
   display: inline-flex;
   align-items: center;
@@ -410,6 +491,29 @@ onBeforeUnmount(() => window.clearInterval(timer))
   .reorder-enter-active,
   .reorder-leave-active {
     transition: none;
+  }
+}
+@media (max-width: 767px) {
+  .toolbar-main,
+  .toolbar-side {
+    width: 100%;
+    margin-left: 0;
+  }
+  .toolbar-main {
+    flex-wrap: wrap;
+  }
+  .toolbar-main :deep(.sf) {
+    flex: 1 1 220px;
+  }
+  .toolbar-side {
+    justify-content: space-between;
+  }
+  .channel-kpis {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .kpi {
+    padding: 12px 14px;
   }
 }
 @container (max-width: 640px) {

@@ -79,7 +79,7 @@ async function select(c: Record<string, unknown>): Promise<void> {
 <template>
   <Modal :open="open" title="切换团队 / 项目" subtitle="选择这个智谱账号要使用的组织和项目" width="md" @close="emit('close')">
     <div class="sheet-hint"><span class="hint-index">1</span><div><strong>选择使用范围</strong><span>选择后会单独核验席位和订阅状态，账号凭据不会改变。</span></div></div>
-    <p v-if="error" class="err">{{ error }}</p>
+    <p v-if="error" class="err" role="alert" aria-live="assertive">{{ error }}</p>
     <div v-else-if="busy && !choices.length" class="sk"><Skeleton v-for="i in 3" :key="i" h="38px" /></div>
     <p v-else-if="!choices.length" class="faint">没有查到可选择的项目。账号保持不变，可以稍后重新查询。</p>
     <div v-else class="list">
@@ -136,6 +136,11 @@ async function select(c: Record<string, unknown>): Promise<void> {
   background: var(--accent-soft);
   border-color: var(--accent-line);
 }
+.choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.choice:active:not(:disabled) { transform: scale(.99); }
 .t {
   flex: 1;
   min-width: 0;
@@ -168,4 +173,9 @@ async function select(c: Record<string, unknown>): Promise<void> {
   box-shadow: inset 0 0 0 1px var(--accent-line), var(--shadow-sm);
 }
 .hint-index { color: var(--text-inverse); }
+@media (max-width: 520px) {
+  .sheet-hint { padding: 10px; }
+  .choice { align-items: flex-start; }
+  .choice :deep(.badge) { flex: 0 0 auto; }
+}
 </style>

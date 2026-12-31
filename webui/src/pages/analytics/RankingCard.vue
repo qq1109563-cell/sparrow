@@ -196,7 +196,7 @@ function viewLogs(r: Row): void {
       <template v-if="loading && !rows.length">
         <div v-for="i in 8" :key="i" class="skl"><Skeleton h="14px" /></div>
       </template>
-      <Empty v-else-if="!sorted.length" :title="q ? '没有匹配的项' : `这段时间没有${VIEW_NAME[view]}的请求`" />
+      <Empty v-else-if="!sorted.length" :title="q ? '没有匹配的项' : `这段时间没有${VIEW_NAME[view]}的请求`" :detail="q ? '试试更短的关键词，或清除筛选后再看' : '有数据后会在这里显示排行和占比'" />
       <div v-else :class="{ dim: loading }">
         <template v-for="(r, i) in visibleRows" :key="r.key">
           <div
@@ -205,10 +205,11 @@ function viewLogs(r: Row): void {
             role="button"
             tabindex="0"
             @click="openEntity(dim, r.key)"
-            @keydown.enter="openEntity(dim, r.key)"
+            @keydown.enter.stop="openEntity(dim, r.key)"
+            @keydown.space.prevent.stop="openEntity(dim, r.key)"
           >
             <span class="c-name">
-              <span class="rank mono">{{ i + 1 }}</span>
+              <span class="rank mono" :class="`rank-${Math.min(i + 1, 4)}`" :aria-label="`第 ${i + 1} 名`">{{ i + 1 }}</span>
               <span class="nm">
                 <span class="line">
                   <ProviderIcon v-if="dim === 'channel' && !UNKNOWN_KEYS.has(r.key)" :provider="channelProvider(r.key)" :size="18" />
@@ -228,6 +229,7 @@ function viewLogs(r: Row): void {
                 size="sm"
                 icon
                 :title="expanded === r.key ? '收起渠道分布' : '展开渠道分布'"
+                :aria-expanded="expanded === r.key"
                 @click="expanded = expanded === r.key ? null : r.key"
               >
                 <component :is="expanded === r.key ? ChevronDown : ChevronRight" />
@@ -297,6 +299,12 @@ function viewLogs(r: Row): void {
   cursor: pointer;
   transition: background 0.15s;
 }
+.row:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 .row:hover {
   background: color-mix(in srgb, var(--accent-soft) 45%, var(--fill-3));
 }
@@ -321,7 +329,14 @@ function viewLogs(r: Row): void {
   font-size: 11px;
   color: var(--text-3);
   text-align: right;
+  font-weight: 650;
+  padding: 3px 0;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--fill-2) 76%, transparent);
 }
+.rank-1 { color: var(--rome-primary-solid); background: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--fill-2)); }
+.rank-2 { color: var(--purple); background: color-mix(in srgb, var(--purple) 14%, var(--fill-2)); }
+.rank-3 { color: var(--teal); background: color-mix(in srgb, var(--teal) 14%, var(--fill-2)); }
 .nm {
   display: flex;
   flex-direction: column;
@@ -335,18 +350,24 @@ function viewLogs(r: Row): void {
   gap: 6px;
   min-width: 0;
 }
+.line > .truncate {
+  min-width: 0;
+  flex: 1 1 auto;
+}
 .bar {
   display: block;
   height: 3px;
   border-radius: 2px;
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--text-3) 16%, var(--fill-2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-strong) 40%, transparent);
   overflow: hidden;
 }
 .bar i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--teal), var(--blue));
+  background: linear-gradient(90deg, var(--rome-primary-solid), var(--teal));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--rome-primary-solid) 30%, transparent);
   transition: width 0.4s var(--ease-out);
 }
 .num {

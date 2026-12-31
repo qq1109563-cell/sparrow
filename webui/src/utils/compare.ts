@@ -18,12 +18,15 @@ export interface CompareQuery {
 
 /** Now rounded down to the minute, so repeated detail-page refreshes share the server's cache. */
 export function minuteNow(): string {
-  return new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString()
+  const now = Date.now()
+  if (!Number.isFinite(now)) return new Date(0).toISOString()
+  const rounded = Math.floor(now / 60_000) * 60_000
+  try { return new Date(rounded).toISOString() } catch { return new Date(0).toISOString() }
 }
 
 export async function loadCompare(q: CompareQuery): Promise<Compare> {
   const params: Record<string, string> = {}
-  for (const [k, v] of Object.entries(q)) if (v) params[k] = String(v)
+  for (const [k, v] of Object.entries(q || {})) if (v !== null && v !== undefined && v !== '') params[k] = String(v)
   return (await api.get<Compare>('/stats/compare', params)).data
 }
 
@@ -34,7 +37,7 @@ export function previousLabel(c: Compare, period?: ComparePeriod | null): string
   const from = dateTime(c.previousFrom).slice(0, 11)
   const to = dateTime(c.previousTo).slice(0, 11)
   const range = from.slice(0, 5) === to.slice(0, 5) ? `${from} – ${to.slice(6)}` : `${from} – ${to}`
-  return `${period ? PREVIOUS[period] : '前一段等长时间'}（${range}）`
+  return `${period ? PREVIOUS[period] || '前一段等长时间' : '前一段等长时间'}（${range}）`
 }
 
 /**
@@ -48,6 +51,7 @@ export interface Delta {
 
 // Relative change, one decimal like every other percentage.
 const pctFmt = (v: number) => Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const finite = (v: unknown): number | null => typeof v === 'number' && Number.isFinite(v) ? v : null
 
 /** Relative change of a quantity; `better` judges the direction (omit for neutral counts). */
 export function changeDelta(
@@ -57,10 +61,12 @@ export function changeDelta(
   prevText: string,
   better?: 'higher' | 'lower',
 ): Delta | null {
-  if (cur == null || prev == null) return null
+  const current = finite(cur)
+  const previous = finite(prev)
+  if (current === null || previous === null) return null
   const title = `对比${against}：${prevText}`
-  if (prev <= 0) return cur > 0 ? { text: '新增', tone: 'flat', title } : null
-  const pct = ((cur - prev) / prev) * 100
+  if (previous <= 0) return current > 0 ? { text: '新增', tone: 'flat', title } : null
+  const pct = ((current - previous) / previous) * 100
   if (Math.abs(pct) < 0.05) return { text: '持平', tone: 'flat', title }
   const up = pct > 0
   const tone = better ? ((better === 'higher') === up ? 'good' : 'bad') : up ? 'up' : 'down'
@@ -74,9 +80,11 @@ export function pointDelta(
   against: string,
   better: 'higher' | 'lower' = 'higher',
 ): Delta | null {
-  if (cur == null || prev == null) return null
-  const title = `对比${against}：${pct(prev)}`
-  const pp = (cur - prev) * 100
+  const current = finite(cur)
+  const previous = finite(prev)
+  if (current === null || previous === null) return null
+  const title = `对比${against}：${pct(previous)}`
+  const pp = (current - previous) * 100
   if (Math.abs(pp) < 0.05) return { text: '持平', tone: 'flat', title }
   const up = pp > 0
   return { text: `${up ? '↗ +' : '↘ −'}${Math.abs(pp).toFixed(1)} 个百分点`, tone: (better === 'higher') === up ? 'good' : 'bad', title }
@@ -84,17 +92,18 @@ export function pointDelta(
 
 // ---- derived values shared by every tile, so the same tile reads the same everywhere ----
 
-export const promptOf = (m: CompareMetrics) => m.inputTokens + m.cacheReadTokens + m.cacheCreationTokens
-export const tokensOf = (m: CompareMetrics) => promptOf(m) + m.outputTokens
-export const successOf = (m: CompareMetrics) => (m.total ? m.successCount / m.total : null)
-export const cacheOf = (m: CompareMetrics) => (promptOf(m) ? m.cacheReadTokens / promptOf(m) : null)
+const metric = (m: Partial<CompareMetrics> | null | undefined, key: keyof CompareMetrics): number => finite(m?.[key]) ?? 0
+export const promptOf = (m: CompareMetrics) => metric(m, 'inputTokens') + metric(m, 'cacheReadTokens') + metric(m, 'cacheCreationTokens')
+export const tokensOf = (m: CompareMetrics) => promptOf(m) + metric(m, 'outputTokens')
+export const successOf = (m: CompareMetrics) => { const total = metric(m, 'total'); return total > 0 ? metric(m, 'successCount') / total : null }
+export const cacheOf = (m: CompareMetrics) => { const prompt = promptOf(m); return prompt > 0 ? metric(m, 'cacheReadTokens') / prompt : null }
 type CacheCounts = Partial<Pick<CompareMetrics, 'cacheEligibleRequests' | 'cacheHitRequests' | 'successCount'>>
-export const cacheEligibleOf = (m: CacheCounts) => m.cacheEligibleRequests ?? m.successCount ?? 0
+export const cacheEligibleOf = (m: CacheCounts) => Math.max(0, finite(m.cacheEligibleRequests) ?? finite(m.successCount) ?? 0)
 export function hitOf(m: CacheCounts): number | null {
   const count = cacheEligibleOf(m)
-  return count ? (m.cacheHitRequests ?? 0) / count : null
+  return count > 0 ? Math.max(0, finite(m.cacheHitRequests) ?? 0) / count : null
 }
-export const affinityOf = (m: CompareMetrics) => (m.total ? m.affinityHits / m.total : null)
+export const affinityOf = (m: CompareMetrics) => { const total = metric(m, 'total'); return total > 0 ? metric(m, 'affinityHits') / total : null }
 
 /** The standard deltas; tiles pick the ones they show. */
 export function deltas(c: Compare | null, period?: ComparePeriod | null) {
@@ -127,9 +136,10 @@ export function sparkOf(c: Compare | null, pick: (m: CompareMetrics) => number |
   if (!c) return []
   const out: number[] = []
   let last: number | null = null
-  for (const p of c.points) {
-    const v = pick(p)
-    if (v != null) last = v
+  for (const p of Array.isArray(c.points) ? c.points : []) {
+    let v: number | null = null
+    try { v = finite(pick(p)) } catch { v = null }
+    if (v !== null) last = v
     out.push(last ?? 0)
   }
   return out

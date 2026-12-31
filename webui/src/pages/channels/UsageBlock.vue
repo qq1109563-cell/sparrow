@@ -212,14 +212,23 @@ const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model
   min-width: 0;
 }
 .val {
+  min-width: 0;
   text-align: right;
   font-weight: 600;
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
 }
 .sub {
   font-size: 11px;
   line-height: 1.45;
   color: var(--text-2);
+}
+.warn,
+.empty {
+  padding: 6px 8px;
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--orange) 8%, transparent);
 }
 .sec {
   margin-top: 4px;
@@ -252,5 +261,9 @@ const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model
   font-size: 12px;
   color: var(--red);
   word-break: break-word;
+  padding: 7px 8px;
+  border-left: 2px solid color-mix(in srgb, var(--red) 65%, transparent);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  background: color-mix(in srgb, var(--red) 8%, transparent);
 }
 </style>

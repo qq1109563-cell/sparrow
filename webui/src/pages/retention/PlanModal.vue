@@ -279,6 +279,7 @@ const STEPS: Record<string, string> = {
   background: color-mix(in srgb, var(--rome-glass) 72%, var(--fill-3));
   border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 16%, var(--border));
   box-shadow: inset 0 0 0 0.5px var(--border);
+  overflow: hidden;
 }
 .facts > div {
   display: grid;
@@ -286,6 +287,7 @@ const STEPS: Record<string, string> = {
   gap: 10px;
   padding: 8px 12px;
   border-bottom: 0.5px solid var(--hairline);
+  min-width: 0;
 }
 .facts > div:last-child {
   border-bottom: 0;
@@ -298,6 +300,8 @@ dd {
   margin: 0;
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .big dd b {
   font-size: 15px;
@@ -305,9 +309,13 @@ dd {
 }
 .items {
   margin: 10px 0;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 14%, var(--border));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--rome-glass) 48%, transparent);
 }
 .items-h {
-  margin-bottom: 4px;
+  margin: 0 0 8px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
@@ -323,6 +331,7 @@ dd {
   border-radius: 12px;
   padding: 9px 10px;
   background: color-mix(in srgb, var(--rome-glass) 54%, transparent);
+  min-width: 0;
 }
 .it-m {
   display: flex;
@@ -337,6 +346,7 @@ dd {
 .it-a {
   font-size: 12px;
   color: var(--text-2);
+  white-space: nowrap;
 }
 .it-n,
 .it-b {
@@ -346,6 +356,7 @@ dd {
 }
 .it-n b {
   color: var(--red);
+  font-variant-numeric: tabular-nums;
 }
 small {
   font-size: 11px;
@@ -355,10 +366,28 @@ small {
   grid-column: 1 / -1;
   font-size: 11.5px;
   color: var(--orange);
+  overflow-wrap: anywhere;
 }
 @media (max-width: 640px) {
+  .facts > div {
+    grid-template-columns: 1fr;
+    gap: 3px;
+    padding: 9px 11px;
+  }
+  .facts dt {
+    font-size: 11px;
+    font-weight: 600;
+  }
   .it {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .it-a {
+    order: 3;
+  }
+  .it-n,
+  .it-b {
+    order: 2;
   }
 }
 .errs {

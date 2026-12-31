@@ -41,6 +41,16 @@ function move(from: number, to: number): void {
 
 // ---- drag: reorders the draft live; saving stays explicit ----
 const drag = useCardDrag(draft, () => undefined)
+const dragTarget = ref('')
+watch(
+  () => drag.dragging.value,
+  (id) => {
+    if (!id) dragTarget.value = ''
+  },
+)
+function markDragTarget(key: string): void {
+  if (drag.dragging.value && key !== drag.dragging.value) dragTarget.value = key
+}
 
 function reset(): void {
   draft.value = [...props.order]
@@ -53,18 +63,18 @@ defineExpose({ reset, dirty, draft })
     <p v-if="draft.length" class="drag-hint"><GripVertical /> <span>按住左侧手柄拖动排序</span><span class="drag-hint-sep">·</span><span>保存后才会生效</span></p>
     <p v-if="!draft.length" class="empty faint">{{ emptyText }}</p>
     <ol v-else class="list" data-drag-grid>
-      <li v-for="(key, i) in draft" :key="key" class="item" :class="{ dragging: drag.dragging.value === key, moved: moved.has(key) }" :data-drag-id="key">
+      <li v-for="(key, i) in draft" :key="key" class="item" :class="{ dragging: drag.dragging.value === key, 'drag-target': dragTarget === key, moved: moved.has(key) }" :data-drag-id="key" @pointermove="markDragTarget(key)">
         <button type="button" class="grip" aria-label="拖动排序" title="按住拖动排序" @pointerdown="drag.start($event, key)"><GripVertical /></button>
         <span class="rank mono">{{ i + 1 }}</span>
         <ProviderIcon :provider="channelProvider(key)" :size="20" />
         <Badge v-if="key.startsWith('api:')" class="type" tone="teal">API</Badge>
-        <button class="name truncate" :title="key" @click="openChannel(key)">{{ channelLabel(key) }}</button>
+        <button type="button" class="name truncate" :title="key" @click="openChannel(key)">{{ channelLabel(key) }}</button>
         <Badge :tone="channelState(key, model).tone" dot class="st" :title="channelState(key, model).title">{{ channelState(key, model).label }}</Badge>
         <span class="mv">
-          <button title="置顶" :disabled="i === 0" @click="move(i, 0)"><ArrowUpToLine /></button>
-          <button title="上移" :disabled="i === 0" @click="move(i, i - 1)"><ArrowUp /></button>
-          <button title="下移" :disabled="i === draft.length - 1" @click="move(i, i + 1)"><ArrowDown /></button>
-          <button title="置底" :disabled="i === draft.length - 1" @click="move(i, draft.length - 1)"><ArrowDownToLine /></button>
+          <button type="button" title="置顶" aria-label="将此渠道移到顶部" :disabled="i === 0" @click="move(i, 0)"><ArrowUpToLine /></button>
+          <button type="button" title="上移" aria-label="将此渠道上移" :disabled="i === 0" @click="move(i, i - 1)"><ArrowUp /></button>
+          <button type="button" title="下移" aria-label="将此渠道下移" :disabled="i === draft.length - 1" @click="move(i, i + 1)"><ArrowDown /></button>
+          <button type="button" title="置底" aria-label="将此渠道移到底部" :disabled="i === draft.length - 1" @click="move(i, draft.length - 1)"><ArrowDownToLine /></button>
         </span>
       </li>
     </ol>
@@ -130,6 +140,30 @@ defineExpose({ reset, dirty, draft })
   border-radius: 14px;
   transition: background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), transform 0.18s var(--ease-out);
 }
+.item.dragging::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -2px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--pink);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--pink) 64%, transparent);
+  pointer-events: none;
+}
+.item.drag-target::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: -2px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--pink);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--pink) 64%, transparent);
+  pointer-events: none;
+}
 .item:last-child {
   border-bottom-color: transparent;
 }
@@ -160,6 +194,12 @@ defineExpose({ reset, dirty, draft })
 }
 .grip:hover {
   color: var(--accent);
+}
+.grip:focus-visible,
+.name:focus-visible,
+.mv button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .grip svg {
   width: 14px;
@@ -259,6 +299,15 @@ defineExpose({ reset, dirty, draft })
   .mv button {
     width: 32px;
     height: 32px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .item.dragging {
+    background: var(--surface-raised);
+  }
+  .drag-hint,
+  .foot {
+    background: var(--surface-raised);
   }
 }
 </style>

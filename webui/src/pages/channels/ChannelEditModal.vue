@@ -113,14 +113,14 @@ async function save(): Promise<void> {
 
 <template>
   <Modal :open="open" title="编辑渠道" :subtitle="channel.name" width="md" :dismissible="!saving" @close="emit('close')">
-    <div class="form">
-      <div class="ch-head">
-        <ProviderIcon :provider="channelProvider(channel.id, channel.providerId)" :size="34" :state="!channel.enabled ? 'disabled' : 'idle'" />
-        <div class="ch-meta">
-          <strong class="truncate">{{ channel.name }}</strong>
-          <span class="truncate">{{ channel.providerId || '自定义地址' }} · {{ protocolLabel(channel.protocol) }}</span>
-        </div>
+    <template #header>
+      <ProviderIcon :provider="channelProvider(channel.id, channel.providerId)" :size="34" :state="!channel.enabled ? 'disabled' : 'idle'" :title="channel.providerId || '自定义地址'" />
+      <div class="titles">
+        <p class="title">编辑渠道</p>
+        <p class="sub truncate">{{ channel.name }} · {{ channel.providerId || '自定义地址' }}</p>
       </div>
+    </template>
+    <div class="form">
       <section class="group">
         <p class="group-title">连接信息</p>
         <Field label="名称" required :error="nameError">
@@ -178,6 +178,20 @@ async function save(): Promise<void> {
   flex-direction: column;
   gap: 12px;
 }
+.titles {
+  flex: 1;
+  min-width: 0;
+}
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+.sub {
+  margin: 3px 0 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+}
 .group,
 .toggles {
   display: flex;
@@ -190,29 +204,10 @@ async function save(): Promise<void> {
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px color-mix(in srgb, var(--rome-primary-solid) 10%, transparent);
   backdrop-filter: var(--glass-blur);
 }
-.ch-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--rome-glass-border);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--rome-glass) 78%, var(--accent-soft));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
-}
-.ch-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.ch-meta strong {
-  font-size: 13.5px;
-  font-weight: 650;
-}
-.ch-meta span {
-  font-size: 11.5px;
-  color: var(--text-2);
+@media (max-width: 520px) {
+  .sub {
+    max-width: calc(100vw - 150px);
+  }
 }
 .group-title {
   margin: 0;

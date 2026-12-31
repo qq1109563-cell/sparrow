@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronLeft, ChevronRight, Gift } from '@lucide/vue'
 import { api, ApiError, type Schemas } from '@/api/client'
 import { confirmAction } from '@/stores/dialogs'
@@ -33,19 +33,29 @@ const acting = ref('')
 const savingAuto = ref(false)
 const records = ref<Records | null>(null)
 const recordsPage = ref(1)
+let requestSeq = 0
+
+onBeforeUnmount(() => { requestSeq++ })
 
 async function load(): Promise<void> {
+  const current = ++requestSeq
+  const id = props.accountId
   try {
-    view.value = (await api.get<View>(accountPath(props.accountId, '/workbuddy'))).data
+    const next = (await api.get<View>(accountPath(id, '/workbuddy'))).data
+    if (current !== requestSeq || id !== props.accountId) return
+    view.value = next
     error.value = ''
   } catch (err) {
+    if (current !== requestSeq || id !== props.accountId) return
     error.value = errorTitle(err)
   }
 }
 onMounted(() => {
   load()
   loadRecords()
-  api.get<Policy>('/oauth/workbuddy/settings').then((r) => (policy.value = r.data)).catch(() => undefined)
+  const id = props.accountId
+  const current = requestSeq
+  api.get<Policy>('/oauth/workbuddy/settings').then((r) => { if (current === requestSeq && id === props.accountId) policy.value = r.data }).catch(() => undefined)
 })
 watch([() => props.revision, () => props.tick], load)
 
@@ -129,6 +139,8 @@ async function planAction(action: 'checkin' | 'claim_trial', flags: { allowUnkno
 }
 
 async function act(action: 'checkin' | 'claim_trial'): Promise<void> {
+  if (acting.value) return
+  const id = props.accountId
   acting.value = action
   try {
     const flags: { freeTrialConfirmed?: boolean } = {}
@@ -161,7 +173,8 @@ async function act(action: 'checkin' | 'claim_trial'): Promise<void> {
       confirmText: `确认${ACTION_LABEL[action]}`,
     })
     if (!ok) return
-    const op = await runOperation(() => api.post(accountPath(props.accountId, '/workbuddy/actions/execute'), { planToken: plan!.planToken }), {
+    if (id !== props.accountId) return
+    const op = await runOperation(() => api.post(accountPath(id, '/workbuddy/actions/execute'), { planToken: plan!.planToken }), {
       failure: `${ACTION_LABEL[action]}失败`,
     })
     if (op?.status === 'succeeded') {
@@ -179,6 +192,7 @@ async function act(action: 'checkin' | 'claim_trial'): Promise<void> {
 }
 
 async function setAuto(on: boolean): Promise<void> {
+  if (savingAuto.value) return
   const ok = await confirmAction(
     on
       ? {
@@ -203,8 +217,11 @@ async function setAuto(on: boolean): Promise<void> {
 }
 
 async function loadRecords(): Promise<void> {
+  const current = requestSeq
+  const id = props.accountId
   try {
-    records.value = (await api.get<Records>(accountPath(props.accountId, '/workbuddy/action-records'), { page: recordsPage.value, pageSize: 10 })).data
+    const next = (await api.get<Records>(accountPath(id, '/workbuddy/action-records'), { page: recordsPage.value, pageSize: 10 })).data
+    if (current === requestSeq && id === props.accountId) records.value = next
   } catch (err) {
     errorToast(err)
   }
@@ -345,6 +362,14 @@ function goRecords(d: number): void {
 }
 .small {
   font-size: 11.5px;
+}
+.mono {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.pn, .when {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 

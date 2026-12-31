@@ -45,6 +45,15 @@ const inputType = computed(() => (props.type === 'password' && !reveal.value ? '
   align-items: center;
   gap: 6px;
   padding-right: 5px;
+  cursor: text;
+}
+.wrap:hover {
+  box-shadow: inset 0 0 0 0.85px color-mix(in srgb, var(--rome-primary-solid) 52%, var(--border-strong)),
+    inset 0 1px 0 color-mix(in srgb, white 34%, transparent),
+    0 3px 8px color-mix(in srgb, var(--rome-primary-solid) 10%, transparent);
+}
+.wrap.disabled {
+  cursor: not-allowed;
 }
 input {
   flex: 1;
@@ -57,7 +66,12 @@ input {
   color: inherit;
 }
 input::placeholder {
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text-3) 88%, var(--text-2));
+  opacity: 1;
+}
+:root[data-theme='dark'] input::placeholder {
+  color: color-mix(in srgb, var(--text-3) 92%, white);
+  opacity: 1;
 }
 .icon {
   display: grid;
@@ -70,8 +84,8 @@ input::placeholder {
   transition: color 0.15s var(--ease-out), background 0.15s var(--ease-out);
 }
 .icon:hover {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--rome-primary-solid);
+  background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--accent-soft));
 }
 .icon svg {
   width: 13px;
@@ -80,6 +94,7 @@ input::placeholder {
 @media (max-width: 767px) {
   input {
     font-size: 16px;
+    -webkit-text-size-adjust: 100%;
   }
 }
 </style>

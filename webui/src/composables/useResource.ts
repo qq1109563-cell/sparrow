@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef, type Ref } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, type Ref } from 'vue'
 import { api, ApiError } from '@/api/client'
 import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle } from '@/utils/errors'
@@ -24,18 +24,35 @@ export function useResource<T extends Revisioned>(
   const loading = ref(false)
   const saving = ref(false)
   const error = ref<unknown>(null)
+  let disposed = false
+  let loadSequence = 0
+  let saveSequence = 0
+  let loadController: AbortController | undefined
+  let saveController: AbortController | undefined
+  const active = (sequence: number, kind: 'load' | 'save') => !disposed && (kind === 'load' ? sequence === loadSequence : sequence === saveSequence)
 
-  async function load(): Promise<void> {
+  async function load(invalidateSave = true): Promise<void> {
+    if (disposed) return
+    if (invalidateSave) {
+      ++saveSequence
+      saveController?.abort()
+    }
+    const sequence = ++loadSequence
+    loadController?.abort()
+    loadController = new AbortController()
+    const controller = loadController
     loading.value = true
     error.value = null
     try {
-      const res = await api.get<T>(url())
+      const res = await api.get<T>(url(), undefined, controller.signal)
+      if (!active(sequence, 'load')) return
       data.value = res.data
       draft.value = clone(res.data)
     } catch (err) {
+      if (!active(sequence, 'load') || (err as Error)?.name === 'AbortError') return
       error.value = err
     } finally {
-      loading.value = false
+      if (active(sequence, 'load')) loading.value = false
     }
   }
 
@@ -51,40 +68,57 @@ export function useResource<T extends Revisioned>(
   const dirty = computed(() => Object.keys(changes.value).length > 0)
 
   async function save(body?: Record<string, unknown>): Promise<boolean> {
-    if (!data.value) return false
+    if (disposed || !data.value) return false
+    const source = data.value
+    const loadAtStart = loadSequence
     const payload = body ?? (opts.fullBody ? stripRevision(draft.value) : changes.value)
     if (!body && !Object.keys(payload as object).length) return true
+    const sequence = ++saveSequence
+    saveController?.abort()
+    saveController = new AbortController()
+    const controller = saveController
     saving.value = true
     try {
-      const res = await (opts.method === 'PUT' ? api.put<T> : api.patch<T>)(url(), payload, { ifMatch: data.value.revision })
+      const res = await (opts.method === 'PUT' ? api.put<T> : api.patch<T>)(url(), payload, { ifMatch: source.revision, signal: controller.signal })
+      if (!active(sequence, 'save') || loadAtStart !== loadSequence) return false
       if (res.data && typeof res.data === 'object') {
         data.value = res.data
         draft.value = clone(res.data)
       } else {
-        await load()
+        await load(false)
+        if (!active(sequence, 'save')) return false
       }
       toast(opts.successText || '已保存', 'success')
       return true
     } catch (err) {
+      if (!active(sequence, 'save') || (err as Error)?.name === 'AbortError') return false
       if (err instanceof ApiError && err.code === 'REVISION_CONFLICT') {
         const keep = clone(draft.value)
-        await load()
-        draft.value = keep
+        await load(false)
+        if (active(sequence, 'save')) draft.value = keep
         toast('数据已在别处被修改', 'warning', '已载入最新数据，你的修改仍保留在表单中，请检查后再保存。', 7000)
       } else {
         toast(errorTitle(err), 'error', errorDetail(err), 7000)
       }
       return false
     } finally {
-      saving.value = false
+      if (active(sequence, 'save')) saving.value = false
     }
   }
 
   function reset(): void {
+    if (disposed) return
     draft.value = clone(data.value)
   }
 
   if (opts.immediate !== false) load()
+  onBeforeUnmount(() => {
+    disposed = true
+    ++loadSequence
+    ++saveSequence
+    loadController?.abort()
+    saveController?.abort()
+  })
 
   return { data, draft, loading, saving, error, dirty, changes, load, save, reset }
 }

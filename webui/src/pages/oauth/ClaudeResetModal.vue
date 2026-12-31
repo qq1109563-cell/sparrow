@@ -428,7 +428,7 @@ const juniperReasonText = computed(() => {
             </div>
           </header>
 
-          <p v-if="errors.cedar_ember" class="err"><TriangleAlert /> {{ errors.cedar_ember }}（未消耗任何次数）</p>
+          <p v-if="errors.cedar_ember" class="err" role="alert" aria-live="assertive"><TriangleAlert /> {{ errors.cedar_ember }}（未消耗任何次数）</p>
           <p v-if="queryMeta('cedar_ember').warning" class="warn-line">{{ queryMeta('cedar_ember').warning }}</p>
 
           <template v-if="cedar">
@@ -544,7 +544,7 @@ const juniperReasonText = computed(() => {
             仅在 5 小时用满时可用，把当前 5 小时限制提前清零；后续用量仍计入本周 7 天总额度（不会增加周额度），每周可用 {{ pick(juniper, 'resetsPerWeek') ?? 1 }} 次。
           </p>
 
-          <p v-if="errors.juniper_tide" class="err"><TriangleAlert /> {{ errors.juniper_tide }}（未消耗任何次数）</p>
+          <p v-if="errors.juniper_tide" class="err" role="alert" aria-live="assertive"><TriangleAlert /> {{ errors.juniper_tide }}（未消耗任何次数）</p>
           <p v-if="queryMeta('juniper_tide').warning" class="warn-line">{{ queryMeta('juniper_tide').warning }}</p>
 
           <div v-if="juniper" class="juniper-body">
@@ -684,6 +684,10 @@ const juniperReasonText = computed(() => {
 .gcard.selectable:hover {
   border-color: var(--border-strong);
   box-shadow: var(--shadow-sm);
+}
+.gcard.selectable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .gcard.selected {
   border-color: var(--accent);
@@ -887,6 +891,10 @@ const juniperReasonText = computed(() => {
   gap: 6px;
   font-size: 12px;
   color: var(--text-red);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--red) 9%, var(--glass-bg));
+  border: 1px solid color-mix(in srgb, var(--red) 24%, var(--glass-border));
 }
 .err svg {
   width: 14px;
@@ -915,6 +923,11 @@ const juniperReasonText = computed(() => {
     flex-direction: column;
     align-items: stretch;
   }
+  .sec { padding: 11px; }
+  .sec-head { align-items: flex-start; }
+  .sec-right { width: 100%; justify-content: space-between; }
+  .gcard { padding: 10px; }
+  .gcount { white-space: normal; text-align: right; }
 }
 
 

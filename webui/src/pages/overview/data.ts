@@ -24,13 +24,15 @@ export const ov = reactive({
   compare: null as Compare | null,
 })
 
+let loadSequence = 0
+
 function totalSeries(res: { data: TimeSeriesData } | null): TimePoint[] {
   if (!res) return []
   return res.data.series.find((s) => s.key === 'total')?.points || res.data.series[0]?.points || []
 }
 
 export async function loadOverview(): Promise<void> {
-  if (ov.loading) return
+  const sequence = ++loadSequence
   ov.loading = true
   try {
     const [summary, hourly, tenMinutes, models, channels, apiKeys, outcomes, accounts, , compare] = await Promise.all([
@@ -40,11 +42,12 @@ export async function loadOverview(): Promise<void> {
       api.get<StatsBreakdownData[]>('/stats/breakdown', { dimension: 'model', period: 'today', sort: 'cost', pageSize: 8 }).catch(() => null),
       api.get<StatsBreakdownData[]>('/stats/breakdown', { dimension: 'channel', period: 'today', sort: 'tokens', pageSize: 200 }).catch(() => null),
       api.get<StatsBreakdownData[]>('/stats/breakdown', { dimension: 'apiKey', period: 'today', sort: 'cost', pageSize: 50 }).catch(() => null),
-      loadOutcomeTimeline('channel', { today: true }),
+      loadOutcomeTimeline('channel', { today: true }).catch(() => null),
       api.get<{ items: OAuthAccountSummaryData[] }>('/oauth/accounts', { pageSize: 200 }).catch(() => null),
       refreshCatalog(true).catch(() => undefined),
       loadCompare({ period: 'today' }).catch(() => null),
     ])
+    if (sequence !== loadSequence) return
     if (summary) ov.summary = summary.data
     if (hourly) ov.hourly = totalSeries(hourly)
     if (tenMinutes) ov.tenMinutes = totalSeries(tenMinutes)
@@ -57,6 +60,6 @@ export async function loadOverview(): Promise<void> {
     ov.loadedAt = Date.now()
     ov.ready = true
   } finally {
-    ov.loading = false
+    if (sequence === loadSequence) ov.loading = false
   }
 }

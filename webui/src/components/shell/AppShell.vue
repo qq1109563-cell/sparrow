@@ -30,10 +30,11 @@ onBeforeUnmount(() => window.clearInterval(timer))
 <template>
   <div class="shell" :class="{ mobile }">
     <div class="atmosphere" aria-hidden="true" />
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
     <Sidebar v-if="!mobile" :rail="rail" />
     <div class="main">
       <Topbar />
-      <main class="content">
+      <main id="main-content" class="content" tabindex="-1">
         <RouterView v-slot="{ Component, route }">
           <component :is="Component" :key="route.path" />
         </RouterView>
@@ -57,6 +58,23 @@ onBeforeUnmount(() => window.clearInterval(timer))
   overflow: hidden;
   isolation: isolate;
   background: transparent;
+}
+.skip-link {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 100;
+  padding: 9px 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill, 999px);
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-solid);
+  box-shadow: var(--glass-specular), var(--shadow-md);
+  transform: translate(-50%, -180%);
+  transition: transform 0.2s var(--ease-out);
+}
+.skip-link:focus-visible {
+  transform: translate(-50%, 0);
 }
 .atmosphere {
   position: fixed;
@@ -83,11 +101,23 @@ onBeforeUnmount(() => window.clearInterval(timer))
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  scroll-padding-block: 16px;
   scrollbar-gutter: stable;
   -webkit-overflow-scrolling: touch;
 }
 .mobile .content {
-  padding-bottom: calc(var(--tabbar-h, 64px) + 20px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--tabbar-h, 64px) + 28px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(var(--tabbar-h, 64px) + 28px + env(safe-area-inset-bottom));
+}
+@media (max-width: 1279px) and (min-width: 768px) {
+  .content {
+    scroll-padding-inline: 12px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .skip-link {
+    box-shadow: var(--shadow-md);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .content {

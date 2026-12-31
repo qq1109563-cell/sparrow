@@ -86,7 +86,7 @@ onMounted(() => {
       <Btn icon title="刷新" :loading="loading && !!proxies.length" @click="load()"><RefreshCw /></Btn>
     </template>
 
-    <p v-if="error" class="err"><TriangleAlert /> {{ error }} <Btn size="sm" @click="load()">重试</Btn></p>
+    <p v-if="error" class="err" role="alert"><TriangleAlert /> <span>{{ error }}</span> <Btn size="sm" @click="load()">重试</Btn></p>
     <div v-else-if="loading && !proxies.length && !groups.length" class="split"><Skeleton h="320px" r="14px" /><Skeleton h="320px" r="14px" /></div>
 
     <div v-else-if="tab === 'list'" class="split">
@@ -106,7 +106,7 @@ onMounted(() => {
                 {{ percent(p.runtimeStats.successes, p.runtimeStats.requests) }}
               </span>
             </div>
-            <p class="url mono truncate" :title="p.maskedUrl">{{ p.maskedUrl }}</p>
+            <p class="url mono" :title="p.maskedUrl">{{ p.maskedUrl }}</p>
             <div v-if="p.runtimeStats.requests" class="stats num">
               <span class="stat-summary">{{ integer(p.runtimeStats.requests) }} 次 · 失败 {{ integer(p.runtimeStats.failures) }} · {{ compact(p.runtimeStats.totalTokens) }} tok · {{ bytes(p.runtimeStats.totalBytes) }}</span>
               <span class="latency-pills">
@@ -232,6 +232,7 @@ onMounted(() => {
   background: color-mix(in srgb, currentColor 12%, transparent);
   font-size: 12px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .health {
   display: inline-flex;
@@ -240,14 +241,16 @@ onMounted(() => {
   min-height: 22px;
   padding: 0 8px;
   border-radius: 999px;
-  color: var(--text-2);
-  background: color-mix(in srgb, var(--green) 9%, transparent);
+  color: var(--text-green);
+  border: 0.5px solid color-mix(in srgb, var(--green) 30%, var(--hairline));
+  background: color-mix(in srgb, var(--green) 14%, var(--surface-sunken));
   font-size: 10.5px;
   font-weight: 600;
   white-space: nowrap;
 }
 .health.warn {
   color: var(--text-orange);
+  border-color: color-mix(in srgb, var(--orange) 34%, var(--hairline));
   background: color-mix(in srgb, var(--orange) 12%, transparent);
 }
 .health-dot {
@@ -266,6 +269,11 @@ onMounted(() => {
   font-size: 11.5px;
   color: var(--text-2);
 }
+.url {
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
 .chain {
   word-break: break-all;
 }
@@ -276,6 +284,7 @@ onMounted(() => {
   gap: 7px 10px;
   font-size: 11.5px;
   color: var(--text-2);
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .stat-summary {

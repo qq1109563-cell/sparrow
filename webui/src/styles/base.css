@@ -26,6 +26,7 @@ body {
 
 ::selection {
   background: var(--selection);
+  color: var(--text);
 }
 
 button,
@@ -99,8 +100,9 @@ kbd,
 
 :focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: var(--focus-ring-offset);
   border-radius: var(--radius-xs);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus-ring) 18%, transparent);
 }
 
 select option,
@@ -110,6 +112,7 @@ select optgroup {
 }
 
 .glass {
+  background: var(--glass-bg);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
@@ -153,16 +156,6 @@ select optgroup {
   .ios-surface,
   .rome-glass {
     background: var(--surface-solid);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ios-press {
-    transition: none;
-  }
-
-  .ios-press:active {
-    transform: none;
   }
 }
 

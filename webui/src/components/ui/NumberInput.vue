@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 
+let numberInputId = 0
+
 const props = defineProps<{
   modelValue: number | null | undefined
   min?: number
@@ -14,6 +16,8 @@ const props = defineProps<{
   width?: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
+const inputId = `number-input-${++numberInputId}`
+const errorId = `${inputId}-error`
 
 const text = ref(props.modelValue === null || props.modelValue === undefined ? '' : String(props.modelValue))
 const invalid = ref(false)
@@ -38,9 +42,14 @@ function commit(raw: string): void {
     return
   }
   const n = Number(s)
+  const stepBase = props.min ?? 0
+  const stepAligned =
+    props.step === undefined || props.step <= 0 ||
+    Math.abs((n - stepBase) / props.step - Math.round((n - stepBase) / props.step)) < 1e-9
   const bad =
     !Number.isFinite(n) ||
     (props.integer && !Number.isInteger(n)) ||
+    !stepAligned ||
     (props.min !== undefined && n < props.min) ||
     (props.max !== undefined && n > props.max)
   invalid.value = bad
@@ -51,16 +60,23 @@ function commit(raw: string): void {
 <template>
   <div class="ctl wrap" :class="{ invalid, disabled }" :style="{ width: width || '140px' }">
     <input
+      :id="inputId"
       :value="text"
-      inputmode="decimal"
+      :inputmode="integer ? 'numeric' : 'decimal'"
+      :step="step"
+      :min="min"
+      :max="max"
       :placeholder="placeholder ?? (nullable ? '不限' : '')"
       :disabled="disabled"
+      :aria-invalid="invalid"
+      :aria-describedby="invalid ? errorId : undefined"
+      :aria-label="unit ? `数值（${unit}）` : undefined"
       @input="commit(($event.target as HTMLInputElement).value)"
     />
     <span v-if="unit" class="unit">{{ unit }}</span>
   </div>
-  <p v-if="invalid" class="err">
-    {{ integer ? '需要整数' : '需要数字' }}<template v-if="min !== undefined || max !== undefined">，范围 {{ min ?? '-∞' }} ~ {{ max ?? '∞' }}</template>
+  <p v-if="invalid" :id="errorId" class="err" role="alert">
+    {{ integer ? '需要整数' : '需要数字' }}<template v-if="step !== undefined && step > 0">，步长 {{ step }}</template><template v-if="min !== undefined || max !== undefined">，范围 {{ min ?? '-∞' }} ~ {{ max ?? '∞' }}</template>
   </p>
 </template>
 

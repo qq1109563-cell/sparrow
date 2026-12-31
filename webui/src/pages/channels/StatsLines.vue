@@ -32,7 +32,7 @@ const rate = computed(() => (props.usage?.successRate == null ? null : props.usa
       <div v-if="showTps && usage.avgTps !== null" class="r">
         <dt>速度</dt>
         <dd class="num">
-          平均 {{ tps(usage.avgTps) }}<template v-if="usage.maxTps !== null"><span class="sep">·</span>峰值 {{ tps(usage.maxTps) }}</template
+          平均 {{ tps(usage.avgTps) }}<template v-if="usage.maxTps !== null"><span class="sep">·</span>峰值 {{ tps(usage.maxTps) }}</template>
           ><template v-if="usage.minTps !== null"><span class="sep">·</span>最低 {{ tps(usage.minTps) }}</template>
         </dd>
       </div>
@@ -84,6 +84,8 @@ dd {
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
 }
 .sep {
   margin: 0 5px;

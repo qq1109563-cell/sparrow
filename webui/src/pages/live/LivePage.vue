@@ -312,14 +312,16 @@ watch(
 
 const pageCount = computed(() => Math.max(1, Math.ceil(hist.total / PAGE_SIZE)))
 function goPageNo(p: number): void {
-  const next = Math.min(Math.max(1, Math.round(p) || 1), pageCount.value)
+  if (!Number.isFinite(p)) return
+  const next = Math.min(Math.max(1, Math.trunc(p)), pageCount.value)
   if (next === hist.page) return
   hist.page = next
   loadHistory()
   document.querySelector('.content')?.scrollTo({ top: 0 })
 }
 function submitPage(): void {
-  goPageNo(Number(pageInput.value))
+  const value = pageInput.value.trim()
+  if (value && /^\d+$/.test(value)) goPageNo(Number(value))
   pageInput.value = ''
 }
 
@@ -463,7 +465,7 @@ const scopeNote = computed(() => {
         <template v-if="mode === 'live'">
           <Segmented class="status-switch" v-model="statusFilter" :options="statusOptions" />
           <span class="spacer" />
-          <span class="conn pulse-status" :class="eventLink.state === 'open' && !live.paused ? 'on' : ''">
+          <span class="conn pulse-status" :class="eventLink.state === 'open' && !live.paused ? 'on' : ''" role="status" aria-live="polite">
             <i />{{ eventLink.state === 'open' ? (live.paused ? '已暂停' : '实时接收中') : '正在连接…' }}
           </span>
           <Btn class="pause-btn" :variant="live.paused ? 'primary' : 'secondary'" @click="togglePause">
@@ -562,7 +564,7 @@ const scopeNote = computed(() => {
             <Btn icon size="sm" title="第一页" :disabled="hist.page <= 1" @click="goPageNo(1)"><ChevronsLeft /></Btn>
             <Btn icon size="sm" title="上一页" :disabled="hist.page <= 1" @click="goPageNo(hist.page - 1)"><ChevronLeft /></Btn>
             <form class="jump" @submit.prevent="submitPage">
-              <input v-model="pageInput" inputmode="numeric" :placeholder="String(hist.page)" aria-label="跳转到页" />
+              <input v-model="pageInput" inputmode="numeric" pattern="[0-9]*" :min="1" :max="pageCount" :placeholder="String(hist.page)" aria-label="跳转到页" />
             </form>
             <Btn icon size="sm" title="下一页" :disabled="!hist.hasNext && hist.page >= pageCount" @click="goPageNo(hist.page + 1)"><ChevronRight /></Btn>
           </div>
@@ -623,6 +625,10 @@ const scopeNote = computed(() => {
 }
 .field:focus-within {
   box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft);
+}
+.field input:focus-visible,
+.jump input:focus-visible {
+  outline: none;
 }
 .field svg {
   width: 15px;
@@ -799,6 +805,9 @@ const scopeNote = computed(() => {
   box-shadow: inset 0 0 0 1px var(--border-strong);
   color: var(--text);
 }
+.jump input:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft);
+}
 @media (max-width: 1279px) {
   .table {
     --cols: 70px minmax(110px, 1fr) minmax(150px, 1.3fr) 76px 120px 80px 124px;
@@ -943,6 +952,20 @@ const scopeNote = computed(() => {
     grid-column: 1 / -1;
     white-space: normal;
     line-height: 1.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conn.on i,
+  .rows .row-enter-active,
+  .rows .row-move,
+  .field,
+  .conn,
+  .mode-switch,
+  .status-switch,
+  .pause-btn {
+    animation: none;
+    transition: none;
   }
 }
 </style>

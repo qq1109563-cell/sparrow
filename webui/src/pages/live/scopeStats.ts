@@ -65,6 +65,7 @@ export interface ScopeResult {
 }
 
 export async function loadScope(period: Period | 'custom', f: ScopeFilter, range: { from?: string; to?: string } = {}): Promise<ScopeResult | null> {
+  f = f || {}
   const dims: [('channel' | 'model' | 'apiKey'), string, string][] = []
   if (f.channel) dims.push(['channel', f.channel, `渠道 ${channelName(f.channel)}`])
   if (f.apiKey) dims.push(['apiKey', f.apiKey, `Key ${f.apiKey}`])
@@ -86,6 +87,6 @@ export async function loadScope(period: Period | 'custom', f: ScopeFilter, range
   }
   const [dimension, key, one] = dims[0]
   const res = await api.get<StatsBreakdownData[]>('/stats/breakdown', { dimension, period, sort: 'total', pageSize: 200 })
-  const row = res.data.find((r) => r.key === key)
+    const row = (Array.isArray(res.data) ? res.data : []).find((r) => r?.key === key)
   return { metrics: row?.metrics ?? null, label: one, partial: dims.length > 1, compare: null, period: null }
 }

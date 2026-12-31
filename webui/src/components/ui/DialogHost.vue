@@ -27,6 +27,12 @@ function ok(): void {
   if (!c || invalid.value !== null) return
   settleDialog(c.kind === 'confirm' ? true : text.value)
 }
+
+function onFieldKeydown(event: KeyboardEvent, multiline = false): void {
+  if (event.key !== 'Enter' || event.isComposing || (multiline && !event.ctrlKey && !event.metaKey)) return
+  event.preventDefault()
+  ok()
+}
 </script>
 
 <template>
@@ -35,12 +41,12 @@ function ok(): void {
       <p v-if="cur.opts.detail" class="detail">{{ cur.opts.detail }}</p>
       <template v-if="cur.kind === 'confirm' && cur.opts.requireText">
         <p class="label">请输入 <b class="mono">{{ cur.opts.requireText }}</b> 以确认</p>
-        <input ref="input" v-model="text" class="field mono" @keydown.enter="ok" />
+        <input ref="input" v-model="text" class="field mono" @keydown="onFieldKeydown" />
       </template>
       <template v-if="cur.kind === 'prompt'">
         <p v-if="cur.opts.label" class="label">{{ cur.opts.label }}</p>
-        <textarea v-if="cur.opts.multiline" ref="input" v-model="text" class="field area" :class="{ mono: cur.opts.mono }" :placeholder="cur.opts.placeholder" rows="6" />
-        <input v-else ref="input" v-model="text" class="field" :class="{ mono: cur.opts.mono }" :placeholder="cur.opts.placeholder" @keydown.enter="ok" />
+        <textarea v-if="cur.opts.multiline" ref="input" v-model="text" class="field area" :class="{ mono: cur.opts.mono }" :placeholder="cur.opts.placeholder" rows="6" @keydown="(event) => onFieldKeydown(event, true)" />
+        <input v-else ref="input" v-model="text" class="field" :class="{ mono: cur.opts.mono }" :placeholder="cur.opts.placeholder" @keydown="onFieldKeydown" />
         <p v-if="invalid" class="err">{{ invalid }}</p>
       </template>
     </template>
@@ -65,6 +71,11 @@ function ok(): void {
   line-height: 1.6;
   color: var(--text-2);
   white-space: pre-line;
+  max-height: min(32dvh, 260px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
 }
 .label {
   margin: 12px 0 6px;

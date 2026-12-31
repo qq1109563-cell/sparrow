@@ -374,6 +374,9 @@ const storageSegments = computed(() => {
   gap: 5px;
   font-size: 14px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .spin {
   width: 14px;
@@ -391,6 +394,11 @@ const storageSegments = computed(() => {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
+}
+.pol :deep(.number-input),
+.pol :deep(input) {
+  font-variant-numeric: tabular-nums;
 }
 .policy-stack {
   display: flex;
@@ -439,6 +447,8 @@ const storageSegments = computed(() => {
 .policy-summary {
   color: var(--text-3);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 .notice {
   display: flex;
@@ -473,6 +483,7 @@ const storageSegments = computed(() => {
   align-items: center;
   gap: 4px 10px;
   font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
 }
 .sub {
   font-size: 11.5px;
@@ -502,6 +513,7 @@ const storageSegments = computed(() => {
   padding: 5px 0;
   font-size: 12px;
   border-top: 0.5px solid var(--hairline);
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 640px) {
   .storage-topline {
@@ -511,6 +523,24 @@ const storageSegments = computed(() => {
   .storage-note {
     padding-top: 0;
     text-align: left;
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kv {
+    padding: 11px 12px;
+  }
+  .kv b {
+    font-size: 13px;
+  }
+  .policy-group-head {
+    align-items: flex-start;
+  }
+  .policy-summary {
+    max-width: 45%;
+  }
+  .pol {
+    justify-content: flex-start;
   }
 }
 </style>

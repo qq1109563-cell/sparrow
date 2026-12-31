@@ -66,6 +66,24 @@ defineProps<{
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04), 0 18px 38px -18px rgba(0, 0, 0, 0.36),
     var(--glass-specular);
 }
+.card.interactive:active {
+  transform: translateY(0) scale(0.995);
+}
+.card.interactive:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+:root[data-theme='dark'] .card {
+  border-color: color-mix(in srgb, var(--glass-border) 100%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .card {
+    background: var(--surface-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 .card-head {
   display: flex;
   flex-wrap: wrap;

@@ -13,6 +13,12 @@ export function promptOf(m: Metrics | null | undefined): number {
   return m.promptTokens || (m.inputTokens || 0) + (m.cacheCreationTokens || 0) + (m.cacheReadTokens || 0)
 }
 
+/** Whether a token mix has meaningful values to render. */
+export function hasUsageData(m: Metrics | null | undefined): boolean {
+  if (!m) return false
+  return [m.inputTokens, m.cacheReadTokens, m.cacheCreationTokens, m.outputTokens].some((value) => Number(value) > 0)
+}
+
 /** Cache read share of the full prompt. */
 export function cacheShare(m: Metrics | null | undefined): number | null {
   if (!m) return null

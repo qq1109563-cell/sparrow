@@ -212,11 +212,16 @@ const ERROR_CODES: Record<string, string> = {
       <div
         v-if="source === 'file'"
         class="drop"
+        role="button"
+        tabindex="0"
+        aria-label="选择或拖放导入文件"
         :class="{ over: dragOver, has: file }"
         @click="fileInput?.click()"
         @dragover.prevent="dragOver = true"
         @dragleave="dragOver = false"
         @drop.prevent="onDrop"
+        @keydown.enter.prevent="fileInput?.click()"
+        @keydown.space.prevent="fileInput?.click()"
       >
         <Upload />
         <p v-if="file" class="mono truncate">{{ file.name }}（{{ Math.ceil(file.size / 1024) }} KB）</p>
@@ -263,7 +268,10 @@ const ERROR_CODES: Record<string, string> = {
   box-shadow: var(--glass-specular);
   color: var(--text-3);
   font-size: 11.5px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.sheet-steps::-webkit-scrollbar { display: none; }
 .sheet-steps span { flex: 1; text-align: center; padding: 4px 6px; border-radius: var(--radius-xs); }
 .sheet-steps span.current { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
 .sheet-steps span.done { color: var(--text-green); }
@@ -291,6 +299,27 @@ const ERROR_CODES: Record<string, string> = {
 .drop.has {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+.drop:focus-visible,
+.bulk button:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.drop.over {
+  box-shadow: inset 0 0 0 1px var(--accent-line), 0 0 0 4px var(--accent-soft), var(--shadow-sm);
+}
+.drop.has {
+  border-style: solid;
+}
+.errs {
+  border: 1px solid color-mix(in srgb, var(--red) 28%, var(--glass-border));
+}
+@media (max-width: 520px) {
+  .sheet-steps span { min-width: 92px; }
+  .drop { padding: 22px 12px; }
+  .cands li { align-items: flex-start; flex-wrap: wrap; }
+  .cands li :deep(.seg) { margin-left: 38px; width: calc(100% - 38px); }
 }
 .drop svg {
   width: 22px;

@@ -179,7 +179,8 @@ onBeforeUnmount(() => {
       <Btn variant="primary" @click="createOpen = true"><Plus /> 新建 Key</Btn>
     </template>
     <template #toolbar>
-      <SearchField v-model="q" placeholder="搜索名称或模型" />
+      <div class="tool-filter">
+        <SearchField v-model="q" placeholder="搜索名称或模型" aria-label="搜索 API Key 名称或模型" />
       <Segmented
         v-model="filter"
         size="sm"
@@ -189,20 +190,24 @@ onBeforeUnmount(() => {
           { value: 'idle', label: `闲置 ${summary.idle}` },
           { value: 'disabled', label: `停用 ${summary.disabled}` },
         ]"
-      />
+        />
+      </div>
       <span class="grow" />
-      <span v-if="savingOrder" class="saving">正在保存顺序…</span>
+      <span v-if="savingOrder" class="saving" role="status" aria-live="polite">正在保存顺序…</span>
       <Segmented
         v-model="view"
+        size="sm"
+        aria-label="选择 API Key 视图"
+        class="view-toggle"
         :options="[
           { value: 'table', label: '表格' },
           { value: 'cards', label: '卡片' },
         ]"
       />
-      <Btn icon title="刷新" :loading="loading && !!keys.length" @click="load()"><RefreshCw /></Btn>
+      <Btn icon title="刷新 API Key 列表" aria-label="刷新 API Key 列表" :loading="loading && !!keys.length" @click="load()"><RefreshCw /></Btn>
     </template>
 
-    <section v-if="keys.length" class="kpis">
+    <section v-if="keys.length" class="kpis" aria-label="API Key 汇总">
       <StatTile dense label="本月请求" :icon="Inbox" tone="blue" :value="integer(summary.calls)" :sub="`${summary.active} 个活跃 · ${summary.idle} 个闲置`" :delta="change.requests" :spark="trend.requests" />
       <StatTile dense label="读入 ↑ / 写出 ↓" :icon="Layers" tone="purple" :value="`${tokens(summary.prompt)} / ${tokens(summary.output)}`" sub="本月 Token" :delta="change.tokens" :spark="trend.tokens" />
       <StatTile dense label="本月金额" :icon="Coins" tone="orange" :value="usd(summary.cost)" :sub="`共 ${summary.all} 个 Key`" :delta="change.cost" :spark="trend.cost" />
@@ -213,11 +218,11 @@ onBeforeUnmount(() => {
     <div v-else-if="loading && !keys.length" class="grid">
       <Skeleton v-for="i in 6" :key="i" h="230px" r="14px" />
     </div>
-    <Empty v-else-if="!keys.length" title="还没有 API Key" detail="新建一个 Key 分发给客户端，客户端用它来调用 Sparrow。">
+    <Empty v-else-if="!keys.length" class="key-empty" title="还没有 API Key" detail="新建一个 Key 分发给客户端，客户端用它来调用 Sparrow。">
       <template #icon><KeyRound /></template>
       <Btn variant="primary" @click="createOpen = true"><Plus /> 新建 Key</Btn>
     </Empty>
-    <Empty v-else-if="!visible.length" title="没有符合条件的 Key" detail="换个关键词或筛选条件试试" />
+    <Empty v-else-if="!visible.length" class="key-empty" title="没有符合条件的 Key" detail="换个关键词或筛选条件试试" />
     <div v-else-if="view === 'table'" class="ktable">
       <div class="khead">
         <span /><span />
@@ -275,6 +280,20 @@ onBeforeUnmount(() => {
   gap: 14px;
   margin-bottom: 2px;
 }
+.tool-filter {
+  display: flex;
+  flex: 1 1 520px;
+  align-items: center;
+  gap: 10px;
+  min-width: min(100%, 420px);
+}
+.tool-filter :deep(.sf) {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+.view-toggle {
+  flex-shrink: 0;
+}
 .ktable {
   --cols: 18px 14px minmax(220px, 1.6fr) minmax(130px, 1fr) 120px 72px 110px 96px 104px 76px;
   display: flex;
@@ -310,6 +329,22 @@ onBeforeUnmount(() => {
   }
 }
 @media (max-width: 767px) {
+  .tool-filter {
+    flex-basis: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .tool-filter :deep(.sf) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .view-toggle {
+    margin-left: auto;
+  }
+  .saving {
+    order: 3;
+    flex-basis: 100%;
+  }
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -340,6 +375,9 @@ onBeforeUnmount(() => {
 .saving {
   font-size: 12px;
   color: var(--text-3);
+}
+.key-empty {
+  margin-top: 2px;
 }
 .sum {
   display: grid;

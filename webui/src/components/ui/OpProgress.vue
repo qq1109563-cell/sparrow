@@ -45,14 +45,23 @@ const elapsed = computed(() => {
       <LoaderCircle v-if="active" class="ic spin" />
       <CircleCheck v-else-if="op.status === 'succeeded'" class="ic ok" />
       <CircleX v-else class="ic bad" />
-      <span class="t">
+      <span class="t" aria-live="polite">
         <template v-if="active">{{ title }} · {{ stepText }}</template>
         <template v-else-if="op.status === 'succeeded'">{{ doneText || '已完成' }}</template>
         <template v-else>{{ operationFailureText(op) }}</template>
       </span>
       <span class="el mono">{{ elapsed }}</span>
     </div>
-    <div v-if="active" class="bar" :class="{ indet: pct === null }">
+    <div
+      v-if="active"
+      class="bar"
+      :class="{ indet: pct === null }"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      :aria-valuenow="pct !== null ? Math.round(pct) : undefined"
+      :aria-valuetext="stepText"
+    >
       <span :style="pct !== null ? { width: `${pct}%` } : undefined" />
     </div>
   </div>
@@ -140,6 +149,20 @@ const elapsed = computed(() => {
   }
   100% {
     left: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin,
+  .bar.indet span {
+    animation: none;
+  }
+  .bar.indet span {
+    left: 0;
+    width: 100%;
+    opacity: .55;
+  }
+  .bar span {
+    transition: none;
   }
 }
 </style>

@@ -199,6 +199,7 @@ function jobName(id: string): string {
   font-size: 12.5px;
   border-bottom: 0.5px solid var(--hairline);
 }
+.tr > span { min-width: 0; }
 .tr:not(.th):hover {
   background: color-mix(in srgb, var(--fill-3) 30%, transparent);
 }
@@ -239,6 +240,10 @@ function jobName(id: string): string {
   font-variant-numeric: tabular-nums;
   color: var(--text-2);
   font-size: 12px;
+}
+.tr :deep(.badge) {
+  font-weight: 650;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 1px 3px rgb(74 60 110 / 10%);
 }
 .c-mob {
   display: none;
@@ -288,5 +293,12 @@ function jobName(id: string): string {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 4px;
   }
+  .cds .tr > span { overflow-wrap: anywhere; }
+  .cds .tr .mdl :deep(a),
+  .cds .tr .name :deep(a) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sub { background: var(--surface-solid); }
+  .tr :deep(.badge) { box-shadow: none; }
 }
 </style>

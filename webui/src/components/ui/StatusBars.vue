@@ -21,8 +21,8 @@ const title = computed(() => {
 </script>
 
 <template>
-  <span class="bars" :title="title" :style="{ '--h': `${height}px`, '--g': `${gap}px`, '--w': `${width}px` }">
-    <i v-for="(s, i) in cells" :key="i" :class="s" />
+  <span class="bars" role="img" :aria-label="title" :title="title" :style="{ '--h': `${height}px`, '--g': `${gap}px`, '--w': `${width}px` }">
+    <i v-for="(s, i) in cells" :key="i" :class="s" aria-hidden="true" />
   </span>
 </template>
 
@@ -35,7 +35,7 @@ const title = computed(() => {
   padding: 3px 4px;
   border: 1px solid var(--rome-glass-border);
   border-radius: 999px;
-  background: var(--rome-glass);
+  background: color-mix(in srgb, var(--rome-glass) 78%, var(--surface-sunken));
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
   flex-shrink: 0;
 }
@@ -43,7 +43,7 @@ i {
   width: var(--w);
   min-width: 2px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--rome-primary-solid) 16%, transparent);
+  background: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--surface-sunken));
   transition: background 0.25s var(--ease-out), transform 0.2s var(--ease-spring);
 }
 i:hover {
@@ -57,7 +57,7 @@ i.error {
 }
 i.cancelled {
   background: var(--text-3);
-  opacity: 0.6;
+  opacity: 0.82;
 }
 @media (prefers-reduced-motion: reduce) {
   i { transition: none; }

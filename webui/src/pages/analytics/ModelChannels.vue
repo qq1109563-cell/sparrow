@@ -43,12 +43,14 @@ const PROTO: Record<string, string> = {
     <p v-if="error" class="faint">{{ error }}</p>
     <div v-else-if="!data" class="skl"><Skeleton h="12px" w="60%" /><Skeleton h="12px" w="40%" /></div>
     <p v-else-if="!data.channels.length" class="faint">没有渠道记录</p>
-    <ul v-else>
+    <ul v-else aria-label="渠道列表">
       <li v-for="c in data.channels" :key="c.key">
-        <ProviderIcon :provider="channelProvider(c.key)" :size="18" />
+        <span class="provider"><ProviderIcon :provider="channelProvider(c.key)" :size="20" /></span>
         <button type="button" class="ch truncate" :title="c.key" @click="openChannel(c.key)">{{ channelName(c.key) }}</button>
-        <Badge v-if="c.type" :tone="c.type === 'oauth' ? 'orange' : 'green'">{{ c.type === 'oauth' ? 'OAuth' : 'API' }}</Badge>
-        <Badge v-if="c.upstreamProtocol">{{ PROTO[c.upstreamProtocol] || c.upstreamProtocol }}</Badge>
+        <span class="badges">
+          <Badge v-if="c.type" :tone="c.type === 'oauth' ? 'orange' : 'green'">{{ c.type === 'oauth' ? 'OAuth' : 'API' }}</Badge>
+          <Badge v-if="c.upstreamProtocol">{{ PROTO[c.upstreamProtocol] || c.upstreamProtocol }}</Badge>
+        </span>
         <span class="spacer" />
         <span class="mono n">{{ integer(c.count) }} 次</span>
         <span class="mono p">{{ percent(c.count, total) }}</span>
@@ -133,7 +135,40 @@ li {
   padding: 12px 16px 14px;
   border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--glass-border));
   background: color-mix(in srgb, var(--rome-glass) 58%, var(--fill-3));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 22px -24px rgb(74 60 110 / 48%);
 }
-li { min-height: 31px; }
+.provider {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  flex: 0 0 24px;
+}
+.badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+li { min-height: 34px; }
+.ch {
+  min-width: 0;
+  flex: 0 1 auto;
+  padding: 4px 0;
+  border-radius: 6px;
+}
+.ch:focus-visible,
+.lk:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 520px) {
+  li { align-items: flex-start; gap: 7px; padding: 5px 0; }
+  .ch { order: 1; flex: 1 1 calc(100% - 34px); }
+  .provider { order: 0; margin-top: 2px; }
+  .badges { order: 2; width: 100%; padding-left: 31px; }
+  .spacer { display: none; }
+  .n, .p, .lk { order: 3; }
+  .n { margin-left: 31px; }
+  .lk { margin-left: auto; }
+}
 </style>

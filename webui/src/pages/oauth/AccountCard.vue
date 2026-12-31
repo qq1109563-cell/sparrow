@@ -45,11 +45,19 @@ const cost = computed(() => {
   if (m.costTicks || !m.unpricedSuccess) return usd(m.costTicks)
   return '未计价'
 })
+const modelCount = computed(() => {
+  const n = Number(a.value.modelCount)
+  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0
+})
+const disabledModelCount = computed(() => {
+  const n = Number(a.value.disabledModelCount)
+  return Number.isFinite(n) ? Math.min(modelCount.value, Math.max(0, Math.floor(n))) : 0
+})
 const projection = computed(() => card.value?.weeklyProjection || null)
 </script>
 
 <template>
-  <article class="ac" :class="{ selected, dragging, dim: state.key === 'invalid' || state.key === 'disabled' }" role="button" tabindex="0">
+  <article class="ac" :class="{ selected, dragging, dim: state.key === 'invalid' || state.key === 'disabled' }" role="button" tabindex="0" :aria-label="account.displayName + '，' + state.label" aria-roledescription="OAuth 账号卡片，可拖动排序" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">
     <header class="top">
       <ProviderIcon :provider="account.provider" :size="38" :state="state.key === 'disabled' ? 'disabled' : state.key === 'invalid' ? 'error' : 'idle'" />
       <div class="who">
@@ -94,7 +102,7 @@ const projection = computed(() => card.value?.weeklyProjection || null)
     </div>
 
     <footer class="foot">
-      <span :title="`共 ${account.modelCount} 个模型，停用 ${account.disabledModelCount} 个`">模型 <b class="mono">{{ account.modelCount - account.disabledModelCount }}/{{ account.modelCount }}</b></span>
+      <span :title="`共 ${modelCount} 个模型，停用 ${disabledModelCount} 个`">模型 <b class="mono">{{ modelCount - disabledModelCount }}/{{ modelCount }}</b></span>
       <span>并发 <b class="mono">{{ account.maxConcurrent || '不限' }}</b></span>
       <span class="grip" title="拖动卡片调整调度顺序"><GripVertical /></span>
       <span class="moves" @click.stop @keydown.stop @pointerdown.stop>
@@ -356,7 +364,6 @@ const projection = computed(() => card.value?.weeklyProjection || null)
     transition: none;
   }
 }
-
 /* Account cards use the same candy-glass language as the Rome shell. */
 .ac {
   position: relative;
@@ -401,5 +408,17 @@ const projection = computed(() => card.value?.weeklyProjection || null)
   border: 1px solid var(--glass-border);
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent-soft) 68%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ac,
+  .local,
+  .facts {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface-raised);
+  }
+  .ac::before {
+    display: none;
+  }
 }
 </style>

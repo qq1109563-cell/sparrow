@@ -27,7 +27,7 @@ let inputsQueued = false
 function maskTextNode(node: Text): void {
   const parent = node.parentElement
   if (!parent || SKIP.has(parent.tagName)) return
-  const value = node.nodeValue || ''
+  const value = typeof node.nodeValue === 'string' ? node.nodeValue : ''
   const saved = texts.get(node)
   if (saved && value === saved.masked) return
   const masked = parent.closest('[data-private]') ? maskIdentifiers(value) : maskText(value)
@@ -40,6 +40,7 @@ function maskTextNode(node: Text): void {
 }
 
 function maskAttr(el: Element, name: string): void {
+  if (!ATTRS.includes(name)) return
   const value = el.getAttribute(name)
   let saved = attrs.get(el)
   const prev = saved?.get(name)
@@ -55,6 +56,7 @@ function maskAttr(el: Element, name: string): void {
 }
 
 function scan(node: Node): void {
+  if (!node || typeof document === 'undefined') return
   if (node.nodeType === Node.TEXT_NODE) {
     maskTextNode(node as Text)
     return
@@ -70,6 +72,7 @@ function scan(node: Node): void {
 }
 
 function updateInput(el: Element | null): void {
+  if (typeof document === 'undefined') return
   if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return
   if (el instanceof HTMLInputElement && PLAIN_INPUTS.has(el.type)) return
   const sensitive = enabled && document.activeElement !== el && maskText(el.value) !== el.value
@@ -77,6 +80,7 @@ function updateInput(el: Element | null): void {
 }
 
 function queueInputs(): void {
+  if (typeof document === 'undefined' || typeof requestAnimationFrame !== 'function') return
   if (inputsQueued) return
   inputsQueued = true
   requestAnimationFrame(() => {
@@ -99,6 +103,7 @@ function onInputEvent(e: Event): void {
 }
 
 function enable(): void {
+  if (typeof document === 'undefined' || typeof MutationObserver === 'undefined' || !document.body) return
   enabled = true
   scan(document.body)
   observer = new MutationObserver(onRecords)
@@ -116,6 +121,7 @@ function disable(): void {
   document.removeEventListener('focusin', onInputEvent, true)
   document.removeEventListener('focusout', onInputEvent, true)
   document.removeEventListener('input', onInputEvent, true)
+  if (typeof document === 'undefined' || !document.body) return
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     if (n.nodeType === Node.TEXT_NODE) {
@@ -135,6 +141,7 @@ function disable(): void {
 }
 
 export function initPrivacy(): void {
+  if (typeof document === 'undefined') return
   watch(
     () => ui.privacy,
     (on) => {

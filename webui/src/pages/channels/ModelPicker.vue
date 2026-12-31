@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { CloudDownload, Plus } from '@lucide/vue'
 import { promptText } from '@/stores/dialogs'
 import Btn from '@/components/ui/Btn.vue'
@@ -12,6 +12,7 @@ const props = defineProps<{
   discover?: (() => Promise<OpOutcome<DiscoveryResult>>) | null
   staticModels?: string[]
   autoDiscover?: boolean
+  resetKey?: string | number
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: ModelPair[]] }>()
 
@@ -21,6 +22,20 @@ const discovering = ref(false)
 const note = ref<{ tone: 'ok' | 'warn'; text: string } | null>(null)
 const manual = ref('')
 const manualError = ref('')
+let discoverySequence = 0
+
+function resetPickerState(): void {
+  discoverySequence += 1
+  discovered.value = []
+  extra.value = []
+  discovering.value = false
+  note.value = null
+  manual.value = ''
+  manualError.value = ''
+}
+
+watch(() => props.resetKey, resetPickerState)
+watch(() => props.discover, resetPickerState)
 
 const aliasOf = computed(() => Object.fromEntries(props.modelValue.map((m) => [m.real, m.alias])))
 const options = computed(() => {
@@ -48,9 +63,19 @@ function setSelected(reals: string[]): void {
 
 async function runDiscover(): Promise<void> {
   if (!props.discover) return
+  const sequence = ++discoverySequence
   discovering.value = true
   note.value = null
-  const out = await props.discover()
+  let out: OpOutcome<DiscoveryResult>
+  try {
+    out = await props.discover()
+  } catch (err) {
+    if (sequence !== discoverySequence) return
+    discovering.value = false
+    note.value = { tone: 'warn', text: '自动获取模型失败（' + (err instanceof Error ? err.message : '请求失败') + '），请手动添加模型。' }
+    return
+  }
+  if (sequence !== discoverySequence) return
   discovering.value = false
   if (out.ok && out.result?.models?.length) {
     discovered.value = out.result.models
@@ -78,7 +103,6 @@ function addManual(): void {
     const at = next.findIndex((m) => m.real === it.real)
     if (at >= 0) next[at] = it
     else next.push(it)
-    if (!extra.value.includes(it.real)) extra.value.push(it.real)
   }
   const aliases = next.map((m) => m.alias)
   if (new Set(aliases).size !== aliases.length) {
@@ -86,6 +110,7 @@ function addManual(): void {
     return
   }
   emit('update:modelValue', next)
+  extra.value = [...new Set([...extra.value, ...items.map((it) => it.real)])]
   manual.value = ''
 }
 
@@ -120,7 +145,7 @@ onMounted(() => {
     <div v-if="discover" class="disc">
       <Btn size="sm" :loading="discovering" @click="runDiscover"><CloudDownload /> {{ discovered.length ? '重新获取' : '从上游获取模型' }}</Btn>
       <span v-if="discovering" class="faint small">正在获取模型列表…</span>
-      <span v-else-if="note" class="discovery-note small" :class="note.tone === 'ok' ? 'ok' : 'warn'">{{ note.text }}</span>
+      <span v-else-if="note" class="discovery-note small" :class="note.tone === 'ok' ? 'ok' : 'warn'" role="status" aria-live="polite">{{ note.text }}</span>
       <span v-else-if="staticModels?.length" class="discovery-note faint small">已列出 {{ staticModels.length }} 个内置参考模型</span>
       <span class="selection-pill">已选 {{ modelValue.length }}</span>
     </div>
@@ -129,7 +154,7 @@ onMounted(() => {
       <TextInput v-model="manual" mono placeholder="手动添加：真实名[:别名]，多个用逗号分隔" @enter="addManual" />
       <Btn size="md" @click="addManual"><Plus /> 添加</Btn>
     </div>
-    <p v-if="manualError" class="err">{{ manualError }}</p>
+    <p v-if="manualError" class="err" role="alert">{{ manualError }}</p>
     <div v-if="modelValue.length" class="sel">
       <p class="faint small">已选 {{ modelValue.length }} 个 · 点击模型可设置别名（下游按别名请求，发往上游时用真实名）</p>
       <div class="selected-list">
@@ -230,6 +255,12 @@ onMounted(() => {
   border-color: color-mix(in srgb, var(--rome-primary-solid) 72%, var(--rome-glass-border));
   background: color-mix(in srgb, var(--rome-primary-solid) 20%, var(--rome-glass));
 }
+.selected-row:focus-visible,
+.manual :deep(button):focus-visible,
+.disc :deep(button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .model-dot {
   width: 6px;
   height: 6px;
@@ -284,5 +315,20 @@ onMounted(() => {
 }
 .mp :deep(.bar button:hover) {
   background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--rome-glass));
+}
+@media (max-width: 520px) {
+  .manual {
+    flex-direction: column;
+  }
+  .manual :deep(button) {
+    width: 100%;
+    justify-content: center;
+  }
+  .discovery-note {
+    flex-basis: 100%;
+  }
+}
+:root[data-theme='dark'] .glass-row {
+  background: color-mix(in srgb, var(--rome-glass) 84%, var(--surface-solid));
 }
 </style>

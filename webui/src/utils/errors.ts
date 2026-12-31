@@ -33,27 +33,66 @@ function statusTitle(status: number): string | undefined {
   return undefined
 }
 
+function safeString(value: unknown): string {
+  return typeof value === 'string' && value.trim() ? value.trim() : ''
+}
+
+function asApiError(err: unknown): ApiError | null {
+  if (err instanceof ApiError) return err
+  if (!err || typeof err !== 'object') return null
+  const value = err as Record<string, unknown>
+  const code = safeString(value.code)
+  const status = typeof value.status === 'number' && Number.isFinite(value.status) ? value.status : 0
+  if (!code && !('status' in value) && !('fields' in value)) return null
+  return new ApiError(status, {
+    code,
+    message: safeString(value.message),
+    retryable: Boolean(value.retryable),
+    fields: Array.isArray(value.fields) ? value.fields.filter((f): f is { path: string; code: string; message: string } => {
+      if (!f || typeof f !== 'object') return false
+      const row = f as Record<string, unknown>
+      return typeof row.message === 'string'
+    }).map((f) => ({ path: safeString(f.path), code: safeString(f.code), message: safeString(f.message) })) : [],
+  })
+}
+
 export function errorTitle(err: unknown): string {
-  if (err instanceof ApiError) {
-    if (MESSAGES[err.code]) return MESSAGES[err.code]
-    if (err.code.startsWith('HTTP_')) return statusTitle(err.status) || `请求失败（HTTP ${err.status}）`
-    return err.message || '操作失败'
+  const apiError = asApiError(err)
+  if (apiError) {
+    const code = safeString(apiError.code)
+    if (MESSAGES[code]) return MESSAGES[code]
+    if (code.startsWith('HTTP_')) return statusTitle(apiError.status) || `请求失败（HTTP ${apiError.status}）`
+    return safeString(apiError.message) || '操作失败'
   }
-  if (err instanceof Error) return err.message
+  if (err instanceof Error) return safeString(err.message) || '操作失败'
+  if (typeof err === 'string') return safeString(err) || '操作失败'
+  if (err && typeof err === 'object') {
+    const message = safeString((err as Record<string, unknown>).message)
+    if (message) return message
+  }
   return '操作失败'
 }
 
 /** Field-level messages ("path: message") for VALIDATION_FAILED, otherwise the server message. */
 export function errorDetail(err: unknown): string | undefined {
-  if (!(err instanceof ApiError)) return undefined
-  if (err.fields?.length) return err.fields.map((f) => (f.path ? `${f.path}：${f.message}` : f.message)).join('\n')
-  if (err.code.startsWith('HTTP_')) return undefined
-  const fallback = MESSAGES[err.code]
-  return err.message && err.message !== fallback ? err.message : undefined
+  const apiError = asApiError(err)
+  if (!apiError) return undefined
+  const fields = Array.isArray(apiError.fields) ? apiError.fields.filter((f) => safeString(f?.message)) : []
+  if (fields.length) return fields.map((f) => (safeString(f.path) ? `${safeString(f.path)}：${safeString(f.message)}` : safeString(f.message))).join('\n')
+  const code = safeString(apiError.code)
+  if (code.startsWith('HTTP_')) return undefined
+  const message = safeString(apiError.message)
+  const fallback = MESSAGES[code]
+  return message && message !== fallback ? message : undefined
 }
 
 export function fieldErrors(err: unknown): Record<string, string> {
   const out: Record<string, string> = {}
-  if (err instanceof ApiError) for (const f of err.fields || []) out[f.path] = f.message
+  const apiError = asApiError(err)
+  if (apiError) for (const f of apiError.fields || []) {
+    const path = safeString(f.path)
+    const message = safeString(f.message)
+    if (path && message) out[path] = message
+  }
   return out
 }

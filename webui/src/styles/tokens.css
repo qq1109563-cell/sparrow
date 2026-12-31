@@ -25,6 +25,7 @@
   --scrollbar-thumb: var(--fill);
   --scrollbar-thumb-hover: var(--text-3);
   --scrollbar-track: transparent;
+  --focus-ring-offset: 2px;
 }
 
 /* Rome theme (light appearance: sky scenery, candy pink, frosted glass). */
@@ -79,7 +80,7 @@
   --hairline: rgb(238 68 128 / 12%);
   --text: #52243a;
   --text-2: #6e4258;
-  --text-3: #825469;
+  --text-3: #7a4b63;
   --text-inverse: #59122f;
   --fill: rgb(238 68 128 / 14%);
   --fill-2: #fdebf1;
@@ -88,9 +89,9 @@
   --accent: #c42663;
   --accent-soft: #ffe4ed;
   --accent-line: rgb(238 68 128 / 32%);
-  --text-green: #17836e;
+  --text-green: #147766;
   --text-red: #c4264a;
-  --text-orange: #a05908;
+  --text-orange: #965408;
   --track: rgb(238 68 128 / 14%);
   --shadow-sm: 0 2px 10px -4px rgb(82 36 58 / 16%), 0 1px 2px rgb(82 36 58 / 6%);
   --shadow-md: 0 14px 32px -16px rgb(82 36 58 / 28%), 0 2px 8px rgb(82 36 58 / 8%);

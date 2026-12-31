@@ -1,0 +1,1 @@
+var e={none:`关闭`,disabled:`关闭`,enabled:`开启`,minimal:`最低`,low:`低`,medium:`中`,high:`高`,xhigh:`超高`,max:`最高`,ultra:`极限`};function t(t){if(typeof t!=`string`||!t.trim())return`—`;let n=t.trim();return e[n]||n}function n(e){return Array.isArray(e)?e.map(t).join(` / `):``}export{t as n,n as r,e as t};

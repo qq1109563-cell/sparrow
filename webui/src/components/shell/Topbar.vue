@@ -37,8 +37,15 @@ const linkTone = computed(() => (eventLink.state === 'open' ? 'green' : eventLin
 function onDoc(e: MouseEvent): void {
   if (menuOpen.value && menuRef.value && !menuRef.value.contains(e.target as Node)) menuOpen.value = false
 }
+function closeMenuOnEscape(e: KeyboardEvent): void {
+  if (menuOpen.value && e.key === 'Escape') menuOpen.value = false
+}
 onMounted(() => document.addEventListener('mousedown', onDoc))
-onBeforeUnmount(() => document.removeEventListener('mousedown', onDoc))
+onMounted(() => document.addEventListener('keydown', closeMenuOnEscape))
+onBeforeUnmount(() => {
+  document.removeEventListener('mousedown', onDoc)
+  document.removeEventListener('keydown', closeMenuOnEscape)
+})
 
 async function signOut(): Promise<void> {
   menuOpen.value = false
@@ -76,6 +83,7 @@ function goDevices(): void {
         class="privacy"
         :class="{ on: ui.privacy }"
         role="switch"
+        aria-label="隐私模式"
         :aria-checked="ui.privacy"
         :title="ui.privacy ? '隐私模式已开启：邮箱、手机号、API Key、IP 地址已脱敏。点击关闭' : '开启隐私模式：脱敏邮箱、手机号、API Key、IP 地址'"
         @click="setPrivacy(!ui.privacy)"
@@ -84,14 +92,14 @@ function goDevices(): void {
         <Eye v-else />
         <span class="privacy-text">隐私</span>
       </button>
-      <button class="search" @click="ui.paletteOpen = true">
+      <button class="search" aria-label="打开搜索" @click="ui.paletteOpen = true">
         <Search />
         <span class="search-text">搜索</span>
         <kbd>{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
       </button>
       <NotificationBell />
       <div ref="menuRef" class="menu-wrap">
-        <button class="avatar" :class="{ on: menuOpen }" aria-label="账户菜单" @click="menuOpen = !menuOpen">
+        <button class="avatar" :class="{ on: menuOpen }" aria-label="账户菜单" aria-haspopup="menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
           <UserRound class="avatar-ic" />
           <component :is="themeIcon" class="avatar-theme" />
         </button>
@@ -131,6 +139,7 @@ function goDevices(): void {
   box-shadow: var(--glass-specular), var(--shadow-sm);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
+  isolation: isolate;
 }
 .left {
   display: flex;
@@ -163,6 +172,7 @@ function goDevices(): void {
   white-space: nowrap;
   flex-shrink: 1;
   min-width: 0;
+  overflow: hidden;
 }
 .seg.link {
   border-radius: 0;
@@ -174,6 +184,7 @@ function goDevices(): void {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
+  min-width: 0;
 }
 .seg + .seg {
   padding-left: 10px;
@@ -184,6 +195,9 @@ function goDevices(): void {
 }
 .v {
   color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .upd {
   color: var(--green);
@@ -194,6 +208,7 @@ function goDevices(): void {
   justify-content: flex-end;
   gap: 8px;
   flex: 1;
+  min-width: 0;
 }
 .privacy {
   display: flex;
@@ -306,6 +321,7 @@ kbd {
   box-shadow: var(--shadow-lg), var(--glass-specular);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
+  max-width: min(252px, calc(100vw - 24px));
 }
 .menu-head {
   padding: 8px 10px 10px;
@@ -399,6 +415,13 @@ kbd {
   }
   .pill {
     display: none;
+  }
+  .left,
+  .right {
+    flex: 0 1 auto;
+  }
+  .title {
+    max-width: min(42vw, 220px);
   }
 }
 @media (prefers-reduced-transparency: reduce) {

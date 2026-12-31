@@ -396,9 +396,18 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
 }
 .update-hero {
   overflow: hidden;
+  position: relative;
   background: linear-gradient(145deg, color-mix(in srgb, var(--rome-primary-solid) 15%, var(--rome-glass)), color-mix(in srgb, var(--surface) 92%, transparent));
   border-color: color-mix(in srgb, var(--rome-primary-solid) 28%, var(--border));
   box-shadow: var(--glass-specular), 0 22px 48px -30px color-mix(in srgb, var(--rome-primary-solid) 54%, transparent);
+}
+.update-hero::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  content: '';
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rome-primary-solid) 68%, white), transparent);
+  opacity: 0.7;
 }
 .hero-kicker {
   display: flex;
@@ -435,6 +444,14 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   margin: 22px 0 18px;
   text-align: center;
 }
+.vstate {
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px;
+  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 18%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-sunken) 54%, transparent);
+}
 .hero-center .vstate {
   justify-content: center;
 }
@@ -456,6 +473,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   font-size: 22px;
   font-weight: 650;
   letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
 }
 .arrow {
   width: 22px;
@@ -595,6 +613,14 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   background: color-mix(in srgb, var(--surface-sunken) 78%, transparent);
   box-shadow: inset 0 0 0 0.5px var(--hairline);
 }
+.backup-list .brow {
+  position: relative;
+}
+.bv {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
 .backup-card,
 .update-hero {
   border-radius: 26px;
@@ -624,8 +650,19 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
 }
 .bref {
   min-width: 0;
+  overflow: hidden;
   font-size: 11.5px;
   color: var(--text-2);
+}
+.bref :deep(*) {
+  min-width: 0;
+  max-width: 100%;
+}
+.bref :deep(button),
+.bref :deep(span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .bt {
   font-size: 12px;
@@ -662,8 +699,12 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
     grid-template-columns: minmax(0, 1fr) auto auto;
     padding: 6px 0;
   }
+  .bv {
+    font-size: 12px;
+  }
   .bref {
     grid-column: 1 / -1;
+    padding-top: 2px;
   }
   .bt {
     display: none;

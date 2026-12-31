@@ -103,9 +103,9 @@ const diffs = computed(() => {
     <header class="top">
       <span v-if="draggable" class="grip" title="拖动调整顺序"><GripVertical /></span>
       <span v-if="group.rank" class="rank mono" title="调度位次">{{ group.rank }}</span>
-      <ProviderIcon :provider="provider" :size="22" />
+      <span class="avatar" aria-hidden="true"><ProviderIcon :provider="provider" :size="22" /></span>
       <button class="name truncate" :title="group.id" @click="open">{{ name }}</button>
-      <Badge v-if="model.globalEnabled === false && group.enabledOverride && group.sourceEnabled" tone="pink">单独启用</Badge>
+      <Badge v-if="model.globalEnabled === false && group.enabledOverride && group.sourceEnabled" class="state-badge" tone="pink">单独启用</Badge>
       <Switch
         v-if="editable && group.containerEnabled"
         :model-value="group.sourceEnabled"
@@ -185,6 +185,27 @@ const diffs = computed(() => {
   align-items: center;
   gap: 8px;
   min-height: 26px;
+  flex-wrap: wrap;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border: 0.5px solid color-mix(in srgb, var(--accent) 22%, var(--hairline));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--glass-bg));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 42%, transparent);
+}
+:root[data-theme='dark'] .avatar {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--hairline));
+  background: color-mix(in srgb, var(--accent-soft) 82%, #17151f);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 16%, transparent);
+}
+.state-badge {
+  flex: 0 0 auto;
+  align-self: center;
 }
 .off .top :deep(.pi) {
   filter: grayscale(1);
@@ -222,6 +243,9 @@ const diffs = computed(() => {
   gap: 5px;
   font-size: 12px;
   color: var(--orange);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
 }
 .why svg {
   width: 13px;
@@ -235,6 +259,7 @@ const diffs = computed(() => {
   gap: 6px;
   font-size: 12px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .k {
   flex-shrink: 0;
@@ -250,6 +275,7 @@ const diffs = computed(() => {
 .wire {
   font-size: 11.5px;
   word-break: break-all;
+  min-width: 0;
 }
 .wire + .wire::before {
   content: '/ ';

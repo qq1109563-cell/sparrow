@@ -1,4 +1,4 @@
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import { notifyProxiesChanged, proxyBus, type Proxy, type ProxyGroup, type Routing } from '@/pages/proxies/meta'
 import { toast } from '@/stores/ui'
@@ -22,19 +22,33 @@ export function useProxyRoute(section: ProxyRouteSection, key: () => string) {
   const groups = ref<ProxyGroup[]>([])
   const failed = ref(false)
   const saving = ref(false)
+  let disposed = false
+  let loadSequence = 0
+  let saveSequence = 0
+  let loadController: AbortController | undefined
+  let saveController: AbortController | undefined
 
   async function load(): Promise<void> {
+    if (disposed) return
+    ++saveSequence
+    saveController?.abort()
+    const sequence = ++loadSequence
+    loadController?.abort()
+    loadController = new AbortController()
+    const signal = loadController.signal
     try {
       const [r, p, g] = await Promise.all([
-        api.get<Routing>('/proxy-routing'),
-        api.get<Proxy[]>('/proxies', { pageSize: 200 }),
-        api.get<ProxyGroup[]>('/proxy-groups', { pageSize: 200 }),
+        api.get<Routing>('/proxy-routing', undefined, signal),
+        api.get<Proxy[]>('/proxies', { pageSize: 200 }, signal),
+        api.get<ProxyGroup[]>('/proxy-groups', { pageSize: 200 }, signal),
       ])
+      if (disposed || sequence !== loadSequence) return
       routing.value = r.data
       proxies.value = p.data
       groups.value = g.data
       failed.value = false
-    } catch {
+    } catch (err) {
+      if (disposed || sequence !== loadSequence || (err as Error)?.name === 'AbortError') return
       failed.value = true
     }
   }
@@ -62,20 +76,38 @@ export function useProxyRoute(section: ProxyRouteSection, key: () => string) {
   })
 
   async function set(target: string): Promise<void> {
-    if (!routing.value || saving.value || target === value.value) return
+    if (disposed || !routing.value || saving.value || target === value.value) return
+    const sequence = ++saveSequence
+    saveController?.abort()
+    saveController = new AbortController()
+    const currentKey = key()
+    const revision = routing.value.revision
+    const signal = saveController.signal
     saving.value = true
     try {
-      const change = { [section]: { [key()]: target || null } }
-      routing.value = (await api.patch<Routing>('/proxy-routing', change, { ifMatch: routing.value.revision })).data
+      const change = { [section]: { [currentKey]: target || null } }
+      if (disposed || sequence !== saveSequence) return
+      const result = await api.patch<Routing>('/proxy-routing', change, { ifMatch: revision, signal })
+      if (disposed || sequence !== saveSequence) return
+      routing.value = result.data
       toast(target ? `出口已改为${target === 'direct' ? '直连' : ` ${target}`}` : '已改为继承', 'success')
       notifyProxiesChanged()
     } catch (err) {
+      if (disposed || sequence !== saveSequence || (err as Error)?.name === 'AbortError') return
       toast(errorTitle(err), 'error', errorDetail(err), 7000)
       load()
     } finally {
-      saving.value = false
+      if (!disposed && sequence === saveSequence) saving.value = false
     }
   }
+
+  onBeforeUnmount(() => {
+    disposed = true
+    ++loadSequence
+    ++saveSequence
+    loadController?.abort()
+    saveController?.abort()
+  })
 
   return reactive({ value, options, hint, saving, ready: computed(() => Boolean(routing.value)), set })
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Check, ChevronDown, ChevronRight } from '@lucide/vue'
 import { api } from '@/api/client'
 import type { LoadBalancingData } from '@/api/types'
@@ -19,17 +19,61 @@ const MODES: { value: LoadBalancingData['mode']; label: string; desc: string }[]
 const open = ref(false)
 const busy = ref(false)
 const root = ref<HTMLElement | null>(null)
+const trigger = ref<HTMLButtonElement | null>(null)
+const menu = ref<HTMLElement | null>(null)
+const activeIndex = ref(0)
+const currentIndex = computed(() => Math.max(0, MODES.findIndex((m) => m.value === system.loadBalancing?.mode)))
 
 function onDoc(e: MouseEvent): void {
   if (open.value && root.value && !root.value.contains(e.target as Node)) open.value = false
 }
+function focusActive(): void {
+  nextTick(() => menu.value?.querySelector<HTMLButtonElement>(`[data-mode="${MODES[activeIndex.value].value}"]`)?.focus())
+}
+function toggleMenu(): void {
+  open.value = !open.value
+  if (open.value) {
+    activeIndex.value = currentIndex.value
+    focusActive()
+  }
+}
+function closeMenu(focusTrigger = false): void {
+  open.value = false
+  if (focusTrigger) nextTick(() => trigger.value?.focus())
+}
+function onKey(e: KeyboardEvent): void {
+  if (!open.value) {
+    if (!root.value?.contains(document.activeElement)) return
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      toggleMenu()
+    }
+    return
+  }
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    closeMenu(true)
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    activeIndex.value = (activeIndex.value + (e.key === 'ArrowDown' ? 1 : MODES.length - 1)) % MODES.length
+    focusActive()
+  } else if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault()
+    activeIndex.value = e.key === 'Home' ? 0 : MODES.length - 1
+    focusActive()
+  }
+}
 onMounted(() => document.addEventListener('mousedown', onDoc))
-onBeforeUnmount(() => document.removeEventListener('mousedown', onDoc))
+onMounted(() => document.addEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  document.removeEventListener('mousedown', onDoc)
+  document.removeEventListener('keydown', onKey)
+})
 
 async function choose(mode: LoadBalancingData['mode']): Promise<void> {
   const cur = system.loadBalancing
   if (!cur || mode === cur.mode) {
-    open.value = false
+    closeMenu(true)
     return
   }
   busy.value = true
@@ -37,7 +81,7 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
     const res = await api.patch<LoadBalancingData>('/load-balancing', { mode }, { ifMatch: cur.revision })
     system.loadBalancing = res.data
     toast(`已切换为${modeLabel(mode)}`, 'success')
-    open.value = false
+    closeMenu(true)
   } catch (err) {
     toast(errorTitle(err), 'error', errorDetail(err))
   } finally {
@@ -48,21 +92,21 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
 
 <template>
   <span ref="root" class="lbm" :class="[{ compact }, `a-${align || 'left'}`]">
-    <button type="button" class="trigger" :class="{ on: open }" :disabled="!system.loadBalancing" @click.stop="open = !open">
+    <button ref="trigger" type="button" class="trigger" :class="{ on: open }" :disabled="!system.loadBalancing" aria-haspopup="listbox" :aria-expanded="open" @click.stop="toggleMenu">
       <span class="tag">{{ modeLabel(system.loadBalancing?.mode) }}</span>
       <ChevronDown class="chev" />
     </button>
     <Transition name="pop">
-      <div v-if="open" class="menu glass" @click.stop>
+      <div ref="menu" v-if="open" class="menu glass" role="listbox" aria-label="调度方式" @click.stop>
         <p class="title">调度方式</p>
-        <button v-for="m in MODES" :key="m.value" class="opt" :disabled="busy" @click="choose(m.value)">
+        <button v-for="m in MODES" :key="m.value" type="button" class="opt" :data-mode="m.value" role="option" :aria-selected="system.loadBalancing?.mode === m.value" :disabled="busy" @click="choose(m.value)">
           <span class="check"><Check v-if="system.loadBalancing?.mode === m.value" /></span>
           <span class="txt">
             <span class="l">{{ m.label }}</span>
             <span class="d">{{ m.desc }}</span>
           </span>
         </button>
-        <button class="more" @click="(open = false), goPage('/routing')">渠道顺序与亲和设置 <ChevronRight /></button>
+        <button type="button" class="more" @click="closeMenu(), goPage('/routing')">渠道顺序与亲和设置 <ChevronRight /></button>
       </div>
     </Transition>
   </span>
@@ -90,7 +134,7 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
 }
 .trigger:hover,
 .trigger.on {
-  border-color: color-mix(in srgb, var(--pink) 34%, transparent);
+  border-color: color-mix(in srgb, var(--pink) 48%, var(--glass-border));
 }
 .trigger:active {
   transform: scale(0.96);
@@ -122,6 +166,7 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
   -webkit-backdrop-filter: var(--glass-blur);
   text-align: left;
   white-space: normal;
+  color: var(--text);
 }
 @media (prefers-reduced-transparency: reduce) {
   .menu {
@@ -158,6 +203,10 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
 .opt:hover:not(:disabled) {
   background: color-mix(in srgb, var(--pink) 12%, var(--fill-2));
   box-shadow: var(--glass-specular);
+}
+.opt[aria-selected='true'] {
+  background: color-mix(in srgb, var(--pink) 16%, var(--fill-2));
+  box-shadow: inset 3px 0 0 var(--pink);
 }
 .check {
   width: 16px;
@@ -199,6 +248,12 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
 .more svg {
   width: 13px;
   height: 13px;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .trigger,
+  .opt[aria-selected='true'] {
+    background: var(--surface-solid);
+  }
 }
 .pop-enter-active,
 .pop-leave-active {

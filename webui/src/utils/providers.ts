@@ -96,8 +96,12 @@ const urls = import.meta.glob('@/assets/provider-icons/*.{png,webp,svg}', { eage
 const byFile: Record<string, string> = {}
 for (const [path, url] of Object.entries(urls)) byFile[path.slice(path.lastIndexOf('/') + 1)] = url
 
+function normalizeProviderToken(provider: unknown): string {
+  return typeof provider === 'string' ? provider.trim().toLowerCase() : ''
+}
+
 export function providerKey(provider: string | null | undefined): string {
-  const p = String(provider || '').trim().toLowerCase()
+  const p = normalizeProviderToken(provider)
   return ALIASES[p] || p
 }
 

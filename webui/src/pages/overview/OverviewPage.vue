@@ -26,10 +26,11 @@ import { deltas, sparks as compareSparks } from '@/utils/compare'
 // Requests finished since the last summary snapshot (the summary is cached ~15 s server-side).
 const delta = reactive({ total: 0, success: 0, error: 0, prompt: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 })
 const now = ref(Date.now())
+const emptyDelta = () => ({ total: 0, success: 0, error: 0, prompt: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 })
 
 async function refresh(): Promise<void> {
+  Object.assign(delta, emptyDelta())
   await loadOverview()
-  Object.assign(delta, { total: 0, success: 0, error: 0, prompt: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 })
 }
 
 const off = onEvent('request.finished', ({ log }: { log: RequestLogData }) => {
@@ -119,7 +120,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
 </script>
 
 <template>
-  <div class="ov">
+  <div class="ov" :class="{ 'is-loading': ov.loading && !ov.ready }" :aria-busy="ov.loading">
     <RomeBanner />
     <div class="sec-row">
       <h3 class="sec">今日概览</h3>
@@ -285,7 +286,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 468px;
 }
-@media (max-width: 1279px) {
+@media (max-width: 1439px) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -298,6 +299,19 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   }
   .row.b > :last-child {
     grid-column: 1 / -1;
+  }
+}
+@media (max-width: 1023px) {
+  .ov {
+    padding-inline: 20px;
+  }
+  .row.a,
+  .row.b {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .row.a > :first-child,
+  .row.b > :last-child {
+    grid-column: auto;
   }
 }
 @media (max-width: 767px) {
@@ -336,6 +350,29 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   .st-right {
     width: 100%;
     justify-content: space-between;
+  }
+}
+@media (max-width: 390px) {
+  .ov {
+    padding-inline: 10px;
+  }
+  .sec-row {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 8px 10px;
+  }
+  .sec-row .sec {
+    flex-basis: calc(100% - 42px);
+  }
+  .sec-row .clock {
+    order: 3;
+    flex: 1;
+  }
+  .sec-row :deep(.btn) {
+    order: 2;
+  }
+  .kpis {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -155,6 +155,7 @@ async function save(): Promise<void> {
   color: var(--text-3);
   border-bottom: 0.5px solid var(--hairline);
   background: color-mix(in srgb, var(--fill-3) 68%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent);
 }
 .jump {
   display: inline-flex;
@@ -186,8 +187,11 @@ async function save(): Promise<void> {
 }
 @media (max-width: 560px) {
   [data-rule].inline { gap: 8px; }
-  [data-rule].inline :deep(.meta) { flex: 1 1 145px; }
-  [data-rule].inline :deep(.ctl) { max-width: 105px; }
-  [data-rule].inline :deep(.control) { max-width: 120px; }
+  [data-rule].inline :deep(.meta) { flex: 1 1 150px; }
+  [data-rule].inline :deep(.ctl) { width: min(120px, 100%) !important; max-width: 120px; }
+  [data-rule].inline :deep(.control) { flex: 0 1 130px; max-width: 130px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .group { background: var(--surface-solid); box-shadow: none; }
 }
 </style>

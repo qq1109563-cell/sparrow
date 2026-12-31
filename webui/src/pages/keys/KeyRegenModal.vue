@@ -28,6 +28,7 @@ const saving = ref(false)
 watch(
   () => props.open,
   async (o) => {
+    saving.value = false
     plan.value = null
     planError.value = ''
     secret.value = ''
@@ -75,12 +76,12 @@ async function confirm(): Promise<void> {
         <p>当前密钥 <b class="mono">{{ k.maskedHint }}</b> 会在确认后<b>立即失效</b>，正在使用它的下游客户端需要更新为新密钥。这个 Key 的排队和限流状态也会被清空。</p>
       </div>
       <template v-if="mode === 'generate'">
-        <p v-if="planError" class="c-red">无法生成计划：{{ planError }}</p>
+        <p v-if="planError" class="c-red" role="alert" aria-live="assertive">无法生成计划：{{ planError }}</p>
         <Skeleton v-else-if="!plan" h="40px" r="8px" />
         <p v-else class="faint small">
           已生成替换计划，请在 {{ relative(plan.expiresAt) }}（{{ dateTime(plan.expiresAt) }}）之前确认。新密钥会以 ccp- 开头，只显示一次。
         </p>
-        <p v-if="expired" class="c-orange small">计划已过期，请关闭后重新打开。</p>
+        <p v-if="expired" class="c-orange small" role="alert" aria-live="polite">计划已过期，请关闭后重新打开。</p>
       </template>
       <Field
         v-else

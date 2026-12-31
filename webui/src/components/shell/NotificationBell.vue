@@ -21,6 +21,7 @@ type Link = NotificationItem['links'][number]
 
 const open = ref(false)
 const wrap = ref<HTMLElement | null>(null)
+const bellRef = ref<HTMLButtonElement | null>(null)
 const view = ref<NotificationView>('unread')
 const items = ref<NotificationItem[]>([])
 const page = ref(1)
@@ -72,6 +73,10 @@ function toggle(): void {
     void load(1)
   }
 }
+function closePanel(focusBell = false): void {
+  open.value = false
+  if (focusBell) requestAnimationFrame(() => bellRef.value?.focus())
+}
 
 watch(view, () => {
   if (open.value) void load(1)
@@ -84,7 +89,7 @@ watch(
 )
 
 function follow(link: Link): void {
-  open.value = false
+  closePanel()
   if (link.kind === 'account') openAccount(link.id)
   else if (link.kind === 'channel') openChannel(link.id)
   else if (link.kind === 'model') openModel(link.id)
@@ -116,10 +121,13 @@ async function readAll(): Promise<void> {
 }
 
 function onDoc(e: MouseEvent): void {
-  if (open.value && wrap.value && !wrap.value.contains(e.target as Node)) open.value = false
+  if (open.value && wrap.value && !wrap.value.contains(e.target as Node)) closePanel()
 }
 function onKey(e: KeyboardEvent): void {
-  if (open.value && e.key === 'Escape') open.value = false
+  if (open.value && e.key === 'Escape') {
+    e.preventDefault()
+    closePanel(true)
+  }
 }
 onMounted(() => {
   document.addEventListener('mousedown', onDoc)
@@ -135,8 +143,11 @@ onBeforeUnmount(() => {
 <template>
   <div ref="wrap" class="bell-wrap">
     <button
+      ref="bellRef"
       class="bell"
       :class="{ on: open }"
+      aria-haspopup="dialog"
+      :aria-expanded="open"
       :aria-label="notifications.unread ? `通知，${notifications.unread} 条未读` : '通知'"
       :title="notifications.unread ? `${notifications.unread} 条未读通知` : '通知'"
       @click="toggle"
@@ -145,7 +156,7 @@ onBeforeUnmount(() => {
       <span v-if="notifications.unread" class="count num">{{ badge }}</span>
     </button>
     <Transition name="pop">
-      <div v-if="open" class="panel glass" role="dialog" aria-label="通知">
+      <div v-if="open" class="panel glass" role="dialog" aria-modal="false" aria-label="通知">
         <div class="head">
           <p class="head-title">通知</p>
           <Segmented v-model="view" :options="views" size="sm" />
@@ -168,6 +179,7 @@ onBeforeUnmount(() => {
               :class="{ unread: item.unread, link: item.links.length > 0 }"
               role="button"
               tabindex="0"
+              :aria-label="`${item.title}${item.summary ? `，${item.summary}` : ''}`"
               :title="item.lines.join('\n')"
               @click="select(item)"
               @keydown.enter.prevent="select(item)"
@@ -257,6 +269,7 @@ onBeforeUnmount(() => {
   backdrop-filter: saturate(180%) blur(24px);
   -webkit-backdrop-filter: saturate(180%) blur(24px);
   overflow: hidden;
+  min-width: 0;
 }
 .head {
   display: flex;
@@ -292,6 +305,7 @@ onBeforeUnmount(() => {
   height: 14px;
 }
 .body {
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 8px;
@@ -457,7 +471,8 @@ onBeforeUnmount(() => {
     right: 8px;
     top: calc(var(--topbar-h) + env(safe-area-inset-top) + 6px);
     width: auto;
-    max-height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top) - var(--tabbar-h) - env(safe-area-inset-bottom) - 16px);
+    height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top) - var(--tabbar-h) - env(safe-area-inset-bottom) - 16px);
+    max-height: none;
     padding-bottom: env(safe-area-inset-bottom);
   }
 }

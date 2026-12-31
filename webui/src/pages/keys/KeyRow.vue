@@ -61,13 +61,16 @@ async function toggle(): Promise<void> {
 
 <template>
   <div class="kwrap" :class="{ selected, off: !k.enabled, dragging, open }" :data-drag-id="k.keyId">
-    <div class="krow" role="button" tabindex="0" @click="toggle" @keydown.enter="toggle">
+    <div class="krow" role="button" tabindex="0" :aria-expanded="open" :aria-label="`${k.name}，${open ? '收起详情' : '展开详情'}`" @click="toggle" @keydown.enter.prevent="toggle" @keydown.space.prevent="toggle">
       <button
         type="button"
         class="grip"
         :class="{ disabled: !draggable }"
+        :aria-disabled="!draggable"
         :title="draggable ? '拖动调整顺序' : '清除搜索和筛选后可以拖动排序'"
+        :aria-label="draggable ? `拖动 ${k.name} 调整顺序` : '当前筛选条件下无法拖动排序'"
         @click.stop
+        @keydown.stop
         @pointerdown="draggable && emit('dragstart', $event)"
       >
         <GripVertical />
@@ -111,7 +114,7 @@ async function toggle(): Promise<void> {
       </div>
 
       <div class="c-act" @click.stop>
-        <button class="detail" @click="emit('open')">详情<ChevronRight /></button>
+        <button class="detail" @click="emit('open')" @keydown.stop>详情<ChevronRight /></button>
       </div>
       <p v-if="protection" class="lim protection">
         <b :class="`c-${protection.tone}`">{{ protection.text }} · </b>{{ protection.summary }}
@@ -162,6 +165,10 @@ async function toggle(): Promise<void> {
   overflow: hidden;
   transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
+.kwrap:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 72%, var(--border));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 48%, transparent), 0 10px 28px -24px color-mix(in srgb, var(--accent) 58%, transparent);
+}
 .kwrap:hover {
   background: linear-gradient(105deg, color-mix(in srgb, var(--surface-hover) 94%, var(--accent-soft)), var(--surface-hover));
   box-shadow: var(--shadow-md), inset 0 0 0 0.5px var(--accent-line);
@@ -182,6 +189,10 @@ async function toggle(): Promise<void> {
   column-gap: 14px;
   padding: 13px 16px 13px 8px;
   cursor: pointer;
+}
+.krow:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 78%, white);
+  outline-offset: -2px;
 }
 .krow > * {
   min-width: 0;
@@ -212,13 +223,23 @@ async function toggle(): Promise<void> {
   flex-direction: column;
   gap: 5px;
 }
+.c-key, .c-state, .c-num, .c-recent {
+  min-width: 0;
+}
 .name {
+  min-width: 0;
   font-size: 13.5px;
   font-weight: 650;
 }
 .sub {
   font-size: 11.5px;
   color: var(--text-3);
+}
+.c-key :deep(.ks) {
+  max-width: 100%;
+}
+.c-key :deep(.v) {
+  min-width: 0;
 }
 .c-state {
   display: flex;
@@ -277,6 +298,10 @@ async function toggle(): Promise<void> {
 .cost {
   color: var(--text);
 }
+.c-num .num, .cost {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .c-recent {
   display: flex;
   flex-direction: column;
@@ -300,6 +325,10 @@ async function toggle(): Promise<void> {
   color: var(--accent);
   background: var(--accent-soft);
   transition: transform 0.16s var(--ease-spring), background 0.16s ease;
+}
+.detail:focus-visible, .grip:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 78%, white);
+  outline-offset: 2px;
 }
 .detail:hover {
   transform: translateX(2px);

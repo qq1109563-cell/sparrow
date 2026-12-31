@@ -81,10 +81,18 @@ defineExpose({ reload: res.load })
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px 10px;
+  min-width: 0;
 }
 .human {
   font-size: 11.5px;
   color: var(--text-3);
   white-space: nowrap;
+}
+@media (max-width: 560px) {
+  :deep(.field.inline) { gap: 8px 12px; }
+  :deep(.field.inline .control) { flex: 0 1 150px; max-width: 150px; }
+  .numwrap { width: 100%; gap: 3px 8px; }
+  .human { overflow: hidden; text-overflow: ellipsis; }
+  .numwrap :deep(.ctl) { width: min(140px, 100%) !important; max-width: 140px; }
 }
 </style>

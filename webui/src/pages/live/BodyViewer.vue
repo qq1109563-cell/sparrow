@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Search } from '@lucide/vue'
 import { api, ApiError, enc, type Schemas } from '@/api/client'
 import { toast } from '@/stores/ui'
@@ -26,6 +26,8 @@ const appliedQuery = ref('')
 const order = ref<'original' | 'reverse'>('reverse')
 const open = ref<Set<string>>(new Set())
 const full = ref<Record<string, string>>({})
+const copiedKey = ref('')
+let copiedTimer: number | undefined
 
 const PAGE = 20
 
@@ -75,6 +77,10 @@ function toggle(item: Item): void {
   open.value = next
 }
 
+function bodyItemId(item: Item): string {
+  return 'body-item-' + item.seq + '-' + (item.id || 'preview')
+}
+
 async function loadFull(item: Item): Promise<void> {
   if (!item.id) return
   try {
@@ -96,6 +102,9 @@ function truncated(item: Item): boolean {
 async function copy(item: Item): Promise<void> {
   try {
     await navigator.clipboard.writeText(textOf(item))
+    copiedKey.value = key(item)
+    window.clearTimeout(copiedTimer)
+    copiedTimer = window.setTimeout(() => { copiedKey.value = '' }, 1800)
     toast('已复制', 'success')
   } catch {
     toast('复制失败', 'error')
@@ -110,6 +119,7 @@ watch(
   () => load(),
 )
 onMounted(() => load())
+onBeforeUnmount(() => window.clearTimeout(copiedTimer))
 
 let searchTimer: number | undefined
 watch(query, (q) => {
@@ -146,17 +156,22 @@ watch(query, (q) => {
 
     <div class="items" :class="{ dim: loading }">
       <div v-for="item in items" :key="key(item)" class="item code-card" :class="{ open: open.has(key(item)) }">
-        <button class="item-head" @click="toggle(item)">
-          <ChevronRight class="chev" />
+        <button
+          class="item-head"
+          :aria-expanded="open.has(key(item))"
+          :aria-controls="bodyItemId(item)"
+          @click="toggle(item)"
+        >
+          <ChevronRight class="chev" aria-hidden="true" />
           <Badge :tone="kindTone(item.kind)">{{ kindLabel(item.kind) }}</Badge>
           <span class="summary truncate">{{ item.summary }}</span>
           <span class="size mono">{{ compact(item.size) }}</span>
         </button>
-        <div v-if="open.has(key(item))" class="item-body code-body">
-          <pre class="code-preview">{{ textOf(item) }}</pre>
+        <div v-if="open.has(key(item))" :id="bodyItemId(item)" class="item-body code-body">
+          <pre class="code-preview" tabindex="0" aria-label="正文内容">{{ textOf(item) }}</pre>
           <div class="item-actions">
             <Btn v-if="truncated(item)" size="sm" variant="ghost" @click="loadFull(item)">显示完整内容</Btn>
-            <Btn size="sm" variant="ghost" @click="copy(item)"><Copy /> 复制</Btn>
+            <Btn size="sm" variant="ghost" :aria-label="copiedKey === key(item) ? '已复制正文' : '复制正文'" @click="copy(item)"><Copy aria-hidden="true" /> {{ copiedKey === key(item) ? '已复制' : '复制' }}</Btn>
           </div>
         </div>
       </div>
@@ -177,9 +192,12 @@ watch(query, (q) => {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  color: var(--text);
 }
 .tools {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .search {
@@ -216,6 +234,7 @@ watch(query, (q) => {
   background: var(--fill-3);
   box-shadow: inset 0 0 0 0.5px var(--border);
   transition: background 0.15s, color 0.15s, transform 0.15s;
+  white-space: nowrap;
 }
 .order:hover {
   color: var(--text);
@@ -281,6 +300,14 @@ watch(query, (q) => {
   min-height: 40px;
   padding: 0 10px 0 6px;
   text-align: left;
+  color: var(--text);
+  border-radius: inherit;
+}
+.item-head:focus-visible,
+.order:focus-visible,
+.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .chev {
   width: 14px;
@@ -294,6 +321,7 @@ watch(query, (q) => {
 }
 .summary {
   flex: 1;
+  min-width: 0;
   font-size: 12.5px;
   color: var(--text-2);
 }
@@ -318,10 +346,15 @@ pre {
   font-size: 11.5px;
   line-height: 1.65;
   tab-size: 2;
-  white-space: pre-wrap;
-  word-break: break-word;
-  overflow-wrap: anywhere;
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  overscroll-behavior: contain;
   color-scheme: light dark;
+}
+pre:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 pre::selection {
   color: var(--text-inverse);
@@ -330,6 +363,7 @@ pre::selection {
 .item-actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 4px;
   margin-top: 6px;
 }
@@ -384,6 +418,8 @@ pre::selection {
     padding: 12px;
     font-size: 11px;
     line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .pager {
     flex-wrap: wrap;

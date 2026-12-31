@@ -12,7 +12,10 @@ import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { ms } from '@/utils/format'
 
 const props = defineProps<{ since: string }>()
-const text = computed(() => ms(Math.max(0, now.value - new Date(props.since).getTime())))
+const text = computed(() => {
+  const started = Date.parse(props.since)
+  return ms(Number.isFinite(started) ? Math.max(0, now.value - started) : null)
+})
 
 onMounted(() => {
   if (users++ === 0) {
@@ -21,7 +24,8 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => {
-  if (--users === 0) window.clearInterval(timer)
+  users = Math.max(0, users - 1)
+  if (users === 0) window.clearInterval(timer)
 })
 </script>
 

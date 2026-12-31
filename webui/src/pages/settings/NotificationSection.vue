@@ -165,6 +165,7 @@ function setGroup(items: EventDef[], on: boolean): void {
   border: 0.5px solid var(--hairline);
   border-radius: 16px;
   background: color-mix(in srgb, var(--fill-3) 62%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 18%, transparent);
 }
 .gh {
   display: flex;
@@ -194,5 +195,12 @@ function setGroup(items: EventDef[], on: boolean): void {
   .groups {
     grid-template-columns: 1fr;
   }
+}
+@media (max-width: 560px) {
+  .grp { padding-inline: 11px; }
+  .gh { gap: 7px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .grp { background: var(--surface-solid); box-shadow: none; }
 }
 </style>

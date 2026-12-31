@@ -86,6 +86,7 @@ async function save(): Promise<void> {
   font-size: 12px;
   color: var(--red);
   background: color-mix(in srgb, var(--red) 9%, transparent);
+  line-height: 1.45;
 }
 .warn {
   border: 0.5px solid color-mix(in srgb, var(--red) 24%, transparent);
@@ -94,5 +95,8 @@ async function save(): Promise<void> {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .warn { background: color-mix(in srgb, var(--red) 14%, var(--surface-solid)); }
 }
 </style>

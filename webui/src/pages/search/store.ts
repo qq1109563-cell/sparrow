@@ -19,6 +19,10 @@ export const searchUi = reactive({
   logsTick: 0,
 })
 
+export function clearSearchLogSource(): void {
+  searchUi.logSource = ''
+}
+
 /** Run a mutation that returns the whole settings document, with If-Match and toasts. */
 export async function mutateSearch(
   fn: (revision: string | undefined) => Promise<{ data: Settings | undefined }>,

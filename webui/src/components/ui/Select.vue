@@ -12,13 +12,16 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 
+let selectId = 0
+
 const open = ref(false)
 const query = ref('')
 const active = ref(-1)
 const trigger = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 const searchInput = ref<HTMLInputElement | null>(null)
-const pos = ref({ left: 0, top: 0, width: 0, up: false })
+const pos = ref({ left: 0, top: 0, width: 0, up: false, maxHeight: 420 })
+const listboxId = `sparrow-select-${++selectId}`
 
 const current = computed(() => props.options.find((o) => o.value === props.modelValue))
 const withSearch = computed(() => props.searchable ?? props.options.length > 10)
@@ -31,20 +34,57 @@ function place(): void {
   const el = trigger.value
   if (!el) return
   const r = el.getBoundingClientRect()
-  const below = window.innerHeight - r.bottom
-  const up = below < 280 && r.top > below
-  pos.value = { left: r.left, top: up ? r.top - 6 : r.bottom + 6, width: Math.max(r.width, 180), up }
+  const below = Math.max(0, window.innerHeight - r.bottom - 8)
+  const above = Math.max(0, r.top - 8)
+  const measuredHeight = panel.value?.getBoundingClientRect().height ?? 340
+  const up = above > below && below < measuredHeight
+  const maxHeight = Math.max(1, Math.min(420, up ? above : below))
+  const width = Math.min(Math.max(r.width, 180), window.innerWidth - 16)
+  const left = Math.min(Math.max(8, r.left), window.innerWidth - width - 8)
+  pos.value = { left, top: up ? r.top - 6 : r.bottom + 6, width, up, maxHeight }
+}
+
+function firstEnabled(list = visible.value): number {
+  return list.findIndex((o) => !o.disabled)
+}
+
+function moveActive(step: number, edge?: 'start' | 'end'): void {
+  const list = visible.value
+  if (!list.length) {
+    active.value = -1
+    return
+  }
+  if (edge) {
+    active.value = edge === 'start' ? firstEnabled(list) : [...list].map((o, i) => ({ o, i })).reverse().find(({ o }) => !o.disabled)?.i ?? -1
+  } else {
+    let idx = active.value
+    for (let k = 0; k < list.length; k++) {
+      idx = (idx + step + list.length) % list.length
+      if (!list[idx]?.disabled) {
+        active.value = idx
+        break
+      }
+    }
+  }
+  nextTick(scrollActive)
+}
+
+function scrollActive(): void {
+  if (active.value < 0) return
+  panel.value?.querySelector<HTMLElement>(`#${listboxId}-option-${active.value}`)?.scrollIntoView({ block: 'nearest' })
 }
 
 function show(): void {
   if (props.disabled) return
   place()
   query.value = ''
-  active.value = Math.max(0, visible.value.findIndex((o) => o.value === props.modelValue))
+  const selected = visible.value.findIndex((o) => o.value === props.modelValue && !o.disabled)
+  active.value = selected >= 0 ? selected : firstEnabled()
   open.value = true
   nextTick(() => {
     if (withSearch.value) searchInput.value?.focus()
-    panel.value?.querySelector('.opt.on')?.scrollIntoView({ block: 'nearest' })
+    place()
+    scrollActive()
   })
 }
 
@@ -73,19 +113,10 @@ function onKey(e: KeyboardEvent): void {
     trigger.value?.focus()
   } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault()
-    const list = visible.value
-    const n = list.length
-    if (!n) return
-    const step = e.key === 'ArrowDown' ? 1 : -1
-    let idx = active.value
-    for (let k = 0; k < n; k++) {
-      idx = (idx + step + n) % n
-      if (!list[idx]?.disabled) {
-        active.value = idx
-        break
-      }
-    }
-    nextTick(() => panel.value?.querySelectorAll('.opt')[active.value]?.scrollIntoView({ block: 'nearest' }))
+    moveActive(e.key === 'ArrowDown' ? 1 : -1)
+  } else if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault()
+    moveActive(0, e.key === 'Home' ? 'start' : 'end')
   } else if (e.key === 'Enter') {
     e.preventDefault()
     const o = visible.value[active.value]
@@ -110,7 +141,10 @@ watch(open, (v) => {
     window.removeEventListener('scroll', place, true)
   }
 })
-watch(query, () => (active.value = 0))
+watch(query, () => {
+  active.value = firstEnabled()
+  nextTick(scrollActive)
+})
 onBeforeUnmount(() => {
   document.removeEventListener('mousedown', onDoc, true)
   window.removeEventListener('resize', close)
@@ -128,6 +162,7 @@ onBeforeUnmount(() => {
     :disabled="disabled"
     aria-haspopup="listbox"
     :aria-expanded="open"
+    :aria-controls="listboxId"
     @click="open ? close() : show()"
     @keydown="onKey"
   >
@@ -138,26 +173,31 @@ onBeforeUnmount(() => {
     <div
       v-if="open"
       ref="panel"
+      :id="listboxId"
       class="sel-pop"
       :class="{ up: pos.up }"
-      :style="{ left: `${pos.left}px`, top: `${pos.top}px`, minWidth: `${pos.width}px` }"
+      :style="{ left: `${pos.left}px`, top: `${pos.top}px`, minWidth: `${pos.width}px`, maxHeight: `${pos.maxHeight}px` }"
       role="listbox"
+      tabindex="-1"
+      :aria-activedescendant="active >= 0 ? `${listboxId}-option-${active}` : undefined"
       @keydown="onKey"
     >
       <label v-if="withSearch" class="sel-search">
         <Search />
-        <input ref="searchInput" v-model="query" placeholder="搜索…" @keydown="onKey" />
+        <input ref="searchInput" v-model="query" placeholder="搜索…" aria-label="搜索选项" />
       </label>
       <div class="sel-list">
         <button
           v-for="(o, i) in visible"
           :key="`${typeof o.value}:${String(o.value)}`"
+          :id="`${listboxId}-option-${i}`"
           type="button"
           class="opt"
           :class="{ on: o.value === modelValue, act: i === active }"
           :disabled="o.disabled"
           role="option"
           :aria-selected="o.value === modelValue"
+          :aria-disabled="o.disabled || undefined"
           @mouseenter="active = i"
           @click="pick(o)"
         >
@@ -209,6 +249,7 @@ onBeforeUnmount(() => {
   max-width: min(420px, calc(100vw - 16px));
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   padding: 7px;
   border-radius: 16px;
   background: color-mix(in srgb, var(--popover) 94%, var(--surface-sunken));
@@ -251,7 +292,8 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 0 0 0.9px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent-soft) 72%, transparent);
 }
 .sel-list {
-  max-height: 300px;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
 }
 .sel-pop .opt {
@@ -302,5 +344,25 @@ onBeforeUnmount(() => {
   padding: 10px;
   color: var(--text-3);
   text-align: center;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sel-pop {
+    background: var(--surface-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+:root[data-theme='dark'] .sel-pop {
+  background: color-mix(in srgb, var(--surface-solid) 97%, #241526);
+  border-color: color-mix(in srgb, #f3b1c9 34%, var(--border-strong));
+  box-shadow: var(--shadow-lg), inset 0 1px 0 color-mix(in srgb, white 14%, transparent);
+}
+:root[data-theme='dark'] .sel-pop .opt.act {
+  background: color-mix(in srgb, var(--accent-soft) 82%, #241526);
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--border));
+}
+:root[data-theme='dark'] .sel-pop .oh,
+:root[data-theme='dark'] .sel-pop .none {
+  color: color-mix(in srgb, var(--text-2) 86%, white);
 }
 </style>

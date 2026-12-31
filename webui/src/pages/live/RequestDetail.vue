@@ -540,6 +540,7 @@ function bodyPurgedText(at: string | null | undefined): string {
   flex-direction: column;
   gap: 18px;
   min-width: 0;
+  container-type: inline-size;
 }
 .detail > * {
   min-width: 0;
@@ -565,12 +566,27 @@ function bodyPurgedText(at: string | null | undefined): string {
   flex-direction: column;
   gap: 11px;
   padding: 14px;
+  position: relative;
   border-radius: 16px;
   background: color-mix(in srgb, var(--rome-glass, var(--surface)) 88%, var(--accent) 12%);
   border: 1px solid color-mix(in srgb, var(--rome-glass-border, var(--border)) 80%, var(--accent) 20%);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight, rgb(255 255 255 / 34%)), var(--shadow-md);
   -webkit-backdrop-filter: blur(14px) saturate(1.35);
   backdrop-filter: blur(14px) saturate(1.35);
+  isolation: isolate;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42%;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(255 255 255 / 10%), transparent);
+  opacity: .7;
+}
+.hero > * {
+  position: relative;
 }
 .hero-top {
   display: flex;
@@ -583,6 +599,8 @@ function bodyPurgedText(at: string | null | undefined): string {
   font-size: 12px;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
+  min-width: min(100%, 220px);
+  text-align: right;
 }
 .model {
   display: flex;
@@ -615,6 +633,7 @@ function bodyPurgedText(at: string | null | undefined): string {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
+  min-width: 0;
 }
 .flag {
   display: inline-flex;
@@ -626,6 +645,9 @@ function bodyPurgedText(at: string | null | undefined): string {
   font-size: 11.5px;
   color: var(--text-2);
   background: var(--fill-2);
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
 }
 .flag svg {
   width: 11px;
@@ -677,6 +699,7 @@ function bodyPurgedText(at: string | null | undefined): string {
   border: 1px solid var(--hairline);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight, rgb(255 255 255 / 26%)), var(--shadow-sm);
   margin: 0;
+  overflow: hidden;
 }
 .facts > div {
   min-width: 0;
@@ -698,6 +721,7 @@ dd.ch {
   align-items: center;
   gap: 6px;
   min-width: 0;
+  flex-wrap: wrap;
 }
 .idc :deep(.t) {
   font-size: 12px;
@@ -710,11 +734,13 @@ dd.ch {
   border: 1px solid var(--hairline);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight, rgb(255 255 255 / 26%)), var(--shadow-sm);
   overflow: hidden;
+  isolation: isolate;
 }
 .m {
   padding: 10px 12px;
   border-right: 0.5px solid var(--hairline);
   min-width: 0;
+  background: color-mix(in srgb, transparent 72%, var(--surface));
 }
 .m:last-child {
   border-right: 0;
@@ -783,6 +809,7 @@ dd.ch {
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight, rgb(255 255 255 / 20%)), var(--shadow-sm);
   font-size: 12px;
   min-width: 0;
+  overflow: hidden;
 }
 .line {
   word-break: break-word;
@@ -824,6 +851,7 @@ dd.ch {
   font-size: 12px;
   font-weight: 400;
   word-break: break-all;
+  min-width: 0;
 }
 .chip {
   display: inline-flex;
@@ -990,6 +1018,8 @@ dd.ch {
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--red) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--red) 24%, var(--hairline));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), var(--shadow-sm);
 }
 .error-box.cancelled {
   background: color-mix(in srgb, var(--orange) 9%, transparent);
@@ -1006,6 +1036,15 @@ dd.ch {
   font-size: 11.5px;
   color: var(--text-3);
   cursor: pointer;
+  padding: 4px 0;
+  border-radius: 4px;
+}
+.error-box summary:focus-visible,
+.related .lnk:focus-visible,
+.lnk:focus-visible,
+.rule-lnk:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .error-box pre {
   margin: 6px 0 0;
@@ -1014,6 +1053,12 @@ dd.ch {
   white-space: pre-wrap;
   word-break: break-word;
   color: var(--text-2);
+  max-height: 260px;
+  overflow: auto;
+  padding: 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-sunken) 86%, var(--red) 14%);
+  border: 1px solid color-mix(in srgb, var(--red) 18%, var(--hairline));
 }
 .lnk {
   max-width: 100%;
@@ -1050,6 +1095,8 @@ dd.ch {
   .when {
     flex-basis: 100%;
     order: 2;
+    min-width: 0;
+    text-align: left;
   }
   .model {
     font-size: 15px;
@@ -1088,6 +1135,36 @@ dd.ch {
   .rounds > li,
   .searches > li {
     padding: 8px;
+  }
+}
+@container (max-width: 560px) {
+  .detail {
+    padding-inline: 12px;
+  }
+  .hero {
+    padding: 12px;
+  }
+  .facts {
+    grid-template-columns: 1fr;
+  }
+  .facts .wide {
+    grid-column: auto;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .m:nth-child(2n) {
+    border-right: 0;
+  }
+  .m {
+    padding: 10px;
+  }
+  .kv {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  .kv .v {
+    word-break: break-word;
   }
 }
 @media (max-width: 480px) {

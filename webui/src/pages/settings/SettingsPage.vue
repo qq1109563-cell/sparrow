@@ -83,12 +83,12 @@ function scrollTo(id: string, smooth = true): void {
   if (!el) return
   active.value = id
   el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
-  // A deep link can land on a tab outside the mobile navigation viewport.
-  if (!smooth) nextTick(() => {
+  // Keep the active pill visible when a deep link or a click targets a later section.
+  nextTick(() => {
     const nav = root.value?.querySelector<HTMLElement>('.nav')
     const tab = nav?.querySelector<HTMLElement>('button.on')
     if (nav && tab && nav.scrollWidth > nav.clientWidth) {
-      nav.scrollLeft = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2
+      nav.scrollTo({ left: Math.max(0, tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2), behavior: smooth ? 'smooth' : 'auto' })
     }
   })
   if (route.query.section !== id) router.replace({ query: { ...route.query, section: id } })
@@ -100,9 +100,12 @@ onMounted(async () => {
   const sections = root.value?.querySelectorAll<HTMLElement>('[data-sec]') || []
   io = new IntersectionObserver(
     (entries) => {
-      for (const e of entries) if (e.isIntersecting) active.value = (e.target as HTMLElement).dataset.sec || active.value
+      const visible = entries
+        .filter(e => e.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+      if (visible) active.value = (visible.target as HTMLElement).dataset.sec || active.value
     },
-    { rootMargin: '-15% 0px -70% 0px' },
+    { rootMargin: '-12% 0px -62% 0px', threshold: [0, 0.2, 0.55, 0.9] },
   )
   sections.forEach((s) => io?.observe(s))
   const q = String(route.query.section || '')
@@ -118,7 +121,7 @@ onBeforeUnmount(() => io?.disconnect())
       <nav class="nav" aria-label="设置分组">
         <div v-for="g in NAV" :key="g.group" class="ng">
           <div class="ngt"><component :is="g.icon" /><span>{{ g.group }}</span></div>
-          <button v-for="it in g.items" :key="it.id" type="button" :class="{ on: active === it.id }" @click="scrollTo(it.id)">
+          <button v-for="it in g.items" :key="it.id" type="button" :class="{ on: active === it.id }" :aria-current="active === it.id ? 'true' : undefined" @click="scrollTo(it.id)">
             <span class="nav-icon"><component :is="it.icon" /></span>
             <span>{{ it.label }}</span>
           </button>
@@ -199,10 +202,11 @@ onBeforeUnmount(() => io?.disconnect())
   grid-template-columns: 206px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+  scroll-padding-top: calc(22px + env(safe-area-inset-top));
 }
 .nav {
   position: sticky;
-  top: 16px;
+  top: max(12px, env(safe-area-inset-top));
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -288,7 +292,7 @@ onBeforeUnmount(() => io?.disconnect())
   min-width: 0;
 }
 .anchor {
-  scroll-margin-top: 22px;
+  scroll-margin-top: calc(22px + env(safe-area-inset-top));
 }
 .jump {
   display: inline-flex;
@@ -348,12 +352,12 @@ onBeforeUnmount(() => io?.disconnect())
   }
   .nav {
     position: sticky;
-    top: 0;
+    top: env(safe-area-inset-top);
     z-index: 4;
     flex-direction: row;
     gap: 6px;
     margin: 0 -12px;
-    padding: max(8px, env(safe-area-inset-top)) 12px 9px;
+    padding: 8px 12px 9px;
     overflow-x: auto;
     scrollbar-width: none;
     background: color-mix(in srgb, var(--rome-glass) 92%, var(--bg));
@@ -390,11 +394,18 @@ onBeforeUnmount(() => io?.disconnect())
     display: none;
   }
   .anchor {
-    scroll-margin-top: 72px;
+    scroll-margin-top: calc(72px + env(safe-area-inset-top));
   }
 }
 @media (prefers-reduced-transparency: reduce) {
   .nav {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .secs :deep(.sec),
+  .secs :deep(.body),
+  .secs :deep(.foot) {
     background: var(--surface-solid);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Shapes } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { ChevronDown, Shapes } from '@lucide/vue'
 import { compact, integer, ms, pctValue, usd } from '@/utils/format'
 import Card from '@/components/ui/Card.vue'
 import Empty from '@/components/ui/Empty.vue'
@@ -12,6 +12,7 @@ import { cacheRate, FAMILY_HINT, familyLabel, pct, successRate, totalTokens, tps
 const props = defineProps<{ families: Record<string, Metric> | null; overall: Metric | null; loading?: boolean }>()
 
 const ORDER = ['anthropic', 'openai']
+const collapsed = ref<Record<string, boolean>>({})
 
 const rows = computed(() => {
   const f = props.families || {}
@@ -31,19 +32,24 @@ const rows = computed(() => {
     <div v-if="loading && !families" class="grid"><Skeleton v-for="i in 2" :key="i" h="150px" r="10px" /></div>
     <Empty v-else-if="!rows.length" title="这段时间没有请求" />
     <div v-else class="grid" :class="{ dim: loading }">
-      <section v-for="r in rows" :key="r.key" class="fam">
+      <section v-for="r in rows" :key="r.key" class="fam" :class="{ collapsed: collapsed[r.key] }">
         <header>
           <div class="t">
             <p class="name">{{ familyLabel(r.key) }}</p>
             <p v-if="FAMILY_HINT[r.key]" class="hint">{{ FAMILY_HINT[r.key] }}</p>
           </div>
-          <div class="share">
+          <div class="head-actions">
+            <div class="share">
             <span class="mono">{{ pctValue(r.share) }}</span>
             <span class="faint">请求占比</span>
+            </div>
+            <button type="button" class="toggle" :aria-expanded="!collapsed[r.key]" :aria-label="`${collapsed[r.key] ? '展开' : '收起'}${familyLabel(r.key)}详情`" @click="collapsed[r.key] = !collapsed[r.key]">
+              <ChevronDown aria-hidden="true" />
+            </button>
           </div>
         </header>
-        <Meter :value="r.share" :warn="101" :danger="101" />
-        <dl class="cells">
+        <Meter :value="r.share" :warn="101" :danger="101" aria-label="请求占比" />
+        <dl v-if="!collapsed[r.key]" class="cells">
           <div><dt>请求</dt><dd>{{ integer(r.m.total) }}</dd></div>
           <div><dt>成功率</dt><dd :class="{ 'c-red': (successRate(r.m) ?? 1) < 0.95 }">{{ pct(successRate(r.m)) }}</dd></div>
           <div><dt>失败</dt><dd :class="{ 'c-red': r.m.errorCount }">{{ integer(r.m.errorCount) }}</dd></div>
@@ -90,6 +96,12 @@ header {
   align-items: flex-start;
   gap: 12px;
 }
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
 .t {
   min-width: 0;
 }
@@ -106,6 +118,35 @@ header {
   align-items: flex-end;
   flex-shrink: 0;
   font-size: 11px;
+}
+.toggle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 22%, var(--border));
+  border-radius: 50%;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--fill-2) 84%, transparent);
+  transition: transform 0.2s var(--ease-spring), background 0.2s, color 0.2s;
+}
+.toggle:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--fill-2));
+}
+.toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.toggle :deep(svg) {
+  width: 15px;
+  height: 15px;
+}
+.collapsed .toggle {
+  transform: rotate(-90deg);
+}
+.collapsed {
+  gap: 8px;
 }
 .share .mono {
   font-size: 15px;
@@ -137,6 +178,10 @@ dd {
   .cells {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+@media (max-width: 520px) {
+  .head-actions { align-items: flex-start; }
+  .share .faint { display: none; }
 }
 
 .fam {

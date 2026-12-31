@@ -85,6 +85,7 @@ async function save(): Promise<void> {
 .url-row {
   display: flex;
   gap: 8px;
+  min-width: 0;
 }
 .url-row > :first-child {
   flex: 1;
@@ -106,5 +107,13 @@ async function save(): Promise<void> {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
+}
+@media (max-width: 560px) {
+  .url-row { flex-wrap: wrap; }
+  .url-row > :first-child { flex-basis: 100%; }
+  .url-row :deep(button) { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .warn { background: color-mix(in srgb, var(--red) 14%, var(--surface-solid)); }
 }
 </style>

@@ -269,10 +269,10 @@ onMounted(() => {
       <template #icon><Puzzle /></template>
       <div v-if="!data" class="tools"><Skeleton v-for="t in TOOLS" :key="t.name" h="84px" r="10px" /></div>
       <div v-else class="tools">
-        <div v-for="t in tools" :id="`tool-${t.name}`" :key="t.name" class="tool" :class="{ off: !data.tools[t.name] || !data.enabled || !data.runtime.mounted }">
+        <div v-for="t in tools" :id="`tool-${t.name}`" :key="t.name" class="tool" :class="{ off: !data.tools[t.name] || !data.enabled || !data.runtime.mounted }" role="group" :aria-labelledby="`tool-name-${t.name}`">
           <span class="ti"><component :is="t.icon" /></span>
           <div class="tt">
-            <p class="tn">{{ t.label }} <span class="mono faint">{{ t.name }}</span></p>
+            <p :id="`tool-name-${t.name}`" class="tn">{{ t.label }} <span class="mono faint">{{ t.name }}</span></p>
             <p class="td">{{ t.desc }}</p>
           </div>
           <div class="tool-toggle">
@@ -555,6 +555,7 @@ dd {
 }
 .copy-pill :deep(.t) { font-family: var(--font-sans); font-size: 11px; font-weight: 600; }
 .copy-pill :deep(.b) { width: 18px; height: 18px; color: currentColor; }
+.copy-pill :deep(.b.done) { color: var(--green); background: color-mix(in srgb, var(--green) 16%, transparent); }
 .copy-pill :deep(.b:hover) { background: transparent; }
 .code pre {
   width: 100%;
@@ -568,6 +569,9 @@ dd {
   line-height: 1.55;
   white-space: pre;
   overflow-x: auto;
+  scroll-behavior: smooth;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
 }
 .cp {
   flex-shrink: 0;

@@ -117,6 +117,9 @@ function openSource(): void {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 16px;
 }
+.kv > div { min-width: 0; }
+.kv dt { min-height: 15px; letter-spacing: .01em; }
+.kv dd { overflow-wrap: anywhere; }
 .kv .full {
   grid-column: 1 / -1;
 }

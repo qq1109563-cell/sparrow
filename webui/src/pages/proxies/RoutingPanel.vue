@@ -137,7 +137,7 @@ async function addRule(sec: Section): Promise<void> {
 </script>
 
 <template>
-  <p v-if="error" class="err"><TriangleAlert /> {{ error }} <Btn size="sm" @click="load">重试</Btn></p>
+  <p v-if="error" class="err" role="alert"><TriangleAlert /> {{ error }} <Btn size="sm" @click="load">重试</Btn></p>
   <div v-else-if="!routing" class="cols"><Skeleton h="220px" r="14px" /><Skeleton h="220px" r="14px" /></div>
   <template v-else>
     <p class="prio"><span class="prio-dot" />命中顺序：账号规则 = 渠道规则 &gt; 模型规则 &gt; 上游类型 &gt; 旧兼容规则 &gt; 默认路线</p>
@@ -332,6 +332,7 @@ async function addRule(sec: Section): Promise<void> {
   flex-direction: column;
   min-width: 0;
   font-size: 12.5px;
+  overflow-wrap: anywhere;
 }
 .r-sub {
   margin-top: 2px;
@@ -394,6 +395,7 @@ async function addRule(sec: Section): Promise<void> {
   color: var(--text-3);
   background: color-mix(in srgb, var(--fill-2) 70%, transparent);
   font-size: 12px;
+  flex-shrink: 0;
 }
 button.to:hover {
   color: var(--accent);

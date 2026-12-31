@@ -26,14 +26,20 @@ defineProps<{ title: string; detail?: string }>()
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 10px;
   min-height: 192px;
   margin: 8px 0;
-  padding: 28px 18px;
+  padding: clamp(28px, 5vw, 40px) 20px;
   border-radius: 22px;
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 72%, transparent);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
   text-align: center;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  min-height: 76px;
+  margin-bottom: 2px;
 }
 .nap-wrap {
   width: 76px;
@@ -43,8 +49,18 @@ defineProps<{ title: string; detail?: string }>()
   overflow: hidden;
   display: grid;
   place-items: center;
-  margin-bottom: 8px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
+  margin-bottom: 0;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), 0 10px 26px color-mix(in srgb, var(--accent) 15%, transparent);
+  position: relative;
+}
+.nap-wrap::after {
+  position: absolute;
+  inset: -8px;
+  content: '';
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  filter: blur(12px);
+  z-index: -1;
 }
 .icon :deep(svg) {
   width: 28px;
@@ -71,6 +87,12 @@ defineProps<{ title: string; detail?: string }>()
   max-width: 340px;
 }
 .actions {
-  margin-top: 10px;
+  margin-top: 8px;
+}
+@media (max-width: 480px) {
+  .empty {
+    min-height: 176px;
+    padding: 24px 16px;
+  }
 }
 </style>

@@ -21,4 +21,14 @@
   -webkit-backdrop-filter: var(--glass-blur);
   overflow: hidden;
 }
+@media (prefers-reduced-transparency: reduce) {
+  .model-list {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+:root[data-theme='dark'] .model-list {
+  border-color: color-mix(in srgb, var(--glass-border) 82%, var(--accent-line));
+}
 </style>

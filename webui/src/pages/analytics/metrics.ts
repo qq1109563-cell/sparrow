@@ -82,16 +82,29 @@ export function periodStart(period: Period, now = Date.now()): number | undefine
 }
 
 export function totalTokens(m: Partial<Metric>): number {
-  return (m.inputTokens ?? 0) + (m.outputTokens ?? 0) + (m.cacheReadTokens ?? 0) + (m.cacheCreationTokens ?? 0)
+  return metricNumber(m.inputTokens) + metricNumber(m.outputTokens) + metricNumber(m.cacheReadTokens) + metricNumber(m.cacheCreationTokens)
 }
 
 export function cacheRate(m: Partial<Metric>): number | null {
-  return m.cacheHitRate ?? hitOf(m)
+  const direct = metricNumberOrNull(m.cacheHitRate)
+  if (direct !== null) return direct
+  return metricNumberOrNull(hitOf(m))
 }
 
 export function successRate(m: Partial<Metric>): number | null {
-  const t = m.total ?? 0
-  return t ? (m.successCount ?? 0) / t : null
+  const t = metricNumber(m.total)
+  if (t <= 0) return null
+  const result = metricNumber(m.successCount) / t
+  return Number.isFinite(result) ? Math.max(0, Math.min(1, result)) : null
+}
+
+/** Converts malformed aggregate values into a stable numeric zero for display math. */
+export function metricNumber(value: number | null | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0
+}
+
+function metricNumberOrNull(value: number | null | undefined): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
 

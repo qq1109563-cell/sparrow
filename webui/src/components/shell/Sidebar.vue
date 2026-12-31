@@ -71,6 +71,8 @@ const pulse = computed(() => {
           :to="item.to"
           class="item"
           :class="{ on: active(item) }"
+          :aria-current="active(item) ? 'page' : undefined"
+          :aria-label="rail ? item.label : undefined"
           :title="rail ? item.label : undefined"
         >
           <component :is="item.icon" class="ic" :style="{ color: item.tint }" />
@@ -83,7 +85,7 @@ const pulse = computed(() => {
     </nav>
 
     <div class="foot">
-      <div v-if="rail" class="rail-dot" :title="linkText">
+      <div v-if="rail" class="rail-dot" role="button" tabindex="0" :aria-label="`${linkText}，打开实时请求`" :title="linkText" @click="openLive" @keydown="handleStatusKeydown">
         <StatusDot :tone="linkTone" :pulse="eventLink.state === 'open'" />
       </div>
       <div
@@ -128,6 +130,7 @@ const pulse = computed(() => {
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
   backdrop-filter: blur(14px) saturate(1.4);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  isolation: isolate;
 }
 .sidebar::before {
   position: absolute;
@@ -225,6 +228,10 @@ const pulse = computed(() => {
   border-color: color-mix(in srgb, var(--rome-primary-solid) 24%, transparent);
   transform: translateX(2px);
 }
+.item:focus-visible {
+  position: relative;
+  z-index: 2;
+}
 .item.on {
   background: var(--rome-primary-solid);
   border-color: transparent;
@@ -242,9 +249,14 @@ const pulse = computed(() => {
 .item.on::before {
   display: none;
 }
-.item:focus-visible {
-  outline: 2px solid var(--rome-title);
-  outline-offset: 2px;
+.item.on::after {
+  position: absolute;
+  inset: 2px;
+  z-index: 0;
+  pointer-events: none;
+  content: '';
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 42%);
 }
 .ic {
   width: 16px;
@@ -294,6 +306,17 @@ const pulse = computed(() => {
   border-radius: var(--radius-pill, 999px);
   background: var(--rome-glass);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 0.24s var(--ease-spring), border-color 0.2s ease, background 0.2s ease;
+}
+.rail-dot:hover {
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 42%, var(--rome-glass-border));
+  background: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--rome-glass));
+  transform: translateY(-1px);
+}
+.rail-dot:focus-visible {
+  outline: 2px solid var(--rome-title);
+  outline-offset: 3px;
 }
 .status-card {
   position: relative;
@@ -325,6 +348,18 @@ const pulse = computed(() => {
 .status-card:focus-visible {
   outline: 2px solid var(--rome-title);
   outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .status-card,
+  .rail-dot {
+    transition: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .rail-dot {
+    background: var(--surface-solid);
+  }
 }
 .sc-top {
   display: flex;

@@ -1,5 +1,7 @@
 <script setup lang="ts" generic="T extends string">
-import { computed } from 'vue'
+import { computed, nextTick, ref, useAttrs } from 'vue'
+
+defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{
   modelValue: T
@@ -7,21 +9,59 @@ const props = defineProps<{
   size?: 'sm' | 'md'
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
+const attrs = useAttrs()
+const optionRefs = ref<Array<HTMLButtonElement | null>>([])
 
 const index = computed(() => Math.max(0, props.options.findIndex((o) => o.value === props.modelValue)))
+const optionCount = computed(() => Math.max(1, props.options.length))
+
+function focusOption(nextIndex: number): void {
+  optionRefs.value[nextIndex]?.focus()
+}
+
+function selectOption(nextIndex: number, moveFocus = false): void {
+  const option = props.options[nextIndex]
+  if (!option) return
+  emit('update:modelValue', option.value)
+  if (moveFocus) nextTick(() => focusOption(nextIndex))
+}
+
+function onKeydown(event: KeyboardEvent, currentIndex: number): void {
+  const key = event.key
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return
+  event.preventDefault()
+  const count = props.options.length
+  if (!count) return
+
+  let nextIndex = currentIndex
+  if (key === 'Home') nextIndex = 0
+  else if (key === 'End') nextIndex = count - 1
+  else nextIndex = (currentIndex + (key === 'ArrowRight' ? 1 : -1) + count) % count
+  selectOption(nextIndex, true)
+}
 </script>
 
 <template>
-  <div class="seg" :class="size === 'sm' ? 's-sm' : ''" role="tablist" :style="{ '--n': options.length, '--i': index }">
+  <div
+    v-bind="attrs"
+    class="seg"
+    :class="size === 'sm' ? 's-sm' : ''"
+    role="radiogroup"
+    aria-orientation="horizontal"
+    :style="{ '--n': optionCount, '--i': index }"
+  >
     <span class="thumb" aria-hidden="true" />
     <button
       v-for="opt in options"
       :key="opt.value"
+      :ref="(el) => { optionRefs[options.indexOf(opt)] = el as HTMLButtonElement }"
       type="button"
-      role="tab"
-      :aria-selected="opt.value === modelValue"
+      role="radio"
+      :aria-checked="opt.value === modelValue"
+      :tabindex="options.indexOf(opt) === index ? 0 : -1"
       :class="{ on: opt.value === modelValue }"
-      @click="emit('update:modelValue', opt.value)"
+      @click="selectOption(options.indexOf(opt))"
+      @keydown="onKeydown($event, options.indexOf(opt))"
     >
       {{ opt.label }}
     </button>
@@ -73,6 +113,18 @@ button {
   color: var(--text-2);
   overflow-wrap: anywhere;
   transition: color 0.2s var(--ease-out);
+  touch-action: manipulation;
+}
+button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 78%, white);
+  outline-offset: -2px;
+  z-index: 2;
+}
+button::after {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+  pointer-events: auto;
 }
 button:hover {
   color: var(--text);

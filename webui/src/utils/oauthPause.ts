@@ -32,26 +32,32 @@ const HANDLING: Record<Restriction['action'], string> = {
 const RED: Restriction['kind'][] = ['frozen', 'auth_error', 'provider_restriction', 'provider_disabled', 'rule_disabled', 'validation_required']
 
 export function pauseTone(fact: Restriction): PauseTone {
-  return RED.includes(fact.kind) ? 'red' : ['manual_disabled', 'account_disabled'].includes(fact.kind) ? 'neutral' : 'orange'
+  const kind = typeof fact?.kind === 'string' ? fact.kind : ''
+  return RED.includes(kind as Restriction['kind']) ? 'red' : ['manual_disabled', 'account_disabled'].includes(kind) ? 'neutral' : 'orange'
 }
-export function pauseLabel(fact: Restriction): string { return LABEL[fact.kind] }
-function windowName(id: string): string { return WINDOW[id] || '未识别窗口' }
+export function pauseLabel(fact: Restriction): string { return LABEL[fact?.kind] || '状态受限' }
+function windowName(id: string): string { return WINDOW[id] || (typeof id === 'string' && id.trim() ? id : '未识别窗口') }
 function poolName(id: string | null | undefined): string { return id ? POOL[id] || '' : '' }
 
 export function pauseReason(fact: Restriction, count = false): string {
-  const kind = fact.kind
-  const note = poolName(fact.poolId) || (fact.windows || []).map(w => windowName(w.id)).join(' / ') || fact.ruleName
+  if (!fact || typeof fact !== 'object') return '状态受限'
+  const kind = fact?.kind
+  const label = pauseLabel(fact)
+  const windows = Array.isArray(fact?.windows) ? fact.windows : []
+  const note = poolName(fact?.poolId) || windows.map(w => windowName(w?.id)).join(' / ') || (typeof fact?.ruleName === 'string' ? fact.ruleName : '')
   const reason = kind === 'quota'
     ? fact.reasonCode === 'quota_threshold' ? '额度达到暂停阈值' : fact.reasonCode === 'quota_exhausted' ? '额度用尽' : '额度受限'
-    : kind === 'provider_disabled' ? PROVIDER_DISABLE[fact.reasonCode || '']?.[0] || LABEL[kind]
-      : kind === 'account_disabled' ? '账号已停用（原因未识别）' : LABEL[kind]
-  if (count && fact.modelCount && kind === 'rule_pause') return `${fact.modelCount} 个模型规则暂停`
+    : kind === 'provider_disabled' ? PROVIDER_DISABLE[fact.reasonCode || '']?.[0] || label
+      : kind === 'account_disabled' ? '账号已停用（原因未识别）' : label
+  const modelCount = typeof fact?.modelCount === 'number' && Number.isFinite(fact.modelCount) && fact.modelCount > 0 ? Math.floor(fact.modelCount) : 0
+  if (count && modelCount && kind === 'rule_pause') return `${modelCount} 个模型规则暂停`
   if (note) return `${reason} · ${note}`
-  if (count && fact.modelCount && kind === 'quota') return `${reason} · ${fact.modelCount} 个模型`
-  return count && fact.modelCount ? `${fact.modelCount} 个模型${LABEL[kind]}` : reason
+  if (count && modelCount && kind === 'quota') return `${reason} · ${modelCount} 个模型`
+  return count && modelCount ? `${modelCount} 个模型${label}` : reason
 }
 
 function remainingText(totalSeconds: number): string {
+  totalSeconds = Number.isFinite(totalSeconds) ? Math.max(0, Math.ceil(totalSeconds)) : 0
   if (totalSeconds < 60) return `${totalSeconds}秒后`
   const totalMinutes = Math.floor(totalSeconds / 60)
   if (totalMinutes < 60) return `${totalMinutes}分后`
@@ -72,7 +78,7 @@ function compactClock(at: string, now: number, totalSeconds: number): string {
 }
 function clockText(label: string, at: string, now: number, detailed = false): string {
   const target = Date.parse(at)
-  if (!Number.isFinite(target)) return `${label}：${dateTime(at)}`
+  if (!Number.isFinite(target) || !Number.isFinite(now)) return `${label}：${dateTime(at)}`
   const ms = target - now
   if (ms <= 0) return `${label}时间已到${detailed ? `（原定 ${dateTime(at)}）` : ''}`
   const totalSeconds = Math.ceil(ms / 1000)
@@ -82,27 +88,29 @@ function clockText(label: string, at: string, now: number, detailed = false): st
   return `${label}：${rel}（${compactClock(at, now, totalSeconds)}）`
 }
 function upstreamTimes(fact: Restriction): string[] {
-  return [...new Set([fact.upstreamResetAt, ...(fact.windows || []).map(w => w.upstreamResetAt)].filter((x): x is string => Boolean(x)))]
+  return [...new Set([fact?.upstreamResetAt, ...(Array.isArray(fact?.windows) ? fact.windows : []).map(w => w?.upstreamResetAt)].filter((x): x is string => typeof x === 'string' && Boolean(x.trim())))]
 }
 function localLabel(fact: Restriction): string { return fact.scope === 'account' && fact.kind === 'quota' ? '本地截止' : '本地重试' }
 
 export function pauseTiming(fact: Restriction, now = Date.now()): string {
-  if (fact.timingVaries) return '各模型时间不同，查看详情'
+  if (!fact || typeof fact !== 'object') return '处理：请检查账号状态'
+  if (fact?.timingVaries) return '各模型时间不同，查看详情'
   if (fact.kind === 'provider_restriction') return '解除时间：官方未提供'
   const clocks = upstreamTimes(fact)
   if (clocks.length > 1) return '各窗口重置时间不同，查看详情'
-  if (clocks[0] && !fact.windows?.some(w => !w.upstreamResetAt)) return clockText('官方重置', clocks[0], now)
-  if (fact.localRetryAt) return clockText(localLabel(fact), fact.localRetryAt, now)
+  if (clocks[0] && !(Array.isArray(fact.windows) ? fact.windows : []).some(w => !w?.upstreamResetAt)) return clockText('官方重置', clocks[0], now)
+  if (typeof fact.localRetryAt === 'string' && fact.localRetryAt) return clockText(localLabel(fact), fact.localRetryAt, now)
   if (fact.kind === 'quota') return '重置时间未知'
   if (fact.action === 'retry') return '重试时间未知'
-  return `处理：${HANDLING[fact.action]}`
+  return `处理：${HANDLING[fact.action] || '请检查账号状态'}`
 }
 
 export function pauseDetails(fact: Restriction, now = Date.now()): string[] {
+  if (!fact || typeof fact !== 'object') return []
   const times: string[] = []
   if (fact.kind === 'provider_restriction') times.push('解除时间：官方未提供')
-  else if (fact.windows?.length) {
-    for (const w of fact.windows) times.push(`${windowName(w.id)}窗口 · ${w.upstreamResetAt ? clockText('官方重置', w.upstreamResetAt, now, true) : '重置时间未知'}`)
+  else if (Array.isArray(fact.windows) && fact.windows.length) {
+    for (const w of fact.windows) times.push(`${windowName(w?.id)}窗口 · ${w?.upstreamResetAt ? clockText('官方重置', w.upstreamResetAt, now, true) : '重置时间未知'}`)
   } else if (fact.upstreamResetAt) times.push(clockText('官方重置', fact.upstreamResetAt, now, true))
   else if (fact.kind === 'quota') times.push('重置时间未知')
   if (fact.localRetryAt && !upstreamTimes(fact).includes(fact.localRetryAt)) times.push(clockText(localLabel(fact), fact.localRetryAt, now, true))
@@ -110,14 +118,17 @@ export function pauseDetails(fact: Restriction, now = Date.now()): string[] {
 }
 
 export function pauseScope(fact: Restriction, purpose: 'chat' | 'image' | 'video' = 'chat'): string {
+  if (!fact || typeof fact !== 'object') return '此账号的模型'
   if (fact.scope === 'account') return purpose === 'chat' ? '此账号的全部对话模型' : `此账号的${purpose === 'image' ? '图片' : '视频'}来源`
   if (fact.scope === 'media') return fact.purpose === 'video' ? '仅此视频来源' : '仅此图片来源'
   if (fact.modelId) return `此账号的 ${fact.modelId}`
   const name = poolName(fact.poolId)
-  return [name, fact.modelCount ? `${fact.modelCount} 个已启用模型` : '此账号的模型'].filter(Boolean).join(' · ')
+  const modelCount = typeof fact.modelCount === 'number' && Number.isFinite(fact.modelCount) && fact.modelCount > 0 ? Math.floor(fact.modelCount) : 0
+  return [name, modelCount ? `${modelCount} 个已启用模型` : '此账号的模型'].filter(Boolean).join(' · ')
 }
 
 export function pauseFollowup(fact: Restriction): string {
+  if (!fact || typeof fact !== 'object') return '请检查账号状态。'
   if (fact.kind === 'provider_restriction') return '请在官方客户端确认限制或申诉。本地退避到期不代表官方已解除。'
   if (fact.kind === 'provider_disabled') return PROVIDER_DISABLE[fact.reasonCode || '']?.[1] || '处理后手动启用账号。'
   if (fact.kind === 'quota') return '重置或截止时间到达不代表已恢复，请以最新额度与调度状态为准。'
@@ -125,16 +136,16 @@ export function pauseFollowup(fact: Restriction): string {
   if (fact.action === 'manual_clear') return '没有自动到期，需人工确认并解除。'
   if (fact.action === 'retry') return fact.localRetryAt ? '本地退避到期后可再次尝试，不代表上游已恢复。' : '没有可确认的重试时间，请检查详情。'
   if (fact.action === 'enable_account') return '需手动启用；额度恢复不会自动启用账号。'
-  return `${HANDLING[fact.action]}。`
+  return `${HANDLING[fact.action] || '请检查账号状态'}。`
 }
 
 export function pauseTitle(facts: readonly Restriction[], now = Date.now(), purpose: 'chat' | 'image' | 'video' = 'chat'): string {
-  return facts.map(f => [pauseReason(f), `范围：${pauseScope(f, purpose)}`, ...pauseDetails(f, now), pauseFollowup(f)].join('\n')).join('\n\n')
+  return (Array.isArray(facts) ? facts : []).filter(Boolean).map(f => [pauseReason(f), `范围：${pauseScope(f, purpose)}`, ...pauseDetails(f, now), pauseFollowup(f)].join('\n')).join('\n\n')
 }
 
 /** Compact status only. Additional gates and exact model/condition details stay in the inspector. */
 export function compactPause(facts: readonly Restriction[], now = Date.now()): PauseLines | null {
-  if (!facts.length) return null
+  if (!Array.isArray(facts) || !facts.length) return null
   const account = facts.find(f => f.scope === 'account')
   const fact = account || facts[0]!
   if (facts.length === 1) return { reason: pauseReason(fact, true), timing: pauseTiming(fact, now), tone: pauseTone(fact) }
@@ -146,7 +157,8 @@ export function compactPause(facts: readonly Restriction[], now = Date.now()): P
 
 /** Older management responses identify the account gate but not its causing window. */
 export function accountRestrictions(a: Pick<Schemas['OAuthAccountSummaryData'], 'restrictions' | 'enabled' | 'disabledReason' | 'disabledUntil' | 'provider' | 'card'>): Restriction[] {
-  if (a.restrictions) return a.restrictions
+  if (Array.isArray(a?.restrictions)) return a.restrictions.filter(Boolean)
+  if (!a || typeof a !== 'object') return []
   const r = a.disabledReason
   switch (r) {
     case 'quota': return [{ scope: 'account', kind: 'quota', action: 'verify_quota', localRetryAt: a.disabledUntil }]
@@ -162,17 +174,19 @@ export function accountRestrictions(a: Pick<Schemas['OAuthAccountSummaryData'], 
 }
 
 export function channelRestrictions(channel: Pick<Schemas['ChannelStatusData'], 'restrictions' | 'cooldowns'>): Restriction[] {
-  return [...(channel.restrictions || []), ...channel.cooldowns.flatMap(row => row.restriction ? [row.restriction] : [])]
+  if (!channel || typeof channel !== 'object') return []
+  const cooldowns = Array.isArray(channel.cooldowns) ? channel.cooldowns : []
+  return [...(Array.isArray(channel.restrictions) ? channel.restrictions.filter(Boolean) : []), ...cooldowns.flatMap(row => row?.restriction ? [row.restriction] : [])]
 }
 
 function usageExpiry(it: Pick<Schemas['OAuthUsageItemData'], 'label' | 'note'>): boolean {
   return it.label === '套餐' || it.note === 'resetsAt=最近到期'
 }
 export function usageTimeTitle(it: Pick<Schemas['OAuthUsageItemData'], 'label' | 'note' | 'resetsAt'>): string {
-  if (!it.resetsAt || it.resetsAt.startsWith('9999')) return ''
+  if (!it || typeof it.resetsAt !== 'string' || !it.resetsAt || it.resetsAt.startsWith('9999')) return ''
   return `${usageExpiry(it) ? '到期' : '用量窗口记录的重置时间'}：${dateTime(it.resetsAt)}`
 }
 export function usageTimeText(it: Pick<Schemas['OAuthUsageItemData'], 'label' | 'note' | 'resetsAt'>, countdown: (at: string) => string): string {
-  if (!it.resetsAt || it.resetsAt.startsWith('9999')) return ''
-  return usageExpiry(it) ? `${dateTime(it.resetsAt)} 到期` : countdown(it.resetsAt)
+  if (!it || typeof it.resetsAt !== 'string' || !it.resetsAt || it.resetsAt.startsWith('9999')) return ''
+  return usageExpiry(it) ? `${dateTime(it.resetsAt)} 到期` : typeof countdown === 'function' ? countdown(it.resetsAt) : dateTime(it.resetsAt)
 }

@@ -112,7 +112,7 @@ function lastHandler(g: RecentGroup): string {
       </div>
       <ul v-else class="list">
         <li v-for="g in showAll ? shown : shown.slice(0, 8)" :key="g.id" class="item" :class="{ open: open === g.id, covered: !!g.currentRule }">
-          <button type="button" class="line" :aria-expanded="open === g.id" @click="open = open === g.id ? null : g.id">
+          <button type="button" class="line" :aria-expanded="open === g.id" :aria-controls="`recent-error-${g.id}`" @click="open = open === g.id ? null : g.id">
             <component :is="open === g.id ? ChevronDown : ChevronRight" class="chev" />
             <span class="who" :title="g.channels.map(channelLabel).join('、')">
               <ProviderIcon :provider="g.provider" :size="18" />
@@ -145,7 +145,7 @@ function lastHandler(g: RecentGroup): string {
             <Btn v-else size="sm" :title="g.currentRule ? '新建一条我的规则，它会排在预置规则前面' : ''" @click="emit('create', g, sampleOf(g))"><Plus /> 创建规则</Btn>
           </div>
 
-          <div v-if="open === g.id" class="detail">
+          <div v-if="open === g.id" :id="`recent-error-${g.id}`" class="detail">
             <p v-if="g.currentRule && handledEarlier(g)" class="now">
               现在由「{{ g.currentRule.name }}」处理。最近一次（{{ dateTime(g.lastAt) }}）是{{ lastHandler(g) }}处理的，通常是这条规则创建之前发生的；之后再出现会按这条规则处理。
             </p>
@@ -161,7 +161,7 @@ function lastHandler(g: RecentGroup): string {
           </div>
         </li>
       </ul>
-      <button v-if="shown.length > 8" type="button" class="all" @click="showAll = !showAll">
+      <button v-if="shown.length > 8" type="button" class="all" :aria-expanded="showAll" @click="showAll = !showAll">
         {{ showAll ? '收起' : `显示全部 ${shown.length} 类` }}
       </button>
     </template>
@@ -233,6 +233,16 @@ function lastHandler(g: RecentGroup): string {
 }
 .line:hover {
   background: var(--fill-3, var(--fill-2));
+}
+.line:focus-visible,
+.all:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--rome-primary-solid);
+  outline-offset: 3px;
+}
+.item.open .line {
+  background: color-mix(in srgb, var(--accent) 7%, var(--fill-3, var(--fill-2)));
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .chev {
   width: 14px;
@@ -356,8 +366,10 @@ function lastHandler(g: RecentGroup): string {
   font-size: 11.5px;
   white-space: pre-wrap;
   word-break: break-all;
-  max-height: 180px;
+  max-height: min(300px, 42vh);
   overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 .all {
   margin-top: 8px;

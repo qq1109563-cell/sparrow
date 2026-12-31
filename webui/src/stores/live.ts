@@ -46,6 +46,11 @@ export const live = reactive({
 let syncRun: Promise<number | null> | null = null
 let syncQueued = false
 let pendingCheck: Promise<void> | null = null
+let pendingCheckQueued = false
+let visible = typeof document === 'undefined' || document.visibilityState === 'visible'
+let qpsSeedSeq = 0
+let resyncQueued = false
+let resyncSince = 0
 // Start of the latest reconcile attempt; rows are not re-checked within STALE_PENDING_MS of it.
 let lastReconcileAt = 0
 
@@ -81,10 +86,33 @@ function count(ok: boolean, atMs: number): void {
   qps.version += 1
 }
 
-window.setInterval(() => {
-  advance(Math.floor(Date.now() / 1000))
-  qps.version += 1
-}, 1000)
+if (typeof window !== 'undefined') {
+  window.setInterval(() => {
+    if (!visible) return
+    advance(Math.floor(Date.now() / 1000))
+    qps.version += 1
+  }, 1000)
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    visible = document.visibilityState === 'visible'
+    if (visible) {
+      advance(Math.floor(Date.now() / 1000))
+      qps.version += 1
+      if (resyncQueued) {
+        resyncQueued = false
+        void reseedQps(resyncSince || Date.now() - SERVER_RESYNC_GAP_MS)
+        resyncSince = 0
+        void syncFeed({ reconcilePending: true })
+      }
+      if (pendingCheckQueued) {
+        pendingCheckQueued = false
+        if (!syncRun && !pendingCheck && hasUnconfirmedPending(Date.now())) void checkPending()
+      }
+    }
+  })
+}
 
 export function seedQps(points: { t: string; total: number; errorCount: number }[], bucketSeconds: number, sinceMs = 0): void {
   // Spread minute buckets from the time-series endpoint evenly across their seconds.
@@ -196,11 +224,23 @@ onEvent('request.finished', ({ log, stale }) => {
 onEvent('runtime.snapshot', (data) => {
   live.snapshot = data
   live.snapshotAt = Date.now()
-  if (!syncRun && !pendingCheck && hasUnconfirmedPending(live.snapshotAt)) void checkPending()
+  if (hasUnconfirmedPending(live.snapshotAt)) {
+    if (!visible) {
+      pendingCheckQueued = true
+    } else if (!syncRun && !pendingCheck) {
+      void checkPending()
+    }
+  }
 })
 
 onEvent('resync', (data) => {
   live.resyncs += 1
+  if (!visible) {
+    resyncQueued = true
+    const since = data.since || Date.now() - SERVER_RESYNC_GAP_MS
+    resyncSince = resyncSince > 0 ? Math.min(resyncSince, since) : since
+    return
+  }
   void reseedQps(data.since || Date.now() - SERVER_RESYNC_GAP_MS)
   // A paused list stays frozen; only the in-flight set follows the server.
   if (live.paused) void checkPending()
@@ -208,8 +248,10 @@ onEvent('resync', (data) => {
 })
 
 async function reseedQps(sinceMs: number): Promise<void> {
+  const seq = ++qpsSeedSeq
   try {
     const res = await api.get<TimeSeriesData>('/stats/timeseries', { range: '1h', bucket: 'minute' })
+    if (seq !== qpsSeedSeq) return
     seedQps(res.data.series.find((s) => s.key === 'total')?.points || [], res.data.bucketSeconds || 60, sinceMs)
   } catch {
     /* the curve keeps its gap */

@@ -25,6 +25,7 @@ defineProps<{ status: PauseLines; title?: string }>()
   --pause-bg: var(--fill-3);
   --pause-border: var(--border);
   text-align: left;
+  font-variant-numeric: tabular-nums;
 }
 .p-orange {
   --pause-accent: var(--orange);
@@ -45,4 +46,13 @@ defineProps<{ status: PauseLines; title?: string }>()
 .pause-reason, .pause-time { margin: 0; line-height: 1.42; }
 .pause-reason { font-size: 11.5px; font-weight: 600; color: var(--pause-title); }
 .pause-time { font-size: 11px; color: color-mix(in srgb, var(--text-2) 86%, var(--text-3)); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-transparency: reduce) {
+  .pause-compact {
+    background: var(--pause-bg);
+    box-shadow: inset 0 1px 0 var(--glass-border);
+  }
+}
+:root[data-theme='dark'] .pause-time {
+  color: color-mix(in srgb, var(--text-2) 94%, var(--text-3));
+}
 </style>

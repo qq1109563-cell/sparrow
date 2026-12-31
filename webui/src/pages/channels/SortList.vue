@@ -24,6 +24,22 @@ function step(id: string, delta: number): void {
   const i = props.modelValue.indexOf(id)
   move(id, i + delta)
 }
+function onHandleKeydown(e: KeyboardEvent, id: string): void {
+  const i = props.modelValue.indexOf(id)
+  if (e.key === 'ArrowUp' && i > 0) {
+    e.preventDefault()
+    step(id, -1)
+  } else if (e.key === 'ArrowDown' && i < props.modelValue.length - 1) {
+    e.preventDefault()
+    step(id, 1)
+  } else if (e.key === 'Home' && i > 0) {
+    e.preventDefault()
+    move(id, 0)
+  } else if (e.key === 'End' && i < props.modelValue.length - 1) {
+    e.preventDefault()
+    move(id, props.modelValue.length)
+  }
+}
 
 function onDown(e: PointerEvent, id: string): void {
   if (e.button !== 0) return
@@ -62,7 +78,7 @@ function onDown(e: PointerEvent, id: string): void {
 <template>
   <ol ref="listEl" class="sl">
     <li v-for="(id, i) in modelValue" :key="id" :data-sort-id="id" :class="{ dragging: dragging === id }">
-      <button type="button" class="handle" aria-label="拖动排序" @pointerdown="onDown($event, id)"><GripVertical /></button>
+      <button type="button" class="handle" :aria-label="`拖动 ${labels[id]?.title || id} 排序，可用上下方向键移动`" @pointerdown="onDown($event, id)" @keydown="onHandleKeydown($event, id)"><GripVertical /></button>
       <span class="idx mono">{{ i + 1 }}</span>
       <span class="text">
         <span class="title truncate">{{ labels[id]?.title || id }}</span>
@@ -70,10 +86,10 @@ function onDown(e: PointerEvent, id: string): void {
       </span>
       <slot name="extra" :id="id" />
       <span class="moves">
-        <button type="button" title="置顶" :disabled="i === 0" @click="move(id, 0)"><ArrowUpToLine /></button>
-        <button type="button" title="上移" :disabled="i === 0" @click="step(id, -1)"><ArrowUp /></button>
-        <button type="button" title="下移" :disabled="i === modelValue.length - 1" @click="step(id, 1)"><ArrowDown /></button>
-        <button type="button" title="置底" :disabled="i === modelValue.length - 1" @click="move(id, modelValue.length)"><ArrowDownToLine /></button>
+        <button type="button" title="置顶" aria-label="置顶" :disabled="i === 0" @click="move(id, 0)"><ArrowUpToLine /></button>
+        <button type="button" title="上移" aria-label="上移" :disabled="i === 0" @click="step(id, -1)"><ArrowUp /></button>
+        <button type="button" title="下移" aria-label="下移" :disabled="i === modelValue.length - 1" @click="step(id, 1)"><ArrowDown /></button>
+        <button type="button" title="置底" aria-label="置底" :disabled="i === modelValue.length - 1" @click="move(id, modelValue.length)"><ArrowDownToLine /></button>
       </span>
     </li>
   </ol>
@@ -111,10 +127,10 @@ li.dragging {
   position: relative;
   z-index: 1;
   transform: scale(1.012);
-  border: 1px solid color-mix(in srgb, var(--accent) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 72%, transparent);
   border-bottom-color: transparent;
   background: color-mix(in srgb, var(--accent-soft) 55%, var(--glass-bg-strong));
-  box-shadow: var(--glass-specular), var(--shadow-lg), 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent), inset 0 0 0 1px var(--accent);
+  box-shadow: var(--glass-specular), var(--shadow-lg), 0 0 0 4px color-mix(in srgb, var(--rome-primary-solid) 12%, transparent), inset 0 0 0 1px var(--rome-primary-solid);
 }
 .handle {
   display: grid;
@@ -128,9 +144,9 @@ li.dragging {
   flex-shrink: 0;
 }
 .handle:hover {
-  background: var(--accent-soft);
-  color: color-mix(in srgb, var(--text) 76%, var(--accent) 24%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
+  background: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--accent-soft));
+  color: color-mix(in srgb, var(--text) 76%, var(--rome-primary-solid) 24%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rome-primary-solid) 34%, transparent);
 }
 .dragging .handle {
   cursor: grabbing;
@@ -143,7 +159,8 @@ li.dragging {
   width: 22px;
   text-align: right;
   font-size: 11.5px;
-  color: color-mix(in srgb, var(--text-2) 80%, var(--accent) 20%);
+  color: color-mix(in srgb, var(--text-2) 80%, var(--rome-primary-solid) 20%);
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 .text {
@@ -177,7 +194,8 @@ li.dragging {
   color: var(--text);
 }
 .sl li:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 38%, var(--hairline));
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 48%, var(--hairline));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rome-primary-solid) 16%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   li {

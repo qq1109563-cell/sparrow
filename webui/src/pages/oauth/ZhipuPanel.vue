@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Building2, Gift, KeyRound, RefreshCw, RotateCcw } from '@lucide/vue'
 import { api, type Schemas } from '@/api/client'
 import { confirmAction } from '@/stores/dialogs'
@@ -29,12 +29,20 @@ const error = ref('')
 const checking = ref(false)
 const acting = ref('')
 const projectOpen = ref(false)
+let requestSeq = 0
+
+onBeforeUnmount(() => { requestSeq++ })
 
 async function load(): Promise<void> {
+  const current = ++requestSeq
+  const id = props.accountId
   try {
-    view.value = (await api.get<View>(accountPath(props.accountId, '/zhipu'))).data
+    const next = (await api.get<View>(accountPath(id, '/zhipu'))).data
+    if (current !== requestSeq || id !== props.accountId) return
+    view.value = next
     error.value = ''
   } catch (err) {
+    if (current !== requestSeq || id !== props.accountId) return
     error.value = errorTitle(err)
   }
 }
@@ -95,9 +103,14 @@ const info = computed(() => {
 })
 
 async function checkReset(): Promise<void> {
+  if (checking.value) return
+  const current = requestSeq
+  const id = props.accountId
   checking.value = true
   try {
-    view.value = (await api.get<View>(accountPath(props.accountId, '/zhipu/reset-status'))).data
+    const next = (await api.get<View>(accountPath(id, '/zhipu/reset-status'))).data
+    if (current !== requestSeq || id !== props.accountId) return
+    view.value = next
     toast('重置卡状态已更新', 'success')
   } catch (err) {
     errorToast(err)
@@ -107,11 +120,14 @@ async function checkReset(): Promise<void> {
 }
 
 async function run(action: 'opportunity' | 'use' | 'create_key', resetType?: 'FIVE_HOUR' | 'WEEK', cardIndex = 0): Promise<void> {
+  if (acting.value) return
+  const current = requestSeq
+  const id = props.accountId
   acting.value = action + (resetType || '')
   try {
     let plan: Plan
     try {
-      plan = (await api.post<Plan>(accountPath(props.accountId, '/zhipu/action-plans'), { action, resetType: resetType || null, cardIndex })).data
+      plan = (await api.post<Plan>(accountPath(id, '/zhipu/action-plans'), { action, resetType: resetType || null, cardIndex })).data
     } catch (err) {
       errorToast(err)
       return
@@ -133,16 +149,18 @@ async function run(action: 'opportunity' | 'use' | 'create_key', resetType?: 'FI
       danger: action === 'use',
     })
     if (!ok) return
+    if (current !== requestSeq || id !== props.accountId) return
     try {
-      const res = await api.post<Action>(accountPath(props.accountId, '/zhipu/actions/execute'), { planToken: plan.planToken })
+      const res = await api.post<Action>(accountPath(id, '/zhipu/actions/execute'), { planToken: plan.planToken })
       const s = res.data.status
       const good = ['succeeded', 'completed', 'done', 'known'].includes(s)
       toast(`${ACTION[action]}：${STATUS[s] || s}`, good ? 'success' : 'warning', s === 'unknown' ? '请求可能已经发出，请先查询核对，不要重复消费。' : undefined, 7000)
     } catch (err) {
       errorToast(err)
     }
+    if (current !== requestSeq || id !== props.accountId) return
     await load()
-    notifyChanged(props.accountId)
+    notifyChanged(id)
     emit('changed')
   } finally {
     acting.value = ''
@@ -278,6 +296,14 @@ function onProjectSaved(): void {
 }
 .small {
   font-size: 11.5px;
+}
+.mono, .v {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.hist li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 

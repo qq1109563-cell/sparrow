@@ -172,8 +172,10 @@ onBeforeUnmount(() => {
       :compare="compare"
       :period="period === 'lifetime' ? null : period"
       :focus="focus"
+      :error="summaryError"
       :loading="summaryLoading"
       @focus="focus = $event"
+      @retry="loadSummary"
     />
     <GroupTrend ref="trend" :dim="dim" :focus="focus" />
     <RankingCard v-model:view="view" :rows="rankRows" :dim="dim" :period="period" :focus="focus" :loading="rowsLoading" :truncated="rowsTruncated" :error="rowsError" />
@@ -202,6 +204,11 @@ onBeforeUnmount(() => {
   box-shadow: var(--glass-specular), 0 5px 18px rgba(15, 23, 42, 0.04);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.toolbar-cluster:focus-within {
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 36%, var(--glass-border));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 14px 30px -20px rgb(74 60 110 / 58%);
 }
 .lab {
   font-size: 12px;
@@ -303,7 +310,7 @@ onBeforeUnmount(() => {
     padding: 4px;
   }
   .metric-cluster {
-    flex-basis: auto;
+    flex-basis: 100%;
   }
 }
 

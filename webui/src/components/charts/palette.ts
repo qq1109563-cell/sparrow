@@ -1,6 +1,7 @@
 import { ui } from '@/stores/ui'
 
 function cssVar(name: string): string {
+  if (typeof document === 'undefined') return ''
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 
@@ -59,6 +60,7 @@ export function tooltipBase(c: ChartColors) {
     backgroundColor: c.tooltipBg,
     borderColor: c.tooltipBorder,
     borderWidth: 1,
+    confine: true,
     padding: [10, 12],
     textStyle: { color: c.text, fontSize: 12, fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif', fontWeight: 500 },
     extraCssText: [

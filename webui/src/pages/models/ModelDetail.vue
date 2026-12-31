@@ -648,6 +648,8 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   background: color-mix(in srgb, var(--orange) 12%, transparent);
   flex-wrap: nowrap;
   align-items: flex-start;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }
 .notice svg {
   color: var(--orange);
@@ -827,6 +829,37 @@ dd {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+.d :deep(.src) {
+  min-width: 0;
+}
+
+:root[data-theme='dark'] .hero,
+:root[data-theme='dark'] .state,
+:root[data-theme='dark'] .d :deep(.ds) {
+  border-color: color-mix(in srgb, var(--hairline) 88%, white 8%);
+  background: color-mix(in srgb, var(--glass-bg) 94%, #15131d);
+}
+
+@media (max-width: 560px) {
+  .d {
+    padding-inline: 10px;
+  }
+  .st-row {
+    align-items: flex-start;
+  }
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ch-row .bar,
+  .ch-row .ch-p {
+    display: none;
+  }
 }
 .actions {
   display: flex;

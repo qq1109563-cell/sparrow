@@ -11,6 +11,7 @@ const PHONE_INTL = /(\+\d{1,3}[ -]?)(\d{8,14})(?!\d)/g
 
 /** 18213053121 → 1*2****3**1: of the first three digits only the 1st and 3rd stay, of the last four the 1st and 4th. */
 function maskPhoneDigits(d: string): string {
+  if (typeof d !== 'string' || d.length < 7) return d || ''
   return `${d[0]}*${d[2]}${'*'.repeat(d.length - 7)}${d[d.length - 4]}**${d[d.length - 1]}`
 }
 
@@ -30,7 +31,7 @@ function maskIpv6(m: string): string {
 }
 
 export function maskText(text: string): string {
-  if (!text || text.length < 7) return text
+  if (typeof text !== 'string' || !text || text.length < 7) return typeof text === 'string' ? text : ''
   return text
     .replace(KEY, (_, prefix: string, body: string) => `${prefix}••••${body.slice(-4)}`)
     .replace(BEARER, '$1••••')
@@ -45,5 +46,6 @@ const ID_TOKEN = /[A-Za-z0-9_-]{8,}/g
 
 /** Opaque identifiers (account / org / project / device IDs) in elements marked `data-private`. */
 export function maskIdentifiers(text: string): string {
+  if (typeof text !== 'string' || !text) return typeof text === 'string' ? text : ''
   return maskText(text).replace(ID_TOKEN, (t) => (/\d/.test(t) ? `${t.slice(0, 4)}***${t.slice(-3)}` : t))
 }

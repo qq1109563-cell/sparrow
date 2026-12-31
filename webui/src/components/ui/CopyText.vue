@@ -1,30 +1,54 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { Check, Copy } from '@lucide/vue'
 
 const props = defineProps<{ text: string; display?: string; mono?: boolean }>()
 const done = ref(false)
+let resetTimer: number | undefined
 
 async function copy(): Promise<void> {
+  let copied = false
   try {
-    await navigator.clipboard.writeText(props.text)
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(props.text)
+      copied = true
+    }
   } catch {
+    // Fall back below for insecure contexts and browsers without Clipboard API.
+  }
+  if (!copied) {
     const ta = document.createElement('textarea')
     ta.value = props.text
+    ta.setAttribute('readonly', '')
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
     document.body.appendChild(ta)
     ta.select()
-    document.execCommand('copy')
+    try {
+      copied = document.execCommand('copy')
+    } catch {
+      copied = false
+    }
     ta.remove()
   }
+  if (!copied) return
   done.value = true
-  window.setTimeout(() => (done.value = false), 1400)
+  if (resetTimer !== undefined) window.clearTimeout(resetTimer)
+  resetTimer = window.setTimeout(() => {
+    done.value = false
+    resetTimer = undefined
+  }, 1400)
 }
+
+onBeforeUnmount(() => {
+  if (resetTimer !== undefined) window.clearTimeout(resetTimer)
+})
 </script>
 
 <template>
   <span class="ct">
     <span class="t" :class="{ mono: mono !== false }">{{ display ?? text }}</span>
-    <button type="button" class="b" :class="{ done }" :title="done ? '已复制' : '复制'" @click.stop="copy">
+    <button type="button" class="b" :class="{ done }" :title="done ? '已复制' : '复制'" :aria-label="done ? '已复制' : '复制文本'" @click.stop="copy">
       <Check v-if="done" /><Copy v-else />
     </button>
   </span>
