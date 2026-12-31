@@ -188,13 +188,18 @@ async function submitKey(): Promise<void> {
 <style scoped>
 .login {
   position: relative;
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: 100%;
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: center;
   padding: clamp(24px, 5vh, 52px) clamp(16px, 4vw, 64px);
   overflow-x: hidden;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
   isolation: isolate;
 }
 .scenery {

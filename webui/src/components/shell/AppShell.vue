@@ -97,6 +97,8 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .main {
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -110,6 +112,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
   scroll-padding-block: 16px;
   scrollbar-gutter: stable;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 .mobile .content {
   padding-bottom: calc(var(--tabbar-h, 64px) + 28px + env(safe-area-inset-bottom));
