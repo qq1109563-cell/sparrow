@@ -4,10 +4,11 @@ import { api, enc } from '@/api/client'
 import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Field from '@/components/ui/Field.vue'
 import Modal from '@/components/ui/Modal.vue'
 import TextInput from '@/components/ui/TextInput.vue'
-import { nameError, notifyProxiesChanged, parseProxyLine, type Proxy } from './meta'
+import { nameError, notifyProxiesChanged, parseProxyLine, typeLabel, type Proxy } from './meta'
 
 const props = defineProps<{ open: boolean; proxy: Proxy; taken: string[] }>()
 const emit = defineEmits<{ close: []; saved: [proxy: Proxy] }>()
@@ -59,12 +60,18 @@ async function save(): Promise<void> {
 <template>
   <Modal :open="open" title="编辑代理" :subtitle="proxy.name" width="md" :dismissible="!saving" @close="emit('close')">
     <div class="form">
-      <Field label="名称" required hint="改名后，代理组和分流规则里的引用会一起更新" :error="nErr">
-        <TextInput v-model="name" mono :invalid="Boolean(nErr)" />
-      </Field>
       <Field label="新地址" :hint="`当前：${proxy.maskedUrl}。留空表示不修改。`" :error="uErr">
         <TextInput v-model="url" type="password" mono placeholder="不修改" :invalid="Boolean(uErr)" />
       </Field>
+      <Field label="协议">
+        <span class="protocol mono">{{ typeLabel(proxy.type) }}</span>
+      </Field>
+      <Field label="名称" required hint="改名后，代理组和分流规则里的引用会一起更新" :error="nErr">
+        <TextInput v-model="name" mono :invalid="Boolean(nErr)" />
+      </Field>
+      <Disclosure title="认证与高级选项（可选）" summary="认证信息随新地址一起更新">
+        <p class="advanced-note">新地址包含协议和认证信息，保存时会一起更新。留空表示不修改地址。</p>
+      </Disclosure>
     </div>
     <template #footer>
       <Btn variant="ghost" :disabled="saving" @click="emit('close')">取消</Btn>
@@ -79,5 +86,21 @@ async function save(): Promise<void> {
   flex-direction: column;
   gap: 14px;
   padding: 2px;
+}
+.advanced-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.protocol {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  padding: 0 11px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  color: var(--text-2);
+  background: var(--surface-sunken);
 }
 </style>

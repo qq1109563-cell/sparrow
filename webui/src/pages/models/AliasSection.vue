@@ -134,7 +134,7 @@ async function remove(m: Mapping): Promise<void> {
 
 <template>
   <DetailSection title="别名" :note="mine.length ? `${mine.length} 个` : undefined">
-    <p class="hint faint">客户端请求别名时，按这个模型调度。改动立即生效，只影响这条别名。</p>
+    <p class="hint faint">请求别名会调度到此模型，改动立即生效。</p>
     <div class="list">
       <div v-for="m in mine" :key="m.alias" class="al">
         <template v-if="editing === m.alias">
@@ -167,14 +167,14 @@ async function remove(m: Mapping): Promise<void> {
 .list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 .al {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  padding: 0 4px 0 10px;
+  min-height: 30px;
+  padding: 0 3px 0 8px;
   border-radius: 7px;
   background: color-mix(in srgb, var(--accent) 7%, var(--fill-3));
   border: 0.5px solid transparent;

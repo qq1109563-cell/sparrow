@@ -76,14 +76,17 @@ const usage = computed(() => toUsage(props.k.monthStats))
 
     <p v-if="protection" class="limit protection">{{ protection.summary }}</p>
 
-    <div class="perms">
+    <div class="perms" aria-label="权限摘要">
       <Badge v-for="p in perms" :key="p.text" :tone="p.tone">{{ p.text }}</Badge>
     </div>
 
-    <p class="limit">
-      <span class="lbl">限流</span>
-      <span class="num" :class="{ 'c-orange': waiting }">{{ limitBrief(k.limiter, live) }}</span>
-    </p>
+    <div class="scan">
+      <p class="limit">
+        <span class="lbl">限流</span>
+        <span class="num" :class="{ 'c-orange': waiting }">{{ limitBrief(k.limiter, live) }}</span>
+      </p>
+      <p class="live"><span class="live-dot" :class="{ busy: inFlight || waiting }" />{{ inFlight ? `${inFlight} 在途` : '无在途' }}<template v-if="waiting"> · {{ waiting }} 排队</template></p>
+    </div>
 
     <section class="block">
       <StatsLines :usage="usage" dense>
@@ -188,6 +191,32 @@ const usage = computed(() => toUsage(props.k.monthStats))
   gap: 8px;
   font-size: 12px;
   min-width: 0;
+}
+.scan {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.scan .limit {
+  margin: 0;
+}
+.live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 9px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.live-dot.busy {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .limit .num {
   min-width: 0;

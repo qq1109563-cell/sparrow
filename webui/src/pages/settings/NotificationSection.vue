@@ -5,6 +5,7 @@ import { errorTitle } from '@/utils/errors'
 import SettingsSection from '@/components/ui/SettingsSection.vue'
 import Field from '@/components/ui/Field.vue'
 import Switch from '@/components/ui/Switch.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 
 // Notification switches. The canonical event catalog is shown while legacy keys are kept as
 // fallbacks for unset events, so they are not listed to avoid duplicate titles.
@@ -96,8 +97,26 @@ const groups = computed(() => {
   if (extra.length) out.push({ title: '其他事件', items: extra.map((k) => ({ key: k, label: k, hint: '新增的通知事件。' })) })
   return out
 })
-const onCount = computed(() => groups.value.reduce((n, g) => n + g.items.filter((i) => draft.value?.events[i.key]).length, 0))
-const total = computed(() => groups.value.reduce((n, g) => n + g.items.length, 0))
+const CORE_KEYS = new Set([
+  'accountAuthRefreshFailed', 'accountAuthRecovered',
+  'accountQuotaBlocked', 'accountQuotaRecovered', 'modelQuotaBlocked', 'modelQuotaRecovered',
+  'accountAccessBlocked', 'accountActionAttention', 'routingUnavailable', 'errorRuleMatched',
+  'apiKeyGuardWarning', 'apiKeyGuardSuspended', 'apiKeyGuardPermanent',
+])
+const splitGroups = (core: boolean) => groups.value
+  .map((g) => ({ ...g, items: g.items.filter((i) => CORE_KEYS.has(i.key) === core) }))
+  .filter((g) => g.items.length)
+const coreGroups = computed(() => splitGroups(true))
+const advancedGroups = computed(() => splitGroups(false))
+const countEnabled = (source: typeof groups) => source.value.reduce((n, g) => n + g.items.filter((i) => draft.value?.events[i.key]).length, 0)
+const countTotal = (source: typeof groups) => source.value.reduce((n, g) => n + g.items.length, 0)
+const coreOnCount = computed(() => countEnabled(coreGroups))
+const coreTotal = computed(() => countTotal(coreGroups))
+const advancedOnCount = computed(() => countEnabled(advancedGroups))
+const advancedTotal = computed(() => countTotal(advancedGroups))
+const onCount = computed(() => coreOnCount.value + advancedOnCount.value)
+const total = computed(() => coreTotal.value + advancedTotal.value)
+const advancedSummary = computed(() => `已开启 ${advancedOnCount.value}/${advancedTotal.value} 项`)
 
 // Send only the switches that actually changed, so untouched events keep their stored form.
 function save(): void {
@@ -121,7 +140,7 @@ function setGroup(items: EventDef[], on: boolean): void {
 <template>
   <SettingsSection
     title="通知"
-    description="事件提醒总开关与分类设置。总开关关闭时所有事件都不发送；单个事件关闭只影响该类提醒。"
+    description="先配置总开关和关键事件，低频提醒收在高级选项中。"
     :dirty="dirty"
     :saving="saving"
     :loading="loading && !draft"
@@ -133,8 +152,9 @@ function setGroup(items: EventDef[], on: boolean): void {
       <Field label="通知总开关" :hint="`已开启 ${onCount}/${total} 类事件。`" inline>
         <Switch v-model="draft.enabled" label="通知总开关" />
       </Field>
+      <p class="section-label">核心事件 <span>{{ coreOnCount }}/{{ coreTotal }} 已开启</span></p>
       <div class="groups" :class="{ off: !draft.enabled }">
-        <div v-for="g in groups" :key="g.title" class="grp">
+        <div v-for="g in coreGroups" :key="`core-${g.title}`" class="grp">
           <div class="gh">
             <span>{{ g.title }}</span>
             <button type="button" @click="setGroup(g.items, true)">全开</button>
@@ -145,6 +165,20 @@ function setGroup(items: EventDef[], on: boolean): void {
           </Field>
         </div>
       </div>
+      <Disclosure title="高级通知选项" :summary="advancedSummary" :count="advancedTotal" :default-open="false">
+        <div class="groups" :class="{ off: !draft.enabled }">
+          <div v-for="g in advancedGroups" :key="`advanced-${g.title}`" class="grp">
+            <div class="gh">
+              <span>{{ g.title }}</span>
+              <button type="button" @click="setGroup(g.items, true)">全开</button>
+              <button type="button" @click="setGroup(g.items, false)">全关</button>
+            </div>
+            <Field v-for="i in g.items" :key="i.key" :label="i.label" :hint="i.hint" inline>
+              <Switch v-model="draft.events[i.key]" :label="i.label" />
+            </Field>
+          </div>
+        </div>
+      </Disclosure>
     </template>
   </SettingsSection>
 </template>
@@ -158,6 +192,20 @@ function setGroup(items: EventDef[], on: boolean): void {
 }
 .groups.off {
   opacity: 0.55;
+}
+.section-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 12px 0 7px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--text-3);
+}
+.section-label span {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-3);
 }
 .grp {
   min-width: 0;

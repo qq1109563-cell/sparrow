@@ -9,6 +9,13 @@ import { ui } from '@/stores/ui'
 
 const props = defineProps<{ points: TimePoint[]; ready: boolean }>()
 
+const BEIJING_OFFSET_MS = 8 * 3600_000
+
+function beijingHour(value: string): string {
+  const shifted = new Date(new Date(value).getTime() + BEIJING_OFFSET_MS)
+  return String(shifted.getUTCHours()).padStart(2, '0')
+}
+
 function themeAccent(fallback: string): string {
   if (typeof document === 'undefined') return fallback
   const styles = getComputedStyle(document.documentElement)
@@ -17,6 +24,7 @@ function themeAccent(fallback: string): string {
 
 const legendColors = computed(() => {
   void ui.dark
+  void ui.palette
   const c = chartColors()
   return { request: themeAccent(c.series[0]), token: c.green }
 })
@@ -26,8 +34,7 @@ const option = computed(() => {
   const accent = themeAccent(c.series[0])
   const pts = props.points
   const labels = pts.map((p) => {
-    const d = new Date(p.t)
-    return `${String(d.getHours()).padStart(2, '0')}:00`
+    return `${beijingHour(p.t)}:00`
   })
   const tokens = pts.map((p) => p.inputTokens + p.cacheReadTokens + p.cacheCreationTokens + p.outputTokens)
   return {
@@ -46,7 +53,7 @@ const option = computed(() => {
         if (!p) return ''
         return [
           `<b>${labels[items[0].dataIndex]}</b>`,
-          `请求 ${integer(p.total)}（失败 ${integer(p.errorCount)}）`,
+          `请求 ${integer(p.total)} · 失败 ${integer(p.errorCount)}`,
           `Token ${compact(tokens[items[0].dataIndex])}`,
           `金额 ${usd(p.costTicks)}`,
         ].join('<br>')
@@ -57,7 +64,7 @@ const option = computed(() => {
       data: labels,
       axisLine: { lineStyle: { color: c.grid } },
       axisTick: { show: false },
-      axisLabel: { color: c.axis, fontSize: 10, interval: 'auto', hideOverlap: true, margin: 10, overflow: 'truncate', ellipsis: '…' },
+      axisLabel: { color: c.axis, fontSize: 10, fontVariantNumeric: 'tabular-nums', interval: 'auto', hideOverlap: true, margin: 8, overflow: 'truncate', ellipsis: '…' },
     },
     yAxis: [
       // Requests and tokens are whole numbers: no 0.2 ticks rounding to repeated labels on a quiet day.
@@ -102,7 +109,7 @@ const option = computed(() => {
 </script>
 
 <template>
-  <Card title="流量趋势（近 24 小时）">
+  <Card title="流量趋势 · 近 24 小时">
     <template #actions>
       <span class="legend"><i class="legend-dot" :style="{ '--legend-color': legendColors.request }" />请求</span>
       <span class="legend"><i class="legend-dot" :style="{ '--legend-color': legendColors.token }" />Token</span>
@@ -126,6 +133,7 @@ const option = computed(() => {
   align-items: center;
   gap: 5px;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-2);
   white-space: nowrap;
 }

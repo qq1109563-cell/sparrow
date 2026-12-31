@@ -240,6 +240,7 @@ async function bulk(target: { enabled?: boolean; visible?: boolean }): Promise<v
     if (!ok) return
   }
   busy.value = verb
+  let saved = false
   try {
     const scope = scoped ? { type: sourceRef.value!.type, id: sourceRef.value!.id } : { type: 'global' }
     const res = await api.patch<Schemas['ModelStateData']>(
@@ -250,12 +251,14 @@ async function bulk(target: { enabled?: boolean; visible?: boolean }): Promise<v
     const updated = res.data.items.filter((x) => x.status === 'updated').length
     toast(`已${verb} ${updated} 个模型`, 'success', updated < ids.length ? `${ids.length - updated} 个原本就是这个状态` : undefined)
     selected.value = []
+    saved = true
   } catch (err) {
     if (err instanceof ApiError && err.code === 'REVISION_CONFLICT') toast('模型列表已在别处被修改', 'warning', '已重新载入，请确认选择后再操作。', 7000)
     else toast(errorTitle(err), 'error', errorDetail(err), 7000)
   } finally {
     busy.value = ''
     await loadModels(true)
+    if (saved && modelStore.error) toast('操作已保存，但刷新列表失败，请手动刷新', 'warning', '服务器已保存本次操作。', 7000)
   }
 }
 
@@ -263,13 +266,18 @@ async function syncSelected(): Promise<void> {
   busy.value = 'sync'
   const ok = await runMetadataSync({ mode: 'selected', targets: selected.value.map((modelId) => ({ modelId })), refreshCatalog: true }, modelStore.metadataRevision)
   busy.value = ''
-  if (ok) loadModels(true)
+  if (ok) await refreshModelsAfterWrite()
 }
 async function syncAll(): Promise<void> {
   busy.value = 'syncAll'
   const ok = await runMetadataSync({ mode: 'full', refreshCatalog: true }, modelStore.metadataRevision)
   busy.value = ''
-  if (ok) loadModels(true)
+  if (ok) await refreshModelsAfterWrite()
+}
+
+async function refreshModelsAfterWrite(): Promise<void> {
+  await loadModels(true)
+  if (modelStore.error) toast('操作已保存，但刷新列表失败，请手动刷新', 'warning', '服务器已保存本次操作。', 7000)
 }
 
 const unavailableCompression = computed(() => {
@@ -290,15 +298,15 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 
     <template v-if="tab === 'list'" #toolbar>
       <div class="filter-group">
-        <SearchField v-model="q" placeholder="搜索模型、别名、上游名或来源" width="260px" />
+        <SearchField v-model="q" placeholder="搜索模型、别名、上游名或来源" width="320px" />
+        <Select v-model="statusFilter" :options="statusOptions" width="150px" />
         <Segmented v-model="kind" size="sm" :options="kindOptions" />
-        <Select v-model="statusFilter" :options="statusOptions" width="140px" />
-        <Select v-model="sourceFilter" :options="sourceOptions" width="200px" />
+        <Select v-model="sourceFilter" :options="sourceOptions" width="180px" />
         <Btn v-if="hasFilter" variant="ghost" size="sm" @click="clearFilters"><X /> 清除</Btn>
       </div>
       <div class="toolbar-actions">
-        <Btn variant="ghost" size="sm" :loading="busy === 'syncAll'" title="刷新 models.dev 公共目录并重新匹配；人工匹配和手工字段保持" @click="syncAll"><RefreshCw /> 同步全部元数据</Btn>
-        <Btn icon size="sm" title="刷新" :loading="modelStore.loading" @click="loadModels(true)"><RefreshCw /></Btn>
+        <Btn icon size="sm" variant="ghost" :loading="busy === 'syncAll'" title="同步全部元数据" aria-label="同步全部元数据" @click="syncAll"><RefreshCw /></Btn>
+        <Btn icon size="sm" title="刷新模型列表" aria-label="刷新模型列表" :loading="modelStore.loading" @click="loadModels(true)"><RefreshCw /></Btn>
       </div>
     </template>
 
@@ -329,11 +337,11 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
             </span>
             <span class="c-model">模型</span>
             <span class="c-src">来源</span>
-            <span class="c-ctx">上下文 / 压缩</span>
-            <span class="c-out">最大输出</span>
-            <span class="c-price">价格 入 / 出</span>
-            <span class="c-use">累计用量</span>
-            <span class="c-state">状态</span>
+            <span class="c-ctx">上下文</span>
+            <span class="c-out">输出</span>
+            <span class="c-price">价格</span>
+            <span class="c-use">用量</span>
+            <span class="c-state">运行状态</span>
           </div>
           <template v-if="modelStore.loading && !modelStore.models.length">
             <div v-for="i in 10" :key="i" class="sk-row"><Skeleton h="16px" /></div>
@@ -395,12 +403,12 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   gap: 7px;
 }
 .filter-group {
-  flex: 1 1 620px;
+  flex: 1 1 680px;
   min-width: 0;
 }
 .filter-group :deep(.sf) {
-  flex: 1 1 240px;
-  min-width: min(260px, 100%);
+  flex: 1 1 300px;
+  min-width: min(280px, 100%);
 }
 .toolbar-actions {
   flex: 0 0 auto;
@@ -442,6 +450,9 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 .models-page :deep(.toolbar-actions .btn) {
   height: 34px;
   border-radius: 999px;
+}
+.models-page :deep(.toolbar-actions .btn:first-child) {
+  color: var(--text-2);
 }
 @media (prefers-reduced-motion: reduce) {
   .models-page :deep(.seg button),

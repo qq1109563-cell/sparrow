@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, GripVertical } from '@lucide/vue'
 
 // Reorderable list used by the channel and API key pages. Dragging works with mouse and touch
@@ -8,13 +8,27 @@ import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, GripVertical } from
 const props = defineProps<{
   modelValue: string[]
   labels: Record<string, { title: string; sub?: string }>
+  disabled?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string[]]; commit: [value: string[]] }>()
 
 const listEl = ref<HTMLElement | null>(null)
 const dragging = ref('')
+let dragBefore: string[] | null = null
+let dragCleanup: (() => void) | null = null
+function finishDrag(cancelled = false, emitEvents = true): void {
+  const before = dragBefore
+  const changed = Boolean(before && props.modelValue.join('\n') !== before.join('\n'))
+  if (cancelled && before && emitEvents) emit('update:modelValue', [...before])
+  dragging.value = ''
+  dragBefore = null
+  dragCleanup?.()
+  dragCleanup = null
+  if (!cancelled && emitEvents && changed) emit('commit', [...props.modelValue])
+}
 
 function move(id: string, to: number, commit = true): void {
+  if (props.disabled) return
   const arr = props.modelValue.filter((x) => x !== id)
   arr.splice(Math.max(0, Math.min(arr.length, to)), 0, id)
   emit('update:modelValue', arr)
@@ -25,6 +39,7 @@ function step(id: string, delta: number): void {
   move(id, i + delta)
 }
 function onHandleKeydown(e: KeyboardEvent, id: string): void {
+  if (props.disabled) return
   const i = props.modelValue.indexOf(id)
   if (e.key === 'ArrowUp' && i > 0) {
     e.preventDefault()
@@ -42,10 +57,10 @@ function onHandleKeydown(e: KeyboardEvent, id: string): void {
 }
 
 function onDown(e: PointerEvent, id: string): void {
-  if (e.button !== 0) return
+  if (props.disabled || e.button !== 0 || dragging.value) return
   e.preventDefault()
   dragging.value = id
-  const before = props.modelValue.join('\n')
+  dragBefore = [...props.modelValue]
   const onMove = (ev: PointerEvent) => {
     const rows = [...(listEl.value?.querySelectorAll<HTMLElement>('[data-sort-id]') || [])].filter((r) => r.dataset.sortId !== id)
     let to = rows.length
@@ -58,38 +73,45 @@ function onDown(e: PointerEvent, id: string): void {
     }
     if (to !== props.modelValue.indexOf(id)) move(id, to, false)
   }
-  const onUp = () => {
-    dragging.value = ''
-    if (props.modelValue.join('\n') !== before) emit('commit', [...props.modelValue])
+  const onUp = () => finishDrag()
+  const onCancel = () => finishDrag(true)
+  const prevSelect = document.body.style.userSelect
+  dragCleanup = () => {
     document.body.style.userSelect = prevSelect
     window.removeEventListener('pointermove', onMove)
     window.removeEventListener('pointerup', onUp)
-    window.removeEventListener('pointercancel', onUp)
+    window.removeEventListener('pointercancel', onCancel)
+    window.removeEventListener('blur', onCancel)
+    document.removeEventListener('visibilitychange', onCancel)
   }
   // Window listeners instead of pointer capture: the row re-renders while it moves.
-  const prevSelect = document.body.style.userSelect
   document.body.style.userSelect = 'none'
   window.addEventListener('pointermove', onMove)
   window.addEventListener('pointerup', onUp)
-  window.addEventListener('pointercancel', onUp)
+  window.addEventListener('pointercancel', onCancel)
+  window.addEventListener('blur', onCancel)
+  document.addEventListener('visibilitychange', onCancel)
 }
+onBeforeUnmount(() => {
+  finishDrag(true, false)
+})
 </script>
 
 <template>
   <ol ref="listEl" class="sl">
     <li v-for="(id, i) in modelValue" :key="id" :data-sort-id="id" :class="{ dragging: dragging === id }">
-      <button type="button" class="handle" :aria-label="`拖动 ${labels[id]?.title || id} 排序，可用上下方向键移动`" @pointerdown="onDown($event, id)" @keydown="onHandleKeydown($event, id)"><GripVertical /></button>
-      <span class="idx mono">{{ i + 1 }}</span>
+      <button type="button" class="handle" :disabled="disabled" :aria-label="`拖动 ${labels[id]?.title || id} 排序，可用上下方向键移动`" @pointerdown="onDown($event, id)" @keydown="onHandleKeydown($event, id)"><GripVertical /></button>
+      <span class="idx mono" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
       <span class="text">
         <span class="title truncate">{{ labels[id]?.title || id }}</span>
         <span v-if="labels[id]?.sub" class="sub truncate">{{ labels[id].sub }}</span>
       </span>
       <slot name="extra" :id="id" />
       <span class="moves">
-        <button type="button" title="置顶" aria-label="置顶" :disabled="i === 0" @click="move(id, 0)"><ArrowUpToLine /></button>
-        <button type="button" title="上移" aria-label="上移" :disabled="i === 0" @click="step(id, -1)"><ArrowUp /></button>
-        <button type="button" title="下移" aria-label="下移" :disabled="i === modelValue.length - 1" @click="step(id, 1)"><ArrowDown /></button>
-        <button type="button" title="置底" aria-label="置底" :disabled="i === modelValue.length - 1" @click="move(id, modelValue.length)"><ArrowDownToLine /></button>
+        <button type="button" title="置顶" aria-label="置顶" :disabled="disabled || i === 0" @click="move(id, 0)"><ArrowUpToLine /></button>
+        <button type="button" title="上移" aria-label="上移" :disabled="disabled || i === 0" @click="step(id, -1)"><ArrowUp /></button>
+        <button type="button" title="下移" aria-label="下移" :disabled="disabled || i === modelValue.length - 1" @click="step(id, 1)"><ArrowDown /></button>
+        <button type="button" title="置底" aria-label="置底" :disabled="disabled || i === modelValue.length - 1" @click="move(id, modelValue.length)"><ArrowDownToLine /></button>
       </span>
     </li>
   </ol>

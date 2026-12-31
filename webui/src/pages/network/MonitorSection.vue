@@ -18,6 +18,7 @@ import OpProgress from '@/components/ui/OpProgress.vue'
 import EntityLink from '@/components/ui/EntityLink.vue'
 import { useOperation } from '@/composables/useOperation'
 import ChecksList from './ChecksList.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 
 type Monitor = Schemas['NetworkMonitorSettingsData']
 type Check = Schemas['NetworkCheckData']
@@ -44,6 +45,17 @@ const selected = computed({
     for (const k of Object.keys(draft.value.channels.byChannel)) draft.value.channels.byChannel[k] = on.has(k)
   },
 })
+const targetCount = computed(() => {
+  if (!draft.value) return 0
+  const core = Object.values(draft.value.core).filter(Boolean).length
+  const dns = draft.value.dns ? 1 : 0
+  const socks5 = draft.value.socks5 ? 1 : 0
+  const channels = draft.value.channels.enabled ? selected.value.length : 0
+  return dns + socks5 + core + channels
+})
+const advancedSummary = computed(() =>
+  draft.value ? `${humanSeconds(draft.value.intervalSeconds)} · ${targetCount.value} 项检测目标` : '检测周期与目标',
+)
 
 const runner = useOperation()
 const runPreviewOnly = ref(false)
@@ -84,37 +96,38 @@ async function runNow(): Promise<void> {
     @reset="res.reset()"
   >
     <template #actions>
+      <Switch v-if="draft" v-model="draft.enabled" label="启用自动监控" />
       <Btn size="sm" variant="primary" :loading="runner.running.value" @click="runNow"><Play /> 立即运行</Btn>
     </template>
     <template v-if="draft">
-      <Field label="启用自动监控" hint="总开关。关闭后不再定时检测；仍可「立即运行」查看结果，但结果不写入检测记录、不发送通知。" inline>
-        <Switch v-model="draft.enabled" label="启用自动监控" />
-      </Field>
-      <Field label="检查间隔" :hint="`两次自动检测之间的间隔，至少 5 秒。当前约 ${humanSeconds(draft.intervalSeconds)}。`" inline>
-        <NumberInput :model-value="draft.intervalSeconds" :min="5" integer unit="秒" @update:model-value="$event !== null && (draft!.intervalSeconds = $event)" />
-      </Field>
-      <Field label="检测 DNS" hint="用当前 DNS 设置解析常用域名，确认解析正常。" inline>
-        <Switch v-model="draft.dns" label="检测 DNS" />
-      </Field>
+      <p class="switch-note">总开关关闭后不再定时检测；仍可「立即运行」查看结果，但结果不写入检测记录、不发送通知。</p>
+      <Disclosure title="检测周期与目标" :summary="advancedSummary" :count="targetCount" :default-open="false">
+        <Field label="检查间隔" :hint="`两次自动检测之间的间隔，至少 5 秒。当前约 ${humanSeconds(draft.intervalSeconds)}。`" inline>
+          <NumberInput :model-value="draft.intervalSeconds" :min="5" integer unit="秒" @update:model-value="$event !== null && (draft!.intervalSeconds = $event)" />
+        </Field>
+        <Field label="检测 DNS" hint="用当前 DNS 设置解析常用域名，确认解析正常。" inline>
+          <Switch v-model="draft.dns" label="检测 DNS" />
+        </Field>
 
-      <p class="group"><span>核心目标</span><small>基础连通性</small></p>
-      <Field v-for="c in CORE" :key="c.key" :label="c.label" :hint="c.hint" inline>
-        <Switch v-model="draft.core[c.key]" :label="c.label" />
-      </Field>
+        <p class="group"><span>核心目标</span><small>基础连通性</small></p>
+        <Field v-for="c in CORE" :key="c.key" :label="c.label" :hint="c.hint" inline>
+          <Switch v-model="draft.core[c.key]" :label="c.label" />
+        </Field>
 
-      <p class="group"><span>API 渠道</span><small>按需探测</small></p>
-      <Field label="检测 API 渠道" hint="对勾选的 API 渠道做 TCP 连接测试（OAuth 账号有单独的状态监控，不在这里）。" inline>
-        <Switch v-model="draft.channels.enabled" label="检测 API 渠道" />
-      </Field>
-      <div class="chs" :class="{ off: !draft.channels.enabled }">
-        <CheckList v-model="selected" :options="channelOptions" max-height="220px" empty-text="没有 API 渠道" />
-        <p v-if="selected.length" class="picked">
-          已选：
-          <template v-for="(id, i) in selected" :key="id">
-            <EntityLink kind="channel" :id="id" /><span v-if="i < selected.length - 1" class="sep">、</span>
-          </template>
-        </p>
-      </div>
+        <p class="group"><span>API 渠道</span><small>按需探测</small></p>
+        <Field label="检测 API 渠道" hint="对勾选的 API 渠道做 TCP 连接测试（OAuth 账号有单独的状态监控，不在这里）。" inline>
+          <Switch v-model="draft.channels.enabled" label="检测 API 渠道" />
+        </Field>
+        <div class="chs" :class="{ off: !draft.channels.enabled }">
+          <CheckList v-model="selected" :options="channelOptions" max-height="220px" empty-text="没有 API 渠道" />
+          <p v-if="selected.length" class="picked">
+            已选：
+            <template v-for="(id, i) in selected" :key="id">
+              <EntityLink kind="channel" :id="id" /><span v-if="i < selected.length - 1" class="sep">、</span>
+            </template>
+          </p>
+        </div>
+      </Disclosure>
 
       <p v-if="masterOff" class="note"><Info /> 总开关关闭时，「立即运行」仍会按上面勾选的检测项执行一次，但结果只在本页显示：不写入检测记录，也不发送通知。</p>
       <div v-if="runner.op.value" class="run">
@@ -139,6 +152,12 @@ async function runNow(): Promise<void> {
   border: 0.5px solid color-mix(in srgb, var(--accent) 16%, transparent);
   background: color-mix(in srgb, var(--accent-soft) 48%, var(--surface));
   overflow-wrap: anywhere;
+}
+.switch-note {
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-3);
 }
 .note svg {
   width: 14px;

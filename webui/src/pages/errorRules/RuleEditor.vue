@@ -5,6 +5,7 @@ import { api, type Schemas } from '@/api/client'
 import { errorTitle } from '@/utils/errors'
 import { confirmAction } from '@/stores/dialogs'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Field from '@/components/ui/Field.vue'
 import Modal from '@/components/ui/Modal.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
@@ -403,12 +404,21 @@ function save(): void {
           </div>
           <p class="final-hint">{{ FINAL_OPTIONS.find((o) => o.value === form.final)?.hint }}</p>
 
-          <p class="sub-title">累计到一定次数时 <small>可选。比如同一个模型连续 3 次 429，就暂停它 30 分钟并发通知</small></p>
-          <ThresholdList :thresholds="form.thresholds" />
         </section>
 
-        <!-- 4 -->
-        <section v-if="form.final !== 'pass'" class="step">
+        <Disclosure title="高级动作参数（可选）" summary="累计触发、自定义响应体、高级冷却覆盖和备注">
+          <div class="advanced-actions">
+            <section class="advanced-block">
+              <div class="advanced-head">
+                <div>
+                  <h4>累计到一定次数时</h4>
+                  <p>比如同一个模型连续 3 次 429，就暂停它 30 分钟并发通知。</p>
+                </div>
+              </div>
+              <ThresholdList :thresholds="form.thresholds" />
+            </section>
+
+            <section v-if="form.final !== 'pass'" class="advanced-block">
           <header class="step-head">
             <span class="num">4</span>
             <div>
@@ -453,11 +463,13 @@ function save(): void {
               <p class="reply-msg">{{ responsePreview }}</p>
             </div>
           </template>
-        </section>
+            </section>
 
-        <Field label="备注" hint="只给自己看，比如为什么加这条规则">
-          <TextInput v-model="form.note" placeholder="可不填" />
-        </Field>
+            <Field label="备注" hint="只给自己看，比如为什么加这条规则">
+              <TextInput v-model="form.note" placeholder="可不填" />
+            </Field>
+          </div>
+        </Disclosure>
       </div>
 
       <aside class="side">
@@ -580,6 +592,30 @@ function save(): void {
   font-size: 12px;
   color: var(--text-3);
   line-height: 1.5;
+}
+.advanced-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.advanced-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 0.5px solid var(--hairline);
+  background: color-mix(in srgb, var(--fill-2) 56%, transparent);
+}
+.advanced-head h4 {
+  font-size: 13px;
+  font-weight: 650;
+}
+.advanced-head p {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--text-3);
+  line-height: 1.45;
 }
 .num {
   width: 26px;

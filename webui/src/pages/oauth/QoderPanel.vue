@@ -5,6 +5,7 @@ import { api, type Schemas } from '@/api/client'
 import { confirmAction } from '@/stores/dialogs'
 import { toast } from '@/stores/ui'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Switch from '@/components/ui/Switch.vue'
 import KeyValue from '@/components/ui/KeyValue.vue'
@@ -131,6 +132,8 @@ async function doCheckin(): Promise<void> {
     const why = r.errorKind ? ERROR_KIND[r.errorKind] || '原因未知' : undefined
     toast(CHECKIN[r.status] || r.status, good ? 'success' : 'warning', r.credit ? `获得 ${amount(r.credit)} 积分` : why, 7000)
     await load()
+    if (id !== props.accountId) return
+    emit('changed')
   } catch (err) {
     errorToast(err)
   } finally {
@@ -187,7 +190,9 @@ async function setAuto(on: boolean): Promise<void> {
     <template v-if="view">
       <p v-if="view.reloginRequired" class="small c-red">刷新结果未确认，需要重新授权（不代表凭据已被吊销）。</p>
       <p v-for="(ph, k) in refreshPhases" :key="k" class="small c-orange">{{ ph }}</p>
-      <KeyValue :items="info" />
+      <Disclosure title="设备与连接信息" summary="接入方式、设备档案与代理规则">
+        <KeyValue :items="info" />
+      </Disclosure>
     </template>
   </Teleport>
 

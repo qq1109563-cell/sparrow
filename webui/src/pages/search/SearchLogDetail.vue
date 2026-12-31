@@ -7,6 +7,7 @@ import { openInspector } from '@/stores/ui'
 import Badge from '@/components/ui/Badge.vue'
 import CopyText from '@/components/ui/CopyText.vue'
 import DetailSection from '@/components/DetailSection.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import BackendDetail from './BackendDetail.vue'
 import { COST_SOURCE, CREDENTIAL_KIND, errorLabel, OPERATION_LABEL, ORIGIN_LABEL, STATUS_LABEL } from './labels'
 
@@ -37,7 +38,8 @@ function openSource(): void {
 
     <p v-if="l.errorCode" class="error-box">{{ errorLabel(l.errorCode) }}<span class="mono faint"> · {{ l.errorCode }}</span></p>
 
-    <dl class="kv">
+    <Disclosure title="调用明细" summary="来源、凭据、模型与执行时间">
+      <dl class="kv">
       <div><dt>来源</dt><dd><button type="button" class="lk" @click="openSource">{{ l.sourceName }}</button></dd></div>
       <div><dt>凭据</dt><dd>{{ CREDENTIAL_KIND[l.credentialKind] || '—' }}<template v-if="l.credentialIndex !== null && l.credentialIndex !== undefined"> #{{ l.credentialIndex + 1 }}</template></dd></div>
       <div v-if="l.accountKey" class="full">
@@ -51,9 +53,10 @@ function openSource(): void {
       <div><dt>开始</dt><dd>{{ dateTime(l.startedAt) }}</dd></div>
       <div><dt>结束</dt><dd>{{ dateTime(l.endedAt) }}</dd></div>
       <div><dt>轮次</dt><dd class="mono">{{ l.roundNo }}</dd></div>
-    </dl>
+      </dl>
+    </Disclosure>
 
-    <DetailSection title="用量与金额">
+    <Disclosure title="用量与金额" summary="Token、计价与结算">
       <dl class="kv">
         <div><dt>输入 / 输出</dt><dd class="mono">{{ compact(l.inputTokens) }} / {{ compact(l.outputTokens) }}</dd></div>
         <div><dt>缓存读 / 写</dt><dd class="mono">{{ compact(l.cacheReadTokens) }} / {{ compact(l.cacheCreationTokens) }}</dd></div>
@@ -62,9 +65,9 @@ function openSource(): void {
         <div v-if="l.pricingModel" class="full"><dt>计价模型</dt><dd class="mono">{{ l.pricingModel }}</dd></div>
       </dl>
       <p v-if="!l.usageObserved" class="hint">上游没有返回用量；API Key 来源通常按次计费，不计入 Token。</p>
-    </DetailSection>
+    </Disclosure>
 
-    <DetailSection title="标识">
+    <Disclosure title="关联标识" summary="请求与调用 ID">
       <dl class="kv">
         <div class="full">
           <dt>{{ l.origin === 'mcp' ? 'MCP 调用 ID' : '关联请求' }}</dt>
@@ -76,7 +79,7 @@ function openSource(): void {
         </div>
         <div class="full"><dt>调用 ID</dt><dd><CopyText :text="l.callId" /></dd></div>
       </dl>
-    </DetailSection>
+    </Disclosure>
   </div>
 </template>
 

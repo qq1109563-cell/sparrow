@@ -7,6 +7,7 @@ import { toast } from '@/stores/ui'
 import { dateTime } from '@/utils/format'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Switch from '@/components/ui/Switch.vue'
 import KeyValue from '@/components/ui/KeyValue.vue'
@@ -141,6 +142,7 @@ async function planAction(action: 'checkin' | 'claim_trial', flags: { allowUnkno
 async function act(action: 'checkin' | 'claim_trial'): Promise<void> {
   if (acting.value) return
   const id = props.accountId
+  const current = requestSeq
   acting.value = action
   try {
     const flags: { freeTrialConfirmed?: boolean } = {}
@@ -150,11 +152,11 @@ async function act(action: 'checkin' | 'claim_trial'): Promise<void> {
         detail: '请先核实这个账号当前的官方试用条件。这里只申请免费试用，不会购买或续费；额度和有效期以上游结果为准。',
         confirmText: '已核实免费条件，继续',
       })
-      if (!ok) return
+      if (!ok || current !== requestSeq || id !== props.accountId) return
       flags.freeTrialConfirmed = true
     }
     let plan = await planAction(action, flags)
-    if (!plan) return
+    if (!plan || current !== requestSeq || id !== props.accountId) return
     const prior = (plan.priorResult || null) as Rec | null
     const priorStatus = String(pick(prior, 'status') || '')
     if (priorStatus && ['succeeded', 'success', 'completed', 'claimed', 'already_done'].includes(priorStatus)) {
@@ -163,20 +165,20 @@ async function act(action: 'checkin' | 'claim_trial'): Promise<void> {
     }
     if (priorStatus === 'rejected') {
       const ok = await confirmAction({ title: '上次被上游明确拒绝', detail: '要再尝试一次吗？这会是一次新的提交。', confirmText: '再试一次' })
-      if (!ok) return
+      if (!ok || current !== requestSeq || id !== props.accountId) return
       plan = await planAction(action, { ...flags, allowUnknown: plan.allowUnknown, retryFailed: true })
-      if (!plan) return
+      if (!plan || current !== requestSeq || id !== props.accountId) return
     }
     const ok = await confirmAction({
       title: `确认${ACTION_LABEL[action]}`,
       detail: `日期：${plan.businessDate === 'lifetime' ? '—' : plan.businessDate}\n请求发出后不能撤销；奖励只以上游明确返回的结果为准。`,
       confirmText: `确认${ACTION_LABEL[action]}`,
     })
-    if (!ok) return
-    if (id !== props.accountId) return
+    if (!ok || current !== requestSeq || id !== props.accountId) return
     const op = await runOperation(() => api.post(accountPath(id, '/workbuddy/actions/execute'), { planToken: plan!.planToken }), {
       failure: `${ACTION_LABEL[action]}失败`,
     })
+    if (current !== requestSeq || id !== props.accountId) return
     if (op?.status === 'succeeded') {
       const r = (op.result || {}) as Rec
       const status = String(pick(r, 'status') || '')
@@ -184,6 +186,7 @@ async function act(action: 'checkin' | 'claim_trial'): Promise<void> {
       toast(`${ACTION_LABEL[action]}：${RESULT[status] || status || '已提交'}`, status === 'rejected' || status === 'unknown' ? 'warning' : 'success', credits ? `本次获得 ${amount(credits)} 积分` : undefined, 7000)
     }
     await load()
+    if (id !== props.accountId) return
     loadRecords()
     emit('changed')
   } finally {
@@ -272,28 +275,32 @@ function goRecords(d: number): void {
   </Teleport>
 
   <Teleport defer :to="`#${scope}-info`">
-    <KeyValue v-if="view" :items="info" />
+    <Disclosure v-if="view" title="账号信息" summary="区域、账号类型与状态更新时间">
+      <KeyValue :items="info" />
+    </Disclosure>
   </Teleport>
 
   <Teleport defer :to="`#${scope}-records`">
-    <p v-if="!records" class="faint small">加载中…</p>
-    <p v-else-if="!records.items.length" class="faint small">还没有执行记录。</p>
-    <ul v-else class="records">
-      <li v-for="(r, i) in records.items" :key="String(pick(r, 'id') || i)">
-        <span>{{ ACTION_LABEL[String(pick(r, 'action'))] || pick(r, 'action') }}</span>
-        <Badge :tone="['rejected', 'failed'].includes(String(pick(r, 'status'))) ? 'red' : String(pick(r, 'status')) === 'unknown' ? 'orange' : 'neutral'">
-          {{ RESULT[String(pick(r, 'status'))] ? RESULT[String(pick(r, 'status'))].split('，')[0] : pick(r, 'status') }}
-        </Badge>
-        <span class="faint">{{ pick(r, 'source') === 'auto' ? '自动' : '手动' }}</span>
-        <span v-if="num(pick(r, 'awardedCredits'))" class="mono">+{{ amount(pick(r, 'awardedCredits')) }}</span>
-        <span class="faint when">{{ dateTime(epoch(pick(r, 'updatedAt') ?? pick(r, 'createdAt'))) }}</span>
-      </li>
-    </ul>
-    <div v-if="records && (records.page > 1 || records.hasNext)" class="pager">
-      <Btn icon size="sm" :disabled="records.page <= 1" @click="goRecords(-1)"><ChevronLeft /></Btn>
-      <span class="faint small">第 {{ records.page }} 页</span>
-      <Btn icon size="sm" :disabled="!records.hasNext" @click="goRecords(1)"><ChevronRight /></Btn>
-    </div>
+    <Disclosure title="操作记录" :summary="records ? `${records.items.length} 条记录` : '加载中'" :count="records?.items.length">
+      <p v-if="!records" class="faint small">加载中…</p>
+      <p v-else-if="!records.items.length" class="faint small">还没有执行记录。</p>
+      <ul v-else class="records">
+        <li v-for="(r, i) in records.items" :key="String(pick(r, 'id') || i)">
+          <span>{{ ACTION_LABEL[String(pick(r, 'action'))] || pick(r, 'action') }}</span>
+          <Badge :tone="['rejected', 'failed'].includes(String(pick(r, 'status'))) ? 'red' : String(pick(r, 'status')) === 'unknown' ? 'orange' : 'neutral'">
+            {{ RESULT[String(pick(r, 'status'))] ? RESULT[String(pick(r, 'status'))].split('，')[0] : pick(r, 'status') }}
+          </Badge>
+          <span class="faint">{{ pick(r, 'source') === 'auto' ? '自动' : '手动' }}</span>
+          <span v-if="num(pick(r, 'awardedCredits'))" class="mono">+{{ amount(pick(r, 'awardedCredits')) }}</span>
+          <span class="faint when">{{ dateTime(epoch(pick(r, 'updatedAt') ?? pick(r, 'createdAt'))) }}</span>
+        </li>
+      </ul>
+      <div v-if="records && (records.page > 1 || records.hasNext)" class="pager">
+        <Btn icon size="sm" :disabled="records.page <= 1" @click="goRecords(-1)"><ChevronLeft /></Btn>
+        <span class="faint small">第 {{ records.page }} 页</span>
+        <Btn icon size="sm" :disabled="!records.hasNext" @click="goRecords(1)"><ChevronRight /></Btn>
+      </div>
+    </Disclosure>
   </Teleport>
 </template>
 

@@ -11,6 +11,7 @@ import Btn from '@/components/ui/Btn.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Pager from '@/components/ui/Pager.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 
 type Entry = Schemas['DnsCacheEntryData']
 const items = ref<Entry[]>([])
@@ -20,19 +21,26 @@ const pageSize = 20
 const loading = ref(true)
 const error = ref('')
 const clearing = ref(false)
+let requestSequence = 0
 
 async function load(p = page.value): Promise<void> {
+  const sequence = ++requestSequence
   loading.value = true
+  error.value = ''
   try {
     const res = await api.get<{ items: Entry[] }>('/network/dns/cache', { page: p, pageSize })
+    if (sequence !== requestSequence) return
     items.value = res.data.items
     total.value = res.meta.total ?? res.data.items.length
     page.value = p
     error.value = ''
   } catch (err) {
+    if (sequence !== requestSequence) return
     error.value = errorTitle(err)
+    items.value = []
+    total.value = 0
   } finally {
-    loading.value = false
+    if (sequence === requestSequence) loading.value = false
   }
 }
 onMounted(() => load(1))
@@ -48,7 +56,13 @@ async function clear(): Promise<void> {
   clearing.value = true
   const res = await runAction(() => api.del('/network/dns/cache'), 'DNS 缓存已清空')
   clearing.value = false
-  if (res) load(1)
+  if (res) {
+    ++requestSequence
+    items.value = []
+    total.value = 0
+    page.value = 1
+    load(1)
+  }
 }
 
 defineExpose({ reload: () => load(1) })
@@ -62,20 +76,22 @@ defineExpose({ reload: () => load(1) })
       <Btn size="sm" variant="danger" :disabled="!total" :loading="clearing" @click="clear"><Trash2 /> 清空</Btn>
     </template>
     <p v-if="error" class="err" role="alert"><TriangleAlert /> <span>{{ error }}</span></p>
-    <div v-else-if="loading && !items.length" class="sk"><Skeleton v-for="i in 3" :key="i" h="30px" /></div>
-    <Empty v-else-if="!items.length" title="缓存为空" detail="有请求访问上游后，解析结果会出现在这里。" />
-    <template v-else>
-      <div class="tbl">
-        <div class="tr th"><span>域名</span><span>类型</span><span>解析结果</span><span>剩余</span></div>
-        <div v-for="e in items" :key="e.host + e.family" class="tr">
-          <span class="host mono truncate" :title="e.host"><i class="cache-dot" />{{ e.host }}</span>
-          <span class="fam status-pill">{{ e.family === 6 ? 'IPv6' : e.family === 4 ? 'IPv4' : '自动' }}</span>
-          <span class="ips mono">{{ e.ips.join(', ') || '—' }}</span>
-          <span class="ttl status-pill">{{ humanSeconds(e.ttlRemainingSeconds) }}</span>
+    <Disclosure v-else-if="!error" title="缓存明细" :summary="total ? `${total} 条已缓存记录` : '暂无缓存记录'" :count="total">
+      <div v-if="loading && !items.length" class="sk"><Skeleton v-for="i in 3" :key="i" h="30px" /></div>
+      <Empty v-else-if="!items.length" title="缓存为空" detail="有请求访问上游后，解析结果会出现在这里。" />
+      <template v-else>
+        <div class="tbl">
+          <div class="tr th"><span>域名</span><span>类型</span><span>解析结果</span><span>剩余</span></div>
+          <div v-for="e in items" :key="e.host + e.family" class="tr">
+            <span class="host mono truncate" :title="e.host"><i class="cache-dot" />{{ e.host }}</span>
+            <span class="fam status-pill">{{ e.family === 6 ? 'IPv6' : e.family === 4 ? 'IPv4' : '自动' }}</span>
+            <span class="ips mono">{{ e.ips.join(', ') || '—' }}</span>
+            <span class="ttl status-pill">{{ humanSeconds(e.ttlRemainingSeconds) }}</span>
+          </div>
         </div>
-      </div>
-      <Pager :page="page" :page-size="pageSize" :total="total" :disabled="loading" @update:page="load" />
-    </template>
+        <Pager :page="page" :page-size="pageSize" :total="total" :disabled="loading || clearing" @update:page="load" />
+      </template>
+    </Disclosure>
   </Card>
 </template>
 

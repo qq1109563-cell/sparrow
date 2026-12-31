@@ -28,6 +28,7 @@ import AntigravityPanel from './AntigravityPanel.vue'
 import SettingRow from '@/components/SettingRow.vue'
 import SubBlock from '@/components/SubBlock.vue'
 import UsageTiles, { type UsageTile } from '@/components/UsageTiles.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import { deltas, loadCompare, minuteNow, type Compare } from '@/utils/compare'
 import WorkBuddyPanel from './WorkBuddyPanel.vue'
 import ZhipuPanel from './ZhipuPanel.vue'
@@ -148,6 +149,7 @@ const poolGates = computed(() => restrictions.value.filter(f => f.scope === 'poo
 const runtimeRows = computed(() => (data.value?.runtimeErrors || []).flatMap(e => e.modelId && e.restriction ? [{ entry: e, fact: e.restriction }] : []))
 const accountDiagnostic = computed(() => data.value?.runtimeErrors?.find(e => e.restriction?.scope === 'account')?.message)
 const canClearModels = computed(() => runtimeRows.value.some(({ entry }) => entry.kind !== 'quotaPause' && entry.kind !== 'quotaPauseHidden'))
+const advancedCount = computed(() => 4 + (poolGates.value.length || runtimeRows.value.length ? 1 : 0) + (provider.value === 'zhipu' || provider.value === 'workbuddy' ? 1 : 0))
 function canClearAccount(fact: Restriction): boolean {
   return ['provider_restriction', 'account_pause', 'rule_pause', 'frozen'].includes(fact.kind)
 }
@@ -296,6 +298,9 @@ async function saveName(): Promise<void> {
   busy.value = 'name'
   if (await patch({ displayName: v }, '名称已更新')) nameDraft.value = null
   busy.value = ''
+}
+function guardNameIme(e: KeyboardEvent): void {
+  if (e.isComposing || e.keyCode === 229) e.preventDefault()
 }
 
 async function refreshToken(): Promise<void> {
@@ -473,8 +478,8 @@ function onPanelChanged(): void {
       <section class="hero">
         <ProviderIcon :provider="acc.provider" :size="44" :state="state.key === 'disabled' ? 'disabled' : state.key === 'invalid' ? 'error' : 'idle'" />
         <div class="who">
-          <form v-if="nameDraft !== null" class="name-edit" @submit.prevent="saveName" @keydown.esc.stop="nameDraft = null">
-            <TextInput v-model="nameDraft" autofocus :invalid="Boolean(nameError)" @enter="saveName" />
+          <form v-if="nameDraft !== null" class="name-edit" @submit.prevent="saveName" @keydown.esc.stop="nameDraft = null" @keydown.enter.stop="guardNameIme">
+            <TextInput v-model="nameDraft" autofocus :invalid="Boolean(nameError)" />
             <Btn type="submit" icon size="sm" variant="primary" :loading="busy === 'name'" :disabled="Boolean(nameError)" title="保存"><Check /></Btn>
             <Btn icon size="sm" variant="ghost" title="取消" @click="nameDraft = null"><X /></Btn>
           </form>
@@ -522,25 +527,14 @@ function onPanelChanged(): void {
         </div>
       </dl>
 
-      <!-- 4. 设置: everything that is switched or typed in -->
-      <DetailSection title="设置">
+      <!-- 4. 高频操作: keep the controls used during normal account maintenance in view. -->
+      <DetailSection title="快速操作">
+        <template #actions>
+          <Btn variant="ghost" size="sm" :disabled="agChannelDisabled" :loading="busy === 'usage'" @click="refreshUsage"><RefreshCw /> 刷新额度</Btn>
+        </template>
         <div class="settings">
           <SettingRow title="启用账号" :hint="agChannelDisabled ? 'Antigravity OAuth 渠道开关已关闭，无法启用接入' : '停用后不再调度到这个账号'">
             <Switch :model-value="acc.enabled" :disabled="agChannelDisabled && !acc.enabled" :loading="busy === 'enabled'" label="启用账号" @update:model-value="setEnabled" />
-          </SettingRow>
-          <SettingRow title="最大并发" hint="同时处理的请求上限，0 表示不限">
-            <span class="cc-in" @keydown.enter="saveConcurrency"><NumberInput v-model="ccDraft" :min="0" :max="10000" integer width="92px" /></span>
-            <Btn v-if="ccDirty" size="sm" variant="primary" :loading="busy === 'concurrency'" @click="saveConcurrency">保存</Btn>
-          </SettingRow>
-          <SettingRow title="出口代理" :hint="route.hint">
-            <Select :model-value="route.value" :options="route.options" :disabled="!route.ready || route.saving" width="172px" @update:model-value="route.set" />
-          </SettingRow>
-          <SettingRow
-            v-if="(provider === 'openai' || provider === 'antigravity') && data.allowCredits !== null && data.allowCredits !== undefined"
-            title="允许使用积分"
-            :hint="provider === 'antigravity' ? '模型配额用尽后自动注入 GOOGLE_ONE_AI 积分继续调用；积分耗尽后自动回退冷却' : '额度用尽后继续消耗账号积分。关闭会立即重新检查额度；开启要等下次刷新额度后才解除暂停'"
-          >
-            <Switch :model-value="data.allowCredits" :loading="busy === 'credits'" label="允许使用积分" @update:model-value="setAllowCredits" />
           </SettingRow>
           <div :id="`${scope}-settings`" class="slot" />
         </div>
@@ -548,9 +542,6 @@ function onPanelChanged(): void {
 
       <!-- 5. 额度: official quota, credits, reset cards and check-ins; refreshed in one place -->
       <DetailSection title="额度" :note="data.usageFetchedAt ? `更新于 ${relative(data.usageFetchedAt, now)}` : '官方用量'">
-        <template #actions>
-          <Btn variant="ghost" size="sm" :disabled="agChannelDisabled" :loading="busy === 'usage'" @click="refreshUsage"><RefreshCw /> 刷新额度</Btn>
-        </template>
         <p v-if="usageNote" class="progress"><span class="spin" /> {{ usageNote }}</p>
         <p v-if="!quotaSections.length && provider !== 'claude'" class="faint small">暂无额度数据，点「刷新额度」从官方拉取。</p>
         <UsageView v-if="quotaSections.length" :sections="quotaSections" :now="now" />
@@ -571,99 +562,119 @@ function onPanelChanged(): void {
         <div :id="`${scope}-quota`" class="slot stack" />
       </DetailSection>
 
-      <!-- 6. 本期用量: what went through Sparrow -->
-      <DetailSection title="本期用量" :note="compare?.previousComplete ? `${periodLabel} · 右上角对比前一段等长时间` : periodLabel">
-        <UsageTiles v-if="tiles.length" :tiles="tiles" />
-        <p v-else-if="stats?.requestCount" class="small">
-          {{ integer(stats.requestCount) }} 次 · ↑{{ compact(stats.inputTokens) }} ↓{{ compact(stats.outputTokens) }} · {{ dollars(stats.costUsd) }}
-        </p>
-        <p v-else class="faint small">这个周期还没有经过 Sparrow 的请求。</p>
-
-        <div class="models-top">
-          <div class="mt-row">
-            <p class="mt">按模型</p>
-            <Segmented v-model="modelPeriod" :options="MODEL_PERIODS" size="sm" />
-          </div>
-          <p v-if="modelError" class="faint small">按模型统计加载失败：{{ modelError }}</p>
-          <p v-else-if="modelRows === null" class="faint small">加载中…</p>
-          <p v-else-if="!modelRows.length" class="faint small">这段时间没有请求。</p>
-          <table v-else class="mtable">
-            <thead>
-              <tr><th class="l">模型</th><th>调用</th><th>失败</th><th>读入 / 写出</th><th>缓存占比</th><th>TPS</th><th>金额</th></tr>
-            </thead>
-            <tbody>
-              <tr v-for="r in (modelRows || []).slice(0, 8)" :key="r.key" @click="openModel(r.key)">
-                <td class="l mono">{{ r.key }}</td>
-                <td class="num">{{ integer(r.metrics.total) }}</td>
-                <td class="num" :class="r.metrics.errorCount ? 'c-red' : 'faint'">{{ integer(r.metrics.errorCount) }}</td>
-                <td class="num">{{ compact(promptTokens(r.metrics)) }} / {{ compact(r.metrics.outputTokens) }}</td>
-                <td class="num">{{ pctValue(cacheShare(r.metrics)) }}</td>
-                <td class="num">{{ r.metrics.averageTokensPerSecond ? tps(r.metrics.averageTokensPerSecond) : '—' }}</td>
-                <td class="num">{{ r.metrics.costTicks || !r.metrics.unpricedSuccess ? usd(r.metrics.costTicks) : '未计价' }}</td>
-              </tr>
-            </tbody>
-          </table>
-          <p v-if="(modelRows?.length || 0) > 8" class="faint small">其余 {{ modelRows!.length - 8 }} 个模型未展开</p>
-        </div>
-      </DetailSection>
-
       <!-- 7. 模型 -->
       <AccountModels :account-id="id" :last-sync="data.lastModelSync" :channel-disabled="agChannelDisabled" />
 
-      <!-- 8. Exact model restrictions, independent from account gates and model switches. -->
-      <DetailSection v-if="poolGates.length || runtimeRows.length" title="模型运行状态" :note="`${runtimeRows.length} 条模型限制`">
-        <template v-if="canClearModels && !accountGates.some(canClearAccount)" #actions>
-          <Btn variant="ghost" size="sm" :loading="busy === 'errors'" @click="clearRuntime"><Eraser /> 清除本地运行限制</Btn>
-        </template>
-        <SubBlock v-if="poolGates.length" title="模型池" note="不等于账号停用">
-          <div class="kv-rows">
-            <p v-for="(fact, i) in poolGates" :key="i" class="kv-row">
-              <span>{{ pauseReason(fact) }} · {{ fact.modelCount }} 个已启用模型</span>
-              <span class="faint">{{ pauseTiming(fact, now) }}</span>
-            </p>
+      <Disclosure title="高级设置与元信息" summary="并发、代理覆盖、额度策略、用量、诊断、标识符和历史记录" :count="advancedCount">
+        <!-- Advanced configuration stays available without competing with daily controls. -->
+        <DetailSection title="高级配置">
+          <div class="settings">
+            <SettingRow title="最大并发" hint="同时处理的请求上限，0 表示不限">
+              <span class="cc-in" @keydown.enter="saveConcurrency"><NumberInput v-model="ccDraft" :min="0" :max="10000" integer width="92px" /></span>
+              <Btn v-if="ccDirty" size="sm" variant="primary" :loading="busy === 'concurrency'" @click="saveConcurrency">保存</Btn>
+            </SettingRow>
+            <SettingRow title="出口代理" :hint="route.hint">
+              <Select :model-value="route.value" :options="route.options" :disabled="!route.ready || route.saving" width="172px" @update:model-value="route.set" />
+            </SettingRow>
+            <SettingRow
+              v-if="(provider === 'openai' || provider === 'antigravity') && data.allowCredits !== null && data.allowCredits !== undefined"
+              title="允许使用积分"
+              :hint="provider === 'antigravity' ? '模型配额用尽后自动注入 GOOGLE_ONE_AI 积分继续调用；积分耗尽后自动回退冷却' : '额度用尽后继续消耗账号积分。关闭会立即重新检查额度；开启要等下次刷新额度后才解除暂停'"
+            >
+              <Switch :model-value="data.allowCredits" :loading="busy === 'credits'" label="允许使用积分" @update:model-value="setAllowCredits" />
+            </SettingRow>
           </div>
-        </SubBlock>
-        <ul v-if="runtimeRows.length" class="rerrs">
-          <li v-for="({ entry, fact }, i) in runtimeRows" :key="i">
-            <p class="line">
-              <button type="button" class="mlink mono truncate" @click="openModel(entry.modelId!)">{{ entry.modelId }}</button>
-              <Badge :tone="pauseTone(fact)">{{ pauseLabel(fact) }}</Badge>
-              <span v-if="entry.errorCount && ['cooldown', 'frozen'].includes(fact.kind)" class="faint small">累计失败 {{ entry.errorCount }} 次</span>
-            </p>
-            <p class="msg">{{ pauseReason(fact) }} · 范围：{{ pauseScope(fact) }}</p>
-            <p v-for="time in pauseDetails(fact, now)" :key="time" class="msg">{{ time }}</p>
-            <p class="msg">{{ pauseFollowup(fact) }}</p>
-            <p v-if="entry.message && ['cooldown', 'frozen', 'rule_pause'].includes(fact.kind)" class="msg">{{ entry.message }}</p>
-          </li>
-        </ul>
-      </DetailSection>
+        </DetailSection>
 
-      <!-- 9. 账号信息 + maintenance -->
-      <DetailSection title="账号信息">
-        <KeyValue :items="fields" />
-        <div :id="`${scope}-info`" class="slot stack" />
-        <div class="maint">
-          <Btn v-if="needsLogin" size="sm" variant="primary" :disabled="agChannelDisabled" @click="startRelogin()"><LogIn /> 重新登录</Btn>
-          <Btn v-else size="sm" :disabled="agChannelDisabled" :loading="busy === 'token'" @click="refreshToken"><KeyRound /> {{ provider === 'zhipu' ? '更新凭据' : '刷新令牌' }}</Btn>
-          <Btn size="sm" :loading="busy === 'affinity'" title="让之前固定走这个账号的会话重新分配" @click="simple('/actions/clear-affinity', 'affinity', '已清除亲和绑定')"><Link2Off /> 清除亲和绑定</Btn>
-          <span :id="`${scope}-maint`" class="slot-inline" />
-          <Btn size="sm" variant="ghost" @click="goLogs({ channel: `oauth:${id}` })"><ListFilter /> 查看相关请求</Btn>
-        </div>
-      </DetailSection>
+        <!-- Usage, runtime diagnostics and provider metadata are intentionally secondary. -->
+        <DetailSection title="本期用量" :note="compare?.previousComplete ? `${periodLabel} · 右上角对比前一段等长时间` : periodLabel" collapsible default-open>
+          <UsageTiles v-if="tiles.length" :tiles="tiles" />
+          <p v-else-if="stats?.requestCount" class="small">
+            {{ integer(stats.requestCount) }} 次 · ↑{{ compact(stats.inputTokens) }} ↓{{ compact(stats.outputTokens) }} · {{ dollars(stats.costUsd) }}
+          </p>
+          <p v-else class="faint small">这个周期还没有经过 Sparrow 的请求。</p>
 
-      <!-- 10. 操作记录 (Zhipu / WorkBuddy) -->
-      <DetailSection v-if="provider === 'zhipu' || provider === 'workbuddy'" title="操作记录">
-        <div :id="`${scope}-records`" class="slot" />
-      </DetailSection>
+          <div class="models-top">
+            <div class="mt-row">
+              <p class="mt">按模型</p>
+              <Segmented v-model="modelPeriod" :options="MODEL_PERIODS" size="sm" />
+            </div>
+            <p v-if="modelError" class="faint small">按模型统计加载失败：{{ modelError }}</p>
+            <p v-else-if="modelRows === null" class="faint small">加载中…</p>
+            <p v-else-if="!modelRows.length" class="faint small">这段时间没有请求。</p>
+            <table v-else class="mtable">
+              <thead>
+                <tr><th class="l">模型</th><th>调用</th><th>失败</th><th>读入 / 写出</th><th>缓存占比</th><th>TPS</th><th>金额</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in (modelRows || []).slice(0, 8)" :key="r.key" @click="openModel(r.key)">
+                  <td class="l mono">{{ r.key }}</td>
+                  <td class="num">{{ integer(r.metrics.total) }}</td>
+                  <td class="num" :class="r.metrics.errorCount ? 'c-red' : 'faint'">{{ integer(r.metrics.errorCount) }}</td>
+                  <td class="num">{{ compact(promptTokens(r.metrics)) }} / {{ compact(r.metrics.outputTokens) }}</td>
+                  <td class="num">{{ pctValue(cacheShare(r.metrics)) }}</td>
+                  <td class="num">{{ r.metrics.averageTokensPerSecond ? tps(r.metrics.averageTokensPerSecond) : '—' }}</td>
+                  <td class="num">{{ r.metrics.costTicks || !r.metrics.unpricedSuccess ? usd(r.metrics.costTicks) : '未计价' }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p v-if="(modelRows?.length || 0) > 8" class="faint small">其余 {{ modelRows!.length - 8 }} 个模型未展开</p>
+          </div>
+        </DetailSection>
 
-      <!-- 11. danger zone -->
-      <section class="danger">
-        <div>
-          <p>删除账号</p>
-          <p class="faint small">清除这个账号的统计与亲和绑定，并从调度顺序中移除，无法撤销。</p>
-        </div>
-        <Btn size="sm" variant="danger" :loading="busy === 'delete'" @click="remove"><Trash2 /> 删除账号</Btn>
-      </section>
+        <!-- Exact model restrictions, independent from account gates and model switches. -->
+        <DetailSection v-if="poolGates.length || runtimeRows.length" title="模型运行状态" :note="`${runtimeRows.length} 条模型限制`" collapsible>
+          <template v-if="canClearModels && !accountGates.some(canClearAccount)" #actions>
+            <Btn variant="ghost" size="sm" :loading="busy === 'errors'" @click="clearRuntime"><Eraser /> 清除本地运行限制</Btn>
+          </template>
+          <SubBlock v-if="poolGates.length" title="模型池" note="不等于账号停用">
+            <div class="kv-rows">
+              <p v-for="(fact, i) in poolGates" :key="i" class="kv-row">
+                <span>{{ pauseReason(fact) }} · {{ fact.modelCount }} 个已启用模型</span>
+                <span class="faint">{{ pauseTiming(fact, now) }}</span>
+              </p>
+            </div>
+          </SubBlock>
+          <ul v-if="runtimeRows.length" class="rerrs">
+            <li v-for="({ entry, fact }, i) in runtimeRows" :key="i">
+              <p class="line">
+                <button type="button" class="mlink mono truncate" @click="openModel(entry.modelId!)">{{ entry.modelId }}</button>
+                <Badge :tone="pauseTone(fact)">{{ pauseLabel(fact) }}</Badge>
+                <span v-if="entry.errorCount && ['cooldown', 'frozen'].includes(fact.kind)" class="faint small">累计失败 {{ entry.errorCount }} 次</span>
+              </p>
+              <p class="msg">{{ pauseReason(fact) }} · 范围：{{ pauseScope(fact) }}</p>
+              <p v-for="time in pauseDetails(fact, now)" :key="time" class="msg">{{ time }}</p>
+              <p class="msg">{{ pauseFollowup(fact) }}</p>
+              <p v-if="entry.message && ['cooldown', 'frozen', 'rule_pause'].includes(fact.kind)" class="msg">{{ entry.message }}</p>
+            </li>
+          </ul>
+        </DetailSection>
+
+        <!-- Account identifiers and provider-maintenance actions remain complete when expanded. -->
+        <DetailSection title="账号信息" collapsible>
+          <KeyValue :items="fields" />
+          <div :id="`${scope}-info`" class="slot stack" />
+          <div class="maint">
+            <Btn v-if="needsLogin" size="sm" variant="primary" :disabled="agChannelDisabled" @click="startRelogin()"><LogIn /> 重新登录</Btn>
+            <Btn v-else size="sm" :disabled="agChannelDisabled" :loading="busy === 'token'" @click="refreshToken"><KeyRound /> {{ provider === 'zhipu' ? '更新凭据' : '刷新令牌' }}</Btn>
+            <Btn size="sm" :loading="busy === 'affinity'" title="让之前固定走这个账号的会话重新分配" @click="simple('/actions/clear-affinity', 'affinity', '已清除亲和绑定')"><Link2Off /> 清除亲和绑定</Btn>
+            <span :id="`${scope}-maint`" class="slot-inline" />
+            <Btn size="sm" variant="ghost" @click="goLogs({ channel: `oauth:${id}` })"><ListFilter /> 查看相关请求</Btn>
+          </div>
+        </DetailSection>
+
+        <DetailSection v-if="provider === 'zhipu' || provider === 'workbuddy'" title="操作记录" collapsible>
+          <div :id="`${scope}-records`" class="slot" />
+        </DetailSection>
+
+        <section class="danger">
+          <div>
+            <p>删除账号</p>
+            <p class="faint small">清除这个账号的统计与亲和绑定，并从调度顺序中移除，无法撤销。</p>
+          </div>
+          <Btn size="sm" variant="danger" :loading="busy === 'delete'" @click="remove"><Trash2 /> 删除账号</Btn>
+        </section>
+      </Disclosure>
 
       <OpenAiCreditsPanel v-if="provider === 'openai'" :account-id="id" :revision="acc.revision" :scope="scope" :tick="panelTick" :resetting="busy === 'reset'" @reset="quotaReset" />
       <WorkBuddyPanel v-if="provider === 'workbuddy'" :account-id="id" :revision="acc.revision" :scope="scope" :tick="panelTick" @changed="onPanelChanged" />

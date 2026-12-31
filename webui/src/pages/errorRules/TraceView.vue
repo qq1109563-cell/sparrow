@@ -19,15 +19,6 @@ import {
 const props = defineProps<{ result: TestResult; categories: CategoryInfo[]; compact?: boolean }>()
 
 const LAYER_LABEL: Record<string, string> = { draft: '正在编辑', user: '我的规则', preset: '预置规则' }
-const SOURCE_LABEL: Record<string, string> = {
-  message_time: '从错误文本里读到的时间',
-  retry_after: '上游的 Retry-After',
-  usage_window: '额度窗口结束时间',
-  boundary: '下一个周期边界',
-  fixed: '固定时长',
-  fallback: '没读到时间，用了保底时长',
-}
-
 type PlanStep = NonNullable<TestResult['plan']>['steps'][number]
 
 const showAll = ref(false)
@@ -38,10 +29,9 @@ const obs = computed(() => props.result.observation)
 function stepText(s: PlanStep): string {
   if (s.type === 'pause') {
     const what = s.scope === 'account' ? '暂停整个账号' : '暂停这个渠道的该模型'
-    if (s.until) return `${what}到 ${s.untilText}（${untilRelative(s.until)}，${SOURCE_LABEL[s.source || ''] || s.source}）`
-    return `${what}，时长按冷却阶梯逐级延长`
+    if (s.until) return `${what}到 ${s.untilText}（${untilRelative(s.until)}）`
+    return `${what}，按冷却阶梯延长`
   }
-  if (s.type === 'retry') return `${describeStep(s)}（重试成功就结束；还是这个错误才继续）`
   return describeStep(s)
 }
 
@@ -63,6 +53,12 @@ const visibleTrace = computed(() => {
 })
 
 const phaseLabel = computed(() => PHASE_OPTIONS.find((p) => p.value === obs.value.phase)?.label || obs.value.phase)
+const actionSummary = computed(() => {
+  if (!plan.value) return '按内置处理和默认策略继续'
+  const actions = plan.value.steps.map(stepText)
+  if (plan.value.final) actions.push(`最后${finalLabel(plan.value.final)}`)
+  return actions.join('；')
+})
 </script>
 
 <template>
@@ -72,14 +68,14 @@ const phaseLabel = computed(() => PHASE_OPTIONS.find((p) => p.value === obs.valu
         <component :is="CATEGORY_LOOK[matched.category].icon" class="v-ico" />
         <div class="v-main">
           <p class="v-title">由{{ LAYER_LABEL[matched.layer] }}「{{ matched.name }}」处理</p>
-          <p class="v-sub">判定为 <b>{{ categoryLabel(categories, matched.category) }}</b></p>
+          <p class="v-sub">{{ categoryLabel(categories, matched.category) }} · <b>动作：{{ actionSummary }}</b></p>
         </div>
       </template>
       <template v-else>
         <CircleMinus class="v-ico" />
         <div class="v-main">
           <p class="v-title">没有规则命中</p>
-          <p class="v-sub">交给内置处理和默认策略：换下一个渠道，并按「错误冷却」阶梯暂停这个模型。</p>
+          <p class="v-sub">动作：换下一个渠道，并按错误冷却暂停模型。</p>
         </div>
       </template>
     </div>
@@ -98,7 +94,7 @@ const phaseLabel = computed(() => PHASE_OPTIONS.find((p) => p.value === obs.valu
     </div>
 
     <div v-if="plan" class="block">
-      <p class="block-title">每次遇到时</p>
+      <p class="block-title">命中后动作</p>
       <ol class="steps">
         <li v-for="(s, i) in plan.steps" :key="i" :style="{ '--t': STEP_META[s.type].tone }">
           <component :is="STEP_META[s.type].icon" class="st-ico" />
@@ -107,7 +103,7 @@ const phaseLabel = computed(() => PHASE_OPTIONS.find((p) => p.value === obs.valu
         <li class="final">最后：{{ finalLabel(plan.final) }}</li>
       </ol>
       <template v-if="plan.thresholds.length">
-        <p class="block-title th-title">累计触发</p>
+        <p class="block-title th-title">累计触发条件</p>
         <ul class="ths">
           <li v-for="(t, i) in plan.thresholds" :key="i">
             {{ thresholdText(t) }}
@@ -126,7 +122,7 @@ const phaseLabel = computed(() => PHASE_OPTIONS.find((p) => p.value === obs.valu
     </div>
 
     <div class="block">
-      <p class="block-title">逐条匹配过程</p>
+      <p class="block-title">匹配轨迹</p>
       <ul class="rows">
         <li v-for="t in visibleTrace" :key="`${t.layer}:${t.id}`" :class="t.status">
           <CircleCheck v-if="t.status === 'matched'" class="r-ico ok" />

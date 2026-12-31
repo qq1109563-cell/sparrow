@@ -57,6 +57,7 @@ const elapsed = computed(() => {
       class="bar"
       :class="{ indet: pct === null }"
       role="progressbar"
+      :aria-label="`${title}进度`"
       aria-valuemin="0"
       aria-valuemax="100"
       :aria-valuenow="pct !== null ? Math.round(pct) : undefined"

@@ -43,7 +43,7 @@ function open(): void {
   transform: scale(0.96);
 }
 .lnk:focus-visible {
-  outline: 2px solid var(--accent-line);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {

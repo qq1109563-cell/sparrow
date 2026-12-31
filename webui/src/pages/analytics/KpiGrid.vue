@@ -206,7 +206,7 @@ function onClick(c: Cell): void {
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
   align-items: stretch;
   transition: opacity 0.2s;
 }
@@ -221,9 +221,9 @@ function onClick(c: Cell): void {
 .kpi {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   height: 100%;
-  padding: 16px 17px 15px;
+  padding: 12px 13px 12px;
   text-align: left;
   border: 1px solid color-mix(in srgb, var(--glass-border) 72%, var(--border));
   border-radius: 20px;
@@ -246,7 +246,7 @@ function onClick(c: Cell): void {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 6px;
+  gap: 2px 5px;
   font-size: 12px;
   color: var(--text-2);
 }
@@ -279,16 +279,16 @@ function onClick(c: Cell): void {
 }
 .v {
   font-family: var(--font-display);
-  font-size: 28px;
+  font-size: 25px;
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .lines {
-  margin: 2px 0 0;
+  margin: 1px 0 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 .lines div {
   display: flex;
@@ -313,10 +313,10 @@ function onClick(c: Cell): void {
 @media (max-width: 767px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
   .kpi {
-    padding: 12px 12px 13px;
+    padding: 10px 10px 11px;
   }
   .v {
     font-size: 22px;

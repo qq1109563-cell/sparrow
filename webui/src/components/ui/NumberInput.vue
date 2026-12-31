@@ -1,7 +1,9 @@
+<script lang="ts">
+let numberInputId = 0
+</script>
+
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-
-let numberInputId = 0
 
 const props = defineProps<{
   modelValue: number | null | undefined

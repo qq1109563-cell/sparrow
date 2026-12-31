@@ -13,6 +13,7 @@ import Switch from '@/components/ui/Switch.vue'
 import TextInput from '@/components/ui/TextInput.vue'
 import Badge from '@/components/ui/Badge.vue'
 import OpProgress from '@/components/ui/OpProgress.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import { useOperation } from '@/composables/useOperation'
 import TestResult from './TestResult.vue'
 import { maskUrl, type NetworkSettings, type TestPlan } from './types'
@@ -30,13 +31,19 @@ const plan = computed<TestPlan | null>(() => {
 const saving = ref(false)
 const toggling = ref(false)
 const enabledView = ref<boolean | null>(null)
+const editorOpen = ref(false)
 const enabled = computed(() => enabledView.value ?? props.net.socks5.enabled)
+
+function onUrlInput(): void {
+  test.reset()
+}
 
 async function runTest(): Promise<void> {
   if (!url.value.trim()) {
     toast('请填写 SOCKS5 地址', 'warning')
     return
   }
+  editorOpen.value = true
   await test.run(() => api.post<Operation>('/network/socks5/tests', { url: url.value.trim() }))
 }
 
@@ -60,6 +67,7 @@ async function commit(force: boolean): Promise<void> {
   saving.value = false
   if (res) {
     url.value = ''
+    editorOpen.value = false
     test.reset()
     enabledView.value = null
     emit('updated', res)
@@ -69,6 +77,7 @@ async function commit(force: boolean): Promise<void> {
 function discard(): void {
   test.reset()
   url.value = ''
+  editorOpen.value = false
 }
 
 // Optimistic switch: flip immediately, revert if the server rejects it.
@@ -96,22 +105,29 @@ async function toggle(v: boolean): Promise<void> {
       <Badge v-if="net.socks5.configured" :tone="net.socks5.enabled ? 'green' : 'neutral'" dot>{{ net.socks5.enabled ? '使用中' : '已关闭' }}</Badge>
     </div>
 
-    <Field label="新的代理地址" hint="支持 socks5://127.0.0.1:1080、tcp://127.0.0.1:1080、127.0.0.1:1080，以及带账号密码的 socks5://user:pass@host:1080。密码只用于测试和保存，不会再显示。">
-      <TextInput v-model="url" type="password" mono placeholder="socks5://user:pass@proxy.example.com:1080" @enter="runTest" />
-      <p v-if="preview" class="pv">将保存为 <code class="mono">{{ preview }}</code></p>
-    </Field>
+    <Disclosure
+      title="设置 SOCKS5 地址"
+      :summary="net.socks5.configured ? '替换地址需要重新测试' : '填写地址后测试并保存'"
+      :open="editorOpen"
+      @update:open="editorOpen = $event"
+    >
+      <Field label="新的代理地址" hint="支持 socks5://127.0.0.1:1080、tcp://127.0.0.1:1080、127.0.0.1:1080，以及带账号密码的 socks5://user:pass@host:1080。密码只用于测试和保存，不会再显示。">
+        <TextInput v-model="url" type="password" mono placeholder="socks5://user:pass@proxy.example.com:1080" @update:model-value="onUrlInput" @enter="runTest" />
+        <p v-if="preview" class="pv">将保存为 <code class="mono">{{ preview }}</code></p>
+      </Field>
 
-    <div class="acts">
-      <Btn variant="primary" :loading="test.running.value" :disabled="!url.trim()" @click="runTest"><FlaskConical /> 测试</Btn>
-      <template v-if="plan">
-        <Btn v-if="plan.passed" variant="primary" :loading="saving" @click="commit(false)"><Save /> 保存并启用</Btn>
-        <Btn v-else variant="danger" :loading="saving" @click="commit(true)"><Save /> 仍然保存并启用</Btn>
-        <Btn variant="ghost" :disabled="saving" @click="discard"><X /> 放弃</Btn>
-        <span class="exp">测试结果 5 分钟内有效</span>
-      </template>
-    </div>
-    <OpProgress v-if="test.op.value && !plan" :op="test.op.value" title="正在经代理访问测试站点" class="gap" />
-    <TestResult v-if="plan" :plan="plan" class="gap" />
+      <div class="acts">
+        <Btn variant="primary" :loading="test.running.value" :disabled="!url.trim()" @click="runTest"><FlaskConical /> 测试</Btn>
+        <template v-if="plan">
+          <Btn v-if="plan.passed" variant="primary" :loading="saving" @click="commit(false)"><Save /> 保存并启用</Btn>
+          <Btn v-else variant="danger" :loading="saving" @click="commit(true)"><Save /> 仍然保存并启用</Btn>
+          <Btn variant="ghost" :disabled="saving" @click="discard"><X /> 放弃</Btn>
+          <span class="exp">测试结果 5 分钟内有效</span>
+        </template>
+      </div>
+      <OpProgress v-if="test.op.value && !plan" :op="test.op.value" title="正在经代理访问测试站点" class="gap" />
+      <TestResult v-if="plan" :plan="plan" class="gap" />
+    </Disclosure>
   </Card>
 </template>
 
@@ -121,7 +137,7 @@ async function toggle(v: boolean): Promise<void> {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 10px;
-  margin: 12px 0 16px;
+  margin: 12px 0 12px;
   padding: 12px 14px;
   border: 0.5px solid var(--hairline);
   border-radius: var(--radius-md);

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { Schemas } from '@/api/client'
 import { dateTime, pctValue, relative } from '@/utils/format'
 import Meter from '@/components/ui/Meter.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import { tokens } from './meta'
 import { windowName } from '@/pages/oauth/meta'
 
@@ -126,6 +127,15 @@ const distribution = computed(() => {
 })
 const notices = computed(() => (snap.value?.notices || []).filter((n) => n !== 'model_scope_mismatch' && !String(n).startsWith('额度重置:')))
 const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model_scope_mismatch'))
+const technicalCount = computed(() => modelItems.value.length + toolItems.value.length + notices.value.length + Number(Boolean(props.usage.fetchedAt)) + Number(Boolean(props.usage.error)))
+const technicalSummary = computed(() => {
+  const parts: string[] = []
+  if (modelItems.value.length) parts.push(`${modelItems.value.length} 项模型用量`)
+  if (toolItems.value.length) parts.push(`${toolItems.value.length} 项工具调用`)
+  if (props.usage.error) parts.push('更新失败')
+  else if (props.usage.fetchedAt) parts.push(`更新于 ${relative(props.usage.fetchedAt)}`)
+  return parts.join(' · ') || '暂无附加信息'
+})
 </script>
 
 <template>
@@ -156,22 +166,24 @@ const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model
         <Meter v-if="r.pct != null" :value="r.pct" />
         <p v-if="r.sub" class="sub">{{ r.sub }}</p>
       </div>
-      <template v-if="source === 'zhipu-coding' && modelItems.length">
-        <p class="sec">近 24 小时模型用量</p>
-        <div v-if="modelCalls" class="line"><span class="lbl">模型调用</span><span class="val num">{{ num(modelCalls.value) }} 次</span></div>
-        <div v-if="trendTokens" class="line"><span class="lbl">Token 用量</span><span class="val num">{{ num(trendTokens.value, true) }}</span></div>
-        <div v-if="distribution.length" class="dist">
-          <span v-for="d in distribution" :key="d.label" class="chip">{{ d.label }} <b class="num">{{ pctValue(d.pct) }}</b></span>
-        </div>
-        <p v-if="scopeMismatch" class="sub">上游趋势总量与模型分项为不同统计口径，未直接相加。</p>
-      </template>
-      <template v-if="source === 'zhipu-coding' && toolItems.length">
-        <p class="sec">近 24 小时工具调用</p>
-        <div v-for="t in toolItems" :key="t.label" class="line"><span class="lbl">{{ t.label }}</span><span class="val num">{{ num(t.value) }} 次</span></div>
-      </template>
-      <p v-for="(n, i) in notices" :key="'n' + i" class="sub">{{ n }}</p>
-      <p v-if="usage.fetchedAt" class="sub">更新于 {{ dateTime(usage.fetchedAt) }}（{{ relative(usage.fetchedAt) }}）</p>
       <p v-if="usage.error" class="err">错误：{{ usage.error }}<template v-if="usage.errorAt">（{{ relative(usage.errorAt) }}）</template></p>
+      <Disclosure v-if="technicalCount" title="详细用量与更新状态" :summary="technicalSummary" :count="technicalCount">
+        <template v-if="source === 'zhipu-coding' && modelItems.length">
+          <p class="sec">近 24 小时模型用量</p>
+          <div v-if="modelCalls" class="line"><span class="lbl">模型调用</span><span class="val num">{{ num(modelCalls.value) }} 次</span></div>
+          <div v-if="trendTokens" class="line"><span class="lbl">Token 用量</span><span class="val num">{{ num(trendTokens.value, true) }}</span></div>
+          <div v-if="distribution.length" class="dist">
+            <span v-for="d in distribution" :key="d.label" class="chip">{{ d.label }} <b class="num">{{ pctValue(d.pct) }}</b></span>
+          </div>
+          <p v-if="scopeMismatch" class="sub">上游趋势总量与模型分项为不同统计口径，未直接相加。</p>
+        </template>
+        <template v-if="source === 'zhipu-coding' && toolItems.length">
+          <p class="sec">近 24 小时工具调用</p>
+          <div v-for="t in toolItems" :key="t.label" class="line"><span class="lbl">{{ t.label }}</span><span class="val num">{{ num(t.value) }} 次</span></div>
+        </template>
+        <p v-for="(n, i) in notices" :key="'n' + i" class="sub">{{ n }}</p>
+        <p v-if="usage.fetchedAt" class="sub">更新于 {{ dateTime(usage.fetchedAt) }}（{{ relative(usage.fetchedAt) }}）</p>
+      </Disclosure>
     </template>
   </div>
 </template>

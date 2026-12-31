@@ -118,10 +118,10 @@ const projection = computed(() => card.value?.weeklyProjection || null)
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 7px;
   min-width: 0;
-  padding: 13px 14px 10px;
-  border-radius: 20px;
+  padding: 11px 12px 9px;
+  border-radius: 18px;
   background: color-mix(in srgb, var(--surface-raised) 76%, transparent);
   border: 0.5px solid color-mix(in srgb, var(--border-strong) 72%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 58%, transparent), var(--shadow-sm);
@@ -277,9 +277,9 @@ const projection = computed(() => card.value?.weeklyProjection || null)
 .local {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 8px 10px;
-  border-radius: 14px;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--fill-3) 78%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 35%, transparent);
 }
@@ -287,8 +287,8 @@ const projection = computed(() => card.value?.weeklyProjection || null)
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 6px;
-  font-size: 12px;
+  gap: 2px 5px;
+  font-size: 11.5px;
   min-width: 0;
 }
 .lrow.small {
@@ -310,8 +310,8 @@ const projection = computed(() => card.value?.weeklyProjection || null)
 .foot {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 11px;
+  gap: 9px;
+  font-size: 10.5px;
   color: var(--text-3);
 }
 .foot b {
@@ -391,8 +391,8 @@ const projection = computed(() => card.value?.weeklyProjection || null)
   filter: drop-shadow(0 5px 10px color-mix(in srgb, var(--accent) 16%, transparent));
 }
 .facts {
-  padding: 7px 9px;
-  border-radius: 13px;
+  padding: 5px 8px;
+  border-radius: 11px;
   background: color-mix(in srgb, var(--accent-soft) 42%, transparent);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
 }

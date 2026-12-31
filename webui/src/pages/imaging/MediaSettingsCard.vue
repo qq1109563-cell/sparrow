@@ -6,6 +6,7 @@ import { useResource } from '@/composables/useResource'
 import { errorTitle } from '@/utils/errors'
 import { openModel } from '@/links'
 import Field from '@/components/ui/Field.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import Select from '@/components/ui/Select.vue'
 import SettingsSection from '@/components/ui/SettingsSection.vue'
@@ -90,6 +91,18 @@ const defaultOptions = computed(() => {
 })
 
 const providers = computed(() => Object.entries(res.data.value?.models || {}).filter(([, list]) => list.length))
+const modelCount = computed(() => providers.value.reduce((total, [, list]) => total + list.length, 0))
+const advancedSummary = computed(() => {
+  const timeout = d.value?.requestTimeoutSeconds ? `${d.value.requestTimeoutSeconds} 秒超时` : '未设置超时'
+  const cache = d.value?.cacheEnabled ? '缓存已开启' : '缓存已关闭'
+  return `${timeout} · ${cache}`
+})
+const statusSummary = computed(() => {
+  if (!d.value) return ''
+  const state = d.value.enabled ? '接口已开启' : '接口已关闭'
+  const models = modelCount.value ? `${modelCount.value} 个模型` : '暂无模型'
+  return `${state} · ${models}`
+})
 
 function sizeText(n: number): string {
   return n ? bytes(n) : '不限'
@@ -109,43 +122,21 @@ function sizeText(n: number): string {
     @reset="res.reset()"
   >
     <template v-if="d">
-      <Field inline :label="`${noun}接口`" :hint="`关闭后客户端无法调用${noun}生成`">
-        <Switch v-model="d.enabled" />
-      </Field>
+      <div class="overview">
+        <div class="primary-control">
+          <Field inline :label="`${noun}接口`" :hint="`关闭后客户端无法调用${noun}生成`">
+            <Switch v-model="d.enabled" />
+          </Field>
+        </div>
+        <div class="status" :class="{ off: !d.enabled }">
+          <span class="status-dot" />
+          <span>{{ statusSummary }}</span>
+        </div>
+      </div>
       <Field inline label="默认模型" hint="客户端没有指定模型时使用；它不可用时自动回落到可用列表">
         <Select v-model="d.defaultModel" width="230px" :options="defaultOptions" />
       </Field>
-      <Field inline label="请求超时" :hint="`单次${noun}请求最长等待`">
-        <NumberInput v-model="d.requestTimeoutSeconds" :min="1" integer unit="秒" />
-      </Field>
-      <Field v-if="kind === 'video'" inline label="任务有效期" hint="视频任务提交后多久内可以查询结果">
-        <NumberInput v-model="ttlHours" :min="0.01" unit="小时" />
-      </Field>
-      <p class="grp">缓存</p>
-      <Field inline :label="`缓存生成的${noun}`" hint="开启后可以在「媒体日志」里预览和下载产物">
-        <Switch v-model="d.cacheEnabled" />
-      </Field>
-      <Field inline label="缓存目录" hint="相对数据目录；修改不会移动或删除已有文件">
-        <TextInput v-model="d.cachePath" width="230px" mono />
-      </Field>
-      <Field inline label="保留天数" hint="0 表示永久保留">
-        <NumberInput v-model="d.cacheRetentionDays" :min="0" :max="36500" integer unit="天" />
-      </Field>
-      <Field inline label="容量上限" :hint="`当前 ${sizeText(res.data.value?.cacheMaxBytes ?? 0)}；0 表示不限`">
-        <NumberInput v-model="maxMb" :min="0" unit="MB" />
-      </Field>
-      <div class="usage">
-        <span class="faint">当前缓存占用</span>
-        <span v-if="statsError" class="faint">{{ statsError }}</span>
-        <span v-else-if="!stats" class="faint">读取中…</span>
-        <template v-else>
-          <span class="num">{{ stats.cache.files }} 个文件 · {{ bytes(stats.cache.bytes) }}</span>
-          <span v-if="res.data.value?.cacheMaxBytes" class="bar" :title="`占容量上限 ${pct(stats.cache.bytes / res.data.value.cacheMaxBytes)}`">
-            <i :style="{ width: `${Math.min(100, (stats.cache.bytes / res.data.value.cacheMaxBytes) * 100)}%` }" />
-          </span>
-        </template>
-      </div>
-      <p class="grp">可用模型</p>
+      <p class="grp">模型来源</p>
       <p v-if="!providers.length" class="faint small">暂无已配置的{{ noun }}模型。</p>
       <div v-for="[p, list] in providers" :key="p" class="prov">
         <span class="pn">{{ PROVIDER_NAME[p] || p }}</span>
@@ -166,6 +157,38 @@ function sizeText(n: number): string {
           </li>
         </ul>
       </div>
+      <Disclosure title="缓存与请求细节" :summary="advancedSummary" :count="kind === 'video' ? 6 : 5" :default-open="false">
+        <Field inline label="请求超时" :hint="`单次${noun}请求最长等待`">
+          <NumberInput v-model="d.requestTimeoutSeconds" :min="1" integer unit="秒" />
+        </Field>
+        <Field v-if="kind === 'video'" inline label="任务有效期" hint="视频任务提交后多久内可以查询结果">
+          <NumberInput v-model="ttlHours" :min="0.01" unit="小时" />
+        </Field>
+        <p class="grp">缓存</p>
+        <Field inline :label="`缓存生成的${noun}`" hint="开启后可以在「媒体日志」里预览和下载产物">
+          <Switch v-model="d.cacheEnabled" />
+        </Field>
+        <Field inline label="缓存目录" hint="相对数据目录；修改不会移动或删除已有文件">
+          <TextInput v-model="d.cachePath" width="230px" mono />
+        </Field>
+        <Field inline label="保留天数" hint="0 表示永久保留">
+          <NumberInput v-model="d.cacheRetentionDays" :min="0" :max="36500" integer unit="天" />
+        </Field>
+        <Field inline label="容量上限" :hint="`当前 ${sizeText(res.data.value?.cacheMaxBytes ?? 0)}；0 表示不限`">
+          <NumberInput v-model="maxMb" :min="0" unit="MB" />
+        </Field>
+        <div class="usage">
+          <span class="faint">当前缓存占用</span>
+          <span v-if="statsError" class="faint">{{ statsError }}</span>
+          <span v-else-if="!stats" class="faint">读取中…</span>
+          <template v-else>
+            <span class="num">{{ stats.cache.files }} 个文件 · {{ bytes(stats.cache.bytes) }}</span>
+            <span v-if="res.data.value?.cacheMaxBytes" class="bar" :title="`占容量上限 ${pct(stats.cache.bytes / res.data.value.cacheMaxBytes)}`">
+              <i :style="{ width: `${Math.min(100, (stats.cache.bytes / res.data.value.cacheMaxBytes) * 100)}%` }" />
+            </span>
+          </template>
+        </div>
+      </Disclosure>
       <p class="faint small note">模型名称由配置维护；xAI 的图片 / 视频模型可以在下方「xAI 媒体模型」里增删改名。</p>
     </template>
   </SettingsSection>
@@ -179,6 +202,40 @@ function sizeText(n: number): string {
   font-size: 11px;
   font-weight: 650;
   color: var(--text-3);
+}
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 2px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 15%, var(--border));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent-soft) 42%, var(--surface-raised));
+}
+.primary-control :deep(.field.inline) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--green, var(--accent));
+}
+.status.off {
+  color: var(--text-3);
+}
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 15%, transparent);
 }
 .small {
   font-size: 12px;
@@ -276,6 +333,12 @@ function sizeText(n: number): string {
 }
 .note {
   margin: 6px 0 8px;
+}
+@media (max-width: 560px) {
+  .overview {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .prov {

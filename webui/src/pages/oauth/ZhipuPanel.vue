@@ -7,6 +7,7 @@ import { toast } from '@/stores/ui'
 import { dateTime, relative } from '@/utils/format'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import KeyValue from '@/components/ui/KeyValue.vue'
 import SubBlock from '@/components/SubBlock.vue'
@@ -220,16 +221,18 @@ function onProjectSaved(): void {
   </Teleport>
 
   <Teleport defer :to="`#${scope}-records`">
-    <p v-if="!actions.length" class="faint small">还没有操作记录。</p>
-    <ul v-else class="hist">
-      <li v-for="(a, i) in actions" :key="i">
-        <span>{{ ACTION[String(pick(a, 'action'))] || pick(a, 'action') }}</span>
-        <Badge :tone="['rejected'].includes(String(pick(a, 'status'))) ? 'red' : String(pick(a, 'status')) === 'unknown' ? 'orange' : 'neutral'">
-          {{ STATUS[String(pick(a, 'status'))] || pick(a, 'status') }}
-        </Badge>
-        <span class="faint when">{{ dateTime(epoch(pick(a, 'updatedAt') ?? pick(a, 'createdAt'))) }}</span>
-      </li>
-    </ul>
+    <Disclosure title="操作记录" :summary="actions.length ? `${actions.length} 条记录` : '暂无记录'" :count="actions.length">
+      <p v-if="!actions.length" class="faint small">还没有操作记录。</p>
+      <ul v-else class="hist">
+        <li v-for="(a, i) in actions" :key="i">
+          <span>{{ ACTION[String(pick(a, 'action'))] || pick(a, 'action') }}</span>
+          <Badge :tone="['rejected'].includes(String(pick(a, 'status'))) ? 'red' : String(pick(a, 'status')) === 'unknown' ? 'orange' : 'neutral'">
+            {{ STATUS[String(pick(a, 'status'))] || pick(a, 'status') }}
+          </Badge>
+          <span class="faint when">{{ dateTime(epoch(pick(a, 'updatedAt') ?? pick(a, 'createdAt'))) }}</span>
+        </li>
+      </ul>
+    </Disclosure>
   </Teleport>
 
   <ZhipuProjectModal :open="projectOpen" :account-id="accountId" @close="projectOpen = false" @saved="onProjectSaved" />

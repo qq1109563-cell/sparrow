@@ -9,6 +9,7 @@ import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
 import Card from '@/components/ui/Card.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Page from '@/components/ui/Page.vue'
 import Select from '@/components/ui/Select.vue'
@@ -154,12 +155,12 @@ async function delChannel(channelId: string, t: string): Promise<void> {
         <p v-if="defaultError" class="form-error" role="alert">{{ defaultError }}</p>
       </Card>
 
-      <Card title="按渠道规则" subtitle="只对指定渠道或账号生效，与默认规则叠加">
-        <template #icon><Ban /></template>
-        <template #actions><span class="count">{{ byChannel.length }} 个渠道</span></template>
-        <Empty v-if="!byChannel.length" title="还没有渠道专属关键词" detail="在下方选择渠道并添加关键词。" />
-        <div v-else class="channels">
-          <section v-for="c in byChannel" :key="c.channelId" class="ch">
+      <Disclosure class="channel-disclosure" title="按渠道规则" :summary="byChannel.length ? '只对指定渠道或账号生效，与默认规则叠加' : '还没有渠道专属关键词，可在这里添加'" :count="byChannel.length" :default-open="false">
+        <div class="channel-disclosure-body">
+          <div class="channel-heading"><Ban /> <span>渠道专属关键词</span></div>
+          <Empty v-if="!byChannel.length" title="还没有渠道专属关键词" detail="在下方选择渠道并添加关键词。" />
+          <div v-else class="channels">
+            <section v-for="c in byChannel" :key="c.channelId" class="ch">
             <div class="ch-head">
               <ProviderIcon :provider="channelProvider(c.channelId)" :size="18" />
               <button type="button" class="ch-name" @click="openChannel(c.channelId)">{{ channelName(c.channelId) }}</button>
@@ -178,17 +179,18 @@ async function delChannel(channelId: string, t: string): Promise<void> {
             </div>
             <p v-if="channelErrors[c.channelId]" class="form-error" role="alert">{{ channelErrors[c.channelId] }}</p>
           </section>
-        </div>
-        <div class="new">
-          <p class="new-t">为其他渠道添加</p>
-          <div class="new-row">
+          </div>
+          <div class="new">
+            <p class="new-t">为其他渠道添加</p>
+            <div class="new-row">
             <Select v-model="newChannel" :options="channelOptions" placeholder="选择渠道或账号" width="100%" @update:model-value="clearNewChannelError" />
             <TextInput v-model="newChannelTerm" mono placeholder="关键词" @update:model-value="clearNewChannelError" @enter="addChannel(newChannel, newChannelTerm, () => (newChannelTerm = ''))" />
             <Btn variant="primary" :loading="busy === `add:${newChannel}`" :disabled="!newChannel" @click="addChannel(newChannel, newChannelTerm, () => (newChannelTerm = ''))"><Plus /> 添加</Btn>
           </div>
-          <p v-if="newChannelError" class="form-error" role="alert">{{ newChannelError }}</p>
+            <p v-if="newChannelError" class="form-error" role="alert">{{ newChannelError }}</p>
+          </div>
         </div>
-      </Card>
+      </Disclosure>
       <p class="faint foot">共 {{ total }} 条关键词</p>
     </template>
   </Page>
@@ -205,6 +207,10 @@ async function delChannel(channelId: string, t: string): Promise<void> {
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
+.channel-disclosure { background: color-mix(in srgb, var(--surface-raised) 86%, var(--accent) 14%); }
+.channel-disclosure-body { display: flex; flex-direction: column; gap: 12px; }
+.channel-heading { display: flex; align-items: center; gap: 7px; color: var(--text-2); font-size: 12px; font-weight: 600; }
+.channel-heading svg { width: 15px; height: 15px; color: var(--accent); }
 .terms {
   display: flex;
   flex-wrap: wrap;

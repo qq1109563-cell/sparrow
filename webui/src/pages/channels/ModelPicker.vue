@@ -149,14 +149,36 @@ onMounted(() => {
       <span v-else-if="staticModels?.length" class="discovery-note faint small">已列出 {{ staticModels.length }} 个内置参考模型</span>
       <span class="selection-pill">已选 {{ modelValue.length }}</span>
     </div>
-    <CheckList :model-value="selected" :options="options" max-height="260px" empty-text="还没有模型，可从上游获取或手动添加" @update:model-value="setSelected" />
-    <div class="manual glass-row">
-      <TextInput v-model="manual" mono placeholder="手动添加：真实名[:别名]，多个用逗号分隔" @enter="addManual" />
-      <Btn size="md" @click="addManual"><Plus /> 添加</Btn>
-    </div>
+    <section class="picker-section">
+      <div class="section-head">
+        <div>
+          <p class="section-title">可用模型</p>
+          <p class="section-subtitle">搜索后可用全选或清空快速调整当前结果。</p>
+        </div>
+        <span class="section-count">{{ options.length }} 个可用</span>
+      </div>
+      <CheckList :model-value="selected" :options="options" max-height="260px" empty-text="还没有模型，可从上游获取或手动添加" @update:model-value="setSelected" />
+    </section>
+    <section class="manual-section">
+      <div class="section-head">
+        <div>
+          <p class="section-title">手动添加</p>
+          <p class="section-subtitle">支持真实名:别名，多个模型用逗号分隔。</p>
+        </div>
+        <Plus class="section-icon" aria-hidden="true" />
+      </div>
+      <div class="manual glass-row">
+        <TextInput v-model="manual" mono placeholder="真实名[:别名]，多个用逗号分隔" aria-label="手动添加模型" @enter="addManual" />
+        <Btn size="md" @click="addManual"><Plus /> 添加模型</Btn>
+      </div>
+    </section>
     <p v-if="manualError" class="err" role="alert">{{ manualError }}</p>
     <div v-if="modelValue.length" class="sel">
-      <p class="faint small">已选 {{ modelValue.length }} 个 · 点击模型可设置别名（下游按别名请求，发往上游时用真实名）</p>
+      <div class="selected-head">
+        <p class="section-title">已选模型</p>
+        <p class="faint small">点击模型可设置别名</p>
+      </div>
+      <p class="faint small selected-help">下游按别名请求，发往上游时使用真实名。</p>
       <div class="selected-list">
         <button v-for="m in modelValue" :key="m.real" type="button" class="selected-row" @click="editAlias(m)">
           <span class="model-dot" />
@@ -175,6 +197,50 @@ onMounted(() => {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+}
+.picker-section,
+.manual-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.manual-section {
+  padding-top: 2px;
+}
+.section-head,
+.selected-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.section-title {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.section-subtitle {
+  margin: 3px 0 0;
+  color: var(--text-3);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.section-count {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent-line) 70%, var(--hairline));
+  border-radius: var(--radius-pill);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 70%, var(--rome-glass));
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.section-icon {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  color: var(--accent);
 }
 .disc {
   display: flex;
@@ -230,6 +296,10 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding-top: 2px;
+}
+.selected-help {
+  margin: -2px 0 0;
 }
 .selected-list {
   display: flex;
@@ -311,10 +381,17 @@ onMounted(() => {
   border-color: var(--accent-line);
   box-shadow: 0 3px 8px var(--accent-glow, color-mix(in srgb, var(--accent) 22%, transparent));
 }
+.mp :deep(.bar) {
+  flex-wrap: wrap;
+}
 .mp :deep(.bar button) {
+  min-height: 27px;
+  padding-inline: 9px;
+  border: 1px solid transparent;
   color: var(--accent);
 }
 .mp :deep(.bar button:hover) {
+  border-color: var(--accent-line);
   background: color-mix(in srgb, var(--accent-soft) 64%, var(--rome-glass));
 }
 @media (max-width: 520px) {

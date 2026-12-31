@@ -48,8 +48,20 @@ async function load(silent = false): Promise<void> {
 
 const taken = computed(() => [...proxies.value.map((p) => p.name), ...groups.value.map((g) => g.name)])
 const s = computed(() => q.value.trim().toLowerCase())
-const visibleProxies = computed(() => proxies.value.filter((p) => !s.value || p.name.includes(s.value) || (p.server || '').includes(s.value)))
-const visibleGroups = computed(() => groups.value.filter((g) => !s.value || g.name.includes(s.value) || g.members.some((m) => m.includes(s.value))))
+const visibleProxies = computed(() =>
+  proxies.value.filter(
+    (p) =>
+      !s.value ||
+      p.name.toLowerCase().includes(s.value) ||
+      (p.server || '').toLowerCase().includes(s.value) ||
+      (p.maskedUrl || '').toLowerCase().includes(s.value),
+  ),
+)
+const visibleGroups = computed(() =>
+  groups.value.filter(
+    (g) => !s.value || g.name.toLowerCase().includes(s.value) || g.members.some((m) => m.toLowerCase().includes(s.value)),
+  ),
+)
 const selected = computed(() => (inspector.open ? inspector.key : ''))
 
 function applyDeepLink(): void {
@@ -72,7 +84,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <Page title="代理" subtitle="出口代理、代理组和分流规则。上游请求、登录和额度查询会按分流规则选择从哪个出口发出。" width="wide">
+  <Page title="代理" subtitle="管理出口、代理组和分流规则。" width="wide">
     <template #toolbar>
       <Segmented
         v-model="tab"

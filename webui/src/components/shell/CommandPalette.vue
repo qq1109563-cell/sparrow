@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowUpRight, CornerDownLeft, LogOut, Moon, Palette, RefreshCw, Search, Sun, SunMoon } from '@lucide/vue'
+import { ArrowUpRight, Bell, CornerDownLeft, LogOut, Monitor, Moon, Palette, RefreshCw, Search, ShieldCheck, SlidersHorizontal, Sun, SunMoon, Waypoints } from '@lucide/vue'
 import { visibleNavItems as navItems } from '@/nav'
 import { logout } from '@/stores/session'
 import { PALETTES, setPalette, setTheme, ui, type PaletteId } from '@/stores/ui'
@@ -31,6 +31,16 @@ const activeDescendant = computed(() => {
 
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+const settingCommands: Cmd[] = [
+  { id: 'settings:appearance', label: '系统设置 · 界面外观', group: '常用系统设置', icon: SunMoon, run: () => router.push({ path: '/settings', query: { section: 'appearance' } }) },
+  { id: 'settings:retry', label: '系统设置 · 重试与超时', hint: '重试 / 超时', keywords: ['retry', 'timeout', '重试', '超时'], group: '常用系统设置', icon: RefreshCw, run: () => router.push({ path: '/settings', query: { section: 'retry-timeouts' } }) },
+  { id: 'settings:channel-switches', label: '系统设置 · 渠道开关', group: '常用系统设置', icon: Waypoints, run: () => router.push({ path: '/settings', query: { section: 'channel-switches' } }) },
+  { id: 'settings:quota', label: '系统设置 · 额度监控', group: '常用系统设置', icon: ShieldCheck, run: () => router.push({ path: '/settings', query: { section: 'quota' } }) },
+  { id: 'settings:notifications', label: '系统设置 · 通知', group: '常用系统设置', icon: Bell, run: () => router.push({ path: '/settings', query: { section: 'notifications' } }) },
+  { id: 'settings:webui', label: '系统设置 · 网页控制台', group: '常用系统设置', icon: Monitor, run: () => router.push({ path: '/settings', query: { section: 'webui' } }) },
+  { id: 'settings:advanced', label: '系统设置 · 网页控制台与运行状态', hint: '运行状态', group: '常用系统设置', icon: SlidersHorizontal, run: () => router.push({ path: '/settings', query: { section: 'runtime' } }) },
+]
+
 const base = computed<Cmd[]>(() => [
   ...navItems.map((n) => ({
     id: `nav:${n.key}`,
@@ -40,6 +50,7 @@ const base = computed<Cmd[]>(() => [
     tint: n.tint,
     run: () => router.push(n.to),
   })),
+  ...settingCommands,
   { id: 'theme:auto', label: '外观：跟随系统', group: '操作', icon: SunMoon, run: () => setTheme('auto') },
   { id: 'theme:light', label: '外观：浅色', group: '操作', icon: Sun, run: () => setTheme('light') },
   { id: 'theme:dark', label: '外观：深色', group: '操作', icon: Moon, run: () => setTheme('dark') },
@@ -139,6 +150,7 @@ function onKey(e: KeyboardEvent): void {
     return
   }
   if (!ui.paletteOpen) return
+  if (e.isComposing || e.keyCode === 229) return
   if (e.key === 'Escape') ui.paletteOpen = false
   else if (e.key === 'ArrowDown') {
     e.preventDefault()

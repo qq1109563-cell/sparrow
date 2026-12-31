@@ -73,25 +73,27 @@ async function confirm(): Promise<void> {
     <div class="body">
       <div class="warn">
         <TriangleAlert />
-        <p>当前密钥 <b class="mono">{{ k.maskedHint }}</b> 会在确认后<b>立即失效</b>，正在使用它的下游客户端需要更新为新密钥。这个 Key 的排队和限流状态也会被清空。</p>
+        <p>当前密钥 <b class="mono">{{ k.maskedHint }}</b> 确认后会<b>立即失效</b>，客户端需要改用新密钥。排队和限流状态也会清空。</p>
       </div>
       <template v-if="mode === 'generate'">
         <p v-if="planError" class="c-red" role="alert" aria-live="assertive">无法生成计划：{{ planError }}</p>
         <Skeleton v-else-if="!plan" h="40px" r="8px" />
         <p v-else class="faint small">
-          已生成替换计划，请在 {{ relative(plan.expiresAt) }}（{{ dateTime(plan.expiresAt) }}）之前确认。新密钥会以 ccp- 开头，只显示一次。
+          请在 {{ relative(plan.expiresAt) }}（{{ dateTime(plan.expiresAt) }}）前确认。新密钥以 ccp- 开头，只显示一次。
         </p>
         <p v-if="expired" class="c-orange small" role="alert" aria-live="polite">计划已过期，请关闭后重新打开。</p>
       </template>
-      <Field
-        v-else
-        label="新密钥"
-        required
-        hint="8～256 个字符，可用字母、数字和 - _ . ~ + / =，不能有空格或换行"
-        :error="touched || secret ? sErr : ''"
-      >
-        <TextInput v-model="secret" type="password" mono :invalid="Boolean((touched || secret) && sErr)" @enter="confirm" />
-      </Field>
+      <section v-else class="secret-section">
+        <h3>自定义密钥</h3>
+        <Field
+          label="新密钥"
+          required
+          hint="8～256 个字符，可用字母、数字和 - _ . ~ + / =，不能有空格或换行"
+          :error="touched || secret ? sErr : ''"
+        >
+          <TextInput v-model="secret" type="password" mono :invalid="Boolean((touched || secret) && sErr)" @enter="confirm" />
+        </Field>
+      </section>
     </div>
     <template #footer>
       <Btn variant="ghost" :disabled="saving" @click="emit('close')">取消</Btn>
@@ -128,6 +130,23 @@ async function confirm(): Promise<void> {
 .small {
   font-size: 12px;
   line-height: 1.5;
+}
+.secret-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-line) 34%, var(--hairline));
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--rome-glass) 66%, var(--surface-sunken));
+}
+.secret-section h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+.secret-section :deep(.field) {
+  padding: 0;
 }
 .warn {
   border: 1px solid color-mix(in srgb, var(--orange) 30%, transparent);

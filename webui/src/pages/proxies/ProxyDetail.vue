@@ -323,7 +323,7 @@ async function remove(): Promise<void> {
       />
       <DetailSection v-else-if="group" title="成员" :note="busy === 'members' ? '正在保存…' : '拖动调整顺序，改完立即保存'">
         <p class="faint small">按顺序故障转移：前一个连不上时自动切换到下一个。</p>
-        <SortList v-if="members.length" v-model="members" :labels="memberLabels" @commit="(v) => saveMembers(v, '已保存成员顺序')">
+        <SortList v-if="members.length" v-model="members" :labels="memberLabels" :disabled="busy === 'members'" @commit="(v) => saveMembers(v, '已保存成员顺序')">
           <template #extra="{ id: mid }">
             <button v-if="mid !== 'direct'" type="button" class="mbtn" title="查看代理" @click="openProxy('proxy', mid)"><ExternalLink /></button>
             <button type="button" class="mbtn danger" title="移出代理组" :disabled="busy === 'members'" @click="removeMember(mid)"><X /></button>

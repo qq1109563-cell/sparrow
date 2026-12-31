@@ -5,7 +5,10 @@ const handlers = new Map<symbol, () => void>()
 let listening = false
 
 function onKey(e: KeyboardEvent): void {
-  if (e.key !== 'Escape' || !openStack.length) return
+  if (e.key !== 'Escape' || !openStack.length || e.defaultPrevented) return
+  if (document.querySelector('[data-select-open]')) return
+  const active = document.activeElement
+  if (active instanceof HTMLInputElement && active.matches('[data-search-field]') && active.value) return
   e.stopImmediatePropagation()
   e.preventDefault()
   handlers.get(openStack[openStack.length - 1])?.()
@@ -15,7 +18,7 @@ function pushDialog(id: symbol, onEscape: () => void): void {
   handlers.set(id, onEscape)
   openStack.push(id)
   if (!listening) {
-    window.addEventListener('keydown', onKey, true)
+    window.addEventListener('keydown', onKey)
     listening = true
   }
 }
@@ -154,7 +157,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 18px;
   background: color-mix(in srgb, var(--overlay) 72%, var(--bg));
   -webkit-backdrop-filter: blur(18px) saturate(120%);
   backdrop-filter: blur(18px) saturate(120%);
@@ -164,7 +167,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-height: min(86dvh, 860px);
+  max-height: min(88dvh, 860px);
   border: 0.5px solid color-mix(in srgb, var(--text-1) 14%, transparent);
   border-radius: 24px;
   background: color-mix(in srgb, var(--popover) 96%, var(--bg));
@@ -198,8 +201,8 @@ onBeforeUnmount(() => {
 .head {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 21px 18px 13px 22px;
+  gap: 10px;
+  padding: 17px 16px 10px 20px;
   border-bottom: 0.5px solid color-mix(in srgb, var(--text-1) 9%, transparent);
   flex-shrink: 0;
 }
@@ -259,14 +262,15 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 6px 22px 18px;
+  padding: 4px 20px 14px;
+  overscroll-behavior: contain;
 }
 .foot {
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 12px 18px 16px;
+  padding: 10px 16px 14px;
   border-top: 0.5px solid color-mix(in srgb, var(--text-1) 9%, transparent);
   flex-shrink: 0;
 }
@@ -305,7 +309,7 @@ onBeforeUnmount(() => {
     display: block;
   }
   .head {
-    padding-top: 14px;
+    padding-top: 12px;
   }
   .modal-enter-from .modal,
   .modal-leave-to .modal {

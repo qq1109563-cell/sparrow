@@ -55,9 +55,9 @@ async function save(): Promise<void> {
 <template>
   <Modal :open="open" title="MCP 工具授权" :subtitle="k.name" width="sm" :dismissible="!saving" @close="emit('close')">
     <p v-if="mcp.loading.value" class="lead" role="status">正在加载工具…</p>
-    <p v-else-if="unavailable" class="lead" role="alert">无法确认可授权的工具，请刷新后重试。</p>
+    <p v-else-if="unavailable" class="lead" role="alert">暂时无法确认可用工具，请刷新后重试。</p>
     <template v-else>
-      <p class="lead">不选表示<b>跟随全局开关</b>。勾选后只允许使用已在全局开启且在此选中的工具。</p>
+      <p class="lead">不选择表示跟随全局开关。勾选后，仅允许使用这里选中的工具。</p>
       <CheckList :key="listKey" :model-value="selected" :options="options" :searchable="false" @update:model-value="setSelected" />
     </template>
     <template #footer>

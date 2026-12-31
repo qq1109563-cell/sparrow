@@ -28,10 +28,12 @@ const open = ref<Set<string>>(new Set())
 const full = ref<Record<string, string>>({})
 const copiedKey = ref('')
 let copiedTimer: number | undefined
+let currentSeq = 0
 
 const PAGE = 20
 
 async function load(reset = true): Promise<void> {
+  const seq = ++currentSeq
   if (reset) page.value = 1
   loading.value = true
   error.value = ''
@@ -44,6 +46,7 @@ async function load(reset = true): Promise<void> {
       page: page.value,
       pageSize: PAGE,
     })
+    if (seq !== currentSeq) return
     items.value = res.data
     open.value = new Set()
     total.value = res.meta.total ?? items.value.length
@@ -51,9 +54,10 @@ async function load(reset = true): Promise<void> {
     const counts = (res.meta as { kindCounts?: { kind: string; count: number }[] }).kindCounts
     if (counts && !filter.value) kindCounts.value = counts
   } catch (err) {
+    if (seq !== currentSeq) return
     error.value = err instanceof ApiError && err.code === 'RESOURCE_NOT_FOUND' ? '这条请求没有保存正文。' : (err as Error).message
   } finally {
-    loading.value = false
+    if (seq === currentSeq) loading.value = false
   }
 }
 
@@ -119,7 +123,11 @@ watch(
   () => load(),
 )
 onMounted(() => load())
-onBeforeUnmount(() => window.clearTimeout(copiedTimer))
+onBeforeUnmount(() => {
+  currentSeq++
+  window.clearTimeout(copiedTimer)
+  window.clearTimeout(searchTimer)
+})
 
 let searchTimer: number | undefined
 watch(query, (q) => {
@@ -358,7 +366,7 @@ pre:focus-visible {
 }
 pre::selection {
   color: var(--text-inverse);
-  background: color-mix(in srgb, var(--accent) 36%, transparent);
+  background: var(--accent);
 }
 .item-actions {
   display: flex;

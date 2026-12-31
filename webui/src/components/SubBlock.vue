@@ -17,8 +17,8 @@ defineProps<{ title?: string; note?: string }>()
 .sb {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 13px 14px;
+  gap: 8px;
+  padding: 11px 12px;
   border: 0.5px solid color-mix(in srgb, var(--glass-border) 68%, var(--accent-line));
   border-radius: 18px;
   background: var(--glass-bg);
@@ -33,15 +33,18 @@ defineProps<{ title?: string; note?: string }>()
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 22px;
+  min-height: 20px;
 }
 .sbt {
   font-size: 11.5px;
+  line-height: 1.35;
   font-weight: 600;
   color: var(--text);
 }
 .sbn {
   margin-left: 6px;
+  font-size: 10.5px;
+  line-height: 1.3;
   font-weight: 400;
   color: color-mix(in srgb, var(--text-2) 78%, var(--text-3));
 }
@@ -56,7 +59,7 @@ defineProps<{ title?: string; note?: string }>()
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  padding-top: 9px;
+  padding-top: 7px;
   border-top: 0.5px solid var(--hairline);
 }
 @media (prefers-reduced-transparency: reduce) {

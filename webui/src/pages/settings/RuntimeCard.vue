@@ -16,6 +16,10 @@ import EntityLink from '@/components/ui/EntityLink.vue'
 
 type Job = Schemas['BackgroundJobData']
 type Cooldown = Schemas['CooldownData']
+type CooldownGroup = { key: 'oauth' | 'regular'; title: string; isOAuth: boolean; items: Cooldown[] }
+
+const COOLDOWN_PAGE_SIZE = 200
+const COOLDOWN_MAX_PAGES = 10
 
 const JOB: Record<string, { label: string; hint: string }> = {
   walCheckpoint: { label: '日志库整理', hint: '定期把日志数据库的写入合并落盘' },
@@ -59,18 +63,52 @@ function intervalText(j: Job): string {
 const now = useNow()
 const jobs = ref<Job[]>([])
 const cooldowns = ref<Cooldown[]>([])
-const hasOAuthRestrictions = computed(() => cooldowns.value.some(c => c.restriction))
+const cooldownGroups = computed<CooldownGroup[]>(() => {
+  const oauth = cooldowns.value.filter(c => Boolean(c.restriction))
+  const regular = cooldowns.value.filter(c => !c.restriction)
+  return [
+    oauth.length ? { key: 'oauth' as const, title: 'OAuth 限制', isOAuth: true, items: oauth } : null,
+    regular.length ? { key: 'regular' as const, title: '普通冷却', isOAuth: false, items: regular } : null,
+  ].filter((group): group is CooldownGroup => group !== null)
+})
 const cdTotal = ref(0)
+const cdTruncated = ref(false)
 const loading = ref(true)
 const jobsError = ref('')
 const cdError = ref('')
 
+async function loadCooldowns(): Promise<{ data: Cooldown[]; total: number; truncated: boolean }> {
+  const items: Cooldown[] = []
+  let page = 1
+  let total = 0
+  let hasNext = true
+  let truncated = false
+
+  while (page <= COOLDOWN_MAX_PAGES) {
+    const result = await api.get<Cooldown[]>('/runtime/cooldowns', { page, pageSize: COOLDOWN_PAGE_SIZE })
+    items.push(...result.data)
+    total = result.meta.total ?? items.length
+    hasNext = Boolean(result.meta.hasNext) || total > items.length
+    if (!hasNext) break
+    if (!result.data.length) {
+      truncated = true
+      break
+    }
+    page += 1
+  }
+
+  if (hasNext && page > COOLDOWN_MAX_PAGES) truncated = true
+  if (total > items.length) truncated = true
+  return { data: items, total, truncated }
+}
+
 async function load(): Promise<void> {
   loading.value = true
+  cdTruncated.value = false
   refreshCatalog().catch(() => undefined)
   const [j, c] = await Promise.allSettled([
     api.get<Job[]>('/runtime/background-jobs', { pageSize: 200 }),
-    api.get<Cooldown[]>('/runtime/cooldowns', { pageSize: 200 }),
+    loadCooldowns(),
   ])
   if (j.status === 'fulfilled') {
     jobs.value = j.value.data
@@ -78,7 +116,8 @@ async function load(): Promise<void> {
   } else jobsError.value = errorTitle(j.reason)
   if (c.status === 'fulfilled') {
     cooldowns.value = c.value.data
-    cdTotal.value = c.value.meta.total ?? c.value.data.length
+    cdTotal.value = c.value.total
+    cdTruncated.value = c.value.truncated
     cdError.value = ''
   } else cdError.value = errorTitle(c.reason)
   loading.value = false
@@ -127,31 +166,39 @@ function jobName(id: string): string {
 
     <h4 class="sub"><Snowflake /> 冷却中的渠道 <span v-if="cdTotal" class="cnt">{{ cdTotal }}</span></h4>
     <p v-if="cdError" class="err"><TriangleAlert /> {{ cdError }}</p>
-    <div v-else-if="loading && !cooldowns.length" class="sk"><Skeleton v-for="i in 2" :key="i" h="30px" /></div>
-    <Empty v-else-if="!cooldowns.length" title="没有渠道在冷却" detail="渠道连续失败时会按「错误冷却」阶梯暂停，出现时会列在这里。" />
-    <div v-else class="tbl cds">
-      <div class="tr th">
-        <span>渠道</span><span>模型</span><span>状态</span><span>{{ hasOAuthRestrictions ? '失败计数' : '连续失败' }}</span><span>{{ hasOAuthRestrictions ? '时间 / 处理' : '解除时间' }}</span>
+    <template v-else>
+      <p v-if="cdTruncated" class="err"><TriangleAlert /> 已显示前 {{ cooldowns.length }}<template v-if="cdTotal > cooldowns.length"> / 共 {{ cdTotal }}</template> 条，剩余渠道未加载。</p>
+      <div v-if="loading && !cooldowns.length" class="sk"><Skeleton v-for="i in 2" :key="i" h="30px" /></div>
+      <Empty v-else-if="!cooldowns.length" title="没有渠道在冷却" detail="渠道连续失败时会按「错误冷却」阶梯暂停，出现时会列在这里。" />
+      <div v-else class="cooldown-groups">
+        <section v-for="group in cooldownGroups" :key="group.key" class="cd-group">
+          <h5 class="cd-group-title">{{ group.title }} <span>{{ group.items.length }}</span></h5>
+          <div class="tbl cds">
+            <div class="tr th">
+              <span>渠道</span><span>模型</span><span>状态</span><span>{{ group.isOAuth ? '失败计数' : '连续失败' }}</span><span>{{ group.isOAuth ? '时间 / 处理' : '解除时间' }}</span>
+            </div>
+            <div v-for="c in group.items" :key="c.channelId + c.model" class="tr">
+              <span class="name"><EntityLink kind="channel" :id="c.channelId" /></span>
+              <span class="mdl">
+                <EntityLink v-if="c.model && c.model !== '__account__'" kind="model" :id="c.model" />
+                <span v-else class="muted">{{ c.restriction?.scope === 'account' ? '此 OAuth 账号' : '整个渠道' }}</span>
+              </span>
+              <template v-if="c.restriction">
+                <span><Badge :tone="pauseTone(c.restriction)" :title="pauseTitle([c.restriction], now)" dot>{{ pauseReason(c.restriction) }}</Badge></span>
+                <span class="num" title="此来源模型已有的失败计数，不代表当前限制的成因">{{ c.errorCount ? c.errorCount + ' 次' : '—' }}</span>
+                <span class="num" :title="pauseTitle([c.restriction], now)">{{ pauseTiming(c.restriction, now) }}</span>
+              </template>
+              <template v-else>
+                <span><Badge :tone="c.state === 'permanent' ? 'red' : 'orange'" dot>{{ c.state === 'permanent' ? '永久冷却' : '冷却中' }}</Badge></span>
+                <span class="num">{{ c.errorCount }} 次</span>
+                <span class="num" :title="dateTime(c.until)">{{ c.state === 'permanent' ? '需手动解除' : c.until ? relative(c.until, now) : '—' }}</span>
+              </template>
+              <span v-if="c.message" class="jerr muted">{{ c.message }}</span>
+            </div>
+          </div>
+        </section>
       </div>
-      <div v-for="c in cooldowns" :key="c.channelId + c.model" class="tr">
-        <span class="name"><EntityLink kind="channel" :id="c.channelId" /></span>
-        <span class="mdl">
-          <EntityLink v-if="c.model && c.model !== '__account__'" kind="model" :id="c.model" />
-          <span v-else class="muted">{{ c.restriction?.scope === 'account' ? '此 OAuth 账号' : '整个渠道' }}</span>
-        </span>
-        <template v-if="c.restriction">
-          <span><Badge :tone="pauseTone(c.restriction)" :title="pauseTitle([c.restriction], now)" dot>{{ pauseReason(c.restriction) }}</Badge></span>
-          <span class="num" title="此来源模型已有的失败计数，不代表当前限制的成因">{{ c.errorCount ? `${c.errorCount} 次` : '—' }}</span>
-          <span class="num" :title="pauseTitle([c.restriction], now)">{{ pauseTiming(c.restriction, now) }}</span>
-        </template>
-        <template v-else>
-          <span><Badge :tone="c.state === 'permanent' ? 'red' : 'orange'" dot>{{ c.state === 'permanent' ? '永久冷却' : '冷却中' }}</Badge></span>
-          <span class="num">{{ c.errorCount }} 次</span>
-          <span class="num" :title="dateTime(c.until)">{{ c.state === 'permanent' ? '需手动解除' : c.until ? relative(c.until, now) : '—' }}</span>
-        </template>
-        <span v-if="c.message" class="jerr muted">{{ c.message }}</span>
-      </div>
-    </div>
+    </template>
   </Card>
 </template>
 
@@ -160,8 +207,8 @@ function jobName(id: string): string {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 16px 0 8px;
-  padding: 7px 10px;
+  margin: 12px 0 6px;
+  padding: 6px 10px;
   border-radius: 10px;
   font-size: 12px;
   font-weight: 600;
@@ -172,7 +219,7 @@ function jobName(id: string): string {
   margin-top: 4px;
 }
 .sub + * {
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 .sub svg {
   width: 13px;
@@ -187,24 +234,23 @@ function jobName(id: string): string {
   background: color-mix(in srgb, var(--orange) 14%, transparent);
 }
 .tbl {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  gap: 3px;
 }
 .tr {
   display: grid;
   align-items: center;
   column-gap: 12px;
-  min-height: 48px;
-  padding: 8px 0;
+  min-height: 40px;
+  padding: 5px 8px;
   font-size: 12.5px;
-  border-bottom: 0.5px solid var(--hairline);
+  border: 0.5px solid var(--hairline);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--fill-2) 46%, transparent);
 }
 .tr > span { min-width: 0; }
 .tr:not(.th):hover {
-  background: color-mix(in srgb, var(--fill-3) 30%, transparent);
-}
-.tr:last-child {
-  border-bottom: 0;
+  background: color-mix(in srgb, var(--surface-hover) 68%, var(--fill-2));
 }
 .jobs .tr {
   grid-template-columns: minmax(0, 2.2fr) 90px 100px 100px 90px;
@@ -212,10 +258,34 @@ function jobName(id: string): string {
 .cds .tr {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.6fr) 90px 80px 110px;
 }
+.cooldown-groups {
+  display: grid;
+  gap: 12px;
+}
+.cd-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--text-2);
+}
+.cd-group-title span {
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--text-3);
+  background: var(--fill-3);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
 .th {
-  min-height: 28px;
+  min-height: 24px;
+  padding-block: 2px;
   font-size: 11px;
   color: var(--text-3);
+  border: 0;
+  background: transparent;
 }
 .name {
   display: flex;
@@ -227,6 +297,7 @@ function jobName(id: string): string {
 }
 .name small {
   font-size: 11px;
+  line-height: 1.2;
   color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -268,7 +339,7 @@ function jobName(id: string): string {
 .sk {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 @container (max-width: 720px) {
   .th {
@@ -299,6 +370,7 @@ function jobName(id: string): string {
 }
 @media (prefers-reduced-transparency: reduce) {
   .sub { background: var(--surface-solid); }
+  .tr:not(.th) { background: var(--surface-solid); }
   .tr :deep(.badge) { box-shadow: none; }
 }
 </style>

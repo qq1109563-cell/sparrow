@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ChartBar, ChevronLeft, ChevronRight, KeyRound, Plug, Puzzle, RefreshCw, ScrollText, TriangleAlert } from '@lucide/vue'
 import { api, ApiError, type Schemas } from '@/api/client'
 import { inspector, openInspector, toast } from '@/stores/ui'
@@ -10,6 +10,7 @@ import Page from '@/components/ui/Page.vue'
 import Btn from '@/components/ui/Btn.vue'
 import Card from '@/components/ui/Card.vue'
 import CopyText from '@/components/ui/CopyText.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Field from '@/components/ui/Field.vue'
 import Meter from '@/components/ui/Meter.vue'
@@ -63,6 +64,7 @@ const configJson = computed(() =>
   JSON.stringify({ mcpServers: { sparrow: { type: 'http', url: endpoint.value, headers: { Authorization: 'Bearer <Sparrow API Key>' } } } }, null, 2),
 )
 const bridgeCmd = computed(() => `npx -y mcp-remote ${endpoint.value} --header "Authorization: Bearer <Key>"`)
+const serviceSummary = computed(() => `${data.value?.runtime.path || '/mcp'} · ${data.value?.runtime.mediaPath || '媒体资源'}`)
 
 async function write(fn: (rev?: string) => Promise<{ data: Settings }>, ok: string): Promise<boolean> {
   try {
@@ -95,6 +97,8 @@ async function toggleTool(name: string, v: boolean): Promise<void> {
 type KeySummary = Pick<Schemas['ApiKeyData'], 'keyId' | 'name' | 'enabled' | 'allowMcp'>
 const keys = ref<KeySummary[] | null>(null)
 const keysErr = ref('')
+const keysOpen = ref(false)
+let keysRequested = false
 let keysSeq = 0
 async function loadKeys(): Promise<void> {
   const current = ++keysSeq
@@ -113,13 +117,17 @@ async function loadKeys(): Promise<void> {
     if (current === keysSeq) keysErr.value = errorTitle(err)
   }
 }
-watch(() => keyBus.version, loadKeys)
+watch(() => keyBus.version, () => {
+  if (keysOpen.value) loadKeys()
+})
 const mcpKeys = computed(() => keys.value?.filter((k) => k.allowMcp) ?? [])
 
 // ---- stats & logs ----
 const period = ref<'today' | 'month'>('today')
 const stats = ref<Stats | null>(null)
 const statsErr = ref('')
+const activityOpen = ref(false)
+let activityRequested = false
 async function loadStats(): Promise<void> {
   try {
     stats.value = (await api.get<Stats>('/mcp/stats', { period: period.value })).data
@@ -169,22 +177,46 @@ async function loadLogs(): Promise<void> {
 }
 watch(period, () => {
   page.value = 1
-  loadStats()
-  loadLogs()
+  if (activityOpen.value) {
+    loadStats()
+    loadLogs()
+  }
 })
 watch([tool, key], () => {
   page.value = 1
-  loadLogs()
+  if (activityOpen.value) loadLogs()
 })
 function go(dlt: number): void {
+  if (!activityOpen.value) return
   page.value = Math.max(1, page.value + dlt)
+  loadLogs()
+}
+function refreshLogs(): void {
+  if (!activityOpen.value) return
   loadLogs()
 }
 function refresh(): void {
   res.load()
-  loadKeys()
-  loadStats()
-  loadLogs()
+  if (keysOpen.value) loadKeys()
+  if (activityOpen.value) {
+    loadStats()
+    loadLogs()
+  }
+}
+function onKeysOpen(open: boolean): void {
+  keysOpen.value = open
+  if (open && !keysRequested) {
+    keysRequested = true
+    loadKeys()
+  }
+}
+function onActivityOpen(open: boolean): void {
+  activityOpen.value = open
+  if (open && !activityRequested) {
+    activityRequested = true
+    loadStats()
+    loadLogs()
+  }
 }
 
 function openLog(l: Log): void {
@@ -195,11 +227,6 @@ const selected = computed(() => (inspector.open && inspector.key.startsWith('mcp
 const toolOptions = computed(() => [{ value: '', label: '全部工具' }, ...tools.value.map((t) => ({ value: t.name, label: t.label }))])
 const keyOptions = computed(() => [{ value: '', label: '全部 Key' }, ...(keys.value ?? []).map((k) => ({ value: k.name, label: k.name }))])
 
-onMounted(() => {
-  loadKeys()
-  loadStats()
-  loadLogs()
-})
 </script>
 
 <template>
@@ -224,23 +251,31 @@ onMounted(() => {
             <span class="faint">· 已启用 {{ enabledTools }}/{{ tools.length }} 个工具</span>
           </div>
           <p v-if="data.runtime.reason" class="warn"><TriangleAlert /> {{ data.runtime.reason }}</p>
-          <dl class="kv">
-            <div class="full"><dt>服务地址</dt><dd><CopyText :text="endpoint" /></dd></div>
-            <div><dt>服务路径</dt><dd class="mono">{{ data.runtime.path }}</dd></div>
-            <div><dt>媒体资源路径</dt><dd class="mono">{{ data.runtime.mediaPath }}</dd></div>
-          </dl>
-          <div class="keys">
-            <p class="kt">已授权 MCP 的 API Key <span v-if="keys" class="faint">{{ mcpKeys.length }} 个</span></p>
-            <p v-if="keysErr" class="small c-red" role="alert">加载 API Key 失败：{{ keysErr }}</p>
-            <Skeleton v-else-if="!keys" h="26px" w="60%" r="999px" />
-            <div v-else-if="mcpKeys.length" class="chips">
-              <button v-for="k in mcpKeys" :key="k.keyId" type="button" class="chip" :class="{ off: !k.enabled }" @click="openApiKey(k.keyId)">
-                <KeyRound />{{ k.name }}<span v-if="!k.enabled" class="faint">（已停用）</span>
-              </button>
+          <div class="endpoint">
+            <div>
+              <p class="endpoint-label">服务地址</p>
+              <CopyText :text="endpoint" />
             </div>
-            <p v-else class="faint small">还没有 Key 开启 MCP。请到「下游 API Key」里为某个 Key 开启。</p>
-            <Btn size="sm" variant="ghost" @click="goPage('/keys')">管理 API Key</Btn>
+            <span class="endpoint-hint">HTTP / Streamable HTTP</span>
           </div>
+          <Disclosure title="服务详情" :summary="serviceSummary" :count="keys ? mcpKeys.length : undefined" :open="keysOpen" @update:open="onKeysOpen">
+            <dl class="kv">
+              <div><dt>服务路径</dt><dd class="mono">{{ data.runtime.path }}</dd></div>
+              <div><dt>媒体资源路径</dt><dd class="mono">{{ data.runtime.mediaPath }}</dd></div>
+            </dl>
+            <div class="keys">
+              <p class="kt">已授权 MCP 的 API Key <span v-if="keys" class="faint">{{ mcpKeys.length }} 个</span></p>
+              <p v-if="keysErr" class="small c-red" role="alert">加载 API Key 失败：{{ keysErr }}</p>
+              <Skeleton v-else-if="!keys" h="26px" w="60%" r="999px" />
+              <div v-else-if="mcpKeys.length" class="chips">
+                <button v-for="k in mcpKeys" :key="k.keyId" type="button" class="chip" :class="{ off: !k.enabled }" @click="openApiKey(k.keyId)">
+                  <KeyRound />{{ k.name }}<span v-if="!k.enabled" class="faint">（已停用）</span>
+                </button>
+              </div>
+              <p v-else class="faint small">还没有 Key 开启 MCP。请到「下游 API Key」里为某个 Key 开启。</p>
+              <Btn size="sm" variant="ghost" @click="goPage('/keys')">管理 API Key</Btn>
+            </div>
+          </Disclosure>
         </template>
       </Card>
 
@@ -285,27 +320,30 @@ onMounted(() => {
       <p v-else-if="data && !data.runtime.mounted" class="note">MCP 装配失败，工具暂不可用。</p>
     </Card>
 
-    <SettingsSection
-      title="高级设置"
-      description="媒体链接有效期和请求体大小上限。"
-      :loading="res.loading.value && !d"
-      :dirty="adv.dirty.value"
-      :saving="adv.saving.value"
-      @save="adv.save()"
-      @reset="adv.reset()"
-    >
-      <template v-if="d">
-        <Field inline label="媒体链接有效期" hint="工具返回的图片 / 视频链接多久后失效（1 分钟 – 7 天）">
-          <NumberInput v-model="ttlMin" :min="1" :max="10080" unit="分钟" />
-        </Field>
-        <Field inline label="请求体上限" hint="限制整个 JSON 请求体（1 – 256 MB），含内联图片。">
-          <NumberInput v-model="bodyMb" :min="1" :max="256" unit="MB" />
-        </Field>
-      </template>
-    </SettingsSection>
+    <Disclosure title="高级设置" summary="媒体链接有效期 · 请求体大小上限" :default-open="false">
+      <SettingsSection
+        title="媒体与请求限制"
+        description="调整工具返回的媒体链接有效期和整个 JSON 请求体上限。"
+        :loading="res.loading.value && !d"
+        :dirty="adv.dirty.value"
+        :saving="adv.saving.value"
+        @save="adv.save()"
+        @reset="adv.reset()"
+      >
+        <template v-if="d">
+          <Field inline label="媒体链接有效期" hint="工具返回的图片 / 视频链接多久后失效（1 分钟 – 7 天）">
+            <NumberInput v-model="ttlMin" :min="1" :max="10080" unit="分钟" />
+          </Field>
+          <Field inline label="请求体上限" hint="限制整个 JSON 请求体（1 – 256 MB），含内联图片。">
+            <NumberInput v-model="bodyMb" :min="1" :max="256" unit="MB" />
+          </Field>
+        </template>
+      </SettingsSection>
+    </Disclosure>
 
-    <div class="bottom">
-      <Card title="调用统计" :subtitle="period === 'today' ? '今天' : '本月'" flush>
+    <Disclosure class="activity-disclosure" title="调用记录与统计" :summary="period === 'today' ? '今天' : '本月'" :count="statTotals.calls" :open="activityOpen" @update:open="onActivityOpen">
+      <div class="bottom">
+        <Card title="调用统计" :subtitle="period === 'today' ? '今天' : '本月'" flush>
         <template #icon><ChartBar /></template>
         <template #actions>
           <Segmented
@@ -351,14 +389,14 @@ onMounted(() => {
             </span>
           </button>
         </div>
-      </Card>
+        </Card>
 
-      <Card title="调用记录" subtitle="包括被拒绝、没有发出上游请求的调用；点击查看详情" flush>
+        <Card title="调用记录" subtitle="包括被拒绝、没有发出上游请求的调用；点击查看详情" flush>
         <template #icon><ScrollText /></template>
         <template #actions>
           <Select v-model="tool" width="120px" :options="toolOptions" />
           <Select v-model="key" width="130px" :options="keyOptions" />
-          <Btn size="sm" variant="ghost" icon title="刷新" :loading="logsLoading" @click="loadLogs"><RefreshCw /></Btn>
+          <Btn size="sm" variant="ghost" icon title="刷新" :loading="logsLoading" @click="refreshLogs"><RefreshCw /></Btn>
         </template>
         <p v-if="logsErr" class="state">{{ logsErr }}</p>
         <div v-else class="logs">
@@ -392,8 +430,9 @@ onMounted(() => {
           <Btn icon size="sm" :disabled="page <= 1 || logsLoading" @click="go(-1)"><ChevronLeft /></Btn>
           <Btn icon size="sm" :disabled="!logs?.hasNext || logsLoading" @click="go(1)"><ChevronRight /></Btn>
         </div>
-      </Card>
-    </div>
+        </Card>
+      </div>
+    </Disclosure>
   </Page>
 </template>
 
@@ -444,6 +483,37 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   font-size: 12.5px;
+}
+.endpoint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 11px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-line) 72%, var(--border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-raised) 82%, var(--accent-soft) 18%);
+}
+.endpoint-label {
+  margin-bottom: 3px;
+  color: var(--text-3);
+  font-size: 10.5px;
+  letter-spacing: .02em;
+}
+.endpoint-hint {
+  flex: 0 0 auto;
+  color: var(--text-3);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.status-card :deep(.disclosure) {
+  margin-top: 10px;
+  border-color: color-mix(in srgb, var(--border) 72%, var(--accent));
+  background: color-mix(in srgb, var(--surface-raised) 76%, var(--accent-soft) 24%);
+}
+.status-card :deep(.disclosure .content) {
+  padding: 10px 12px 12px;
 }
 .st {
   font-family: var(--font-display);
@@ -756,6 +826,12 @@ dd {
   gap: 8px;
   padding: 8px 14px 10px;
   font-size: 12px;
+}
+.activity-disclosure {
+  margin-top: 2px;
+}
+.activity-disclosure :deep(.content) {
+  padding: 12px;
 }
 @container (max-width: 640px) {
   .lrow {

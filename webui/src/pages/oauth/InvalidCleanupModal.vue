@@ -7,6 +7,7 @@ import { toast } from '@/stores/ui'
 import { clock } from '@/utils/format'
 import Btn from '@/components/ui/Btn.vue'
 import CheckList from '@/components/ui/CheckList.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Modal from '@/components/ui/Modal.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -102,8 +103,10 @@ async function execute(): Promise<void> {
       <template #icon><CircleCheck /></template>
     </Empty>
     <template v-else-if="!plan">
-      <p class="lead">勾选要删除的账号，然后生成删除计划。还想继续使用的账号，可以在详情里重新登录。</p>
-      <CheckList v-model="selected" :options="options" :searchable="items.length > 8" max-height="340px" />
+      <p class="lead">默认选择全部失效账号，确认后生成删除计划。</p>
+      <Disclosure title="选择要清理的账号" summary="可按需取消选择，保留的账号可在详情里重新登录" :count="selected.length">
+        <CheckList v-model="selected" :options="options" :searchable="items.length > 8" max-height="340px" />
+      </Disclosure>
     </template>
     <template v-else>
       <p class="lead">

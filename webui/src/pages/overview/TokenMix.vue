@@ -2,11 +2,14 @@
 import { computed } from 'vue'
 import Card from '@/components/ui/Card.vue'
 import { compact, pct } from '@/utils/format'
+import { ui } from '@/stores/ui'
 import { hasUsageData, type Metrics } from './metrics'
 
 const props = defineProps<{ m: Metrics | null; ready: boolean }>()
 
 const parts = computed(() => {
+  void ui.dark
+  void ui.palette
   const m = props.m
   const rows = [
     { key: 'read', label: '缓存读', value: m?.cacheReadTokens ?? 0, color: 'var(--orange)' },
@@ -20,10 +23,10 @@ const parts = computed(() => {
 </script>
 
 <template>
-  <Card title="Token 构成（今日）">
+  <Card title="Token 构成 · 今日">
     <div v-if="ready && hasUsageData(m)" class="wrap">
       <div class="total">
-        <span>总 Token</span>
+        <span>总量</span>
         <b class="num">{{ ready ? compact(parts.total) : '—' }}</b>
       </div>
       <div
@@ -43,7 +46,7 @@ const parts = computed(() => {
     </div>
     <div v-else class="empty-state" role="status">
       <span class="empty-mark" aria-hidden="true">◌</span>
-      <span>{{ ready ? '暂无 Token 数据' : '正在加载 Token 数据…' }}</span>
+      <span>{{ ready ? '暂无 Token 数据' : '加载中…' }}</span>
     </div>
   </Card>
 </template>

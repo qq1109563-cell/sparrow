@@ -23,6 +23,7 @@ import Select from '@/components/ui/Select.vue'
 import StatTile from '@/components/ui/StatTile.vue'
 import Btn from '@/components/ui/Btn.vue'
 import Empty from '@/components/ui/Empty.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 
 type Mode = 'live' | 'history'
 type StatusFilter = '' | 'success' | 'error' | 'pending' | 'cancelled'
@@ -326,6 +327,23 @@ function submitPage(): void {
 }
 
 const hasHistFilter = computed(() => Boolean(hist.status || hist.apiKey || hist.model || hist.channel || hist.query))
+const advancedHistFilterCount = computed(() => [hist.apiKey, hist.model, hist.channel, hist.period === 'custom' ? 'custom' : ''].filter(Boolean).length)
+const advancedHistOpen = ref(advancedHistFilterCount.value > 0)
+watch(
+  advancedHistFilterCount,
+  (count, previous) => {
+    if (count > 0 && (previous === undefined || previous === 0)) advancedHistOpen.value = true
+  },
+  { immediate: true },
+)
+const advancedHistFilterSummary = computed(() => {
+  const active: string[] = []
+  if (hist.model) active.push('模型')
+  if (hist.channel) active.push('渠道')
+  if (hist.apiKey) active.push('API Key')
+  if (hist.period === 'custom') active.push('时间范围')
+  return active.length ? active.join(' · ') : '模型、渠道、API Key 和时间范围'
+})
 function clearHist(): void {
   Object.assign(hist, { status: '', apiKey: '', model: '', channel: '', query: '' })
   if (hist.period === 'custom') applyPeriod('today')
@@ -474,20 +492,29 @@ const scopeNote = computed(() => {
           </Btn>
         </template>
         <template v-else>
+          <Select v-model="hist.status" :options="statusSelect" />
           <span class="spacer" />
           <Btn v-if="hasHistFilter || hist.period === 'custom'" variant="ghost" @click="clearHist"><X /> 清空筛选</Btn>
           <Btn variant="secondary" :loading="hist.loading" @click="loadHistory"><RefreshCw /> 刷新</Btn>
         </template>
       </div>
-      <div v-if="mode === 'history'" class="bar-row selects">
-        <Select v-model="hist.status" :options="statusSelect" />
-        <Select v-model="hist.model" :options="modelOptions" searchable />
-        <Select v-model="hist.channel" :options="channelOptions" searchable />
-        <Select v-model="hist.apiKey" :options="keyOptions" searchable />
-        <span v-if="hist.period === 'custom'" class="range">
-          {{ hist.startedAt ? dateTime(hist.startedAt) : '最早' }} ~ {{ hist.endedAt ? dateTime(hist.endedAt) : '现在' }}
-        </span>
-      </div>
+      <Disclosure
+        v-if="mode === 'history'"
+        class="advanced-filters"
+        title="更多筛选"
+        :summary="advancedHistFilterSummary"
+        :count="advancedHistFilterCount || undefined"
+        v-model:open="advancedHistOpen"
+      >
+        <div class="selects">
+          <Select v-model="hist.model" :options="modelOptions" searchable />
+          <Select v-model="hist.channel" :options="channelOptions" searchable />
+          <Select v-model="hist.apiKey" :options="keyOptions" searchable />
+          <span v-if="hist.period === 'custom'" class="range">
+            {{ hist.startedAt ? dateTime(hist.startedAt) : '最早' }} ~ {{ hist.endedAt ? dateTime(hist.endedAt) : '现在' }}
+          </span>
+        </div>
+      </Disclosure>
     </section>
 
     <section class="kpis">
@@ -605,6 +632,11 @@ const scopeNote = computed(() => {
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   padding-top: 10px;
   border-top: 1px solid var(--hairline);
+}
+.bar .advanced-filters :deep(.selects) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  padding-top: 0;
+  border-top: 0;
 }
 .spacer {
   flex: 1;
@@ -848,6 +880,9 @@ const scopeNote = computed(() => {
   }
   .selects {
     grid-template-columns: 1fr 1fr;
+  }
+  .bar .advanced-filters :deep(.selects) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .table {
     --cols: minmax(0, 1fr) minmax(0, 1fr);

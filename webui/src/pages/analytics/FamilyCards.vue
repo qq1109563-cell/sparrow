@@ -27,7 +27,7 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <Card title="按家族汇总" subtitle="按上游协议家族分别统计">
+  <Card title="家族汇总" subtitle="按协议家族查看">
     <template #icon><Shapes /></template>
     <div v-if="loading && !families" class="grid"><Skeleton v-for="i in 2" :key="i" h="150px" r="10px" /></div>
     <Empty v-else-if="!rows.length" title="这段时间没有请求" />
@@ -72,7 +72,7 @@ const rows = computed(() => {
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 14px;
+  gap: 10px;
   align-items: stretch;
   transition: opacity 0.2s;
 }
@@ -82,9 +82,9 @@ const rows = computed(() => {
 .fam {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   height: 100%;
-  padding: 16px;
+  padding: 12px;
   border: 1px solid color-mix(in srgb, var(--glass-border) 58%, var(--hairline));
   border-radius: 20px;
   background: color-mix(in srgb, var(--fill-3) 78%, var(--glass-bg));
@@ -94,12 +94,12 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
+  gap: 8px;
 }
 .head-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 .t {
@@ -156,7 +156,7 @@ header {
   margin: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 12px;
+  gap: 6px 10px;
 }
 dt {
   font-size: 11px;
@@ -187,7 +187,7 @@ dd {
 .fam {
   border-color: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--glass-border));
   background: color-mix(in srgb, var(--rome-glass) 70%, var(--fill-3));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
   transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), border-color 0.2s;
 }
 .fam:hover {

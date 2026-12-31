@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { Schemas } from '@/api/client'
 import { useResource } from '@/composables/useResource'
 import { errorTitle } from '@/utils/errors'
@@ -7,6 +8,7 @@ import Field from '@/components/ui/Field.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import Switch from '@/components/ui/Switch.vue'
 import NumberList from '@/components/ui/NumberList.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 
 type Retry = Schemas['RetrySettingsData']
 type ErrKey = keyof Retry['transient']['errors']
@@ -26,6 +28,20 @@ const RECOVERY: { key: RecKey; label: string; hint: string }[] = [
   { key: 'invalidEncryptedContent', label: '修复失效的加密上下文', hint: '请求中的加密推理内容已失效时，移除后整体再试 1 次。' },
   { key: 'claudeContext1mFallback', label: 'Claude 1M 上下文回退', hint: '账号没有 1M 上下文权限时，当前渠道改用普通上下文再试 1 次。' },
 ]
+
+const advancedSummary = computed(() => {
+  const value = draft.value
+  if (!value) return ''
+  const enabledErrors = ERRORS.filter((item) => value.transient.errors[item.key]).length
+  const enabledRecovery = RECOVERY.filter((item) => value.recovery[item.key]).length
+  return `${enabledErrors}/${ERRORS.length} 类错误 · ${enabledRecovery}/${RECOVERY.length} 项修复 · ${value.transient.backoffSeconds.length} 段退避`
+})
+
+function setBaseBackoff(value: number | null): void {
+  if (draft.value && value !== null) {
+    draft.value.transient.backoffSeconds = [value, ...draft.value.transient.backoffSeconds.slice(1)]
+  }
+}
 </script>
 
 <template>
@@ -40,10 +56,10 @@ const RECOVERY: { key: RecKey; label: string; hint: string }[] = [
     @reset="res.reset()"
   >
     <template v-if="draft">
-      <Field label="瞬时错误加试" hint="遇到上游临时错误时，先在同一渠道再试几次，再换下一个渠道。关闭后直接换渠道。" inline>
-        <Switch v-model="draft.transient.enabled" label="瞬时错误加试" />
+      <Field label="总重试开关" hint="遇到上游临时错误时，先在同一渠道再试几次，再换下一个渠道。关闭后直接换渠道。" inline>
+        <Switch v-model="draft.transient.enabled" label="总重试开关" />
       </Field>
-      <Field label="额外加试次数" hint="整个请求共享的加试机会（1–5 次），不会按渠道数量倍增；排队等待不计入。" inline>
+      <Field label="最大重试次数" hint="整个请求共享的加试机会（1–5 次），不会按渠道数量倍增；排队等待不计入。" inline>
         <NumberInput
           :model-value="draft.transient.maxExtraAttempts"
           :min="1"
@@ -53,7 +69,18 @@ const RECOVERY: { key: RecKey; label: string; hint: string }[] = [
           @update:model-value="$event !== null && (draft!.transient.maxExtraAttempts = $event)"
         />
       </Field>
-      <Field label="加试前等待" hint="第 N 次加试前等待的秒数（1–5 项，每项 0–60 秒），实际另加 0–0.25 秒随机抖动；项数不足时沿用最后一项。">
+      <Field label="基础延迟" hint="第一次加试前等待的秒数。完整退避阶梯可在高级重试细则中编辑。" inline>
+        <NumberInput
+          :model-value="draft.transient.backoffSeconds[0] ?? 0"
+          :min="0"
+          :max="60"
+          unit="秒"
+          @update:model-value="setBaseBackoff"
+        />
+      </Field>
+
+      <Disclosure title="高级重试细则" :summary="advancedSummary" :count="ERRORS.length + RECOVERY.length + 1" :default-open="false">
+        <Field label="退避延迟阶梯（秒）" hint="第 N 次加试前等待的秒数（1–5 项，每项 0–60 秒），实际另加 0–0.25 秒随机抖动；项数不足时沿用最后一项。">
         <NumberList
           v-model="draft.transient.backoffSeconds"
           :min="0"
@@ -75,6 +102,7 @@ const RECOVERY: { key: RecKey; label: string; hint: string }[] = [
       <Field v-for="r in RECOVERY" :key="r.key" :label="r.label" :hint="r.hint" inline>
         <Switch v-model="draft.recovery[r.key]" :label="r.label" />
       </Field>
+      </Disclosure>
     </template>
   </SettingsSection>
 </template>

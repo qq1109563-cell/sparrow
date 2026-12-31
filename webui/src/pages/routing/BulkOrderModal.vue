@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { api, ApiError, enc, type Schemas } from '@/api/client'
 import { toast } from '@/stores/ui'
+import { confirmAction } from '@/stores/dialogs'
 import { errorDetail, errorTitle } from '@/utils/errors'
 import Modal from '@/components/ui/Modal.vue'
 import Btn from '@/components/ui/Btn.vue'
@@ -27,6 +28,7 @@ const step = ref<1 | 2>(1)
 const selected = ref<string[]>([])
 const union = ref<string[]>([])
 const draft = ref<string[]>([])
+const editor = ref<InstanceType<typeof OrderEditor> | null>(null)
 const loading = ref(false)
 const saving = ref(false)
 const rev = ref('')
@@ -82,10 +84,22 @@ async function save(): Promise<void> {
 }
 
 const options = computed(() => props.models.map((m) => ({ value: m.value, label: m.value, hint: m.hint })))
+
+const dirty = computed(() => step.value === 2 && Boolean(editor.value?.dirty))
+async function confirmDiscard(): Promise<boolean> {
+  if (!dirty.value) return true
+  return confirmAction({ title: '放弃未保存的顺序？', detail: '第 2 步的渠道顺序调整还没有保存。', confirmText: '放弃', danger: true })
+}
+async function closeModal(): Promise<void> {
+  if (await confirmDiscard()) emit('close')
+}
+async function previousStep(): Promise<void> {
+  if (await confirmDiscard()) step.value = 1
+}
 </script>
 
 <template>
-  <Modal :open="open" :title="step === 1 ? '批量设置模型专属顺序 · 选择模型' : `批量设置 · 已选 ${selected.length} 个模型`" width="lg" @close="emit('close')">
+  <Modal :open="open" :title="step === 1 ? '批量设置模型专属顺序 · 选择模型' : `批量设置 · 已选 ${selected.length} 个模型`" width="lg" @close="closeModal">
     <div v-if="step === 1" class="body">
       <div class="steps"><span class="step active"><b>01</b> 选择模型</span><span class="step-line" /><span class="step"><b>02</b> 调整顺序</span></div>
       <p class="explain">选好模型后，会把这些模型可用的渠道合在一起排序，一次保存到所有所选模型。保存时每个模型只保留它真正支持的渠道。</p>
@@ -96,15 +110,15 @@ const options = computed(() => props.models.map((m) => ({ value: m.value, label:
       <div class="steps"><span class="step done"><b>01</b> 已选模型</span><span class="step-line active" /><span class="step active"><b>02</b> 调整顺序</span></div>
       <p class="explain">拖动或用箭头调整顺序。越靠前越优先使用。</p>
       <div v-if="loading" class="sk"><Skeleton v-for="i in 5" :key="i" h="36px" r="8px" /></div>
-      <OrderEditor v-else :order="union" hide-footer empty-text="所选模型没有可用的渠道。" @change="(o: string[]) => (draft = o)" />
+      <OrderEditor ref="editor" v-else :order="union" hide-footer empty-text="所选模型没有可用的渠道。" @change="(o: string[]) => (draft = o)" />
     </div>
     <template #footer>
       <template v-if="step === 1">
-        <Btn variant="ghost" @click="emit('close')">取消</Btn>
+        <Btn variant="ghost" @click="closeModal">取消</Btn>
         <Btn variant="primary" :disabled="!selected.length" @click="next">下一步（{{ selected.length }}）</Btn>
       </template>
       <template v-else>
-        <Btn variant="ghost" :disabled="saving" @click="step = 1">上一步</Btn>
+        <Btn variant="ghost" :disabled="saving" @click="previousStep">上一步</Btn>
         <Btn variant="primary" :loading="saving" :disabled="loading || !draft.length" @click="save">保存到 {{ selected.length }} 个模型</Btn>
       </template>
     </template>

@@ -17,6 +17,7 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import Switch from '@/components/ui/Switch.vue'
 import TextInput from '@/components/ui/TextInput.vue'
 import DetailSection from '@/components/DetailSection.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import {
   ACCOUNT_TYPES,
   errorLabel,
@@ -347,7 +348,7 @@ function showLogs(): void {
         </div>
       </DetailSection>
 
-      <DetailSection v-if="KEY_TYPES.has(b.type)" title="API Key" :note="`已设置 ${b.keyCount} 个`">
+      <Disclosure v-if="KEY_TYPES.has(b.type)" title="凭据与 API Key" :summary="`已设置 ${b.keyCount} 个，内容不会回显`" :count="b.keyCount">
         <p class="hint">Key 只写不读，不会回显；修改不影响其它来源。{{ b.type === 'zhipu' ? '先尝试独立 Key，再尝试所选账号的模型 Key。' : '' }}</p>
         <div v-if="b.keyCount" class="keys">
           <span v-for="i in b.keyCount" :key="i" class="key">
@@ -359,7 +360,7 @@ function showLogs(): void {
           <Btn size="sm" :loading="busy === 'keys'" @click="addKeys"><Plus /> 追加 Key</Btn>
           <Btn size="sm" :disabled="busy === 'keys'" @click="replaceKeys"><Replace /> 替换全部</Btn>
         </div>
-      </DetailSection>
+      </Disclosure>
 
       <DetailSection
         v-if="ACCOUNT_TYPES.has(b.type)"
@@ -416,14 +417,16 @@ function showLogs(): void {
           <p class="hint">会真实调用该来源，可能消耗额度。</p>
           <div v-if="testResult" class="result" :class="testResult.ok ? 'ok' : 'bad'">
             <p class="rt"><component :is="testResult.ok ? Check : TriangleAlert" /> {{ testResult.text }}</p>
-            <dl v-if="testResult.log" class="rl">
+            <Disclosure v-if="testResult.log" title="调用明细" summary="耗时、凭据、模型与时间">
+              <dl class="rl">
               <div><dt>操作</dt><dd>{{ OPERATION_LABEL[testResult.log.operation] || testResult.log.operation }}</dd></div>
               <div><dt>耗时</dt><dd class="mono">{{ testResult.log.elapsedMs ?? '—' }} ms</dd></div>
               <div><dt>结果</dt><dd class="mono">{{ testResult.log.resultCount }} 条 · {{ integer(testResult.log.contentChars) }} 字符</dd></div>
               <div><dt>凭据</dt><dd class="mono truncate">{{ testResult.log.credentialLabel || '—' }}</dd></div>
               <div v-if="testResult.log.model"><dt>模型</dt><dd><button type="button" class="lk mono" @click="openModel(testResult.log.model)">{{ testResult.log.model }}</button></dd></div>
               <div><dt>时间</dt><dd>{{ dateTime(testResult.log.startedAt) }}</dd></div>
-            </dl>
+              </dl>
+            </Disclosure>
             <template v-if="testResult.ok && testResult.hits">
               <ol v-if="testResult.hits.length" class="hits">
                 <li v-for="(h, i) in testResult.hits" :key="i">

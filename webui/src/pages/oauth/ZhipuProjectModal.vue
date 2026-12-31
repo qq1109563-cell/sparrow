@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RefreshCw } from '@lucide/vue'
 import { api, enc, type Schemas } from '@/api/client'
 import { toast } from '@/stores/ui'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Modal from '@/components/ui/Modal.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { errorLine } from './oauthApi'
@@ -19,29 +20,14 @@ const flow = ref<LoginFlow | null>(null)
 const poll = ref<LoginPoll | null>(null)
 const busy = ref(false)
 const error = ref('')
+let seq = 0
 
 const choices = computed(() => {
   const list = pick<Record<string, unknown>[]>(poll.value?.accountPreview, 'choices')
   return Array.isArray(list) ? list : []
 })
 
-async function start(): Promise<void> {
-  busy.value = true
-  error.value = ''
-  poll.value = null
-  try {
-    flow.value = (await api.post<LoginFlow>(`/oauth/accounts/${enc(props.accountId)}/zhipu/project-flows`)).data
-    poll.value = (await api.post<LoginPoll>(`/oauth/login-flows/${enc(flow.value.flowId)}/poll`, { flowSecret: flow.value.flowSecret })).data
-  } catch (err) {
-    error.value = errorLine(err)
-  } finally {
-    busy.value = false
-  }
-}
-
-async function cancel(): Promise<void> {
-  const f = flow.value
-  flow.value = null
+async function cancelFlow(f: LoginFlow | null): Promise<void> {
   if (!f) return
   try {
     await api.post(`/oauth/login-flows/${enc(f.flowId)}/cancel`, { flowSecret: f.flowSecret })
@@ -50,10 +36,44 @@ async function cancel(): Promise<void> {
   }
 }
 
+async function start(): Promise<void> {
+  const mine = ++seq
+  const id = props.accountId
+  busy.value = true
+  error.value = ''
+  poll.value = null
+  try {
+    const created = (await api.post<LoginFlow>(`/oauth/accounts/${enc(id)}/zhipu/project-flows`)).data
+    if (mine !== seq || !props.open || id !== props.accountId) {
+      void cancelFlow(created)
+      return
+    }
+    flow.value = created
+    const polled = (await api.post<LoginPoll>(`/oauth/login-flows/${enc(created.flowId)}/poll`, { flowSecret: created.flowSecret })).data
+    if (mine !== seq || !props.open || id !== props.accountId) return
+    poll.value = polled
+  } catch (err) {
+    if (mine !== seq || !props.open) return
+    error.value = errorLine(err)
+  } finally {
+    if (mine === seq) busy.value = false
+  }
+}
+
+async function cancel(): Promise<void> {
+  seq++
+  const f = flow.value
+  flow.value = null
+  await cancelFlow(f)
+}
+
 watch(
   () => props.open,
   (o) => (o ? start() : cancel()),
 )
+onBeforeUnmount(() => {
+  void cancel()
+})
 
 async function select(c: Record<string, unknown>): Promise<void> {
   const f = flow.value
@@ -78,7 +98,9 @@ async function select(c: Record<string, unknown>): Promise<void> {
 
 <template>
   <Modal :open="open" title="切换团队 / 项目" subtitle="选择这个智谱账号要使用的组织和项目" width="md" @close="emit('close')">
-    <div class="sheet-hint"><span class="hint-index">1</span><div><strong>选择使用范围</strong><span>选择后会单独核验席位和订阅状态，账号凭据不会改变。</span></div></div>
+    <Disclosure title="选择使用范围" summary="不会改变账号凭据">
+      <div class="sheet-hint"><span class="hint-index">1</span><div><strong>选择使用范围</strong><span>选择后会单独核验席位和订阅状态，账号凭据不会改变。</span></div></div>
+    </Disclosure>
     <p v-if="error" class="err" role="alert" aria-live="assertive">{{ error }}</p>
     <div v-else-if="busy && !choices.length" class="sk"><Skeleton v-for="i in 3" :key="i" h="38px" /></div>
     <p v-else-if="!choices.length" class="faint">没有查到可选择的项目。账号保持不变，可以稍后重新查询。</p>

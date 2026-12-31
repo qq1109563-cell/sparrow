@@ -17,6 +17,8 @@ const el = ref<HTMLDivElement | null>(null)
 const chart = shallowRef<echarts.ECharts | null>(null)
 let observer: ResizeObserver | null = null
 let resizeFrame: number | null = null
+let renderFrame: number | null = null
+let pendingRenderReplace = false
 let motionQuery: MediaQueryList | null = null
 let disposed = false
 
@@ -86,12 +88,17 @@ function showLoading(empty = false): void {
     color: c.primary || c.pink,
     textColor: c.text2,
     text: empty ? '暂无数据' : undefined,
-    maskColor: empty ? 'transparent' : ui.dark ? 'rgba(30,21,48,.42)' : 'rgba(255,253,254,.42)',
+    maskColor: empty ? 'transparent' : getThemeColor('--overlay'),
     lineWidth: 2,
     fontSize: 12,
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif',
     spinnerRadius: empty ? 0 : 10,
   })
+}
+
+function getThemeColor(variable: string): string {
+  if (typeof window === 'undefined') return 'transparent'
+  return getComputedStyle(document.documentElement).getPropertyValue(variable).trim() || 'transparent'
 }
 
 function prefersReducedMotion(): boolean {
@@ -127,6 +134,24 @@ function render(replace = false): void {
   if (!empty) chart.value.hideLoading()
 }
 
+function scheduleRender(replace = false): void {
+  if (disposed) return
+  pendingRenderReplace = pendingRenderReplace || replace
+  if (renderFrame !== null) return
+  if (typeof window === 'undefined') {
+    const replaceNow = pendingRenderReplace
+    pendingRenderReplace = false
+    render(replaceNow)
+    return
+  }
+  renderFrame = window.requestAnimationFrame(() => {
+    renderFrame = null
+    const replaceNow = pendingRenderReplace
+    pendingRenderReplace = false
+    render(replaceNow)
+  })
+}
+
 function resizeChart(): void {
   resizeFrame = null
   const instance = chart.value
@@ -142,7 +167,7 @@ function scheduleResize(): void {
 }
 
 function handleMotionPreferenceChange(): void {
-  render(true)
+  scheduleRender(true)
 }
 
 function handleChartClick(params: unknown): void {
@@ -173,6 +198,11 @@ onBeforeUnmount(() => {
     window.cancelAnimationFrame(resizeFrame)
     resizeFrame = null
   }
+  if (renderFrame !== null && typeof window !== 'undefined') {
+    window.cancelAnimationFrame(renderFrame)
+    renderFrame = null
+  }
+  pendingRenderReplace = false
   motionQuery?.removeEventListener?.('change', handleMotionPreferenceChange)
   motionQuery = null
   chart.value?.off('click', handleChartClick)
@@ -180,10 +210,10 @@ onBeforeUnmount(() => {
   chart.value = null
 })
 
-watch(() => props.option, () => render(), { deep: false })
+watch(() => props.option, () => scheduleRender(), { deep: false })
 watch(
   [() => ui.dark, () => ui.palette],
-  () => render(true),
+  () => scheduleRender(true),
 )
 </script>
 

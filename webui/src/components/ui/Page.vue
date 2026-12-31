@@ -23,10 +23,10 @@ withDefaults(defineProps<{ title?: string; subtitle?: string; width?: 'narrow' |
   container-type: inline-size;
   margin: 0 auto;
   width: 100%;
-  padding: 32px clamp(20px, 3vw, 48px) 56px;
+  padding: 24px clamp(20px, 3vw, 48px) 48px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 18px;
 }
 .w-narrow { max-width: 900px; }
 .w-normal { max-width: 1200px; }
@@ -80,13 +80,13 @@ h2 {
 .body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   min-width: 0;
 }
 @media (max-width: 767px) {
   .page {
-    padding: 22px 14px 36px;
-    gap: 18px;
+    padding: 18px 14px 32px;
+    gap: 16px;
   }
   h2 {
     font-size: 24px;

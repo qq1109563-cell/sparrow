@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { Palette, SunMoon } from '@lucide/vue'
-import { setTheme, ui, type ThemePref } from '@/stores/ui'
+import { EyeOff, Palette, RotateCcw, SunMoon } from '@lucide/vue'
+import { DEFAULT_PALETTE, setPalette, setPrivacy, setTheme, ui, type ThemePref } from '@/stores/ui'
 import Card from '@/components/ui/Card.vue'
 import Segmented from '@/components/ui/Segmented.vue'
+import Switch from '@/components/ui/Switch.vue'
+import Btn from '@/components/ui/Btn.vue'
 import PalettePicker from '@/components/PalettePicker.vue'
 
 const THEME_OPTIONS: { value: ThemePref; label: string }[] = [
@@ -14,11 +16,19 @@ const THEME_OPTIONS: { value: ThemePref; label: string }[] = [
 function updateTheme(value: ThemePref): void {
   setTheme(value)
 }
+
+function resetAppearance(): void {
+  setTheme('auto')
+  setPalette(DEFAULT_PALETTE)
+}
 </script>
 
 <template>
   <Card title="界面外观" subtitle="只影响当前浏览器，选择后立即生效并保存在本地。">
     <template #icon><Palette /></template>
+    <template #actions>
+      <Btn size="sm" variant="ghost" @click="resetAppearance"><RotateCcw /> 恢复默认外观</Btn>
+    </template>
     <div class="appearance">
       <div class="appearance-row">
         <div class="appearance-copy">
@@ -34,6 +44,13 @@ function updateTheme(value: ThemePref): void {
         </div>
         <PalettePicker mode="inline" />
       </div>
+      <div class="appearance-row privacy-row">
+        <div class="appearance-copy">
+          <h4><EyeOff /> 隐私脱敏模式</h4>
+          <p>隐藏邮箱、手机号、API Key 和 IP 地址等敏感信息，仅影响当前浏览器。</p>
+        </div>
+        <Switch :model-value="ui.privacy" label="隐私脱敏模式" @update:model-value="setPrivacy" />
+      </div>
     </div>
   </Card>
 </template>
@@ -42,15 +59,15 @@ function updateTheme(value: ThemePref): void {
 .appearance {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
 }
 .appearance-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  min-height: 72px;
-  padding: 12px 0;
+  gap: 14px;
+  min-height: 62px;
+  padding: 9px 0;
   border-bottom: 0.5px solid var(--hairline);
 }
 .appearance-row:last-child {
@@ -78,13 +95,20 @@ function updateTheme(value: ThemePref): void {
   color: var(--accent);
 }
 .appearance-copy p {
-  margin: 4px 0 0;
+  margin: 3px 0 0;
   color: var(--text-3);
   font-size: 12px;
   line-height: 1.45;
 }
 .palette-row {
   align-items: flex-start;
+}
+.privacy-row {
+  min-height: 54px;
+  padding-bottom: 0;
+}
+.privacy-row :deep(.switch) {
+  margin-right: 2px;
 }
 .palette-row :deep(.palette-picker) {
   flex: 0 1 520px;

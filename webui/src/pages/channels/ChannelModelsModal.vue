@@ -57,7 +57,7 @@ async function save(): Promise<void> {
           <p class="group-title">模型路由</p>
           <p class="group-subtitle">选择上游模型，并按需设置下游别名。</p>
         </div>
-        <span class="count">{{ models.length }} 个</span>
+        <span class="count"><strong>{{ models.length }}</strong> 个已选</span>
       </div>
       <ModelPicker :key="pickerKey" v-model="models" :reset-key="pickerKey" :discover="discover" />
       <p v-if="!models.length" class="err">至少保留一个模型</p>
@@ -108,6 +108,10 @@ async function save(): Promise<void> {
   background: color-mix(in srgb, var(--accent-soft) 78%, var(--rome-glass));
   font-size: 11px;
   white-space: nowrap;
+}
+.count strong {
+  font-size: 13px;
+  font-weight: 700;
 }
 .group :deep(.cl) {
   border-color: color-mix(in srgb, var(--rome-glass-border) 82%, var(--hairline));

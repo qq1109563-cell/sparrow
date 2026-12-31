@@ -12,6 +12,7 @@ import Btn from '@/components/ui/Btn.vue'
 import Field from '@/components/ui/Field.vue'
 import TextArea from '@/components/ui/TextArea.vue'
 import OpProgress from '@/components/ui/OpProgress.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import { useOperation } from '@/composables/useOperation'
 import TestResult from './TestResult.vue'
 import type { NetworkSettings, TestPlan } from './types'
@@ -36,6 +37,12 @@ const plan = computed<TestPlan | null>(() => {
 })
 const saving = ref(false)
 const syncing = ref(false)
+const editorOpen = ref(false)
+
+function onTextInput(): void {
+  editing.value = true
+  test.reset()
+}
 
 async function runTest(): Promise<void> {
   if (!servers.value.length) {
@@ -46,6 +53,7 @@ async function runTest(): Promise<void> {
     toast('最多填写 10 个 DNS 服务器', 'warning')
     return
   }
+  editorOpen.value = true
   editing.value = true
   await test.run(() => api.post<Operation>('/network/dns/tests', { servers: servers.value }))
 }
@@ -70,6 +78,7 @@ async function commit(force: boolean): Promise<void> {
   saving.value = false
   if (res) {
     editing.value = false
+    editorOpen.value = false
     test.reset()
     emit('updated', res)
   }
@@ -78,6 +87,7 @@ async function commit(force: boolean): Promise<void> {
 function discard(): void {
   test.reset()
   editing.value = false
+  editorOpen.value = false
   text.value = props.net.dns.servers.join('\n')
 }
 
@@ -114,22 +124,29 @@ async function syncSystem(): Promise<void> {
       <span class="ttl">缓存 {{ humanSeconds(net.dns.cacheTtlSeconds) }}</span>
     </div>
 
-    <Field label="新的 DNS 服务器" hint="每行一个（也可用逗号分隔），最多 10 个。支持普通 IP、DNS over TLS（dot://1.1.1.1:853?hostname=cloudflare-dns.com）和 DNS over HTTPS（https://dns.google/dns-query）。填域名形式的服务器时，其自身用系统 DNS 解析。">
-      <TextArea v-model="text" :rows="3" mono placeholder="1.1.1.1&#10;8.8.8.8" @update:model-value="editing = true" />
-    </Field>
+    <Disclosure
+      title="修改 DNS 服务器"
+      summary="输入新的服务器，先测试后保存"
+      :open="editorOpen"
+      @update:open="editorOpen = $event"
+    >
+      <Field label="新的 DNS 服务器" hint="每行一个（也可用逗号分隔），最多 10 个。支持普通 IP、DNS over TLS（dot://1.1.1.1:853?hostname=cloudflare-dns.com）和 DNS over HTTPS（https://dns.google/dns-query）。填域名形式的服务器时，其自身用系统 DNS 解析。">
+        <TextArea v-model="text" :rows="3" mono placeholder="1.1.1.1&#10;8.8.8.8" @update:model-value="onTextInput" />
+      </Field>
 
-    <div class="acts">
-      <Btn variant="primary" :loading="test.running.value" @click="runTest"><FlaskConical /> 测试</Btn>
-      <template v-if="plan">
-        <Btn v-if="plan.passed" variant="primary" :loading="saving" @click="commit(false)"><Save /> 保存</Btn>
-        <Btn v-else variant="danger" :loading="saving" @click="commit(true)"><Save /> 仍然保存</Btn>
-        <Btn variant="ghost" :disabled="saving" @click="discard"><X /> 放弃</Btn>
-        <span class="exp">测试结果 5 分钟内有效</span>
-      </template>
-    </div>
+      <div class="acts">
+        <Btn variant="primary" :loading="test.running.value" @click="runTest"><FlaskConical /> 测试</Btn>
+        <template v-if="plan">
+          <Btn v-if="plan.passed" variant="primary" :loading="saving" @click="commit(false)"><Save /> 保存</Btn>
+          <Btn v-else variant="danger" :loading="saving" @click="commit(true)"><Save /> 仍然保存</Btn>
+          <Btn variant="ghost" :disabled="saving" @click="discard"><X /> 放弃</Btn>
+          <span class="exp">测试结果 5 分钟内有效</span>
+        </template>
+      </div>
 
-    <OpProgress v-if="test.op.value && !plan" :op="test.op.value" title="正在测试 DNS" class="gap" />
-    <TestResult v-if="plan" :plan="plan" class="gap" />
+      <OpProgress v-if="test.op.value && !plan" :op="test.op.value" title="正在测试 DNS" class="gap" />
+      <TestResult v-if="plan" :plan="plan" class="gap" />
+    </Disclosure>
   </Card>
 </template>
 
@@ -139,7 +156,7 @@ async function syncSystem(): Promise<void> {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 10px;
-  margin: 2px 0 18px;
+  margin: 2px 0 12px;
   padding: 12px 14px;
   border: 0.5px solid var(--hairline);
   border-radius: 16px;

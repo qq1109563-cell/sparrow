@@ -6,6 +6,7 @@ import type { Operation } from '@/api/operations'
 import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Field from '@/components/ui/Field.vue'
 import Modal from '@/components/ui/Modal.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
@@ -34,6 +35,7 @@ const CIPHERS = ['2022-blake3-aes-128-gcm', '2022-blake3-aes-256-gcm', '2022-bla
 const f = ref({ type: 'ss' as 'ss' | 'socks5', name: '', server: '', port: null as number | null, cipher: CIPHERS[0], password: '', username: '' })
 const formTouched = ref(false)
 const formResult = ref<{ ok: boolean; text: string } | null>(null)
+const advancedOpen = ref(false)
 
 // ---- paste ----
 interface Row {
@@ -54,6 +56,7 @@ watch(
     f.value = { type: 'ss', name: '', server: '', port: null, cipher: CIPHERS[0], password: '', username: '' }
     formTouched.value = false
     formResult.value = null
+    advancedOpen.value = false
     text.value = ''
     rows.value = []
     running.value = false
@@ -75,6 +78,7 @@ const formErrors = computed(() => ({
   server: hostError.value,
   port: f.value.port == null || f.value.port < 1 || f.value.port > 65535 ? '端口范围 1～65535' : '',
   password: f.value.type === 'ss' && !f.value.password ? '请填写密码' : '',
+  username: f.value.type === 'socks5' && f.value.password && !f.value.username.trim() ? '填写密码时必须同时填写用户名' : '',
 }))
 const formInvalid = computed(() => Object.values(formErrors.value).some(Boolean))
 const formUrl = computed(() => {
@@ -103,7 +107,10 @@ async function createOne(name: string, url: string): Promise<{ ok: boolean; text
 
 async function submitForm(): Promise<void> {
   formTouched.value = true
-  if (formInvalid.value) return
+  if (formInvalid.value) {
+    if (formErrors.value.password || formErrors.value.username) advancedOpen.value = true
+    return
+  }
   running.value = true
   formResult.value = null
   const r = await createOne(f.value.name.trim(), formUrl.value)
@@ -177,10 +184,13 @@ async function submitPaste(): Promise<void> {
 
     <template v-if="mode === 'form'">
       <div class="form">
-        <Field label="名称" required hint="小写字母、数字、- 和 _" :error="formTouched || f.name ? formErrors.name : ''">
-          <TextInput v-model="f.name" mono placeholder="例如：us-west" :invalid="Boolean((formTouched || f.name) && formErrors.name)" />
+        <Field label="地址" required :error="formTouched || f.server ? formErrors.server : ''">
+          <TextInput v-model="f.server" mono placeholder="1.2.3.4 或 proxy.example.com" :invalid="Boolean((formTouched || f.server) && formErrors.server)" />
         </Field>
-        <Field label="类型">
+        <Field label="端口" required :error="formTouched ? formErrors.port : ''">
+          <NumberInput v-model="f.port" :min="1" :max="65535" integer width="100%" placeholder="8388" />
+        </Field>
+        <Field label="协议">
           <Segmented
             v-model="f.type"
             size="sm"
@@ -190,29 +200,31 @@ async function submitPaste(): Promise<void> {
             ]"
           />
         </Field>
-        <Field label="服务器" required :error="formTouched || f.server ? formErrors.server : ''">
-          <TextInput v-model="f.server" mono placeholder="1.2.3.4 或 proxy.example.com" :invalid="Boolean((formTouched || f.server) && formErrors.server)" />
+        <Field label="名称" required hint="小写字母、数字、- 和 _" :error="formTouched || f.name ? formErrors.name : ''">
+          <TextInput v-model="f.name" mono placeholder="例如：us-west" :invalid="Boolean((formTouched || f.name) && formErrors.name)" />
         </Field>
-        <Field label="端口" required :error="formTouched ? formErrors.port : ''">
-          <NumberInput v-model="f.port" :min="1" :max="65535" integer width="100%" placeholder="8388" />
-        </Field>
-        <template v-if="f.type === 'ss'">
-          <Field label="加密方式">
-            <Select v-model="f.cipher" :options="CIPHERS.map((c) => ({ value: c, label: c }))" />
-          </Field>
-          <Field label="密码" required :error="formTouched ? formErrors.password : ''">
-            <TextInput v-model="f.password" type="password" mono :invalid="Boolean(formTouched && formErrors.password)" />
-          </Field>
-        </template>
-        <template v-else>
-          <Field label="用户名" hint="不需要认证时留空">
-            <TextInput v-model="f.username" mono />
-          </Field>
-          <Field label="密码">
-            <TextInput v-model="f.password" type="password" mono />
-          </Field>
-        </template>
       </div>
+      <Disclosure title="认证与高级选项（可选）" summary="密码、用户名与添加后测试" :open="advancedOpen" @update:open="advancedOpen = $event">
+        <div class="advanced">
+          <template v-if="f.type === 'ss'">
+            <Field label="加密方式">
+              <Select v-model="f.cipher" :options="CIPHERS.map((c) => ({ value: c, label: c }))" />
+            </Field>
+            <Field label="密码" required :error="formTouched ? formErrors.password : ''">
+              <TextInput v-model="f.password" type="password" mono :invalid="Boolean(formTouched && formErrors.password)" />
+            </Field>
+          </template>
+          <template v-else>
+            <Field label="用户名" hint="不需要认证时留空" :error="formTouched ? formErrors.username : ''">
+              <TextInput v-model="f.username" mono :invalid="Boolean(formTouched && formErrors.username)" />
+            </Field>
+            <Field label="密码">
+              <TextInput v-model="f.password" type="password" mono />
+            </Field>
+          </template>
+          <label class="test"><Switch v-model="testAfter" label="添加后测试" /> 添加后立即测试连通性</label>
+        </div>
+      </Disclosure>
       <p v-if="formResult" class="result" role="status" aria-live="polite" :class="formResult.ok ? 'ok' : 'fail'">{{ formResult.text }}</p>
     </template>
 
@@ -247,7 +259,9 @@ async function submitPaste(): Promise<void> {
         </ul>
       </div>
     </template>
-    <label class="test"><Switch v-model="testAfter" label="添加后测试" /> 添加后立即测试连通性</label>
+    <Disclosure v-if="mode === 'paste'" title="认证与高级选项（可选）" summary="添加后测试">
+      <label class="test"><Switch v-model="testAfter" label="添加后测试" /> 添加后立即测试连通性</label>
+    </Disclosure>
 
     <template #footer>
       <span class="grow" />
@@ -384,6 +398,14 @@ async function submitPaste(): Promise<void> {
   gap: 12px 14px;
   padding: 2px;
 }
+.advanced {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+.advanced .test {
+  grid-column: 1 / -1;
+}
 .form .full {
   grid-column: 1 / -1;
 }
@@ -411,7 +433,8 @@ async function submitPaste(): Promise<void> {
   color: var(--text-2);
 }
 @media (max-width: 560px) {
-  .form {
+  .form,
+  .advanced {
     grid-template-columns: minmax(0, 1fr);
   }
 }

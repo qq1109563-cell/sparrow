@@ -41,6 +41,8 @@ export interface NavItem {
 export interface NavGroup {
   label: string
   items: NavItem[]
+  collapsible?: boolean
+  advanced?: boolean
 }
 
 const tint = {
@@ -49,7 +51,7 @@ const tint = {
   title: 'var(--purple)',
 } as const
 
-export const navGroups: NavGroup[] = [
+export const coreNavGroups: NavGroup[] = [
   {
     label: '监控',
     items: [
@@ -64,16 +66,6 @@ export const navGroups: NavGroup[] = [
         phase: 3,
         summary: '任意时间范围的用量与费用分析。',
         features: ['按模型、渠道、Key 拆分', '实际费用与估算费用', 'Token 与缓存命中', '首字耗时与输出速度'],
-      },
-      {
-        key: 'media',
-        label: '媒体日志',
-        icon: Image,
-        tint: tint.primary,
-        to: '/media',
-        phase: 3,
-        summary: '图片与视频生成记录。',
-        features: ['生成、编辑、延长记录', '产物预览与下载', '失败原因查看'],
       },
     ],
   },
@@ -115,20 +107,10 @@ export const navGroups: NavGroup[] = [
         summary: '分发给客户端的访问密钥。',
         features: ['创建与重新生成（只显示一次）', '允许使用的模型', '并发与排队限制', '单个 Key 的用量统计'],
       },
-      {
-        key: 'proxies',
-        label: '代理',
-        icon: Globe,
-        tint: tint.solid,
-        to: '/proxies',
-        phase: 2,
-        summary: '出口代理与分流规则。',
-        features: ['代理与代理组', '连通性测试', '按功能、账号、渠道、模型分流'],
-      },
     ],
   },
   {
-    label: '模型与路由',
+    label: '调度与设置',
     items: [
       {
         key: 'models',
@@ -150,11 +132,46 @@ export const navGroups: NavGroup[] = [
         summary: '请求如何分配到各个渠道。',
         features: ['Smart / 顺序 / 优先级', '全局与按模型的渠道顺序（拖动调整）', '会话亲和清理'],
       },
+      {
+        key: 'settings',
+        label: '系统设置',
+        icon: Settings2,
+        tint: tint.primary,
+        to: '/settings',
+        phase: 3,
+        summary: '运行参数集中设置。',
+        features: ['重试、超时、冷却阶梯', '评分、亲和、CCH', '并发与额度监控', '通知与 OpenAI WS'],
+      },
     ],
   },
+]
+
+export const advancedNavGroups: NavGroup[] = [
   {
-    label: '扩展',
+    label: '扩展与高级工具',
+    collapsible: true,
+    advanced: true,
     items: [
+      {
+        key: 'media',
+        label: '媒体日志',
+        icon: Image,
+        tint: tint.primary,
+        to: '/media',
+        phase: 3,
+        summary: '图片与视频生成记录。',
+        features: ['生成、编辑、延长记录', '产物预览与下载', '失败原因查看'],
+      },
+      {
+        key: 'proxies',
+        label: '代理',
+        icon: Globe,
+        tint: tint.solid,
+        to: '/proxies',
+        phase: 2,
+        summary: '出口代理与分流规则。',
+        features: ['代理与代理组', '连通性测试', '按功能、账号、渠道、模型分流'],
+      },
       {
         key: 'search',
         label: '搜索',
@@ -176,17 +193,6 @@ export const navGroups: NavGroup[] = [
         features: ['工具启停', '调用日志与统计'],
       },
       {
-        key: 'translation',
-        label: '翻译',
-        icon: Languages,
-        tint: tint.primary,
-        to: '/translation',
-        phase: 3,
-        hidden: true,
-        summary: '提示词翻译设置。',
-        features: ['主模型与备用模型', '作用范围', '测试与缓存清理'],
-      },
-      {
         key: 'imaging',
         label: '图片与视频',
         icon: Film,
@@ -195,22 +201,6 @@ export const navGroups: NavGroup[] = [
         phase: 3,
         summary: '图片、视频生成的模型与缓存设置。',
         features: ['模型与来源', '缓存与保留', 'xAI 媒体设置'],
-      },
-    ],
-  },
-  {
-    label: '系统',
-    items: [
-      { key: 'devices', label: '登录设备', icon: MonitorSmartphone, tint: tint.title, to: '/devices', phase: 1 },
-      {
-        key: 'settings',
-        label: '系统设置',
-        icon: Settings2,
-        tint: tint.primary,
-        to: '/settings',
-        phase: 3,
-        summary: '运行参数集中设置。',
-        features: ['重试、超时、冷却阶梯', '评分、亲和、CCH', '并发与额度监控', '通知与 OpenAI WS'],
       },
       {
         key: 'errorRules',
@@ -272,6 +262,7 @@ export const navGroups: NavGroup[] = [
         summary: '请求日志与正文的保存期限。',
         features: ['正文保存开关', '先预览再清理'],
       },
+      { key: 'devices', label: '登录设备', icon: MonitorSmartphone, tint: tint.title, to: '/devices', phase: 1 },
       {
         key: 'updates',
         label: '版本更新',
@@ -282,9 +273,22 @@ export const navGroups: NavGroup[] = [
         summary: '在线更新 Sparrow。',
         features: ['检查新版本', '下载、重启、自动健康检查', '失败自动回滚'],
       },
+      {
+        key: 'translation',
+        label: '翻译',
+        icon: Languages,
+        tint: tint.primary,
+        to: '/translation',
+        phase: 3,
+        hidden: true,
+        summary: '提示词翻译设置。',
+        features: ['主模型与备用模型', '作用范围', '测试与缓存清理'],
+      },
     ],
   },
 ]
+
+export const navGroups: NavGroup[] = [...coreNavGroups, ...advancedNavGroups]
 
 export const navItems: NavItem[] = navGroups.flatMap((g) => g.items)
 export const visibleNavGroups: NavGroup[] = navGroups.map((g) => ({ ...g, items: g.items.filter((i) => !i.hidden) }))

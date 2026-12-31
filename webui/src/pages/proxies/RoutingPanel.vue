@@ -24,6 +24,8 @@ const routing = ref<Routing | null>(null)
 const error = ref('')
 const saving = ref('')
 const models = ref<string[]>([])
+const channelsLoaded = ref(false)
+const accountsLoaded = ref(false)
 const adding = ref<Record<Section, { key: string; target: string }>>({
   accounts: { key: '', target: 'direct' },
   channels: { key: '', target: 'direct' },
@@ -40,7 +42,15 @@ async function load(): Promise<void> {
 }
 onMounted(() => {
   load()
-  refreshCatalog().catch(() => undefined)
+  refreshCatalog()
+    .then(() => {
+      channelsLoaded.value = true
+      accountsLoaded.value = true
+    })
+    .catch(() => {
+      channelsLoaded.value = false
+      accountsLoaded.value = false
+    })
   loadModelOptions()
     .then((list) => (models.value = list.map((m) => m.value)))
     .catch(() => undefined)
@@ -88,8 +98,8 @@ function setFunction(section: string, key: string, value: string): void {
 }
 
 const SECTIONS: { key: Section; title: string; sub: string; empty: string; pick: string }[] = [
-  { key: 'accounts', title: '账号规则', sub: '为指定 OAuth 账号选择出口', empty: '还没有账号规则', pick: '选择账号' },
-  { key: 'channels', title: '渠道规则', sub: '为指定 API 渠道选择出口', empty: '还没有渠道规则', pick: '选择渠道' },
+  { key: 'channels', title: '渠道规则', sub: '按 API 渠道选择出口', empty: '还没有渠道规则', pick: '选择渠道' },
+  { key: 'accounts', title: '账号规则', sub: '按 OAuth 账号选择出口', empty: '还没有账号规则', pick: '选择账号' },
   { key: 'models', title: '模型规则', sub: '按请求的模型选择出口', empty: '还没有模型规则', pick: '选择模型' },
 ]
 /** Rules whose account / channel / model is gone sort last. */
@@ -116,13 +126,15 @@ function open(sec: Section, key: string): void {
   else openModel(key)
 }
 function exists(sec: Section, key: string): boolean {
-  if (sec === 'accounts') return Boolean(catalog.channels[`oauth:${key}`])
-  if (sec === 'channels') return Boolean(catalog.channels[key])
+  if (sec === 'accounts') return !accountsLoaded.value || catalog.failed || Boolean(catalog.channels[`oauth:${key}`])
+  if (sec === 'channels') return !channelsLoaded.value || catalog.failed || Boolean(catalog.channels[key])
   return !models.value.length || models.value.includes(key)
 }
 function candidates(sec: Section): { value: string; label: string }[] {
   const used = new Set(entries(sec).map(([k]) => k))
   if (sec === 'models') return models.value.filter((m) => !used.has(m)).map((m) => ({ value: m, label: m }))
+  if (sec === 'accounts' && (!accountsLoaded.value || catalog.failed)) return []
+  if (sec === 'channels' && (!channelsLoaded.value || catalog.failed)) return []
   const type = sec === 'accounts' ? 'oauth' : 'api'
   return Object.entries(catalog.channels)
     .filter(([id, c]) => c.type === type && !used.has(sec === 'accounts' ? id.slice(6) : id))
@@ -140,9 +152,9 @@ async function addRule(sec: Section): Promise<void> {
   <p v-if="error" class="err" role="alert"><TriangleAlert /> {{ error }} <Btn size="sm" @click="load">重试</Btn></p>
   <div v-else-if="!routing" class="cols"><Skeleton h="220px" r="14px" /><Skeleton h="220px" r="14px" /></div>
   <template v-else>
-    <p class="prio"><span class="prio-dot" />命中顺序：账号规则 = 渠道规则 &gt; 模型规则 &gt; 上游类型 &gt; 旧兼容规则 &gt; 默认路线</p>
+    <p class="prio"><span class="prio-dot" />匹配顺序：账号 / 渠道 → 模型 → 上游类型 → 默认路线</p>
     <div class="stack">
-      <Card title="默认与兜底" subtitle="没有命中任何规则时的出口">
+      <Card title="默认路线" subtitle="没有命中规则时使用">
         <div class="rows grid2">
           <div class="row">
             <span class="r-label">默认路线</span>
@@ -160,8 +172,8 @@ async function addRule(sec: Section): Promise<void> {
               <span class="r-sub">
                 {{
                   routing.directFallback
-                    ? '已配置的非直连路由异常时，会在代理链末尾尝试直连；可能暴露本机出口。'
-                    : '已配置的非直连路由异常时保持失败，不会悄悄改走直连；没有配置网络规则时照常直连。'
+                    ? '代理失败时尝试直连'
+                    : '代理失败时保持失败'
                 }}
               </span>
             </span>
@@ -174,7 +186,7 @@ async function addRule(sec: Section): Promise<void> {
           </div>
         </div>
       </Card>
-      <Card title="功能与上游类型" subtitle="按接入来源选择出口，登录、刷新、额度查询和模型请求共用；未设置时沿用旧兼容规则，最后走默认路线">
+      <Card title="按功能与上游类型分流" subtitle="登录、额度和请求共用">
         <div class="rows grid2">
           <div v-for="f in functionRows" :key="f.section + f.key" class="row">
             <span class="r-label">{{ f.label }}</span>
@@ -224,7 +236,7 @@ async function addRule(sec: Section): Promise<void> {
         </div>
       </Card>
     </div>
-    <p class="faint foot">规则目标显示为 {{ targetLabel('direct') }} 时表示不走代理。</p>
+    <p class="faint foot">目标为 {{ targetLabel('direct') }} 表示直连。</p>
   </template>
 </template>
 

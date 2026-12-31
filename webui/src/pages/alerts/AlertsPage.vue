@@ -10,6 +10,7 @@ import { dateTime, humanSeconds, relative } from '@/utils/format'
 import Page from '@/components/ui/Page.vue'
 import Card from '@/components/ui/Card.vue'
 import SettingsSection from '@/components/ui/SettingsSection.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Field from '@/components/ui/Field.vue'
 import Switch from '@/components/ui/Switch.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
@@ -48,7 +49,7 @@ function setTarget(p: Provider, on: boolean): void {
 const view = ref<View>('active')
 const provider = ref<'' | Provider>('')
 const items = ref<Incident[]>([])
-const total = ref(0)
+const total = ref<number | null>(null)
 const page = ref(1)
 const pageSize = 20
 const listLoading = ref(true)
@@ -66,6 +67,8 @@ let seq = 0
 async function loadList(p = page.value): Promise<void> {
   const mine = ++seq
   listLoading.value = true
+  total.value = null
+  listError.value = ''
   try {
     const r = await api.get<IncidentList>('/status-alerts/incidents', {
       view: view.value,
@@ -82,6 +85,7 @@ async function loadList(p = page.value): Promise<void> {
     if (mine !== seq) return
     listError.value = errorTitle(err)
     items.value = []
+    total.value = null
   } finally {
     if (mine === seq) listLoading.value = false
   }
@@ -109,7 +113,10 @@ async function unmute(i: Incident): Promise<void> {
   busy.value = i.id
   const r = await runAction(() => api.del(`/status-alerts/incidents/${enc(i.id)}/mute`, { ifMatch: i.revision }), '已取消静音')
   busy.value = ''
-  if (r) loadList()
+  if (r) {
+    const nextPage = view.value === 'muted' && items.value.length <= 1 && page.value > 1 ? page.value - 1 : page.value
+    await loadList(nextPage)
+  }
 }
 
 const emptyText = computed(() =>
@@ -119,13 +126,50 @@ const emptyText = computed(() =>
       ? { title: '没有静音的事件', detail: '在事件上点击「静音」后，它的后续更新不会再推送通知。' }
       : { title: '没有历史事件', detail: '' },
 )
+
+const targetCount = computed(() => draft.value?.targets.length || 0)
+const monitorState = computed(() => {
+  if (!draft.value) return { label: '加载中', detail: '正在读取监控配置', tone: 'muted' }
+  if (!draft.value.enabled) return { label: '已暂停', detail: '不会读取状态页或发送通知', tone: 'muted' }
+  if (!targetCount.value) return { label: '待选择服务', detail: '至少选择一个官方状态页', tone: 'warning' }
+  return { label: '监控中', detail: `每 ${humanSeconds(draft.value.intervalSeconds)} 检查一次`, tone: 'good' }
+})
+const incidentSummary = computed(() => {
+  if (listError.value) return '加载失败'
+  if (total.value === null) return '正在读取…'
+  if (view.value === 'active') return total.value ? `${total.value} 个进行中` : '当前无进行中事件'
+  if (view.value === 'muted') return total.value ? `${total.value} 个已静音` : '当前无静音事件'
+  return total.value ? `${total.value} 个历史事件` : '暂时没有历史事件'
+})
+const advancedSummary = computed(() => {
+  if (!draft.value) return '加载中'
+  return `${humanSeconds(draft.value.intervalSeconds)} 检查 · ${MIN_IMPACT_OPTIONS.find((x) => x.value === draft.value?.minImpact)?.label || '默认阈值'}`
+})
 </script>
 
 <template>
   <Page title="状态告警" subtitle="订阅 Claude、OpenAI、Cloudflare 官方状态页，发生故障时发送通知。" width="normal">
+    <div class="overview" aria-label="状态告警概览">
+      <div class="overview-item">
+        <span class="overview-label">监控状态</span>
+        <strong class="overview-value" :class="`state-${monitorState.tone}`">{{ monitorState.label }}</strong>
+        <span class="overview-detail">{{ monitorState.detail }}</span>
+      </div>
+      <div class="overview-item">
+        <span class="overview-label">监控服务</span>
+        <strong class="overview-value">{{ targetCount }}/{{ PROVIDERS.length }}</strong>
+        <span class="overview-detail">已选择官方状态页</span>
+      </div>
+      <div class="overview-item">
+        <span class="overview-label">事件概况</span>
+         <strong class="overview-value">{{ total ?? '—' }}</strong>
+        <span class="overview-detail">{{ incidentSummary }}</span>
+      </div>
+    </div>
+
     <SettingsSection
       title="订阅设置"
-      description="Sparrow 会定时读取各官方状态页；新事件或事件更新达到推送门槛时发送通知。"
+      description="先打开监控并选择服务，进阶阈值按需调整。"
       :dirty="dirty"
       :saving="saving"
       :loading="loading && !draft"
@@ -152,12 +196,14 @@ const emptyText = computed(() =>
             </button>
           </div>
         </Field>
-        <Field label="检查间隔" :hint="`多久读取一次官方状态页（10–86400 秒），建议 30–300 秒。当前约 ${humanSeconds(draft.intervalSeconds)}。`" inline>
-          <NumberInput :model-value="draft.intervalSeconds" :min="10" :max="86400" integer unit="秒" @update:model-value="$event !== null && (draft!.intervalSeconds = $event)" />
-        </Field>
-        <Field label="最小影响级别" hint="低于该级别的事件不主动推送，但仍会记录并显示在下方列表中。" inline>
-          <Select v-model="draft.minImpact" :options="[...MIN_IMPACT_OPTIONS]" width="190px" />
-        </Field>
+        <Disclosure title="告警阈值与高级配置" :summary="advancedSummary" :default-open="false">
+          <Field label="检查间隔" :hint="`多久读取一次官方状态页（10–86400 秒），建议 30–300 秒。当前约 ${humanSeconds(draft.intervalSeconds)}。`" inline>
+            <NumberInput :model-value="draft.intervalSeconds" :min="10" :max="86400" integer unit="秒" @update:model-value="$event !== null && (draft!.intervalSeconds = $event)" />
+          </Field>
+          <Field label="最小影响级别" hint="低于该级别的事件不主动推送，但仍会记录并显示在下方列表中。" inline>
+            <Select v-model="draft.minImpact" :options="[...MIN_IMPACT_OPTIONS]" width="190px" />
+          </Field>
+        </Disclosure>
       </template>
     </SettingsSection>
 
@@ -208,13 +254,58 @@ const emptyText = computed(() =>
             </div>
           </li>
         </ul>
-        <Pager :page="page" :page-size="pageSize" :total="total" :disabled="listLoading" @update:page="loadList" />
+         <Pager :page="page" :page-size="pageSize" :total="total ?? 0" :disabled="listLoading" @update:page="loadList" />
       </template>
     </Card>
   </Page>
 </template>
 
 <style scoped>
+.overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.overview-item {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  padding: 13px 15px;
+  border: 1px solid var(--rome-glass-border);
+  border-radius: var(--radius-md, 16px);
+  background: var(--rome-glass);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+}
+.overview-label {
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+.overview-value {
+  color: var(--text);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.overview-value.state-good {
+  color: var(--green);
+}
+.overview-value.state-warning {
+  color: var(--orange);
+}
+.overview-value.state-muted {
+  color: var(--text-2);
+}
+.overview-detail {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .targets {
   display: flex;
   flex-wrap: wrap;
@@ -453,6 +544,17 @@ const emptyText = computed(() =>
   gap: 8px;
 }
 @container (max-width: 640px) {
+  .overview {
+    grid-template-columns: 1fr;
+  }
+  .overview-item {
+    grid-template-columns: minmax(90px, 0.7fr) minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 10px;
+  }
+  .overview-label {
+    grid-row: span 2;
+  }
   .bar {
     align-items: stretch;
   }
@@ -486,6 +588,10 @@ const emptyText = computed(() =>
   }
 }
 @media (prefers-reduced-transparency: reduce) {
+  .overview-item {
+    background: var(--surface-raised);
+    backdrop-filter: none;
+  }
   .targets,
   .bar,
   .provider-filter,

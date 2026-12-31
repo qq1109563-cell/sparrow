@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Activity, Ellipsis, LayoutDashboard, ShieldCheck, Waypoints, X } from '@lucide/vue'
+import { Activity, ChevronDown, Ellipsis, LayoutDashboard, ShieldCheck, Waypoints, X } from '@lucide/vue'
 import { visibleNavGroups as navGroups } from '@/nav'
 import PalettePicker from '@/components/PalettePicker.vue'
 
 const route = useRoute()
 const moreOpen = ref(false)
+const advancedOpen = ref(false)
 const moreTrigger = ref<HTMLButtonElement | null>(null)
 const moreClose = ref<HTMLButtonElement | null>(null)
 const sheetTitleId = 'tabbar-more-title'
@@ -14,7 +15,11 @@ let previousFocus: HTMLElement | null = null
 
 function closeMore(): void {
   moreOpen.value = false
+  advancedOpen.value = false
 }
+
+const commonGroups = navGroups.filter((group) => !group.advanced)
+const advancedGroups = navGroups.filter((group) => group.advanced)
 
 function onEsc(e: KeyboardEvent): void {
   if (e.key === 'Escape' && moreOpen.value) {
@@ -75,9 +80,24 @@ function active(to: string): boolean {
             <span class="appearance-label">配色</span>
             <PalettePicker mode="inline" compact />
           </div>
-          <section v-for="g in navGroups" :key="g.label">
-            <p class="g-label">{{ g.label }}</p>
-            <div class="grid">
+          <section class="sheet-section">
+            <p class="section-label">常用功能</p>
+            <div v-for="g in commonGroups" :key="g.label" class="nav-group">
+              <p class="g-label">{{ g.label }}</p>
+              <div class="grid">
+                <RouterLink v-for="item in g.items" :key="item.key" :to="item.to" class="cell" @click="closeMore">
+                  <span class="cell-ic" :style="{ color: item.tint }"><component :is="item.icon" /></span>
+                  <span class="cell-label">{{ item.label }}</span>
+                </RouterLink>
+              </div>
+            </div>
+          </section>
+          <section v-for="g in advancedGroups" :key="g.label" class="sheet-section advanced-section">
+            <button type="button" class="section-toggle" :aria-expanded="advancedOpen" @click="advancedOpen = !advancedOpen">
+              <span class="section-label">{{ g.label }}</span>
+              <span class="section-meta">{{ g.items.length }} 项 <ChevronDown :class="{ open: advancedOpen }" /></span>
+            </button>
+            <div v-if="advancedOpen" class="grid">
               <RouterLink v-for="item in g.items" :key="item.key" :to="item.to" class="cell" @click="closeMore">
                 <span class="cell-ic" :style="{ color: item.tint }"><component :is="item.icon" /></span>
                 <span class="cell-label">{{ item.label }}</span>
@@ -214,11 +234,56 @@ function active(to: string): boolean {
   min-width: 0;
   max-width: 100%;
 }
-.g-label {
+.sheet-section {
+  padding-top: 4px;
+}
+.section-label {
   margin: 12px 4px 8px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+.nav-group + .nav-group {
+  margin-top: 6px;
+}
+.g-label {
+  margin: 8px 4px 6px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
+}
+.advanced-section {
+  margin-top: 12px;
+  border-top: 0.5px solid var(--hairline);
+}
+.section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 4px;
+  color: var(--text-2);
+  text-align: left;
+}
+.section-toggle .section-label {
+  margin: 0;
+}
+.section-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-3);
+  font-size: 11px;
+}
+.section-meta svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.2s var(--ease-out);
+}
+.section-meta svg.open {
+  transform: rotate(180deg);
 }
 .grid {
   display: grid;

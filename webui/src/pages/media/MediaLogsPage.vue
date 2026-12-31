@@ -314,7 +314,7 @@ const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
     <section class="table media-log-table">
       <div class="head">
         <span class="c-time">时间</span><span class="c-status">状态</span><span class="c-type">类型</span><span class="c-model">模型</span>
-        <span class="c-dims">规格</span><span class="c-dur">耗时</span><span class="c-cost">金额</span>
+        <span class="c-dur">耗时</span><span class="c-cost">金额</span>
       </div>
       <template v-if="loading && !items.length">
         <div v-for="i in 8" :key="i" class="skl"><Skeleton h="14px" /></div>
@@ -343,15 +343,13 @@ const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
             <span v-if="(l.status === 'running' || l.status === 'pending') && l.progress !== null && l.progress !== undefined" class="mono prog">{{ Math.round(l.progress) }}%</span>
           </span>
           <span class="c-type">
-            <component :is="l.mediaType === 'video' ? Film : ImageIcon" class="ti" />
-            {{ mediaLabel(l.mediaType) }}{{ actionLabel(l.action) }}
-            <span class="prov faint">{{ providerLabel(l.provider) }}</span>
+            <span class="type-main"><component :is="l.mediaType === 'video' ? Film : ImageIcon" class="ti" />{{ mediaLabel(l.mediaType) }}{{ actionLabel(l.action) }}</span>
+            <span class="type-meta faint">{{ providerLabel(l.provider) }}<span v-if="dims(l) !== '—'"> · {{ dims(l) }}</span></span>
           </span>
           <span class="c-model">
             <button v-if="l.model" type="button" class="lk mono truncate" @click.stop="openModel(l.model)">{{ l.model }}</button>
             <span v-else class="faint">—</span>
           </span>
-          <span class="c-dims mono">{{ dims(l) }}</span>
           <span class="c-dur mono">{{ elapsed(l) }}</span>
           <span class="c-cost mono">{{ l.costTicks ? usdOne(l.costTicks) : '—' }}</span>
           <p v-if="l.error" class="c-err truncate" :title="l.error">{{ l.error }}</p>
@@ -538,8 +536,8 @@ button.chip:hover {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   overflow: hidden;
-  --cols: 150px 96px 150px minmax(150px, 1.6fr) minmax(120px, 1fr) 96px 76px;
-  --areas: 'time status type model dims dur cost' 'err err err err err err err';
+  --cols: 150px 96px 170px minmax(150px, 1.6fr) 96px 76px;
+  --areas: 'time status type model dur cost' 'err err err err err err';
 }
 .head,
 .row {
@@ -593,9 +591,10 @@ button.chip:hover {
 .c-time { grid-area: time; display: flex; flex-direction: column; font-size: 11.5px; }
 .rel { font-family: var(--font-sans); font-size: 10.5px; }
 .c-status { grid-area: status; display: inline-flex; align-items: center; gap: 6px; color: var(--tone); font-size: 12px; }
-.c-type { grid-area: type; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.c-type { grid-area: type; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; white-space: nowrap; }
+.type-main { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.type-meta { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; line-height: 1.2; }
 .c-model { grid-area: model; min-width: 0; display: flex; }
-.c-dims { grid-area: dims; font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-dur { grid-area: dur; text-align: right; font-size: 11.5px; }
 .c-cost { grid-area: cost; text-align: right; font-size: 11.5px; color: var(--text-2); }
 .c-err { grid-area: err; margin: 2px 0 0; font-size: 11.5px; color: var(--red); }
@@ -644,10 +643,9 @@ button.chip:hover {
 }
 @container (max-width: 900px) {
   .table {
-    --cols: 120px 90px 140px minmax(130px, 1fr) 90px;
+    --cols: 120px 90px 150px minmax(130px, 1fr) 90px;
     --areas: 'time status type model dur' 'err err err err err';
   }
-  .c-dims,
   .c-cost {
     display: none;
   }

@@ -7,6 +7,7 @@ import { toast } from '@/stores/ui'
 import { clock } from '@/utils/format'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Field from '@/components/ui/Field.vue'
 import Modal from '@/components/ui/Modal.vue'
 import Segmented from '@/components/ui/Segmented.vue'
@@ -196,19 +197,21 @@ const ERROR_CODES: Record<string, string> = {
 
     <!-- step 1: input -->
     <div v-else class="form">
-      <Field label="文件格式" :hint="formatHint">
-        <Segmented v-model="format" :options="FORMATS.map((f) => ({ value: f.value, label: f.label }))" />
-      </Field>
-      <Field label="来源">
-        <Segmented
-          v-model="source"
-          :options="[
-            { value: 'file', label: '上传文件' },
-            { value: 'text', label: '粘贴文本' },
-          ]"
-          size="sm"
-        />
-      </Field>
+      <Disclosure title="高级导入选项" :summary="`${FORMATS.find((f) => f.value === format)?.label || 'CPA'} · ${source === 'file' ? '上传文件' : '粘贴文本'}`">
+        <Field label="文件格式" :hint="formatHint">
+          <Segmented v-model="format" :options="FORMATS.map((f) => ({ value: f.value, label: f.label }))" />
+        </Field>
+        <Field label="来源">
+          <Segmented
+            v-model="source"
+            :options="[
+              { value: 'file', label: '上传文件' },
+              { value: 'text', label: '粘贴文本' },
+            ]"
+            size="sm"
+          />
+        </Field>
+      </Disclosure>
       <div
         v-if="source === 'file'"
         class="drop"

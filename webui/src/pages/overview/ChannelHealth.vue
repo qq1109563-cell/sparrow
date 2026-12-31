@@ -6,11 +6,10 @@ import ProviderIcon from '@/components/ProviderIcon.vue'
 import { catalog } from '@/stores/catalog'
 import { channelProvider } from '@/utils/providers'
 import { goLogs, goPage, openChannel, openRequest } from '@/links'
-import { Ban } from '@lucide/vue'
-import { compact, integer } from '@/utils/format'
+import { Ban, Plus } from '@lucide/vue'
+import { integer } from '@/utils/format'
 import type { OutcomeItem } from '@/utils/outcomes'
 import { ov } from './data'
-import { promptOf } from './metrics'
 import { useNow } from '@/composables/useNow'
 import { channelRestrictions, compactPause, pauseTitle } from '@/utils/oauthPause'
 
@@ -97,13 +96,13 @@ const all = computed(() => {
         tone,
         n,
         today: m?.total ?? 0,
-        tokens: m ? promptOf(m) + m.outputTokens : 0,
       }
     })
     .sort((a, b) => Number(!!b.health) - Number(!!a.health) || b.today - a.today || b.n - a.n || a.name.localeCompare(b.name))
 })
 const rows = computed(() => all.value.filter((r) => r.n > 0))
 const quiet = computed(() => all.value.length - rows.value.length)
+const hasChannels = computed(() => Boolean(catalog.status?.channels?.length))
 // Requests that failed before reaching any channel (e.g. no channel available for the model).
 const unassigned = computed(() => {
   const o = ov.outcomes?.items['?']
@@ -124,13 +123,13 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
 </script>
 
 <template>
-  <Card title="渠道健康" subtitle="今日每次尝试按小时统计：绿全部成功、橙有失败、红失败超两成">
+  <Card title="渠道健康" subtitle="今日请求与失败状态">
     <template #actions>
       <button class="more" @click="goPage('/channels')">全部渠道</button>
     </template>
     <div class="head">
       <span>渠道 / 账号</span>
-      <span>今日 00–23 时</span>
+      <span>24 小时请求</span>
       <span class="r">失败</span>
     </div>
     <div class="list">
@@ -154,12 +153,16 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
         <div class="main">
           <span class="name truncate">{{ r.name }}</span>
           <span v-if="r.health" class="sub truncate" :class="r.health.tone" :title="r.health.title || r.health.label">{{ r.health.label }}</span>
-          <span v-else class="sub">今日 {{ integer(r.today) }} 次 · {{ compact(r.tokens) }} Token</span>
+          <span v-else class="sub">今日 {{ integer(r.today) }} 次</span>
         </div>
         <OutcomeStrip :item="r.outcome" :from="ov.outcomes?.from" :count="24" :elapsed="elapsed" :width="3" :gap="1" :height="16" />
         <span class="rate num" :class="r.tone" :title="`今日尝试 ${integer(r.n)} 次${r.errors ? `，失败 ${integer(r.errors)} 次（含已切换到其他渠道完成的请求）` : ''}`">{{ r.errors ? `失败 ${integer(r.errors)}` : '无失败' }}</span>
       </button>
-      <p v-if="ready && !rows.length && !unassigned" class="empty">今天还没有请求</p>
+      <div v-if="ready && !rows.length && !unassigned" class="empty-state" role="status">
+        <span class="empty-mark" aria-hidden="true">—</span>
+        <p>{{ hasChannels ? '今天还没有请求' : '尚未配置 API 渠道' }}</p>
+        <button v-if="!hasChannels" class="empty-action" @click.stop="goPage('/channels')"><Plus /> 去添加 API 渠道</button>
+      </div>
       <p v-if="quiet" class="quiet">另有 {{ quiet }} 个启用的渠道今天没有请求</p>
     </div>
   </Card>
@@ -286,10 +289,48 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   font-size: 12.5px;
   color: var(--accent);
 }
-.empty {
-  padding: 40px 0;
+.empty-state {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 34px 16px;
+  border: 1px dashed color-mix(in srgb, var(--rome-glass-border) 80%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-sunken) 42%, transparent);
   text-align: center;
   color: var(--text-3);
+}
+.empty-state p {
+  margin: 0;
+}
+.empty-mark {
+  color: var(--text-2);
+  font-size: 22px;
+  line-height: 1;
+}
+.empty-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
+  border-radius: 999px;
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-solid);
+  font-size: 12px;
+  font-weight: 650;
+}
+.empty-action:hover {
+  background: var(--rome-primary-hover);
+}
+.empty-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.empty-action :deep(svg) {
+  width: 14px;
+  height: 14px;
 }
 @media (max-width: 767px) {
   .list { overflow-x: auto; padding-bottom: 4px; }

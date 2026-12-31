@@ -89,7 +89,7 @@ function lastHandler(g: RecentGroup): string {
 </script>
 
 <template>
-  <Card title="最近的上游错误" subtitle="相同提供商、状态码、错误码和内容的失败归为一类。已经有规则处理的会标出来；还没有规则的，可以直接为它创建。">
+  <Card title="最近的上游错误" subtitle="按相同错误归类，显示当前处理动作；没有规则命中的可以一键创建。">
     <template #icon><History /></template>
     <template #actions>
       <Segmented v-model="hours" :options="HOURS" size="sm" />
@@ -103,7 +103,7 @@ function lastHandler(g: RecentGroup): string {
       <div class="bar">
         <Segmented v-model="view" :options="viewOptions" size="sm" />
         <p class="total">
-          共 {{ data.total }} 次失败、{{ data.groups.length }} 类，其中 {{ coveredCount }} 类已有规则处理{{ data.truncated ? '（只统计了最近 3000 次）' : '' }}
+          {{ data.total }} 次失败 · {{ data.groups.length }} 类 · {{ coveredCount }} 类已有处理{{ data.truncated ? ' · 最近 3000 次' : '' }}
         </p>
       </div>
       <div v-if="!shown.length" class="done">
@@ -129,28 +129,28 @@ function lastHandler(g: RecentGroup): string {
             </span>
             <span class="owner">
               <template v-if="g.currentRule">
-                <Badge :tone="g.currentRule.layer === 'preset' ? 'neutral' : 'green'" :title="`现在由${g.currentRule.layer === 'preset' ? '预置规则' : '我的规则'}「${g.currentRule.name}」处理`">
-                  <span class="ellip">✓ {{ ruleText(g.currentRule.layer, g.currentRule.name) }}</span>
+                <Badge :tone="g.currentRule.layer === 'preset' ? 'neutral' : 'green'" :title="`当前命中${g.currentRule.layer === 'preset' ? '预置规则' : '我的规则'}「${g.currentRule.name}」`">
+                  <span class="ellip">✓ 当前命中 · {{ ruleText(g.currentRule.layer, g.currentRule.name) }}</span>
                 </Badge>
                 <small v-if="handledEarlier(g)" class="was" :title="`最近一次（${dateTime(g.lastAt)}）由${lastHandler(g)}处理，通常是这条规则创建之前发生的`">
                   最近一次：{{ g.handledBy ? ruleText(g.handledBy.layer, g.handledBy.ruleName) : '默认处理' }}
                 </small>
               </template>
-              <Badge v-else tone="neutral" title="没有规则命中，按内置处理和默认策略">还没有规则 · 默认处理</Badge>
+              <Badge v-else tone="neutral" title="没有规则命中，按内置处理和默认策略">未命中规则 · 默认处理</Badge>
             </span>
           </button>
           <div class="ops">
             <Btn icon size="sm" variant="ghost" title="试一试" @click="emit('test', sampleOf(g))"><FlaskConical /></Btn>
             <Btn v-if="g.currentRule?.layer === 'user'" size="sm" @click="emit('edit', g.currentRule.id)"><Pencil /> 编辑规则</Btn>
-            <Btn v-else size="sm" :title="g.currentRule ? '新建一条我的规则，它会排在预置规则前面' : ''" @click="emit('create', g, sampleOf(g))"><Plus /> 创建规则</Btn>
+            <Btn v-else variant="primary" size="sm" :title="g.currentRule ? '新建一条我的规则，它会排在预置规则前面' : '用这次错误自动填好条件'" @click="emit('create', g, sampleOf(g))"><Plus /> 一键创建规则</Btn>
           </div>
 
           <div v-if="open === g.id" :id="`recent-error-${g.id}`" class="detail">
             <p v-if="g.currentRule && handledEarlier(g)" class="now">
-              现在由「{{ g.currentRule.name }}」处理。最近一次（{{ dateTime(g.lastAt) }}）是{{ lastHandler(g) }}处理的，通常是这条规则创建之前发生的；之后再出现会按这条规则处理。
+              当前命中「{{ g.currentRule.name }}」。最近一次（{{ dateTime(g.lastAt) }}）由{{ lastHandler(g) }}处理，之后会按当前规则执行。
             </p>
             <p v-else-if="!g.currentRule && g.handledBy" class="now">
-              当时由「{{ g.handledBy.ruleName }}」处理，这条规则现在已经停用、删除或改了条件；再出现会交给内置处理和默认策略。
+              最近一次由「{{ g.handledBy.ruleName }}」处理，但现在已不再命中；再次出现会按默认策略处理。
             </p>
             <dl class="kv">
               <div><dt>时间</dt><dd>{{ dateTime(g.firstAt) }} — {{ dateTime(g.lastAt) }}</dd></div>

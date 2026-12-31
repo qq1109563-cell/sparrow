@@ -101,7 +101,7 @@ const usageTitle = computed(() => {
       <span class="name-line">
         <span class="id mono truncate" :title="model.modelId">{{ model.modelId }}</span>
         <span v-if="compression" class="tag comp" title="当前压缩模型：用于内部上下文压缩"><Minimize2 />压缩</span>
-        <EyeOff v-if="model.visible === false" class="hid" aria-label="已对下游隐藏" />
+        <span v-if="model.visible === false" class="visibility" title="已对下游隐藏"><EyeOff aria-hidden="true" />隐藏</span>
       </span>
       <span v-if="bound || model.aliases?.length || rates.length" class="sub-line">
         <span v-if="bound" class="bound mono truncate" title="绑定的元数据">{{ bound }}</span>
@@ -246,10 +246,22 @@ const usageTitle = computed(() => {
   background: color-mix(in srgb, var(--teal) 15%, transparent);
 }
 .hid {
-  width: 12px;
-  height: 12px;
-  color: var(--orange);
+  width: 11px;
+  height: 11px;
+}
+.visibility {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   flex-shrink: 0;
+  color: var(--text-orange);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.visibility svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
 }
 .alias {
   min-width: 0;

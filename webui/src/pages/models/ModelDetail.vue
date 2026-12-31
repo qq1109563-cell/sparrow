@@ -17,6 +17,7 @@ import Segmented from '@/components/ui/Segmented.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Switch from '@/components/ui/Switch.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import { useProxyRoute } from '@/composables/useProxyRoute'
 import DetailSection from '@/components/DetailSection.vue'
 import StatsMini from '@/components/StatsMini.vue'
@@ -56,6 +57,7 @@ import {
 type ModelStats = Schemas['ModelStatsData']
 type Registry = Schemas['ModelRegistryData']
 type Compression = Schemas['CompressionModelData']
+type OrderData = Schemas['OrderData']
 
 // `id` is the client-visible model name (it may also be an alias or a name that only
 // appears in request logs). The model center record is looked up by name.
@@ -258,7 +260,20 @@ const drag = useCardDrag(liveKeys, async (next, previous) => {
     await resolveModel(true)
   } catch (err) {
     liveKeys.value = previous
-    toast(errorTitle(err), 'error', errorDetail(err), 7000)
+    if (err instanceof ApiError && err.code === 'REVISION_CONFLICT') {
+      try {
+        await resolveModel(true)
+        const latest = (await api.get<OrderData>(`/load-balancing/model-orders/${enc(modelId.value)}`)).data
+        const keyByChannel = new Map(liveGroups.value.map((g) => [g.channelId, g.key]))
+        const latestKeys = latest.order.map((channel) => keyByChannel.get(channel)).filter((key): key is string => Boolean(key))
+        const known = new Set(latest.order)
+        latestKeys.push(...liveGroups.value.filter((g) => !known.has(g.channelId)).map((g) => g.key))
+        liveKeys.value = latestKeys
+        toast('渠道顺序已在别处被修改', 'warning', '已载入最新顺序与模型详情，请重新调整。', 7000)
+      } catch (reloadErr) {
+        toast('渠道顺序已在别处被修改', 'warning', `刷新最新顺序失败，请手动刷新。${errorDetail(reloadErr)}`, 7000)
+      }
+    } else toast(errorTitle(err), 'error', errorDetail(err), 7000)
   } finally {
     orderSaving.value = false
   }
@@ -475,8 +490,40 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
     </section>
     <p v-else-if="model && model.identity.type === 'video'" class="faint small">视频模型由图片与视频设置管理，这里只读。</p>
 
+    <template v-if="model">
+      <!-- sources -->
+      <DetailSection title="来源" :note="orderSaving ? '正在保存顺序…' : `${readyGroups} / ${groups.length} 个${hasOAuthRestrictions ? '当前未受阻' : '参与调度'}${canOrder ? ' · 拖动卡片调整顺序' : ''}`">
+        <p v-if="scheduleText" class="faint small">{{ scheduleText }}</p>
+        <p v-if="!groups.length" class="faint small">这个模型目前没有来源。</p>
+        <template v-for="(list, i) in [orderedLive, offGroups]" :key="i">
+          <p v-if="list.length && groups.length > 1" class="sub-t">{{ i === 0 ? `${hasOAuthRestrictions ? '在现有调度顺序中' : '参与调度'} · ${list.length}` : `未参与调度 · ${list.length}` }}</p>
+          <div v-if="list.length" class="srcs" :data-drag-grid="i === 0 && canOrder ? '' : undefined">
+            <template v-for="g in list" :key="g.key">
+              <SourceCard
+                :data-drag-id="i === 0 && canOrder ? g.key : undefined"
+                :group="g"
+                :model="model"
+                :common="headValues"
+                :editable="editable"
+                :busy="busy === `src:${g.key}`"
+                :editing="editing === g.key"
+                :draggable="i === 0 && canOrder && !orderSaving"
+                :dragging="drag.dragging.value === g.key"
+                @toggle="(v: boolean) => toggleSource(g, v)"
+                @edit="toggleEditor(g.key)"
+                @dragstart="(e: PointerEvent) => drag.start(e, g.key)"
+              />
+              <MetadataForm v-if="editing === g.key" :model-id="model.modelId" :scope="sourceScope(g)" @close="editing = ''" @changed="onMetaChanged" />
+            </template>
+          </div>
+        </template>
+        <p v-if="offGroups.some((g) => !g.containerEnabled)" class="faint small">整个账户 / 渠道已停用的来源要在账户或渠道管理里启用，这里不提供开关。</p>
+      </DetailSection>
+    </template>
+
     <!-- stats -->
-    <DetailSection title="用量统计">
+    <Disclosure title="用量统计" summary="请求量、Token 与来源分布" :default-open="false">
+      <DetailSection title="用量统计">
       <template #actions>
         <Segmented
           v-model="period"
@@ -511,10 +558,12 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
         <p v-else class="faint small">这段时间没有请求</p>
       </div>
       <Skeleton v-else-if="!statsError" h="110px" r="10px" />
-    </DetailSection>
+      </DetailSection>
+    </Disclosure>
 
     <template v-if="model">
       <!-- metadata -->
+      <Disclosure title="容量、能力与价格" :summary="(hasShared ? '参与调度的来源一致' : '模型通用值') + (manualCount ? ` · ${manualCount} 项手工设置` : '')" :count="summary.length" :default-open="false">
       <DetailSection title="容量、能力与价格" :note="(hasShared ? '参与调度的来源一致' : '模型通用值') + (manualCount ? ` · ${manualCount} 项手工设置` : '')">
         <template #actions>
           <Btn size="sm" variant="ghost" :loading="busy === 'sync'" title="从 models.dev 重新匹配；人工匹配与手工字段保持" @click="syncMeta"><RefreshCw /> 同步</Btn>
@@ -551,38 +600,13 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
           <Skeleton v-else h="80px" r="10px" />
         </template>
       </DetailSection>
+      </Disclosure>
 
       <!-- aliases -->
-      <AliasSection v-if="model.identity.type !== 'video'" :model-id="model.modelId" @changed="loadModels(true).then(() => resolveModel(true))" />
+      <Disclosure v-if="model.identity.type !== 'video'" title="别名" summary="客户端可继续使用的兼容名称" :default-open="false">
+        <AliasSection :model-id="model.modelId" @changed="loadModels(true).then(() => resolveModel(true))" />
+      </Disclosure>
 
-      <!-- sources -->
-      <DetailSection title="来源" :note="orderSaving ? '正在保存顺序…' : `${readyGroups} / ${groups.length} 个${hasOAuthRestrictions ? '当前未受阻' : '参与调度'}${canOrder ? ' · 拖动卡片调整顺序' : ''}`">
-        <p v-if="scheduleText" class="faint small">{{ scheduleText }}</p>
-        <p v-if="!groups.length" class="faint small">这个模型目前没有来源。</p>
-        <template v-for="(list, i) in [orderedLive, offGroups]" :key="i">
-          <p v-if="list.length && groups.length > 1" class="sub-t">{{ i === 0 ? `${hasOAuthRestrictions ? '在现有调度顺序中' : '参与调度'} · ${list.length}` : `未参与调度 · ${list.length}` }}</p>
-          <div v-if="list.length" class="srcs" :data-drag-grid="i === 0 && canOrder ? '' : undefined">
-            <template v-for="g in list" :key="g.key">
-              <SourceCard
-                :data-drag-id="i === 0 && canOrder ? g.key : undefined"
-                :group="g"
-                :model="model"
-                :common="headValues"
-                :editable="editable"
-                :busy="busy === `src:${g.key}`"
-                :editing="editing === g.key"
-                :draggable="i === 0 && canOrder && !orderSaving"
-                :dragging="drag.dragging.value === g.key"
-                @toggle="(v: boolean) => toggleSource(g, v)"
-                @edit="toggleEditor(g.key)"
-                @dragstart="(e: PointerEvent) => drag.start(e, g.key)"
-              />
-              <MetadataForm v-if="editing === g.key" :model-id="model.modelId" :scope="sourceScope(g)" @close="editing = ''" @changed="onMetaChanged" />
-            </template>
-          </div>
-        </template>
-        <p v-if="offGroups.some((g) => !g.containerEnabled)" class="faint small">整个账户 / 渠道已停用的来源要在账户或渠道管理里启用，这里不提供开关。</p>
-      </DetailSection>
     </template>
     <div v-else-if="!resolved" class="sk"><Skeleton h="140px" r="10px" /><Skeleton h="100px" r="10px" /></div>
 

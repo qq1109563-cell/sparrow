@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   ArrowRight,
@@ -9,7 +9,6 @@ import {
   FlaskConical,
   Layers,
   ListChecks,
-  Lock,
   Plus,
   RefreshCw,
   Route,
@@ -26,6 +25,7 @@ import { errorDetail, errorTitle } from '@/utils/errors'
 import { channelProvider, providerTile } from '@/utils/providers'
 import Btn from '@/components/ui/Btn.vue'
 import Card from '@/components/ui/Card.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Page from '@/components/ui/Page.vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -356,7 +356,17 @@ async function importRules(e: Event): Promise<void> {
   void recent.value?.load()
 }
 
-function scrollTo(id: string): void {
+const presetsOpen = ref(false)
+const builtinOpen = ref(false)
+
+async function scrollTo(id: string): Promise<void> {
+  if (id === 'er-presets' && !presetsOpen.value) {
+    presetsOpen.value = true
+    await nextTick()
+  } else if (id === 'er-builtin' && !builtinOpen.value) {
+    builtinOpen.value = true
+    await nextTick()
+  }
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 </script>
@@ -377,6 +387,8 @@ function scrollTo(id: string): void {
     <div v-else-if="!data" class="sk"><Skeleton h="150px" r="16px" /><Skeleton h="220px" r="16px" /><Skeleton h="320px" r="16px" /></div>
 
     <template v-else>
+      <RecentErrors ref="recent" :channel-label="channelLabel" @test="openTester" @create="openFromRecent" @edit="editById" />
+
       <Card>
         <div class="flow-head">
           <div>
@@ -434,17 +446,20 @@ function scrollTo(id: string): void {
         </p>
       </Card>
 
-      <RecentErrors ref="recent" :channel-label="channelLabel" @test="openTester" @create="openFromRecent" @edit="editById" />
-
       <div id="er-mine" class="anchor">
         <Card title="我的规则" :subtitle="`排在最前面，按列表顺序匹配，第一条命中的生效。命中次数统计近 ${data.statsWindowDays} 天。`">
           <template #icon><ListChecks /></template>
           <template #actions>
-            <input ref="fileInput" type="file" accept="application/json,.json" hidden @change="importRules" />
-            <Btn size="sm" variant="ghost" :loading="busy === 'import'" :disabled="!!busy" title="从 JSON 文件导入规则" @click="fileInput?.click()"><Upload /> 导入</Btn>
-            <Btn size="sm" variant="ghost" :disabled="!data.rules.length" title="把我的规则导出为 JSON 文件" @click="exportRules"><Download /> 导出</Btn>
             <Btn size="sm" variant="primary" @click="openCreate"><Plus /> 新建规则</Btn>
           </template>
+          <Disclosure title="导入 / 导出规则" summary="低频工具，不影响现有规则">
+            <div class="rule-tools">
+              <input ref="fileInput" type="file" accept="application/json,.json" hidden @change="importRules" />
+              <Btn size="sm" variant="ghost" :loading="busy === 'import'" :disabled="!!busy" title="从 JSON 文件导入规则" @click="fileInput?.click()"><Upload /> 导入 JSON</Btn>
+              <Btn size="sm" variant="ghost" :disabled="!data.rules.length" title="把我的规则导出为 JSON 文件" @click="exportRules"><Download /> 导出 JSON</Btn>
+              <span class="tool-hint">支持 sparrow.errorRules 格式，也可以导入 config.json 里的 errorRules。</span>
+            </div>
+          </Disclosure>
           <div v-if="data.invalidRules?.length" class="invalid-rules">
             <p class="ir-title">
               <TriangleAlert class="on-ico" /> config.json 里有 {{ data.invalidRules?.length }} 条规则格式有误，运行时已跳过
@@ -495,8 +510,7 @@ function scrollTo(id: string): void {
       </div>
 
       <div id="er-presets" class="anchor">
-        <Card title="预置规则" subtitle="Sparrow 自带的已知错误处理，随版本更新。可以停用；想改的话复制成我的规则再改，我的规则会先匹配。">
-          <template #icon><Sparkles /></template>
+        <Disclosure v-model:open="presetsOpen" title="预置规则" :summary="`Sparrow 自带的已知错误处理，${data.presets.length} 条，可复制到我的规则。`" :count="data.presets.length">
           <div class="groups">
             <section v-for="g in presetGroups" :key="g.name" class="group">
               <h4 class="g-title">
@@ -521,12 +535,11 @@ function scrollTo(id: string): void {
               </div>
             </section>
           </div>
-        </Card>
+        </Disclosure>
       </div>
 
       <div id="er-builtin" class="anchor">
-        <Card title="内置处理与默认策略" subtitle="写在程序里的协议级处理，这里只做说明。大多排在规则后面，规则命中的错误不会再走到这里；「OAuth 凭据自动刷新」「协议级自动修复」和 Antigravity 用积分重试例外，它们只是换个方式重发同一个请求，在规则之前执行，重发后仍失败才交给规则。">
-          <template #icon><Lock /></template>
+        <Disclosure v-model:open="builtinOpen" title="内置处理与默认策略" summary="协议级处理和未命中规则时的默认策略" :count="data.builtins.length">
           <ul class="builtins">
             <li v-for="b in data.builtins" :key="b.id" :class="{ last: b.id === 'default-ladder' }">
               <div class="b-main">
@@ -541,7 +554,7 @@ function scrollTo(id: string): void {
               <span v-else class="b-link plain">{{ b.setting }}</span>
             </li>
           </ul>
-        </Card>
+        </Disclosure>
       </div>
     </template>
 
@@ -731,6 +744,16 @@ function scrollTo(id: string): void {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.rule-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.tool-hint {
+  font-size: 11.5px;
+  color: var(--text-3);
 }
 .invalid-rules {
   margin-bottom: 12px;

@@ -152,7 +152,7 @@ function tone(left: number | null): string {
       <p v-if="!quotas.bars.length && !quotas.values.length && !quotaFacts.length && !pause" class="sub">尚未获取额度数据</p>
     </div>
 
-    <div class="c-act" @click.stop @pointerdown.stop>
+    <div class="c-act" @click.stop @pointerdown.stop @keydown.stop>
       <div class="sw" :title="account.provider === 'antigravity' && account.disabledReason === '渠道开关已关闭' ? 'Antigravity OAuth 渠道开关已关闭' : account.enabled ? '停用后不再调度到这个账号' : '启用后重新参与调度'">
         <span>{{ account.enabled ? '启用' : '停用' }}</span>
         <Switch :model-value="account.enabled" :disabled="account.provider === 'antigravity' && account.disabledReason === '渠道开关已关闭' && !account.enabled" :loading="busy === 'toggle'" label="启用账号" @update:model-value="emit('toggle', $event)" />
@@ -168,8 +168,8 @@ function tone(left: number | null): string {
   display: grid;
   grid-template-columns: var(--cols);
   align-items: center;
-  column-gap: 12px;
-  padding: 12px 16px 12px 8px;
+  column-gap: 10px;
+  padding: 10px 14px 10px 7px;
   background: color-mix(in srgb, var(--surface-raised) 76%, transparent);
   border: 0.5px solid color-mix(in srgb, var(--border-strong) 72%, transparent);
   border-radius: 20px;
@@ -315,8 +315,8 @@ function tone(left: number | null): string {
 .c-quota {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: 6px;
+  padding: 6px 8px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--fill-3) 72%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 30%, transparent);
@@ -425,7 +425,7 @@ function tone(left: number | null): string {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  height: 26px;
+  height: 24px;
   padding-left: 2px;
   font-size: 12px;
   color: var(--text-2);

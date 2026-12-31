@@ -31,7 +31,7 @@ const status = computed(() => channelStatus(props.channel))
 const usage = computed(() => toUsage(props.channel.monthStats))
 const provider = computed(() => channelProvider(props.channel.id, props.channel.providerId))
 function onKeydown(event: KeyboardEvent): void {
-  if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+  if (!props.draggable || !event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
   event.preventDefault()
   event.stopPropagation()
   emit('reorder', event.key === 'ArrowUp' ? -1 : 1)
@@ -70,7 +70,7 @@ const cacheShare = computed(() => {
 
     <div class="c-proto">
       <ProtocolTag :protocol="channel.protocol" />
-      <p class="sub">{{ channel.modelCount }} 个模型 · 并发 {{ channel.maxConcurrent || '默认' }}</p>
+      <p class="sub"><b class="model-count">{{ channel.modelCount }}</b> 个模型 · 并发 {{ channel.maxConcurrent || '默认' }}</p>
     </div>
 
     <div class="c-state">
@@ -207,6 +207,10 @@ const cacheShare = computed(() => {
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+}
+.model-count {
+  color: var(--text);
+  font-weight: 650;
 }
 .badge {
   max-width: 100%;

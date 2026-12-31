@@ -28,6 +28,7 @@ export const router = createRouter({
 
 const CHUNK_LOAD_ERROR = /(?:failed to fetch dynamically imported module|importing a module script failed|loading chunk .* failed|chunkloaderror)/i
 const CHUNK_RELOAD_KEY = 'sparrow:router-chunk-reload'
+const CHUNK_RELOAD_QUERY = '__sparrow_chunk_reload'
 let chunkReloadAttempted = false
 
 function clearChunkReloadMarker(): void {
@@ -36,22 +37,34 @@ function clearChunkReloadMarker(): void {
   } catch {
     // Storage can be unavailable in privacy-restricted contexts.
   }
+  if (typeof window === 'undefined') return
+  const url = new URL(window.location.href)
+  if (!url.searchParams.has(CHUNK_RELOAD_QUERY)) return
+  url.searchParams.delete(CHUNK_RELOAD_QUERY)
+  window.history.replaceState(window.history.state, '', url.href)
 }
 
 router.onError((error, to) => {
   if (!CHUNK_LOAD_ERROR.test(String(error))) return
 
-  let canReload = !chunkReloadAttempted
+  const url = new URL(window.location.href)
+  let canReload = !chunkReloadAttempted && url.searchParams.get(CHUNK_RELOAD_QUERY) !== '1'
+  let storageMarked = false
   try {
     canReload = canReload && window.sessionStorage.getItem(CHUNK_RELOAD_KEY) !== '1'
-    if (canReload) window.sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
+    if (canReload) {
+      window.sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
+      storageMarked = window.sessionStorage.getItem(CHUNK_RELOAD_KEY) === '1'
+    }
   } catch {
-    // The in-memory marker still limits this to one reload when storage is unavailable.
+    // Fall back to a URL marker when storage is unavailable, so a fresh module instance cannot loop.
   }
 
   if (canReload) {
     chunkReloadAttempted = true
-    window.location.assign(router.resolve(to).href)
+    const target = new URL(router.resolve(to).href, window.location.href)
+    if (!storageMarked) target.searchParams.set(CHUNK_RELOAD_QUERY, '1')
+    window.location.assign(target.href)
   }
 })
 
@@ -100,7 +113,8 @@ async function scrollContent(to: RouteLocationNormalizedLoaded, from: RouteLocat
   if (navigationChanged) content.scrollTo({ top: 0, left: 0 })
 }
 
-router.afterEach((to, from) => {
+router.afterEach((to, from, failure) => {
+  if (failure) return
   if (to.path !== from.path) {
     closeInspector()
   }

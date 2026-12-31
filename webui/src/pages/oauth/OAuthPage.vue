@@ -246,8 +246,10 @@ const summary = computed(() => {
   let permanent = 0
   for (const a of accounts.value) for (const f of accountRestrictions(a)) {
     if (f.scope === 'account') continue
-    models += f.modelCount || 0
-    if (f.kind === 'frozen') permanent += f.modelCount || 0
+    const n = Number(f.modelCount)
+    const modelCount = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
+    models += modelCount
+    if (f.kind === 'frozen') permanent += modelCount
   }
   return { models, permanent }
 })
@@ -537,14 +539,16 @@ function onCreated(id: string | null): void {
 <template>
   <Page title="OAuth 账户" subtitle="订阅类账号池：查看额度、管理模型、登录新账号。排在前面的账号优先被调度。" width="wide">
     <template #actions>
-      <Btn variant="primary" @click="addOpen = true"><Plus /> 新增账号</Btn>
-      <Btn title="导入账号文件" @click="importOpen = true"><FileUp /><span class="lbl">导入</span></Btn>
-      <Btn :loading="refreshingAll" title="刷新全部用量" @click="refreshAll"><RefreshCw /><span class="lbl">刷新全部用量</span></Btn>
-      <Btn :loading="clearingAll" title="清除全部错误" @click="clearAllErrors"><Eraser /><span class="lbl">清除全部错误</span></Btn>
-      <Btn title="失效账号清理" @click="invalidOpen = true">
-        <Trash2 /><span class="lbl">失效清理</span><span v-if="invalidCount" class="count">{{ invalidCount }}</span>
-      </Btn>
-      <Btn title="设置" @click="settingsOpen = true"><Settings2 /><span class="lbl">设置</span></Btn>
+      <Btn class="add-account" variant="primary" size="lg" @click="addOpen = true"><Plus /> 新增账号</Btn>
+      <div class="action-tools" role="group" aria-label="账户维护">
+        <Btn class="tool-btn" title="导入账号文件" @click="importOpen = true"><FileUp /><span class="lbl">批量导入</span></Btn>
+        <Btn class="tool-btn" :loading="refreshingAll" title="刷新全部用量" @click="refreshAll"><RefreshCw /><span class="lbl">刷新用量</span></Btn>
+        <Btn class="tool-btn" :loading="clearingAll" title="清除全部错误" @click="clearAllErrors"><Eraser /><span class="lbl">清除错误</span></Btn>
+        <Btn class="tool-btn" title="失效账号清理" @click="invalidOpen = true">
+          <Trash2 /><span class="lbl">失效清理</span><span v-if="invalidCount" class="count">{{ invalidCount }}</span>
+        </Btn>
+        <Btn class="tool-btn" title="全局设置" @click="settingsOpen = true"><Settings2 /><span class="lbl">全局设置</span></Btn>
+      </div>
     </template>
 
     <template #toolbar>
@@ -667,6 +671,22 @@ function onCreated(id: string | null): void {
   background: color-mix(in srgb, var(--fill-3) 72%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 36%, transparent);
 }
+.action-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rome-glass) 68%, transparent);
+  box-shadow: var(--glass-specular);
+}
+.action-tools .tool-btn {
+  min-width: 0;
+}
+.action-tools .count {
+  margin-left: -2px;
+}
 .ptabs button {
   display: inline-flex;
   align-items: center;
@@ -788,6 +808,17 @@ function onCreated(id: string | null): void {
   }
 }
 @media (max-width: 767px) {
+  .action-tools {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .action-tools::-webkit-scrollbar {
+    display: none;
+  }
+  .add-account {
+    flex: 0 0 auto;
+  }
   .kpis {
     display: flex;
     overflow-x: auto;
@@ -935,7 +966,8 @@ function onCreated(id: string | null): void {
   color: var(--accent);
 }
 .ptabs button.on {
-  background: color-mix(in srgb, var(--rome-primary-solid) 28%, var(--rome-glass));
+  color: var(--accent);
+  background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 35%, transparent);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 5px 14px color-mix(in srgb, var(--accent) 12%, transparent);
 }
@@ -979,7 +1011,7 @@ function onCreated(id: string | null): void {
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
 }
 .count {
-  color: var(--text-inverse);
+  color: var(--rome-primary-contrast);
   background: var(--rome-primary-solid);
   box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 22%, transparent);
 }

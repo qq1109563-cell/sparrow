@@ -6,11 +6,14 @@ import type { Operation } from '@/api/operations'
 import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle, fieldErrors } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Field from '@/components/ui/Field.vue'
 import Modal from '@/components/ui/Modal.vue'
+import NumberInput from '@/components/ui/NumberInput.vue'
 import SearchField from '@/components/ui/SearchField.vue'
 import Segmented from '@/components/ui/Segmented.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import Switch from '@/components/ui/Switch.vue'
 import TextInput from '@/components/ui/TextInput.vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
 import { romeFaceUrl } from '@/utils/providers'
@@ -48,6 +51,11 @@ const name = ref('')
 const url = ref('')
 const apiKey = ref('')
 const models = ref<ModelPair[]>([])
+const maxConcurrent = ref<number | null>(0)
+const cc = ref(false)
+const ccTouched = ref(false)
+const omitTemperature = ref(false)
+const omitThinking = ref(false)
 const probes = ref<Record<string, ProbeState>>({})
 const probeKey = ref(0)
 const pickerKey = ref(0)
@@ -66,6 +74,11 @@ function reset(): void {
   url.value = ''
   apiKey.value = ''
   models.value = []
+  maxConcurrent.value = 0
+  cc.value = false
+  ccTouched.value = false
+  omitTemperature.value = false
+  omitThinking.value = false
   probes.value = {}
   probeKey.value++
   pickerKey.value++
@@ -129,6 +142,10 @@ function setProtocol(p: Protocol): void {
   protocol.value = p
   protocolTouched.value = true
 }
+function setCc(value: boolean): void {
+  cc.value = value
+  ccTouched.value = true
+}
 
 // ---- connection ----
 const parsed = computed(() => splitUrl(usePreset.value ? presetEndpoint.value : url.value))
@@ -160,6 +177,15 @@ const modelsError = computed(() => {
   return ''
 })
 const invalid = computed(() => Boolean(nameError.value || !connectionReady.value || modelsError.value))
+const advancedCount = computed(() => [maxConcurrent.value, cc.value, omitTemperature.value, omitThinking.value].filter((value) => Boolean(value)).length)
+const effectiveCc = computed(() => (ccTouched.value ? cc.value : usePreset.value ? Boolean(preset.value?.ccMimicry) : protocol.value === 'anthropic'))
+const advancedSummary = computed(() => {
+  const parts = [maxConcurrent.value ? `并发 ${maxConcurrent.value}` : '并发默认']
+  if (effectiveCc.value) parts.push('CC 伪装')
+  if (omitTemperature.value) parts.push('剔除 temperature')
+  if (omitThinking.value) parts.push('剔除 thinking')
+  return parts.join(' · ')
+})
 
 // ---- discovery and probes ----
 /** Connection fields shared by discovery (DraftChannelDiscoveryRequest) and probes (ProbeDraftRequest). */
@@ -176,14 +202,19 @@ async function discover() {
   return runOperation<DiscoveryResult>(() => api.post<Operation>('/channel-model-discoveries', body))
 }
 function startProbe(model: string) {
-  const body: Schemas['ProbeDraftRequest'] = { name: name.value.trim() || 'management-draft', model, ...target() }
+  const body: Schemas['ProbeDraftRequest'] = {
+    name: name.value.trim() || 'management-draft',
+    model,
+    ...target(),
+    ...(ccTouched.value ? { ccMimicry: cc.value } : {}),
+  }
   return api.post<Operation>('/channel-drafts/probes', body)
 }
 function onProbe(model: string, s: ProbeState): void {
   probes.value = { ...probes.value, [model]: s }
 }
 // A changed connection invalidates earlier probe results.
-watch([() => parsed.value.base, () => parsed.value.path, apiKey, protocol, presetId], () => {
+watch([() => parsed.value.base, () => parsed.value.path, apiKey, protocol, presetId, cc, ccTouched], () => {
   if (!Object.keys(probes.value).length) return
   probes.value = {}
   probeKey.value++
@@ -211,6 +242,10 @@ async function save(): Promise<void> {
     apiKey: apiKey.value.trim(),
     protocol: protocol.value,
     models: models.value,
+    maxConcurrent: maxConcurrent.value ?? 0,
+    ...(ccTouched.value ? { ccMimicry: cc.value } : {}),
+    omitTemperature: omitTemperature.value,
+    omitThinking: omitThinking.value,
     ...(initialProbeResults.value.length ? { initialProbeResults: initialProbeResults.value } : {}),
   }
   const body: Partial<Schemas['ManualChannelCreateRequest']> | Partial<Schemas['PresetChannelCreateRequest']> = usePreset.value
@@ -308,6 +343,23 @@ async function save(): Promise<void> {
             <TextInput v-model="apiKey" type="password" mono placeholder="sk-…" :invalid="Boolean((touched || apiKey) && keyError)" />
           </Field>
         </section>
+
+        <Disclosure title="高级选项" :summary="advancedSummary" :count="advancedCount" :default-open="false">
+          <div class="advanced-fields">
+            <Field label="最大并发" hint="0 表示使用全局默认值；正整数表示同时最多 N 个在途请求，超出会排队">
+              <NumberInput v-model="maxConcurrent" :min="0" :max="100000" integer unit="个" />
+            </Field>
+            <Field inline label="CC 伪装" hint="以 Claude Code 客户端的身份请求上游，仅对 Anthropic 协议有意义">
+              <Switch :model-value="effectiveCc" label="CC 伪装" @update:model-value="setCc" />
+            </Field>
+            <Field inline label="剔除 temperature" hint="发往上游前去掉 temperature 参数，适配不接受该参数的上游">
+              <Switch v-model="omitTemperature" label="剔除 temperature" />
+            </Field>
+            <Field inline label="剔除 thinking" hint="发往上游前去掉 thinking（思考）参数">
+              <Switch v-model="omitThinking" label="剔除 thinking" />
+            </Field>
+          </div>
+        </Disclosure>
       </div>
 
       <!-- right: what to serve -->
@@ -367,6 +419,11 @@ async function save(): Promise<void> {
   background: color-mix(in srgb, var(--rome-glass) 92%, transparent);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px color-mix(in srgb, var(--accent) 10%, transparent);
   backdrop-filter: var(--glass-blur);
+}
+.advanced-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 .st {
   display: flex;

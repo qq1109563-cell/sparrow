@@ -8,6 +8,7 @@ import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle } from '@/utils/errors'
 import { openModel } from '@/links'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Field from '@/components/ui/Field.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import SettingsSection from '@/components/ui/SettingsSection.vue'
@@ -77,6 +78,7 @@ const lists = computed(() => [
   { kind: 'image' as Kind, icon: ImageIcon, items: res.data.value?.imageModels || [] },
   { kind: 'video' as Kind, icon: Film, items: res.data.value?.videoModels || [] },
 ])
+const parameterSummary = computed(() => `${d.value?.jobTtlSeconds ?? 0} 秒有效期 · ${d.value?.requestTimeoutSeconds ?? 0} 秒超时`)
 defineExpose({ reload: () => res.load() })
 </script>
 
@@ -109,12 +111,14 @@ defineExpose({ reload: () => res.load() })
           </ul>
         </section>
       </div>
-      <Field inline label="任务有效期" hint="xAI 媒体任务提交后保留多久（秒）">
-        <NumberInput v-model="d.jobTtlSeconds" :min="1" integer unit="秒" />
-      </Field>
-      <Field inline label="请求超时" hint="单次 xAI 媒体请求最长等待（秒）">
-        <NumberInput v-model="d.requestTimeoutSeconds" :min="1" integer unit="秒" />
-      </Field>
+      <Disclosure title="xAI 任务参数" :summary="parameterSummary" :count="2" :default-open="false">
+        <Field inline label="任务有效期" hint="xAI 媒体任务提交后保留多久（秒）">
+          <NumberInput v-model="d.jobTtlSeconds" :min="1" integer unit="秒" />
+        </Field>
+        <Field inline label="请求超时" hint="单次 xAI 媒体请求最长等待（秒）">
+          <NumberInput v-model="d.requestTimeoutSeconds" :min="1" integer unit="秒" />
+        </Field>
+      </Disclosure>
     </template>
   </SettingsSection>
 </template>

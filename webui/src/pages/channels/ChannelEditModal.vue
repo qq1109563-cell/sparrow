@@ -5,6 +5,7 @@ import { api, enc, type Schemas } from '@/api/client'
 import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle, fieldErrors } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Field from '@/components/ui/Field.vue'
 import Modal from '@/components/ui/Modal.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
@@ -28,6 +29,7 @@ const omitTemperature = ref(false)
 const omitThinking = ref(false)
 const saving = ref(false)
 const errors = ref<Record<string, string>>({})
+const advancedOpen = ref(false)
 
 watch(
   () => props.open,
@@ -42,6 +44,7 @@ watch(
     cc.value = c.ccMimicry
     omitTemperature.value = c.omitTemperature
     omitThinking.value = c.omitThinking
+    advancedOpen.value = Boolean(c.maxConcurrent || c.ccMimicry || c.omitTemperature || c.omitThinking)
     errors.value = {}
   },
   { immediate: true },
@@ -80,6 +83,14 @@ const patch = computed<Schemas['ChannelUpdateRequest']>(() => {
   return out
 })
 const invalid = computed(() => Boolean(nameError.value || urlError.value || keyError.value || mismatch.value))
+const advancedCount = computed(() => [maxConcurrent.value, cc.value, omitTemperature.value, omitThinking.value].filter((value) => Boolean(value)).length)
+const advancedSummary = computed(() => {
+  const parts = [maxConcurrent.value ? `并发 ${maxConcurrent.value}` : '并发默认']
+  if (cc.value) parts.push('CC 伪装')
+  if (omitTemperature.value) parts.push('剔除 temperature')
+  if (omitThinking.value) parts.push('剔除 thinking')
+  return parts.join(' · ')
+})
 
 function adoptPathProtocol(): void {
   if (mismatch.value) protocol.value = mismatch.value
@@ -148,22 +159,23 @@ async function save(): Promise<void> {
         <Field label="密钥" :hint="`当前：${channel.apiKeyMaskedHint || '未配置'}。留空表示不修改；新密钥保存后不会再显示。`" :error="keyError">
           <TextInput v-model="apiKey" type="password" mono placeholder="不修改" :invalid="Boolean(keyError)" />
         </Field>
-        <Field label="最大并发" hint="0 表示使用全局默认值；正整数表示同时最多 N 个在途请求，超出会排队">
-          <NumberInput v-model="maxConcurrent" :min="0" :max="100000" integer unit="个" />
-        </Field>
       </section>
-      <div class="toggles">
-        <p class="group-title">请求选项</p>
-        <Field inline label="CC 伪装" hint="以 Claude Code 客户端的身份请求上游，仅对 Anthropic 协议有意义">
-          <Switch v-model="cc" label="CC 伪装" />
-        </Field>
-        <Field inline label="剔除 temperature" hint="发往上游前去掉 temperature 参数，适配不接受该参数的上游">
-          <Switch v-model="omitTemperature" label="剔除 temperature" />
-        </Field>
-        <Field inline label="剔除 thinking" hint="发往上游前去掉 thinking（思考）参数">
-          <Switch v-model="omitThinking" label="剔除 thinking" />
-        </Field>
-      </div>
+      <Disclosure title="高级选项" :summary="advancedSummary" :count="advancedCount" :open="advancedOpen" @update:open="advancedOpen = $event">
+        <div class="advanced-fields">
+          <Field label="最大并发" hint="0 表示使用全局默认值；正整数表示同时最多 N 个在途请求，超出会排队">
+            <NumberInput v-model="maxConcurrent" :min="0" :max="100000" integer unit="个" />
+          </Field>
+          <Field inline label="CC 伪装" hint="以 Claude Code 客户端的身份请求上游，仅对 Anthropic 协议有意义">
+            <Switch v-model="cc" label="CC 伪装" />
+          </Field>
+          <Field inline label="剔除 temperature" hint="发往上游前去掉 temperature 参数，适配不接受该参数的上游">
+            <Switch v-model="omitTemperature" label="剔除 temperature" />
+          </Field>
+          <Field inline label="剔除 thinking" hint="发往上游前去掉 thinking（思考）参数">
+            <Switch v-model="omitThinking" label="剔除 thinking" />
+          </Field>
+        </div>
+      </Disclosure>
     </div>
     <template #footer>
       <Btn variant="ghost" :disabled="saving" @click="emit('close')">取消</Btn>
@@ -192,8 +204,7 @@ async function save(): Promise<void> {
   color: var(--text-2);
   font-size: 12.5px;
 }
-.group,
-.toggles {
+.group {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -220,8 +231,10 @@ async function save(): Promise<void> {
   font-size: 12px;
   line-height: 1.5;
 }
-.toggles {
-  gap: 0;
+.advanced-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 .warn {
   display: flex;
@@ -246,8 +259,8 @@ async function save(): Promise<void> {
 }
 .group :deep(.ctl),
 .group :deep(select),
-.toggles :deep(.ctl),
-.toggles :deep(select) {
+.advanced-fields :deep(.ctl),
+.advanced-fields :deep(select) {
   border-color: color-mix(in srgb, var(--rome-glass-border) 78%, var(--border-strong));
 }
 .group :deep(.ctl:focus-within) {

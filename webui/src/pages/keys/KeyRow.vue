@@ -37,7 +37,7 @@ const usage = computed(() => toUsage(props.k.monthStats))
 const perms = computed(() => {
   const k = props.k
   const out: string[] = [k.allowedModels.length ? `${k.allowedModels.length} 个模型` : '全部模型']
-  if ((k.allowedChannels || []).length && k.channelBindingEnabled) out.push(`绑定 ${k.allowedChannels!.length} 个渠道`)
+  if ((k.allowedChannels || []).length) out.push(k.channelBindingEnabled ? `绑定 ${k.allowedChannels!.length} 个渠道` : `已选 ${k.allowedChannels!.length} 个渠道（绑定未启用）`)
   if (k.allowImages) out.push('图片')
   if (k.allowVideos) out.push('视频')
   if (k.allowMcp) out.push('MCP')
@@ -84,26 +84,26 @@ async function toggle(): Promise<void> {
 
       <div class="c-state">
         <span class="badge" :class="`b-${status.tone}`">{{ status.text }}</span>
-        <p class="sub truncate">{{ perms.join(' · ') }}</p>
+        <p class="sub truncate" :title="perms.join(' · ')">{{ perms.join(' · ') }}</p>
       </div>
 
-      <div class="c-num">
+      <div class="c-num metric-primary">
         <b class="num">{{ integer(usage?.total ?? 0) }}</b>
         <p class="sub"><span class="ok">{{ integer(usage?.success ?? 0) }}</span> / <span :class="usage?.error ? 'bad' : ''">{{ integer(usage?.error ?? 0) }}</span></p>
       </div>
 
-      <div class="c-num">
+      <div class="c-num metric-rate">
         <b class="num" :class="usage?.successRate == null ? '' : usage.successRate >= 0.99 ? 'ok' : usage.successRate >= 0.9 ? 'warn' : 'bad'">
           {{ pct(usage?.successRate) }}
         </b>
       </div>
 
-      <div class="c-num">
+      <div class="c-num metric-token">
         <b class="num">{{ compact((usage?.prompt ?? 0) + (usage?.output ?? 0)) }}</b>
         <p class="sub num">↑{{ compact(usage?.prompt ?? 0) }} ↓{{ compact(usage?.output ?? 0) }}</p>
       </div>
 
-      <div class="c-num">
+      <div class="c-num metric-cost">
         <b class="num cost">{{ usd(usage?.costTicks ?? 0) }}</b>
         <p class="sub">缓存占比 {{ pct(usage?.cacheReadRatio) }}</p>
       </div>
@@ -139,7 +139,7 @@ async function toggle(): Promise<void> {
             <tr><th class="l">模型</th><th>调用</th><th>成功率</th><th>读入</th><th>写出</th><th>缓存占比</th><th>金额</th></tr>
           </thead>
           <tbody>
-            <tr v-for="m in byModel.slice(0, 6)" :key="m.model" @click="openModel(m.model)">
+            <tr v-for="m in byModel.slice(0, 6)" :key="m.model" tabindex="0" @click="openModel(m.model)" @keydown.enter.prevent="openModel(m.model)" @keydown.space.prevent="openModel(m.model)">
               <td class="l mono">{{ m.model }}</td>
               <td class="num">{{ integer(m.usage.total) }}</td>
               <td class="num" :class="(m.usage.successRate ?? 1) < 0.95 ? 'bad' : 'ok'">{{ pct(m.usage.successRate) }}</td>
@@ -282,6 +282,16 @@ async function toggle(): Promise<void> {
   flex-direction: column;
   gap: 2px;
   font-size: 13.5px;
+}
+.metric-primary .num,
+.metric-rate .num,
+.metric-cost .num {
+  font-size: 14px;
+}
+.metric-primary .sub,
+.metric-token .sub,
+.metric-cost .sub {
+  white-space: nowrap;
 }
 .c-num b {
   font-weight: 650;

@@ -87,10 +87,10 @@ async function revokeOthers(): Promise<void> {
       </div>
       <div v-if="others.length" class="head-actions" :aria-live="confirmOthers ? 'polite' : undefined">
         <template v-if="!confirmOthers">
-          <Btn variant="danger" @click="confirmOthers = true"><LogOut /> 移除其他设备</Btn>
+          <Btn variant="danger" @click="confirmOthers = true"><LogOut /> 撤销其他设备</Btn>
         </template>
         <template v-else>
-          <span class="confirm-text">确定让其他 {{ others.length }} 台设备下线？</span>
+          <span class="confirm-text">确定撤销其他 {{ others.length }} 台设备？</span>
           <Btn variant="danger" :loading="busy === 'others'" @click="revokeOthers">确定</Btn>
           <Btn variant="ghost" @click="confirmOthers = false">取消</Btn>
         </template>
@@ -127,13 +127,13 @@ async function revokeOthers(): Promise<void> {
           </p>
           <p class="meta faint">登录于 {{ dateTime(s.issuedAt) }} · 最晚 {{ dateTime(s.expiresAt) }} 失效</p>
         </div>
-        <div v-if="!s.current && confirmSessionId === s.sessionId" class="revoke-confirm" role="group" :aria-label="'确认移除' + (s.deviceSummary || s.clientName || '此设备')">
-          <span>确定移除？</span>
+        <div v-if="!s.current && confirmSessionId === s.sessionId" class="revoke-confirm" role="group" :aria-label="'确认撤销' + (s.deviceSummary || s.clientName || '此设备')">
+          <span>确定撤销？</span>
           <Btn variant="danger" size="sm" :loading="busy === s.sessionId" @click="revoke(s)">确定</Btn>
           <Btn variant="ghost" size="sm" @click="confirmSessionId = ''">取消</Btn>
         </div>
-        <Btn v-else class="revoke" :aria-label="s.current ? '退出当前设备' : ('移除' + (s.deviceSummary || s.clientName || '此设备'))" :variant="s.current ? 'secondary' : 'danger'" size="sm" :loading="busy === s.sessionId" @click="revoke(s)">
-          {{ s.current ? '退出' : '移除' }}
+        <Btn v-else class="revoke" :aria-label="s.current ? '退出当前设备' : ('撤销' + (s.deviceSummary || s.clientName || '此设备'))" :variant="s.current ? 'secondary' : 'danger'" size="sm" :loading="busy === s.sessionId" @click="revoke(s)">
+          {{ s.current ? '退出' : '撤销' }}
         </Btn>
       </article>
     </div>
@@ -199,7 +199,9 @@ async function revokeOthers(): Promise<void> {
   letter-spacing: 0.02em;
 }
 .item {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
   min-height: 92px;
@@ -213,6 +215,17 @@ async function revokeOthers(): Promise<void> {
   border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
   background: color-mix(in srgb, var(--accent-soft) 70%, var(--glass-bg));
   box-shadow: var(--glass-specular), 0 18px 36px -24px color-mix(in srgb, var(--accent) 72%, transparent);
+}
+.item.current::before {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 4px;
+  height: 42px;
+  border-radius: 0 999px 999px 0;
+  background: var(--accent);
+  content: '';
+  transform: translateY(-50%);
 }
 .item:hover {
   transform: translateY(-1px);
@@ -336,6 +349,7 @@ async function revokeOthers(): Promise<void> {
   min-width: 0;
   color: var(--text-2);
   font-size: 12px;
+  grid-column: 2 / -1;
 }
 
 @media (max-width: 767px) {
@@ -346,17 +360,16 @@ async function revokeOthers(): Promise<void> {
     font-size: 26px;
   }
   .item {
-    flex-wrap: wrap;
     align-items: flex-start;
   }
   .item .revoke {
-    margin-left: 60px;
-    width: calc(100% - 60px);
-    max-width: calc(100% - 60px);
+    grid-column: 2 / -1;
+    width: 100%;
+    max-width: none;
   }
   .item .revoke-confirm {
-    width: calc(100% - 60px);
-    margin-left: 60px;
+    width: 100%;
+    grid-column: 2 / -1;
     justify-content: flex-start;
   }
   .head-actions {
@@ -364,6 +377,20 @@ async function revokeOthers(): Promise<void> {
   }
   .confirm-text {
     flex: 1 1 100%;
+  }
+}
+@media (max-width: 480px) {
+  .item {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+  .item.current::before {
+    height: 36px;
+  }
+  .dev {
+    width: 40px;
+    height: 40px;
   }
 }
 </style>

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Eye, EyeOff, Moon, Sun, TriangleAlert } from '@lucide/vue'
 import { api, ApiError, type Schemas } from '@/api/client'
 import type { LoginOptions } from '@/api/types'
 import { deviceSummary, loadSession } from '@/stores/session'
-import { cycleTheme, ui } from '@/stores/ui'
+import { setTheme, ui } from '@/stores/ui'
 import trioImg from '@/assets/rome/trio.webp'
 import BrandMark from '@/components/shell/BrandMark.vue'
 import PalettePicker from '@/components/PalettePicker.vue'
@@ -20,6 +20,7 @@ const router = useRouter()
 const options = ref<ManagementLoginOptions | null>(null)
 const phase = ref<Phase>('idle')
 const keyValue = ref('')
+const keyInput = ref<HTMLInputElement | null>(null)
 const keyVisible = ref(false)
 const keyBusy = ref(false)
 const keyError = ref('')
@@ -37,6 +38,10 @@ onMounted(async () => {
   } catch {
     options.value = { managementKey: { available: true } }
   }
+  await nextTick()
+  const active = document.activeElement
+  const movedToControl = active instanceof HTMLElement && active !== keyInput.value && Boolean(active.closest('button, a, input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"], [role="button"], [role="option"], [role="menuitem"]'))
+  if (active === document.body || !movedToControl) keyInput.value?.focus()
 })
 
 function describe(err: unknown): string {
@@ -50,10 +55,23 @@ function describe(err: unknown): string {
   return '出现了意外错误，请重试。'
 }
 
-async function enter(): Promise<void> {
-  await loadSession()
+async function enter(): Promise<boolean> {
+  try {
+    const authenticated = await loadSession()
+    if (!authenticated) {
+      phase.value = 'idle'
+      keyError.value = '登录已完成，但会话验证失败，请重新输入管理密钥。'
+      return false
+    }
+  } catch (err) {
+    phase.value = 'idle'
+    keyError.value = '登录已完成，但无法验证会话。' + describe(err)
+    return false
+  }
+  phase.value = 'approved'
   const next = typeof route.query.next === 'string' && route.query.next.startsWith('/') ? route.query.next : '/'
   window.setTimeout(() => router.replace(next), 450)
+  return true
 }
 
 async function submitKey(): Promise<void> {
@@ -70,7 +88,6 @@ async function submitKey(): Promise<void> {
     }
     await api.post('/auth/sessions', grant)
     keyValue.value = ''
-    phase.value = 'approved'
     await enter()
   } catch (err) {
     keyError.value = err instanceof ApiError && err.code === 'AUTHENTICATION_FAILED' ? '管理密钥不正确。' : describe(err)
@@ -91,7 +108,7 @@ async function submitKey(): Promise<void> {
         class="theme-toggle"
         :aria-label="isDark ? '当前夜间模式，切换日夜模式' : '当前日间模式，切换日夜模式'"
         :title="isDark ? '当前夜间模式，点击切换' : '当前日间模式，点击切换'"
-        @click="cycleTheme"
+        @click="setTheme(ui.dark ? 'light' : 'dark')"
       >
         <Sun v-if="isDark" aria-hidden="true" />
         <Moon v-else aria-hidden="true" />
@@ -112,7 +129,7 @@ async function submitKey(): Promise<void> {
           </div>
           <p class="eyebrow">SPARROW GATEWAY</p>
           <h1 class="rome-title brand-title">Sparrow</h1>
-          <p class="subtitle">模型聚合与智能调度控制台</p>
+          <p class="subtitle">模型聚合与调度控制台</p>
         </header>
 
         <p v-if="expiredBanner && phase === 'idle'" class="banner" role="status" aria-live="polite"><TriangleAlert /> 登录已过期，请重新登录。</p>
@@ -124,7 +141,7 @@ async function submitKey(): Promise<void> {
           </section>
           <section v-else key="idle" class="stage">
             <p class="lead">使用管理密钥登录</p>
-            <p class="supporting">输入密钥以继续访问 Sparrow 控制台</p>
+            <p class="supporting">输入管理密钥继续</p>
           </section>
         </Transition>
 
@@ -136,9 +153,11 @@ async function submitKey(): Promise<void> {
                 <div class="input-wrap">
                   <input
                     id="mk"
+                    ref="keyInput"
                     v-model="keyValue"
                     :type="keyVisible ? 'text' : 'password'"
                     autocomplete="current-password"
+                    autofocus
                     placeholder="请输入管理密钥"
                     :aria-invalid="keyError ? 'true' : 'false'"
                     :aria-describedby="keyError ? 'key-error' : undefined"
@@ -199,6 +218,8 @@ async function submitKey(): Promise<void> {
   font-size: 13px;
   font-weight: 600;
   border: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
   color: var(--text);
   background: transparent;
   transition: transform 0.2s var(--ease-spring), background 0.2s ease, box-shadow 0.2s ease;
@@ -420,7 +441,7 @@ async function submitKey(): Promise<void> {
 }
 .key-row :deep(.btn.v-primary:hover:not(:disabled)) {
   color: var(--text-inverse);
-  background: color-mix(in srgb, var(--accent) 84%, var(--surface-solid));
+  background: var(--accent-hover);
 }
 .key-row :deep(.btn.v-primary:disabled) {
   opacity: 1;
@@ -505,6 +526,20 @@ async function submitKey(): Promise<void> {
   }
   .panel {
     padding: 30px 22px 24px;
+  }
+}
+@media (max-width: 360px) {
+  .appearance-controls {
+    right: 8px;
+    max-width: calc(100vw - 16px);
+  }
+  .appearance-controls :deep(.palette-menu) {
+    position: fixed;
+    top: 60px;
+    right: 8px;
+    left: auto;
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

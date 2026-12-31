@@ -18,7 +18,7 @@ import { normVersion, showVersion, STAGE_LABEL, TRANSIENT_STAGES, type Activatio
 // The service restarts during ②, so the page follows it by polling until it answers again.
 
 const props = defineProps<{ state: UpdateState | null; candidate: string | null; canUpdate: boolean }>()
-const emit = defineEmits<{ changed: []; showLog: [] }>()
+const emit = defineEmits<{ changed: []; showLog: []; busy: [value: boolean] }>()
 
 type Local = 'none' | 'staging' | 'activating' | 'reconnecting' | 'done' | 'failed'
 const local = ref<Local>('none')
@@ -60,6 +60,9 @@ onBeforeUnmount(() => {
 async function startStage(): Promise<void> {
   const v = props.candidate
   if (!v) return
+  if (busy.value) return
+  busy.value = true
+  emit('busy', true)
   const ok = await confirmAction({
     title: `下载并暂存 ${showVersion(v)}？`,
     detail:
@@ -68,31 +71,51 @@ async function startStage(): Promise<void> {
       '这一步只做备份和下载，不会重启服务，之后可以随时取消。',
     confirmText: '开始备份并下载',
   })
-  if (!ok) return
+  if (!ok) {
+    busy.value = false
+    emit('busy', false)
+    return
+  }
   local.value = 'staging'
   message.value = ''
   targetVersion.value = v
-  const op = await stage.run(() => api.post<Schemas['StageUpdateOperationData']>(`/updates/${enc(v)}/actions/stage`), { quiet: true })
-  if (op?.status === 'succeeded') {
-    toast(`${showVersion(v)} 已暂存，确认后即可重启生效`, 'success')
-    local.value = 'none'
-  } else {
-    local.value = 'failed'
-    let detail = op ? operationFailureText(op) : stage.error.value || '暂存失败'
-    if (op) {
-      try {
-        const st = (await api.get<UpdateState>('/updates/state')).data
-        if (st.stage === 'failed' && st.message) detail = st.message
-      } catch {
-        /* keep operation failure text */
+  try {
+    const op = await stage.run(
+      () => api.post<Schemas['StageUpdateOperationData']>(`/updates/${enc(v)}/actions/stage`, undefined, { headers: { 'Idempotency-Key': newIdempotencyKey() } }),
+      { quiet: true },
+    )
+    if (op?.status === 'succeeded') {
+      toast(`${showVersion(v)} 已暂存，确认后即可重启生效`, 'success')
+      local.value = 'none'
+    } else {
+      local.value = 'failed'
+      let detail = op ? operationFailureText(op) : stage.error.value || '暂存失败'
+      if (op) {
+        try {
+          const st = (await api.get<UpdateState>('/updates/state')).data
+          if (st.stage === 'failed' && st.message) detail = st.message
+        } catch {
+          /* keep operation failure text */
+        }
       }
+      message.value = detail
     }
-    message.value = detail
+    emit('changed')
+  } finally {
+    busy.value = false
+    emit('busy', false)
   }
-  emit('changed')
 }
 
+async function primaryAction(): Promise<void> {
+  if (props.state?.activationAvailable) await activate()
+  else await startStage()
+}
+
+defineExpose({ primaryAction })
+
 async function cancelStaged(): Promise<void> {
+  if (busy.value) return
   const ok = await confirmAction({
     title: '取消已暂存的更新？',
     detail: '会放弃已下载的新版本并恢复到当前版本的文件，服务不会重启。',
@@ -101,6 +124,7 @@ async function cancelStaged(): Promise<void> {
   })
   if (!ok) return
   busy.value = true
+  emit('busy', true)
   try {
     await api.del('/updates/staged', { ifMatch: props.state?.revision })
     toast('已取消暂存的更新', 'success')
@@ -108,13 +132,17 @@ async function cancelStaged(): Promise<void> {
     toast(errorTitle(err), 'error', errorDetail(err), 7000)
   } finally {
     busy.value = false
+    emit('busy', false)
     emit('changed')
   }
 }
 
 async function activate(): Promise<void> {
+  if (busy.value) return
   const st = props.state
   if (!st?.activationAvailable) return
+  busy.value = true
+  emit('busy', true)
   const target = st.targetVersion || st.toVersion || ''
   const ok = await confirmAction({
     title: `重启并激活 ${showVersion(target)}？`,
@@ -124,8 +152,11 @@ async function activate(): Promise<void> {
     confirmText: '重启并激活',
     danger: true,
   })
-  if (!ok) return
-  busy.value = true
+  if (!ok) {
+    busy.value = false
+    emit('busy', false)
+    return
+  }
   let uptime = 0
   try {
     uptime = (await api.get<{ uptimeSeconds: number }>('/overview')).data.uptimeSeconds
@@ -143,12 +174,13 @@ async function activate(): Promise<void> {
     activateOp.value = res.data
     targetVersion.value = plan.targetVersion
     fromVersion.value = st.currentVersion
-    follow(res.data.id, bootBefore)
+    await follow(res.data.id, bootBefore)
   } catch (err) {
     toast(errorTitle(err), 'error', errorDetail(err), 8000)
     if (err instanceof ApiError && (err.code === 'REVISION_CONFLICT' || err.code === 'INVALID_OPERATION_STATE')) emit('changed')
   } finally {
     busy.value = false
+    emit('busy', false)
   }
 }
 
@@ -349,7 +381,7 @@ const stepStates = computed(() => [
 }
 .steps span.active {
   color: var(--rome-primary-contrast);
-  background: color-mix(in srgb, var(--rome-primary-solid) 62%, var(--accent-soft));
+  background: var(--rome-primary-solid);
   font-weight: 500;
 }
 .steps span.done {
@@ -369,8 +401,8 @@ const stepStates = computed(() => [
   font-variant-numeric: tabular-nums;
 }
 .steps span.active i {
-  color: var(--rome-primary-contrast);
-  background: color-mix(in srgb, var(--rome-primary-solid) 74%, transparent);
+  color: var(--rome-primary-solid);
+  background: var(--rome-primary-contrast);
 }
 .steps span.done i {
   color: var(--green);

@@ -20,6 +20,7 @@ const route = useRoute()
 const router = useRouter()
 const menuOpen = ref(false)
 const menuRef = ref<HTMLElement | null>(null)
+const menuTriggerRef = ref<HTMLButtonElement | null>(null)
 
 const title = computed(() => routeTitle(route))
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
@@ -39,7 +40,10 @@ function onDoc(e: MouseEvent): void {
   if (menuOpen.value && menuRef.value && !menuRef.value.contains(e.target as Node)) menuOpen.value = false
 }
 function closeMenuOnEscape(e: KeyboardEvent): void {
-  if (menuOpen.value && e.key === 'Escape') menuOpen.value = false
+  if (menuOpen.value && e.key === 'Escape') {
+    menuOpen.value = false
+    menuTriggerRef.value?.focus()
+  }
 }
 onMounted(() => document.addEventListener('mousedown', onDoc))
 onMounted(() => document.addEventListener('keydown', closeMenuOnEscape))
@@ -101,20 +105,20 @@ function goDevices(): void {
       <NotificationBell />
       <PalettePicker class="topbar-palette" mode="popover" align="right" compact />
       <div ref="menuRef" class="menu-wrap">
-        <button class="avatar" :class="{ on: menuOpen }" aria-label="账户菜单" aria-haspopup="menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+        <button ref="menuTriggerRef" type="button" class="avatar" :class="{ on: menuOpen }" aria-label="账户菜单" aria-haspopup="dialog" :aria-controls="menuOpen ? 'topbar-account-menu' : undefined" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
           <UserRound class="avatar-ic" />
           <component :is="themeIcon" class="avatar-theme" />
         </button>
         <Transition name="pop">
-          <div v-if="menuOpen" class="menu glass">
+          <div v-if="menuOpen" id="topbar-account-menu" class="menu glass" role="dialog" aria-label="账户菜单">
             <div class="menu-head">
               <p class="menu-title">管理员</p>
               <p class="menu-sub">{{ authLabel }}</p>
               <p v-if="session.summary" class="menu-sub">会话有效至 {{ dateTime(session.summary.idleExpiresAt) }}</p>
             </div>
             <div class="menu-sec">
-              <p class="menu-label"><Monitor /> 外观</p>
-              <Segmented :model-value="ui.theme" :options="themeOptions" size="sm" @update:model-value="setTheme" />
+              <p id="topbar-theme-label" class="menu-label"><Monitor /> 外观</p>
+              <Segmented aria-labelledby="topbar-theme-label" :model-value="ui.theme" :options="themeOptions" size="sm" @update:model-value="setTheme" />
             </div>
             <div class="menu-sec palette-sec">
               <p class="menu-label">主题配色</p>
@@ -213,7 +217,7 @@ function goDevices(): void {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  flex: 1;
+  flex: 0 0 auto;
   min-width: 0;
 }
 .topbar-palette {
@@ -412,6 +416,22 @@ kbd {
 @media (max-width: 1279px) {
   .hide-lg {
     display: none;
+  }
+}
+@media (max-width: 1150px) {
+  .topbar {
+    gap: 8px;
+    padding-inline: 12px 10px;
+  }
+  .pill {
+    gap: 7px;
+    padding-inline: 9px;
+  }
+  .pill .hide-md {
+    display: none;
+  }
+  .seg + .seg {
+    padding-left: 7px;
   }
 }
 @media (max-width: 1023px) {

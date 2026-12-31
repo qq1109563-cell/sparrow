@@ -181,17 +181,20 @@ onBeforeUnmount(() => {
     <template #toolbar>
       <div class="tool-filter">
         <SearchField v-model="q" placeholder="搜索名称或模型" aria-label="搜索 API Key 名称或模型" />
-      <Segmented
-        v-model="filter"
-        size="sm"
-        :options="[
-          { value: 'all', label: `全部 ${summary.all}` },
-          { value: 'active', label: `活跃 ${summary.active}` },
-          { value: 'idle', label: `闲置 ${summary.idle}` },
-          { value: 'disabled', label: `停用 ${summary.disabled}` },
-        ]"
+        <Segmented
+          v-model="filter"
+          size="sm"
+          :options="[
+            { value: 'all', label: `全部 ${summary.all}` },
+            { value: 'active', label: `活跃 ${summary.active}` },
+            { value: 'idle', label: `闲置 ${summary.idle}` },
+            { value: 'disabled', label: `停用 ${summary.disabled}` },
+          ]"
         />
       </div>
+      <span v-if="keys.length" class="list-count" role="status" aria-live="polite">
+        {{ filtered ? `显示 ${visible.length} / ${keys.length}` : `共 ${keys.length} 个` }}
+      </span>
       <span class="grow" />
       <span v-if="savingOrder" class="saving" role="status" aria-live="polite">正在保存顺序…</span>
       <Segmented
@@ -375,6 +378,17 @@ onBeforeUnmount(() => {
 .saving {
   font-size: 12px;
   color: var(--text-3);
+}
+.list-count {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--surface-sunken) 78%, transparent);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .key-empty {
   margin-top: 2px;

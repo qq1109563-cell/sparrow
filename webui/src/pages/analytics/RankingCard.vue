@@ -167,11 +167,11 @@ function viewLogs(r: Row): void {
 </script>
 
 <template>
-  <Card :title="`${VIEW_NAME[view]}排行`" :subtitle="`${PERIOD_LONG[period]} · 点击表头排序，点击一行查看详情`" flush>
+  <Card :title="`${VIEW_NAME[view]}排行`" :subtitle="PERIOD_LONG[period]" flush>
     <template #icon><Trophy /></template>
     <template #actions>
       <Segmented v-model="view" size="sm" :options="RANK_VIEWS" />
-      <SearchField v-model="q" :placeholder="`筛选${VIEW_NAME[view]}`" width="200px" />
+      <SearchField v-model="q" :placeholder="`筛选${VIEW_NAME[view]}`" width="min(200px, 100%)" />
     </template>
     <p v-if="error" class="state">{{ error }}</p>
     <div v-else class="table" :class="`d-${dim}`">
@@ -212,17 +212,22 @@ function viewLogs(r: Row): void {
               <span class="rank mono" :class="`rank-${Math.min(i + 1, 4)}`" :aria-label="`第 ${i + 1} 名`">{{ i + 1 }}</span>
               <span class="nm">
                 <span class="line">
-                  <ProviderIcon v-if="dim === 'channel' && !UNKNOWN_KEYS.has(r.key)" :provider="channelProvider(r.key)" :size="18" />
+                  <ProviderIcon
+                    v-if="dim === 'channel' && !UNKNOWN_KEYS.has(r.key)"
+                    :provider="channelProvider(r.key)"
+                    :size="22"
+                    :title="entityName(dim, r.key)"
+                  />
                   <span class="truncate" :class="{ mono: dim === 'model' }" :title="r.key">{{ entityName(dim, r.key) }}</span>
                   <Badge v-if="kindBadge(r.key)" :tone="kindBadge(r.key)!.tone">{{ kindBadge(r.key)!.text }}</Badge>
                 </span>
                 <i class="bar"><i :style="{ width: `${share(r)}%` }" /></i>
               </span>
             </span>
-            <span v-for="c in COLS" :key="c.key" class="num mono" :class="[`c-${c.key}`, { on: sortKey === c.key }]">
+            <span v-for="c in COLS" :key="c.key" class="num mono" :class="[`c-${c.key}`, { on: sortKey === c.key, primary: sortKey === c.key }]">
               <span class="lbl">{{ c.label }}</span>{{ c.fmt(r) }}
             </span>
-            <span class="c-act" @click.stop>
+            <span class="c-act" @click.stop @keydown.stop>
               <Btn
                 v-if="dim === 'model' && !UNKNOWN_KEYS.has(r.key)"
                 variant="ghost"
@@ -382,6 +387,11 @@ function viewLogs(r: Row): void {
   color: var(--text);
   font-weight: 600;
 }
+.row .num.primary {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
 .lbl {
   display: none;
 }
@@ -477,7 +487,7 @@ function viewLogs(r: Row): void {
   background: color-mix(in srgb, var(--accent-soft) 22%, var(--fill-3));
   border-bottom-color: color-mix(in srgb, var(--accent-line) 70%, var(--border));
 }
-.row { min-height: 52px; }
+.row { min-height: 54px; }
 .row:hover { background: color-mix(in srgb, var(--accent-soft) 45%, var(--fill-3)); }
 .row.open { background: color-mix(in srgb, var(--accent-soft) 68%, var(--fill-3)); }
 .bar { height: 4px; background: color-mix(in srgb, var(--accent-soft) 38%, var(--fill-2)); }

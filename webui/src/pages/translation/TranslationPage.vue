@@ -15,6 +15,7 @@ import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
 import Card from '@/components/ui/Card.vue'
 import CheckList from '@/components/ui/CheckList.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Field from '@/components/ui/Field.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import Segmented from '@/components/ui/Segmented.vue'
@@ -46,6 +47,11 @@ const nums = useSection(res, [
 const scope = useSection(res, ['scope'])
 const overrides = useSection(res, ['modelOverrides'])
 const promptSec = useSection(res, ['prompt'])
+const advancedOpen = ref(false)
+const advancedDirty = computed(() => overrides.dirty.value || promptSec.dirty.value)
+watch(advancedDirty, (dirty) => {
+  if (dirty) advancedOpen.value = true
+})
 
 // ---- options ----
 const models = ref<string[]>([])
@@ -285,14 +291,14 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
           @reset="main.reset()"
         >
           <template v-if="d">
-            <Field inline label="启用翻译层" hint="开启前需要先设置翻译模型">
-              <Switch v-model="d.enabled" />
-            </Field>
             <Field inline label="翻译模型" hint="推荐轻量、快速的模型">
               <div class="pick">
                 <Select v-model="d.model" width="220px" placeholder="选择模型" :options="modelOptions" />
                 <Btn size="sm" variant="ghost" icon title="查看模型" :disabled="!d.model" @click="openModel(d.model)"><ExternalLink /></Btn>
               </div>
+            </Field>
+            <Field inline label="启用翻译层" hint="开启前需要先设置翻译模型">
+              <Switch v-model="d.enabled" />
             </Field>
             <Field inline label="备用模型" hint="翻译模型失败时改用它">
               <div class="pick">
@@ -311,40 +317,6 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
 
         <SettingsSection
           class="translation-section step-card step-two"
-          title="数值设置"
-          :loading="loading"
-          :dirty="nums.dirty.value"
-          :saving="nums.saving.value"
-          @save="nums.save()"
-          @reset="nums.reset()"
-        >
-          <template v-if="d">
-            <Field inline label="超时" hint="单次翻译最长等待（1–60 秒）">
-              <NumberInput v-model="d.timeoutSeconds" :min="1" :max="60" integer unit="秒" />
-            </Field>
-            <Field inline label="最多翻译历史消息" hint="每个请求最多翻译最近多少条消息（1–200）">
-              <NumberInput v-model="d.maxHistoryMessages" :min="1" :max="200" integer unit="条" />
-            </Field>
-            <Field inline label="缓存保留" hint="翻译结果缓存多久（1–30 天）">
-              <NumberInput v-model="d.cacheTtlDays" :min="1" :max="30" integer unit="天" />
-            </Field>
-            <Field inline label="启动预加载" hint="启动时把最近多少条缓存读入内存（0–1000）">
-              <NumberInput v-model="d.cachePreloadCount" :min="0" :max="1000" integer unit="条" />
-            </Field>
-            <Field inline label="连续失败告警" hint="连续失败多少次后发送告警，0 表示不告警（0–100）">
-              <NumberInput v-model="d.failureAlertThreshold" :min="0" :max="100" integer unit="次" />
-            </Field>
-            <Field inline label="内存缓存上限" hint="0 表示不使用内存缓存（0–1024 MB）">
-              <NumberInput v-model="d.memoryCacheMaxMb" :min="0" :max="1024" integer unit="MB" />
-            </Field>
-            <Field inline label="内存缓存有效期" hint="0 表示不过期（0–86400 秒）">
-              <NumberInput v-model="d.memoryCacheTtlSeconds" :min="0" :max="86400" integer unit="秒" />
-            </Field>
-          </template>
-        </SettingsSection>
-
-        <SettingsSection
-          class="translation-section step-card step-three"
           title="作用范围"
           description="不选择任何项 = 对全部生效；勾选后只对选中的模型、渠道 / 账号启用翻译。两者同时设置时需要都命中。"
           :loading="loading"
@@ -378,6 +350,40 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
             </div>
           </template>
         </SettingsSection>
+
+        <SettingsSection
+          class="translation-section step-card step-three"
+          title="数值设置"
+          :loading="loading"
+          :dirty="nums.dirty.value"
+          :saving="nums.saving.value"
+          @save="nums.save()"
+          @reset="nums.reset()"
+        >
+          <template v-if="d">
+            <Field inline label="超时" hint="单次翻译最长等待（1–60 秒）">
+              <NumberInput v-model="d.timeoutSeconds" :min="1" :max="60" integer unit="秒" />
+            </Field>
+            <Field inline label="最多翻译历史消息" hint="每个请求最多翻译最近多少条消息（1–200）">
+              <NumberInput v-model="d.maxHistoryMessages" :min="1" :max="200" integer unit="条" />
+            </Field>
+            <Field inline label="缓存保留" hint="翻译结果缓存多久（1–30 天）">
+              <NumberInput v-model="d.cacheTtlDays" :min="1" :max="30" integer unit="天" />
+            </Field>
+            <Field inline label="启动预加载" hint="启动时把最近多少条缓存读入内存（0–1000）">
+              <NumberInput v-model="d.cachePreloadCount" :min="0" :max="1000" integer unit="条" />
+            </Field>
+            <Field inline label="连续失败告警" hint="连续失败多少次后发送告警，0 表示不告警（0–100）">
+              <NumberInput v-model="d.failureAlertThreshold" :min="0" :max="100" integer unit="次" />
+            </Field>
+            <Field inline label="内存缓存上限" hint="0 表示不使用内存缓存（0–1024 MB）">
+              <NumberInput v-model="d.memoryCacheMaxMb" :min="0" :max="1024" integer unit="MB" />
+            </Field>
+            <Field inline label="内存缓存有效期" hint="0 表示不过期（0–86400 秒）">
+              <NumberInput v-model="d.memoryCacheTtlSeconds" :min="0" :max="86400" integer unit="秒" />
+            </Field>
+          </template>
+        </SettingsSection>
       </div>
 
       <div class="col">
@@ -405,89 +411,93 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
           </div>
         </Card>
 
-        <Card class="translation-card cache-card" title="翻译缓存">
-          <template #icon><Database /></template>
-          <template #actions>
-            <Btn variant="danger" size="sm" :loading="clearing" :disabled="!cache" @click="clearCache"><Trash2 /> 清空缓存</Btn>
-          </template>
-          <p v-if="cacheErr" class="faint">{{ cacheErr }}</p>
-          <div v-else-if="!cache" class="skl"><Skeleton h="40px" r="8px" /></div>
-          <dl v-else class="cache">
-            <div><dt>缓存条目</dt><dd>{{ integer(cache.entries) }}</dd></div>
-            <div><dt>内存中</dt><dd>{{ integer(cache.memoryEntries) }} 条 · {{ bytes(cache.memoryBytes) }}</dd></div>
-            <div><dt>命中 / 未命中</dt><dd>{{ integer(cache.hits) }} / {{ integer(cache.misses) }}</dd></div>
-            <div><dt>命中率</dt><dd>{{ hitRate }}</dd></div>
-          </dl>
-        </Card>
+        <Disclosure v-model:open="advancedOpen" title="高级参数与调试" summary="自定义 JSON、默认提示词与翻译缓存" :count="3">
+          <div class="advanced-stack">
+            <Card class="translation-card cache-card" title="翻译缓存">
+              <template #icon><Database /></template>
+              <template #actions>
+                <Btn variant="danger" size="sm" :loading="clearing" :disabled="!cache" @click="clearCache"><Trash2 /> 清空缓存</Btn>
+              </template>
+              <p v-if="cacheErr" class="faint">{{ cacheErr }}</p>
+              <div v-else-if="!cache" class="skl"><Skeleton h="40px" r="8px" /></div>
+              <dl v-else class="cache">
+                <div><dt>缓存条目</dt><dd>{{ integer(cache.entries) }}</dd></div>
+                <div><dt>内存中</dt><dd>{{ integer(cache.memoryEntries) }} 条 · {{ bytes(cache.memoryBytes) }}</dd></div>
+                <div><dt>命中 / 未命中</dt><dd>{{ integer(cache.hits) }} / {{ integer(cache.misses) }}</dd></div>
+                <div><dt>命中率</dt><dd>{{ hitRate }}</dd></div>
+              </dl>
+            </Card>
 
-        <SettingsSection
-          class="translation-section translation-debug-card"
-          title="翻译模型参数"
-          description="翻译层调用翻译模型时，附加到上游请求 body 的参数；不会影响业务模型的请求。"
-          :loading="loading"
-          :dirty="overrides.dirty.value"
-          :saving="overrides.saving.value"
-          @save="overrides.save()"
-          @reset="overrides.reset(); syncBodyText()"
-        >
-          <template v-if="d">
-            <p v-if="!paramModel" class="faint small">请先设置翻译模型。</p>
-            <template v-else>
-              <p class="cur">当前翻译模型 <button type="button" class="lk mono" @click="openModel(paramModel)">{{ paramModel }}</button></p>
-              <Field label="思考（thinking）" hint="high / max 会写入 thinking.type=enabled 和 reasoning_effort；「不设置」只移除这两个字段">
-                <Segmented
-                  v-model="thinking"
-                  :options="[
-                    { value: 'none', label: '不设置' },
-                    { value: 'high', label: 'high' },
-                    { value: 'max', label: 'max' },
-                  ]"
-                />
-              </Field>
-              <Field label="body 参数（JSON 对象）" :error="bodyError" hint="例如 {&quot;temperature&quot;: 0}；留空或 {} 表示不附加参数" class="gap">
-                <TextArea :model-value="bodyText" :rows="6" mono :invalid="Boolean(bodyError)" @update:model-value="onBodyInput" />
-              </Field>
-              <div v-if="otherOverrides.length" class="others">
-                <p class="sl">其他模型的参数</p>
-                <div class="tags">
-                  <span v-for="m in otherOverrides" :key="m" class="tag2">
-                    <button type="button" class="mono" @click="openModel(m)">{{ m }}</button>
-                    <button type="button" class="x" title="删除这个模型的参数" @click="dropOverride(m)">删除</button>
-                  </span>
-                </div>
-              </div>
-            </template>
-          </template>
-        </SettingsSection>
+            <SettingsSection
+              class="translation-section translation-debug-card"
+              title="翻译模型参数"
+              description="翻译层调用翻译模型时，附加到上游请求 body 的参数；不会影响业务模型的请求。"
+              :loading="loading"
+              :dirty="overrides.dirty.value"
+              :saving="overrides.saving.value"
+              @save="overrides.save()"
+              @reset="overrides.reset(); syncBodyText()"
+            >
+              <template v-if="d">
+                <p v-if="!paramModel" class="faint small">请先设置翻译模型。</p>
+                <template v-else>
+                  <p class="cur">当前翻译模型 <button type="button" class="lk mono" @click="openModel(paramModel)">{{ paramModel }}</button></p>
+                  <Field label="思考（thinking）" hint="high / max 会写入 thinking.type=enabled 和 reasoning_effort；「不设置」只移除这两个字段">
+                    <Segmented
+                      v-model="thinking"
+                      :options="[
+                        { value: 'none', label: '不设置' },
+                        { value: 'high', label: 'high' },
+                        { value: 'max', label: 'max' },
+                      ]"
+                    />
+                  </Field>
+                  <Field label="body 参数（JSON 对象）" :error="bodyError" hint="例如 {&quot;temperature&quot;: 0}；留空或 {} 表示不附加参数" class="gap">
+                    <TextArea :model-value="bodyText" :rows="6" mono :invalid="Boolean(bodyError)" @update:model-value="onBodyInput" />
+                  </Field>
+                  <div v-if="otherOverrides.length" class="others">
+                    <p class="sl">其他模型的参数</p>
+                    <div class="tags">
+                      <span v-for="m in otherOverrides" :key="m" class="tag2">
+                        <button type="button" class="mono" @click="openModel(m)">{{ m }}</button>
+                        <button type="button" class="x" title="删除这个模型的参数" @click="dropOverride(m)">删除</button>
+                      </span>
+                    </div>
+                  </div>
+                </template>
+              </template>
+            </SettingsSection>
 
-        <SettingsSection
-          class="translation-section translation-prompt-card"
-          title="翻译提示词"
-          description="提示词里的 {target_language} 会被替换为目标语言。"
-          :loading="loading"
-          :dirty="promptSec.dirty.value"
-          :saving="promptSec.saving.value"
-          @save="savePrompt"
-          @reset="promptSec.reset()"
-        >
-          <template #actions>
-            <Badge :tone="res.data.value?.prompt ? 'blue' : 'neutral'">{{ res.data.value?.prompt ? '自定义' : '内置默认' }}</Badge>
-            <Btn v-if="res.data.value?.prompt" size="sm" variant="ghost" @click="resetPrompt"><RotateCcw /> 恢复默认</Btn>
-          </template>
-          <template v-if="d">
-            <template v-if="promptEditing">
-              <TextArea v-model="d.prompt" :rows="10" placeholder="支持 {target_language} 占位符。" />
-              <p v-if="!res.data.value?.prompt" class="faint small hint2">正在基于内置默认提示词修改，保存后改为使用自定义提示词。</p>
-            </template>
-            <template v-else>
-              <pre class="dp code-surface">{{ defaultPrompt || '（服务端没有返回内置默认提示词）' }}</pre>
-              <div class="row">
-                <span class="faint small">当前使用内置默认提示词</span>
-                <Btn size="sm" :disabled="!defaultPrompt" @click="editFromDefault"><Pencil /> 基于默认修改</Btn>
-              </div>
-            </template>
-          </template>
-        </SettingsSection>
+            <SettingsSection
+              class="translation-section translation-prompt-card"
+              title="翻译提示词"
+              description="提示词里的 {target_language} 会被替换为目标语言。"
+              :loading="loading"
+              :dirty="promptSec.dirty.value"
+              :saving="promptSec.saving.value"
+              @save="savePrompt"
+              @reset="promptSec.reset()"
+            >
+              <template #actions>
+                <Badge :tone="res.data.value?.prompt ? 'blue' : 'neutral'">{{ res.data.value?.prompt ? '自定义' : '内置默认' }}</Badge>
+                <Btn v-if="res.data.value?.prompt" size="sm" variant="ghost" @click="resetPrompt"><RotateCcw /> 恢复默认</Btn>
+              </template>
+              <template v-if="d">
+                <template v-if="promptEditing">
+                  <TextArea v-model="d.prompt" :rows="10" placeholder="支持 {target_language} 占位符。" />
+                  <p v-if="!res.data.value?.prompt" class="faint small hint2">正在基于内置默认提示词修改，保存后改为使用自定义提示词。</p>
+                </template>
+                <template v-else>
+                  <pre class="dp code-surface">{{ defaultPrompt || '（服务端没有返回内置默认提示词）' }}</pre>
+                  <div class="row">
+                    <span class="faint small">当前使用内置默认提示词</span>
+                    <Btn size="sm" :disabled="!defaultPrompt" @click="editFromDefault"><Pencil /> 基于默认修改</Btn>
+                  </div>
+                </template>
+              </template>
+            </SettingsSection>
+          </div>
+        </Disclosure>
       </div>
     </div>
   </Page>
@@ -512,6 +522,11 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+}
+.advanced-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 @container (max-width: 1000px) {
   .cols {

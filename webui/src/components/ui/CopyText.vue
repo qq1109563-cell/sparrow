@@ -1,38 +1,53 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 import { Check, Copy } from '@lucide/vue'
+import { toast } from '@/stores/ui'
 
 const props = defineProps<{ text: string; display?: string; mono?: boolean }>()
+const emit = defineEmits<{ copied: [] }>()
 const done = ref(false)
+const copying = ref(false)
 let resetTimer: number | undefined
 
 async function copy(): Promise<void> {
+  if (copying.value) return
+  copying.value = true
   let copied = false
   try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(props.text)
-      copied = true
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(props.text)
+        copied = true
+      }
+    } catch {
+      // Fall back below for insecure contexts and browsers without Clipboard API.
     }
-  } catch {
-    // Fall back below for insecure contexts and browsers without Clipboard API.
+    if (!copied) {
+      const ta = document.createElement('textarea')
+      try {
+        ta.value = props.text
+        ta.setAttribute('readonly', '')
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        copied = document.execCommand('copy')
+      } catch {
+        copied = false
+      } finally {
+        ta.value = ''
+        ta.remove()
+      }
+    }
+  } finally {
+    copying.value = false
   }
   if (!copied) {
-    const ta = document.createElement('textarea')
-    ta.value = props.text
-    ta.setAttribute('readonly', '')
-    ta.style.position = 'fixed'
-    ta.style.opacity = '0'
-    document.body.appendChild(ta)
-    ta.select()
-    try {
-      copied = document.execCommand('copy')
-    } catch {
-      copied = false
-    }
-    ta.remove()
+    toast('复制失败，请手动选中复制', 'error')
+    return
   }
-  if (!copied) return
   done.value = true
+  emit('copied')
   if (resetTimer !== undefined) window.clearTimeout(resetTimer)
   resetTimer = window.setTimeout(() => {
     done.value = false
@@ -48,7 +63,7 @@ onBeforeUnmount(() => {
 <template>
   <span class="ct">
     <span class="t" :class="{ mono: mono !== false }">{{ display ?? text }}</span>
-    <button type="button" class="b" :class="{ done }" :title="done ? '已复制' : '复制'" :aria-label="done ? '已复制' : '复制文本'" @click.stop="copy">
+    <button type="button" class="b" :class="{ done }" :disabled="copying" :title="done ? '已复制' : '复制'" :aria-label="done ? '已复制' : '复制文本'" @click.stop="copy">
       <Check v-if="done" /><Copy v-else />
     </button>
   </span>

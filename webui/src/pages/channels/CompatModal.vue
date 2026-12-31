@@ -5,6 +5,7 @@ import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
 import CheckList from '@/components/ui/CheckList.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Modal from '@/components/ui/Modal.vue'
 import Segmented from '@/components/ui/Segmented.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -49,6 +50,8 @@ const features = computed(() =>
     },
   ].filter((f) => f.show),
 )
+const primaryFeatures = computed(() => features.value.filter((f) => f.key === 'fast'))
+const advancedFeatures = computed(() => features.value.filter((f) => f.key === 'context1m'))
 const modelOptions = computed(() =>
   props.channel.models.map((m) => ({ value: m.real, label: m.real, hint: m.alias !== m.real ? `别名：${m.alias}` : undefined })),
 )
@@ -117,7 +120,7 @@ async function save(): Promise<void> {
     <p v-if="loadError" class="c-red" role="alert">{{ loadError }}</p>
     <div v-else-if="!data" class="sk"><Skeleton h="80px" r="10px" /><Skeleton h="80px" r="10px" /></div>
     <template v-else>
-      <section v-for="f in features" :key="f.key" class="feat">
+      <section v-for="f in primaryFeatures" :key="f.key" class="feat">
         <div class="f-head">
           <p class="f-title">{{ f.title }}</p>
           <Segmented
@@ -145,6 +148,42 @@ async function save(): Promise<void> {
         <p v-if="drafts[f.key].scope === 'some' && !drafts[f.key].models.length" class="err">请至少选择一个模型，或改为全部模型</p>
         <p v-if="drafts[f.key].mode === 'auto' && drafts[f.key].scope === 'some'" class="f-desc">模型范围可以预先选好，切换到「强制」后生效。未命中范围的模型始终保持自动透传。</p>
       </section>
+      <Disclosure
+        v-if="advancedFeatures.length"
+        class="advanced-options"
+        title="更多协议兼容选项"
+        summary="仅在特定 Anthropic 模型需要时调整 1M 上下文行为。"
+        :default-open="false"
+      >
+        <section v-for="f in advancedFeatures" :key="f.key" class="feat feat-advanced">
+          <div class="f-head">
+            <p class="f-title">{{ f.title }}</p>
+            <Segmented
+              v-model="drafts[f.key].mode"
+              size="sm"
+              :options="[
+                { value: 'auto', label: '自动' },
+                { value: 'force', label: '强制' },
+              ]"
+            />
+          </div>
+          <p class="f-desc">{{ drafts[f.key].mode === 'force' ? f.force : f.auto }}</p>
+          <div class="scope">
+            <span class="s-label">作用范围</span>
+            <Segmented
+              v-model="drafts[f.key].scope"
+              size="sm"
+              :options="[
+                { value: 'all', label: '全部模型（含今后新增）' },
+                { value: 'some', label: '指定模型' },
+              ]"
+            />
+          </div>
+          <CheckList v-if="drafts[f.key].scope === 'some'" v-model="drafts[f.key].models" :options="modelOptions" max-height="200px" />
+          <p v-if="drafts[f.key].scope === 'some' && !drafts[f.key].models.length" class="err">请至少选择一个模型，或改为全部模型</p>
+          <p v-if="drafts[f.key].mode === 'auto' && drafts[f.key].scope === 'some'" class="f-desc">模型范围可以预先选好，切换到「强制」后生效。未命中范围的模型始终保持自动透传。</p>
+        </section>
+      </Disclosure>
       <p v-if="!isAnthropic" class="f-desc">1M 上下文只适用于 Anthropic 协议的渠道。</p>
     </template>
     <template #footer>
@@ -201,6 +240,12 @@ async function save(): Promise<void> {
   backdrop-filter: var(--glass-blur);
 }
 .feat + .feat {
+  margin-top: 10px;
+}
+.advanced-options {
+  margin-top: 10px;
+}
+.feat-advanced {
   margin-top: 10px;
 }
 .f-head,

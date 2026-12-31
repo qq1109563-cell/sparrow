@@ -9,6 +9,19 @@ import { integer, pct } from '@/utils/format'
 
 const props = defineProps<{ points: TimePoint[]; ready: boolean }>()
 
+const BEIJING_OFFSET_MS = 8 * 3600_000
+
+function beijingDayStart(timestamp: number): number {
+  const shifted = new Date(timestamp + BEIJING_OFFSET_MS)
+  shifted.setUTCHours(0, 0, 0, 0)
+  return shifted.getTime() - BEIJING_OFFSET_MS
+}
+
+function beijingTime(timestamp: number): string {
+  const shifted = new Date(timestamp + BEIJING_OFFSET_MS)
+  return `${String(shifted.getUTCHours()).padStart(2, '0')}:${String(shifted.getUTCMinutes()).padStart(2, '0')}`
+}
+
 const colors = computed(() => {
   void ui.palette
   void ui.dark
@@ -18,7 +31,7 @@ const colors = computed(() => {
 const timelineStyle = computed(() => ({
   '--timeline-success': colors.value.green,
   '--timeline-failure': colors.value.red,
-  '--timeline-hover': colors.value.pink,
+  '--timeline-hover': colors.value.primary || colors.value.blue,
   '--timeline-focus': colors.value.orange,
   '--timeline-future': colors.value.purple,
 }))
@@ -28,9 +41,7 @@ type Cell = { key: string; state: 'none' | 'busy' | 'future'; level: number; fla
 
 const grid = computed(() => {
   const now = Date.now()
-  const day = new Date()
-  day.setHours(0, 0, 0, 0)
-  const start = day.getTime()
+  const start = beijingDayStart(now)
   const byStart = new Map<number, TimePoint>()
   for (const p of props.points) byStart.set(new Date(p.t).getTime(), p)
   const rows: Cell[][] = []
@@ -65,8 +76,7 @@ const totals = computed(() => {
 })
 
 function label(c: Cell): string {
-  const d = new Date(c.from)
-  const t = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  const t = beijingTime(c.from)
   if (c.state === 'future') return `${t} · 未到`
   if (!c.total) return `${t} · 无请求`
   return `${t} · ${integer(c.total)} 次 · 成功 ${integer(c.success)} · 失败 ${integer(c.errors)}`
@@ -79,13 +89,13 @@ function open(c: Cell): void {
 </script>
 
 <template>
-  <Card title="请求健康时间线（今日）" subtitle="按 10 分钟聚合，点格子查看该时段的请求">
+  <Card title="请求健康 · 今日" subtitle="10 分钟一格 · 点击查看">
     <template #actions>
       <span v-if="totals.rate != null" class="rate" :class="totals.rate >= 0.99 ? 'g' : totals.rate >= 0.95 ? 'o' : 'r'">
         {{ pct(totals.rate) }}
       </span>
     </template>
-    <div class="wrap" :style="timelineStyle">
+    <div v-if="ready && totals.total" class="wrap" :style="timelineStyle">
       <div class="counts">
         <span><i class="busy l4" />成功 {{ integer(totals.ok) }}</span>
         <span><i class="sample busy l4"><b class="flag m" /></i>失败 {{ integer(totals.errors) }}</span>
@@ -116,10 +126,14 @@ function open(c: Cell): void {
         <span :title="`最忙的 10 分钟有 ${integer(busiest)} 次请求`">
           请求量 少 <i class="busy l1" /><i class="busy l2" /><i class="busy l3" /><i class="busy l4" /> 多
         </span>
-        <span><i class="sample busy l2"><b class="flag s" /></i><i class="sample busy l2"><b class="flag l" /></i>失败（角标越大越多）</span>
+        <span title="角标越大，失败越多"><i class="sample busy l2"><b class="flag s" /></i><i class="sample busy l2"><b class="flag l" /></i>失败</span>
         <span><i class="none" />无请求</span>
         <span><i class="future" />未到</span>
       </div>
+    </div>
+    <div v-else class="empty-state" role="status">
+      <span class="empty-mark" aria-hidden="true">—</span>
+      <span>{{ ready ? '暂无请求数据' : '加载中…' }}</span>
     </div>
   </Card>
 </template>
@@ -154,9 +168,10 @@ function open(c: Cell): void {
 .counts {
   display: flex;
   justify-content: flex-end;
-  gap: 16px;
+  gap: 12px;
   padding: 0 2px;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-2);
 }
 .counts span,
@@ -186,6 +201,10 @@ function open(c: Cell): void {
   display: grid;
   grid-template-columns: 22px repeat(24, minmax(0, 1fr));
   gap: 4px;
+}
+.hours,
+.min {
+  font-variant-numeric: tabular-nums;
 }
 .hours {
   font-size: 10.5px;
@@ -269,7 +288,25 @@ function open(c: Cell): void {
   flex-wrap: wrap;
   gap: 12px;
   font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-3);
+}
+.empty-state {
+  height: 274px;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  color: var(--text-3);
+  font-size: 12px;
+  text-align: center;
+  border: 1px dashed color-mix(in srgb, var(--rome-glass-border) 80%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-sunken) 42%, transparent);
+}
+.empty-mark {
+  color: var(--text-2);
+  font-size: 22px;
+  line-height: 1;
 }
 @media (max-width: 767px) {
   .wrap { overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
@@ -283,5 +320,8 @@ function open(c: Cell): void {
     font-size: 11px;
     pointer-events: none;
   }
+}
+@media (max-width: 390px) {
+  .empty-state { height: 252px; }
 }
 </style>

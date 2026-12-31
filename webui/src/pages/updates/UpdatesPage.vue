@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Archive, BellOff, Bell, CircleArrowUp, ExternalLink, FileWarning, RefreshCw, Trash2, TriangleAlert, X } from '@lucide/vue'
+import { Archive, BellOff, Bell, CircleArrowUp, ExternalLink, FileWarning, Power, RefreshCw, Trash2, TriangleAlert, X } from '@lucide/vue'
 import { api, enc, type Schemas } from '@/api/client'
 import { runAction, useResource } from '@/composables/useResource'
 import { confirmAction } from '@/stores/dialogs'
@@ -19,6 +19,7 @@ import Empty from '@/components/ui/Empty.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import CopyText from '@/components/ui/CopyText.vue'
 import Pager from '@/components/ui/Pager.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import UpdateFlow from './UpdateFlow.vue'
 import { MODE_LABEL, showVersion, STAGE_LABEL, TRANSIENT_STAGES, type UpdateState } from './version'
 
@@ -88,6 +89,19 @@ const state = computed<{ label: string; tone: 'green' | 'blue' | 'neutral' }>(()
   return { label: '已是最新', tone: 'green' }
 })
 const stageBadge = computed(() => (upd.value && upd.value.stage !== 'idle' ? STAGE_LABEL[upd.value.stage] || { label: '更新状态未知', tone: 'neutral' as const } : null))
+const flowRef = ref<{ primaryAction: () => Promise<void> } | null>(null)
+const flowBusy = ref(false)
+const logOpen = ref(false)
+
+const settingsSummary = computed(() => {
+  const s = settings.value
+  if (!s) return '正在读取更新设置…'
+  const mode = s.enabled ? `每 ${humanSeconds(s.intervalSeconds)} 检查` : '自动检查已关闭'
+  const prerelease = s.includePrerelease ? '含预发布' : '仅正式版'
+  const staged = s.autoUpdate ? '发现后自动暂存' : '发现后手动暂存'
+  const source = upd.value?.repository ? `Sparrow/${upd.value.repository}` : 'Sparrow 发布源'
+  return `${source} · ${mode} · ${prerelease} · ${staged}`
+})
 
 const ignoring = ref(false)
 async function ignore(v: string): Promise<void> {
@@ -131,7 +145,13 @@ const bPage = ref(1)
 const bLoading = ref(true)
 const bDeleting = ref('')
 const bError = ref('')
-const hasDeletableBackups = computed(() => backups.value.some((b) => !b.protected) || bTotal.value > backups.value.filter((b) => b.protected).length)
+const hasDeletableBackups = computed(() => backups.value.some((b) => !b.protected))
+const protectedBackupCount = computed(() => backups.value.filter((b) => b.protected).length)
+const backupSummary = computed(() => {
+  if (bLoading.value && !bTotal.value) return '正在读取备份状态…'
+  if (!bTotal.value) return '尚无备份记录 · 更新时自动创建回滚锚点'
+  return `${bTotal.value} 份记录 · 当前页 ${protectedBackupCount.value ? `${protectedBackupCount.value} 份受回滚保护` : '暂无受保护备份'}`
+})
 
 async function loadBackups(p = bPage.value): Promise<void> {
   bLoading.value = true
@@ -212,15 +232,23 @@ async function loadLog(): Promise<void> {
   }
 }
 async function showLog(): Promise<void> {
+  logOpen.value = true
   await loadLog()
   await nextTick()
   logCard.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+async function startUpgrade(): Promise<void> {
+  await flowRef.value?.primaryAction()
 }
 
 function onFlowChanged(): void {
   loadState()
   loadCachedCheck()
   loadBackups(1)
+}
+function onFlowBusy(value: boolean): void {
+  flowBusy.value = value
 }
 
 onMounted(() => {
@@ -243,7 +271,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
       <div class="hero-center">
         <div class="vstate">
           <Badge :tone="state.tone" dot>{{ state.label }}</Badge>
-          <Badge v-if="check?.prerelease" tone="pink">预发布</Badge>
+          <Badge v-if="check?.prerelease" tone="orange">预发布</Badge>
           <Badge v-if="stageBadge" :tone="stageBadge.tone">{{ stageBadge.label }}</Badge>
         </div>
         <div class="ver">
@@ -261,7 +289,16 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
         <p class="hero-caption">{{ newer && !ignored ? '新版本已准备好，查看更新说明后即可开始备份。' : state.label }}</p>
       </div>
       <div class="vacts">
-        <Btn :loading="checking" @click="runCheck"><RefreshCw /> 检查更新</Btn>
+        <Btn size="lg" :loading="checking" @click="runCheck"><RefreshCw /> 检查更新</Btn>
+        <Btn
+          v-if="latest && newer && !ignored || upd?.activationAvailable"
+          size="lg"
+          variant="primary"
+           :disabled="checking || flowBusy"
+          @click="startUpgrade"
+        >
+          <Power /> {{ upd?.activationAvailable ? '重启并激活' : '一键升级' }}
+        </Btn>
         <Btn v-if="latest && newer && !ignored" variant="ghost" :loading="ignoring" @click="ignore(latest)"><BellOff /> 忽略此版本</Btn>
         <Btn v-if="latest && ignored" variant="ghost" :loading="ignoring" @click="unignore(latest)"><Bell /> 取消忽略</Btn>
       </div>
@@ -284,105 +321,106 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
       <p v-else-if="checkLoaded" class="muted small tip">还没有检查过新版本，点击「检查更新」联网获取。</p>
 
       <div class="divider" />
-      <UpdateFlow :state="upd" :candidate="latest" :can-update="newer && !ignored" @changed="onFlowChanged" @show-log="showLog" />
+      <UpdateFlow ref="flowRef" :state="upd" :candidate="latest" :can-update="newer && !ignored" @changed="onFlowChanged" @show-log="showLog" @busy="onFlowBusy" />
     </Card>
 
-    <SettingsSection
-      title="更新设置"
-      description="后台定时检查 GitHub 上的发布版本，并在发现新版本时提醒。"
-      :dirty="dirty"
-      :saving="saving"
-      :loading="loading && !draft"
-      :error="error ? errorTitle(error) : ''"
-      @save="res.save()"
-      @reset="res.reset()"
-    >
-      <template v-if="draft">
-        <Field label="自动检查更新" hint="定时检查是否有新版本并提醒。关闭后不再后台检查，但页面上的「检查更新」仍会联网获取（不推送通知）。" inline>
-          <Switch v-model="draft.enabled" label="自动检查更新" />
-        </Field>
-        <Field label="包含预发布版本" hint="开启后也会提示 beta / rc 等预发布版本；关闭只提示正式版。" inline>
-          <Switch v-model="draft.includePrerelease" label="包含预发布版本" />
-        </Field>
-        <Field label="自动下载新版本" hint="发现新版本时自动备份并下载（暂存）。未开启静默自动更新时，重启仍需人工确认。" inline>
-          <Switch v-model="draft.autoUpdate" label="自动下载新版本" />
-        </Field>
-        <Field label="静默自动更新" hint="开启后发现非破坏性更新（无主版本号跨代及 Breaking Change 标记）时不再推送待更新提醒，自动备份下载并在无模型/MCP 请求连续空闲 3 分钟后自动重启生效，完成后推送通知。" inline>
-          <Switch v-model="draft.silentUpdate" label="静默自动更新" />
-        </Field>
-        <Field label="检查间隔" :hint="`多久检查一次（300–604800 秒，即 5 分钟到 7 天）。当前约 ${humanSeconds(draft.intervalSeconds)}，推荐 3600 秒。`" inline>
-          <NumberInput :model-value="draft.intervalSeconds" :min="300" :max="604800" integer unit="秒" @update:model-value="$event !== null && (draft!.intervalSeconds = $event)" />
-        </Field>
-        <Field label="保留备份份数" hint="更新成功并通过健康检查后自动保留最近几份备份（0–20，默认 1 份）。设为 0 表示升级成功后自动删空备份；更新进行中的回滚备份始终受保护。" inline>
-          <NumberInput :model-value="draft.keepBackups" :min="0" :max="20" integer unit="份" @update:model-value="$event !== null && (draft!.keepBackups = $event)" />
-        </Field>
-        <Field label="已忽略的版本" hint="这些版本不会再提醒或出现在一键更新中。点 × 取消忽略。">
-          <div class="ign">
-            <span v-if="!settings?.ignoredVersions.length" class="muted small">没有忽略的版本</span>
-            <span v-for="v in settings?.ignoredVersions || []" :key="v" class="chip">
-              <span class="mono">{{ showVersion(v) }}</span>
-              <button type="button" :disabled="ignoring" :aria-label="`取消忽略 ${v}`" @click="unignore(v)"><X /></button>
-            </span>
-            <Btn v-if="(settings?.ignoredVersions.length || 0) > 1" size="sm" variant="ghost" :loading="ignoring" @click="clearIgnored"><Trash2 /> 清空</Btn>
+    <Disclosure title="自定义更新源 / 渠道高级设置" :summary="settingsSummary" :count="7" :default-open="false">
+      <SettingsSection
+        title="发布源、检查渠道与回滚"
+        description="Sparrow 使用当前仓库的发布源检查版本。这里仅调整检查策略和升级保护，不改变运行中的服务。"
+        :dirty="dirty"
+        :saving="saving"
+        :loading="loading && !draft"
+        :error="error ? errorTitle(error) : ''"
+        @save="res.save()"
+        @reset="res.reset()"
+      >
+        <template v-if="draft">
+          <div class="source-line">
+            <span class="source-label">当前发布源</span>
+            <a v-if="upd?.repository" :href="`https://github.com/${upd.repository}`" target="_blank" rel="noopener noreferrer" class="mono source-link">{{ upd.repository }}</a>
+            <span v-else class="muted">读取中…</span>
           </div>
-        </Field>
-      </template>
-    </SettingsSection>
-
-    <Card class="backup-card" title="备份与历史" subtitle="清理本实例的备份归档和镜像标签。归属未知的标签只展示不删除；镜像仍被其他标签或容器引用时不会释放磁盘空间。">
-      <template #icon><Archive /></template>
-      <template #actions>
-        <Btn v-if="hasDeletableBackups" size="sm" variant="ghost" :loading="bDeleting === 'all'" :disabled="Boolean(bDeleting)" @click="clearAllBackups"><Trash2 /> 清空备份</Btn>
-        <Btn size="sm" variant="ghost" :loading="bLoading" :disabled="Boolean(bDeleting)" @click="loadBackups()"><RefreshCw /> 刷新</Btn>
-      </template>
-      <p v-if="bError" class="err"><TriangleAlert /> {{ bError }}</p>
-      <div v-else-if="bLoading && !backups.length" class="sk"><Skeleton v-for="i in 2" :key="i" h="30px" /></div>
-      <Empty v-else-if="!backups.length" title="还没有备份" detail="第一次通过这里更新时会自动创建。" />
-      <template v-else>
-        <div class="backup-heading">
-          <span>历史快照</span>
-          <span class="muted">{{ bTotal }} 份记录</span>
-        </div>
-        <div class="backup-list">
-          <div v-for="b in backups" :key="b.ref" class="brow">
-            <span class="bv mono">{{ b.targetVersion ? `${showVersion(b.version)} → ${showVersion(b.targetVersion)}` : showVersion(b.version) }}</span>
-            <div class="btags">
-              <Badge>{{ MODE_LABEL[b.mode] || '其他方式' }}</Badge>
-              <Badge v-if="b.orphan" tone="neutral">历史镜像标签</Badge>
-              <Badge v-if="b.unowned" tone="orange">归属未知 · 不清理</Badge>
-              <Badge v-else-if="b.protected" tone="orange">当前回滚保护</Badge>
+          <Field label="自动检查更新" hint="定时检查是否有新版本并提醒。关闭后不再后台检查，但页面上的「检查更新」仍会联网获取（不推送通知）。" inline>
+            <Switch v-model="draft.enabled" label="自动检查更新" />
+          </Field>
+          <Field label="包含预发布版本" hint="开启后也会提示 beta / rc 等预发布版本；关闭只提示正式版。" inline>
+            <Switch v-model="draft.includePrerelease" label="包含预发布版本" />
+          </Field>
+          <Field label="自动下载新版本" hint="发现新版本时自动备份并下载（暂存）。未开启静默自动更新时，重启仍需人工确认。" inline>
+            <Switch v-model="draft.autoUpdate" label="自动下载新版本" />
+          </Field>
+          <Field label="静默自动更新" hint="开启后发现非破坏性更新（无主版本号跨代及 Breaking Change 标记）时不再推送待更新提醒，自动备份下载并在无模型/MCP 请求连续空闲 3 分钟后自动重启生效，完成后推送通知。" inline>
+            <Switch v-model="draft.silentUpdate" label="静默自动更新" />
+          </Field>
+          <Field label="检查间隔" :hint="`多久检查一次（300–604800 秒，即 5 分钟到 7 天）。当前约 ${humanSeconds(draft.intervalSeconds)}，推荐 3600 秒。`" inline>
+            <NumberInput :model-value="draft.intervalSeconds" :min="300" :max="604800" integer unit="秒" @update:model-value="$event !== null && (draft!.intervalSeconds = $event)" />
+          </Field>
+          <Field label="保留备份份数" hint="更新成功并通过健康检查后自动保留最近几份备份（0–20，默认 1 份）。设为 0 表示升级成功后自动删空备份；更新进行中的回滚备份始终受保护。" inline>
+            <NumberInput :model-value="draft.keepBackups" :min="0" :max="20" integer unit="份" @update:model-value="$event !== null && (draft!.keepBackups = $event)" />
+          </Field>
+          <Field label="已忽略的版本" hint="这些版本不会再提醒或出现在一键更新中。点 × 取消忽略。">
+            <div class="ign">
+              <span v-if="!settings?.ignoredVersions.length" class="muted small">没有忽略的版本</span>
+              <span v-for="v in settings?.ignoredVersions || []" :key="v" class="chip">
+                <span class="mono">{{ showVersion(v) }}</span>
+                <button type="button" :disabled="ignoring" :aria-label="`取消忽略 ${v}`" @click="unignore(v)"><X /></button>
+              </span>
+              <Btn v-if="(settings?.ignoredVersions.length || 0) > 1" size="sm" variant="ghost" :loading="ignoring" @click="clearIgnored"><Trash2 /> 清空</Btn>
             </div>
-            <span class="bref"><CopyText :text="b.ref" /></span>
-            <span class="bt muted" :title="dateTime(b.createdAt)">{{ b.createdAt ? relative(b.createdAt) : '—' }}</span>
-            <Btn
-              size="sm"
-              variant="ghost"
-              :loading="bDeleting === b.ref"
-              :disabled="Boolean(bDeleting) || b.protected"
-              :title="b.unowned ? '无法确认实例归属，不允许删除' : b.protected ? '更新进行中，当前回滚备份不可删除' : `删除备份 ${b.ref}`"
-              :aria-label="`删除备份 ${b.ref}`"
-              @click="removeBackup(b)"
-            >
-              <Trash2 />
-            </Btn>
-          </div>
-        </div>
-        <Pager :page="bPage" :page-size="10" :total="bTotal" :disabled="bLoading || Boolean(bDeleting)" @update:page="loadBackups" />
-      </template>
-    </Card>
-
-    <div ref="logCard">
-      <Card title="更新失败日志" subtitle="最近一次更新失败或回滚时的日志（已脱敏）。">
-        <template #icon><FileWarning /></template>
-        <template #actions>
-          <Btn size="sm" variant="ghost" :loading="logLoading" @click="loadLog"><RefreshCw /> 刷新</Btn>
+          </Field>
         </template>
-        <p v-if="logError" class="err"><TriangleAlert /> {{ logError }}</p>
-        <div v-else-if="log === null" class="sk"><Skeleton h="60px" /></div>
-        <Empty v-else-if="!log.trim()" title="没有失败记录" detail="更新一直很顺利。" />
-        <pre v-else class="log-body">{{ log }}</pre>
+      </SettingsSection>
+    </Disclosure>
+
+    <Disclosure title="备份历史与镜像管理" :summary="backupSummary" :count="bTotal" :default-open="false">
+      <Card class="backup-card" title="回滚保护" subtitle="清理本实例的备份归档和镜像标签。归属未知的标签只展示不删除；镜像仍被其他标签或容器引用时不会释放磁盘空间。">
+        <template #icon><Archive /></template>
+        <template #actions>
+          <Btn v-if="hasDeletableBackups" size="sm" variant="ghost" :loading="bDeleting === 'all'" :disabled="Boolean(bDeleting)" @click="clearAllBackups"><Trash2 /> 清空备份</Btn>
+          <Btn size="sm" variant="ghost" :loading="bLoading" :disabled="Boolean(bDeleting)" @click="loadBackups()"><RefreshCw /> 刷新</Btn>
+        </template>
+        <p v-if="bError" class="err"><TriangleAlert /> {{ bError }}</p>
+        <div v-else-if="bLoading && !backups.length" class="sk"><Skeleton v-for="i in 2" :key="i" h="30px" /></div>
+        <Empty v-else-if="!backups.length" title="还没有备份" detail="第一次通过这里更新时会自动创建。" />
+        <template v-else>
+          <div class="backup-heading">
+            <span>历史快照</span>
+            <span class="muted">{{ bTotal }} 份记录 · 当前页 {{ protectedBackupCount }} 份受保护</span>
+          </div>
+          <div class="backup-list">
+            <div v-for="b in backups" :key="b.ref" class="brow">
+              <span class="bv mono">{{ b.targetVersion ? `${showVersion(b.version)} → ${showVersion(b.targetVersion)}` : showVersion(b.version) }}</span>
+              <div class="btags">
+                <Badge>{{ MODE_LABEL[b.mode] || '其他方式' }}</Badge>
+                <Badge v-if="b.orphan" tone="neutral">历史镜像标签</Badge>
+                <Badge v-if="b.unowned" tone="orange">归属未知 · 不清理</Badge>
+                <Badge v-else-if="b.protected" tone="orange">当前回滚保护</Badge>
+              </div>
+              <span class="bref"><CopyText :text="b.ref" /></span>
+              <span class="bt muted" :title="dateTime(b.createdAt)">{{ b.createdAt ? relative(b.createdAt) : '—' }}</span>
+              <Btn size="sm" variant="ghost" :loading="bDeleting === b.ref" :disabled="Boolean(bDeleting) || b.protected" :title="b.unowned ? '无法确认实例归属，不允许删除' : b.protected ? '更新进行中，当前回滚备份不可删除' : `删除备份 ${b.ref}`" :aria-label="`删除备份 ${b.ref}`" @click="removeBackup(b)"><Trash2 /></Btn>
+            </div>
+          </div>
+          <Pager :page="bPage" :page-size="10" :total="bTotal" :disabled="bLoading || Boolean(bDeleting)" @update:page="loadBackups" />
+        </template>
       </Card>
-    </div>
+    </Disclosure>
+
+    <Disclosure title="更新失败日志" :summary="log ? '最近一次失败或回滚记录已加载' : '最近一次失败或回滚记录'" :open="logOpen" @update:open="logOpen = $event">
+      <div ref="logCard">
+        <Card title="脱敏日志" subtitle="最近一次更新失败或回滚时的日志。">
+          <template #icon><FileWarning /></template>
+          <template #actions>
+            <Btn size="sm" variant="ghost" :loading="logLoading" @click="loadLog"><RefreshCw /> 刷新</Btn>
+          </template>
+          <p v-if="logError" class="err"><TriangleAlert /> {{ logError }}</p>
+          <div v-else-if="log === null" class="sk"><Skeleton h="60px" /></div>
+          <Empty v-else-if="!log.trim()" title="没有失败记录" detail="更新一直很顺利。" />
+          <pre v-else class="log-body">{{ log }}</pre>
+        </Card>
+      </div>
+    </Disclosure>
   </Page>
 </template>
 
@@ -562,6 +600,25 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+.source-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 6px 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-sunken) 62%, transparent);
+  font-size: 12px;
+}
+.source-label {
+  color: var(--text-3);
+}
+.source-link {
+  color: var(--accent);
+  overflow-wrap: anywhere;
 }
 .chip {
   display: inline-flex;

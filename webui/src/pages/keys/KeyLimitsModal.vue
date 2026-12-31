@@ -90,7 +90,7 @@ const numOpts = [
 
 <template>
   <Modal :open="open" title="请求限流" :subtitle="k.name" width="md" :dismissible="!saving" @close="emit('close')">
-    <p class="lead">并发满后新请求进入先进先出的队列；队列满、等待超时或客户端断开时会自动移出并返回。未单独设置的项目沿用「系统设置 · 并发限制」中的默认值。</p>
+    <p class="lead">并发满后请求进入队列。未单独设置的项目沿用系统默认值。</p>
     <div class="form">
       <Field label="限流开关" :hint="`当前生效：${k.limiter.enabled ? '开' : '关'}（${sourceLabel(k.limiter.enabledSource)}）`">
         <Segmented
@@ -103,19 +103,19 @@ const numOpts = [
           ]"
         />
       </Field>
-      <Field label="并发上限" :hint="`0 表示不限。当前生效：${k.limiter.unlimited ? '不限' : k.limiter.maxConcurrent}（${sourceLabel(k.limiter.maxConcurrentSource)}）`">
+      <Field label="并发上限" :hint="`0 表示不限 · 当前 ${k.limiter.unlimited ? '不限' : k.limiter.maxConcurrent}（${sourceLabel(k.limiter.maxConcurrentSource)}）`">
         <div class="row">
           <Segmented v-model="conc" size="sm" :options="numOpts" />
           <NumberInput v-if="conc === 'set'" v-model="concVal" :min="0" integer unit="个" width="120px" />
         </div>
       </Field>
-      <Field label="队列上限" :hint="`0 表示不排队。当前生效：${k.limiter.maxQueue}（${sourceLabel(k.limiter.maxQueueSource)}）`">
+      <Field label="队列上限" :hint="`0 表示不排队 · 当前 ${k.limiter.maxQueue}（${sourceLabel(k.limiter.maxQueueSource)}）`">
         <div class="row">
           <Segmented v-model="queue" size="sm" :options="numOpts" />
           <NumberInput v-if="queue === 'set'" v-model="queueVal" :min="0" integer unit="个" width="120px" />
         </div>
       </Field>
-      <Field label="最长等待" :hint="`0 表示不等待。当前生效：${waitText(k.limiter.queueWaitSeconds)}（${sourceLabel(k.limiter.queueWaitSource)}）`">
+      <Field label="最长等待" :hint="`0 表示不等待 · 当前 ${waitText(k.limiter.queueWaitSeconds)}（${sourceLabel(k.limiter.queueWaitSource)}）`">
         <div class="row">
           <Segmented v-model="wait" size="sm" :options="numOpts" />
           <NumberInput v-if="wait === 'set'" v-model="waitVal" :min="0" integer unit="秒" width="120px" />

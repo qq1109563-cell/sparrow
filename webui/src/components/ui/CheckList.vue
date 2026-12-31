@@ -148,7 +148,7 @@ function invertVisible(): void {
 .bar button:focus-visible,
 .item:focus-visible,
 .search input:focus-visible {
-  outline: 2px solid var(--accent-line);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .list {

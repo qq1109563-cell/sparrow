@@ -151,14 +151,6 @@ const rows = computed(() => {
         </div>
       </dl>
 
-      <DetailSection v-if="data.promptPreview" title="提示词摘要">
-        <p class="prompt">{{ data.promptPreview }}</p>
-      </DetailSection>
-
-      <DetailSection v-if="data.error" title="错误">
-        <p class="error-box">{{ data.error }}</p>
-      </DetailSection>
-
       <DetailSection class="detail-section" title="产物" :note="artifacts.length ? `${artifacts.length} 个文件` : undefined">
         <div v-if="artLoading" class="gallery"><Skeleton h="140px" r="10px" /><Skeleton h="140px" r="10px" /></div>
         <p v-else-if="artError" class="faint small">{{ artError }}</p>
@@ -176,14 +168,22 @@ const rows = computed(() => {
             <figcaption>
               <span class="fn truncate mono" :title="a.fileName"><Film v-if="a.mediaType === 'video'" class="fi" />{{ a.fileName }}</span>
               <span class="sz faint">{{ bytes(a.sizeBytes) }}</span>
-              <a class="dl" :href="url(a)" :download="a.fileName" title="下载"><Download /></a>
+              <a class="dl" :href="url(a)" :download="a.fileName" title="下载文件"><Download /><span>下载</span></a>
             </figcaption>
             <p v-if="a.expiresAt" class="exp faint">{{ dateTime(a.expiresAt) }} 过期</p>
           </figure>
         </div>
       </DetailSection>
 
-      <DetailSection class="detail-section" title="详细信息">
+      <DetailSection v-if="data.promptPreview" title="提示词摘要">
+        <p class="prompt">{{ data.promptPreview }}</p>
+      </DetailSection>
+
+      <DetailSection v-if="data.error" title="错误">
+        <p class="error-box">{{ data.error }}</p>
+      </DetailSection>
+
+      <DetailSection class="detail-section" title="详细信息" collapsible :default-open="false">
         <dl class="kv">
           <div v-for="r in rows" :key="r.k">
             <dt>{{ r.k }}</dt>
@@ -335,7 +335,7 @@ const rows = computed(() => {
 }
 .gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 12px;
   padding: 2px;
 }
@@ -440,14 +440,19 @@ figcaption {
   flex-shrink: 0;
 }
 .dl {
-  display: grid;
-  place-items: center;
-  width: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 66px;
   height: 28px;
+  padding: 0 9px;
   flex-shrink: 0;
   border-radius: 6px;
   color: var(--accent);
   background: var(--fill-2);
+  font-size: 11.5px;
+  font-weight: 600;
 }
 .dl svg {
   width: 14px;

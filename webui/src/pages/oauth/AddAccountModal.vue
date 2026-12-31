@@ -7,6 +7,7 @@ import { toast } from '@/stores/ui'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
 import CopyText from '@/components/ui/CopyText.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Field from '@/components/ui/Field.vue'
 import Modal from '@/components/ui/Modal.vue'
 import Segmented from '@/components/ui/Segmented.vue'
@@ -43,6 +44,7 @@ const proxies = ref<string[]>([])
 const proxyGroups = ref<{ name: string; members: string[] }[]>([])
 const proxiesLoaded = ref(false)
 const antigravityOAuthEnabled = ref<boolean | null>(null)
+const antigravitySwitchLoading = ref(false)
 
 const flow = ref<LoginFlow | null>(null)
 const poll = ref<LoginPoll | null>(null)
@@ -63,6 +65,14 @@ const manual = ref({ email: '', accessToken: '', refreshToken: '', displayName: 
 let pollTimer: number | undefined
 let tick: number | undefined
 let epoch = 0
+let startFlowController: AbortController | null = null
+
+function abortPendingStartFlow(): void {
+  if (!startFlowController) return
+  startFlowController.abort()
+  startFlowController = null
+  busy.value = false
+}
 
 function methodsFor(p: Provider): { value: Method; label: string }[] {
   if (p === 'workbuddy' || p === 'qoder') return [{ value: 'login', label: '网页登录' }]
@@ -91,33 +101,42 @@ function reset(): void {
   busy.value = false
   result.value = null
   antigravityOAuthEnabled.value = null
+  antigravitySwitchLoading.value = false
   json.value = ''
   refreshToken.value = ''
   emailHint.value = ''
   manual.value = { email: '', accessToken: '', refreshToken: '', displayName: '' }
 }
 
+let switchEpoch = 0
+
 watch(
   () => props.open,
   (o) => {
     const current = ++epoch
+    const currentSwitch = ++switchEpoch
     if (!o) {
       stopPolling()
+      abortPendingStartFlow()
       window.clearInterval(tick)
       return
     }
     reset()
     tick = window.setInterval(() => (now.value = Date.now()), 1000)
+    antigravitySwitchLoading.value = true
     const switchReq = api
       .get<Schemas['ChannelSwitchSettingsData']>('/settings/channel-switches')
       .then((r) => {
         const enabled = Boolean(r.data.antigravityOAuthEnabled)
-        if (current === epoch && props.open) antigravityOAuthEnabled.value = enabled
+        if (currentSwitch === switchEpoch && props.open) antigravityOAuthEnabled.value = enabled
         return enabled
       })
       .catch(() => {
-        if (current === epoch && props.open) antigravityOAuthEnabled.value = null
+        if (currentSwitch === switchEpoch && props.open) antigravityOAuthEnabled.value = null
         return null
+      })
+      .finally(() => {
+        if (currentSwitch === switchEpoch && props.open) antigravitySwitchLoading.value = false
       })
     if (props.relogin) {
       const reloginTarget = props.relogin
@@ -144,11 +163,16 @@ watch(
 )
 onBeforeUnmount(() => {
   epoch++
+  switchEpoch++
+  abortPendingStartFlow()
   stopPolling()
   window.clearInterval(tick)
 })
 
 function choose(p: Provider): void {
+  if (p === 'antigravity' && antigravitySwitchLoading.value) return
+  epoch++
+  abortPendingStartFlow()
   if (p === 'antigravity' && antigravityOAuthEnabled.value === false) {
     toast('Antigravity OAuth 渠道开关已关闭，请先在「系统设置 → 渠道开关」中开启', 'error')
     close()
@@ -161,6 +185,9 @@ function choose(p: Provider): void {
   qoderMethod.value = 'device'
   step.value = 'options'
   loadProxies()
+  // Providers without a required region or login-method choice go straight to the browser flow.
+  // The options step remains available through "取消登录" for advanced proxy configuration.
+  if (['claude', 'openai', 'xai', 'antigravity'].includes(p)) void startFlow()
 }
 
 /** Proxy choices for a new account, including proxy groups supplied by the server. */
@@ -254,6 +281,9 @@ const BROWSER_END: Record<string, string> = {
 async function startFlow(): Promise<void> {
   if (busy.value || !props.open) return
   const current = epoch
+  const startedProvider = provider.value
+  const controller = new AbortController()
+  startFlowController = controller
   busy.value = true
   flowError.value = ''
   poll.value = null
@@ -273,8 +303,8 @@ async function startFlow(): Promise<void> {
     // A relogin keeps the account's routing; proxy selection only applies to new accounts.
     if (props.relogin) body.reloginAccountId = props.relogin.accountId
     else if (proxyTarget.value) body.proxyTarget = proxyTarget.value
-    const res = await api.post<LoginFlow>('/oauth/login-flows', body)
-    if (current !== epoch || !props.open) {
+    const res = await api.post<LoginFlow>('/oauth/login-flows', body, { signal: controller.signal })
+    if (current !== epoch || provider.value !== startedProvider || !props.open) {
       await cancelLoginFlow(res.data)
       return
     }
@@ -284,13 +314,14 @@ async function startFlow(): Promise<void> {
     if (isDeviceFlow.value && !qoderPreparing.value) schedulePoll(1500)
     else if (isBrowserFlow.value) schedulePoll(3000)
   } catch (err) {
-    if (current !== epoch || !props.open) return
+    if (current !== epoch || provider.value !== startedProvider || !props.open) return
     if (props.relogin) {
       step.value = 'flow'
       flowError.value = errorLine(err)
     } else errorToast(err)
   } finally {
-    if (current === epoch) busy.value = false
+    if (startFlowController === controller) startFlowController = null
+    if (current === epoch && provider.value === startedProvider) busy.value = false
   }
 }
 
@@ -415,8 +446,17 @@ async function cancelFlow(): Promise<void> {
   }
 }
 
+function backToPick(): void {
+  epoch++
+  abortPendingStartFlow()
+  step.value = 'pick'
+}
+
 async function back(): Promise<void> {
+  const current = ++epoch
+  abortPendingStartFlow()
   await cancelFlow()
+  if (current !== epoch || !props.open) return
   flow.value = null
   poll.value = null
   flowError.value = ''
@@ -425,6 +465,7 @@ async function back(): Promise<void> {
 
 async function close(): Promise<void> {
   const current = ++epoch
+  abortPendingStartFlow()
   await cancelFlow()
   if (current !== epoch) return
   if (result.value) emit('created', result.value.accountId)
@@ -574,15 +615,18 @@ const JSON_HINT: Record<string, string> = {
         :key="p"
         type="button"
         class="prov"
-        :class="{ 'prov-disabled': p === 'antigravity' && antigravityOAuthEnabled === false }"
+        :class="{ 'prov-disabled': p === 'antigravity' && (antigravitySwitchLoading || antigravityOAuthEnabled === false) }"
+        :disabled="p === 'antigravity' && antigravitySwitchLoading"
         @click="choose(p)"
       >
-        <ProviderIcon :provider="p" :size="40" :state="p === 'antigravity' && antigravityOAuthEnabled === false ? 'disabled' : 'idle'" />
+        <ProviderIcon :provider="p" :size="40" :state="p === 'antigravity' && (antigravitySwitchLoading || antigravityOAuthEnabled === false) ? 'disabled' : 'idle'" />
         <span class="pl">{{ providerMeta(p).label }}</span>
         <span class="ph">
           {{
-            p === 'antigravity' && antigravityOAuthEnabled === false
-              ? '已关闭 · 前往系统设置开启'
+            p === 'antigravity' && antigravitySwitchLoading
+              ? '正在读取渠道开关…'
+              : p === 'antigravity' && antigravityOAuthEnabled === false
+                ? '已关闭 · 前往系统设置开启'
               : providerMeta(p).hint
           }}
         </span>
@@ -641,9 +685,11 @@ const JSON_HINT: Record<string, string> = {
             />
           </Field>
         </template>
-        <Field label="本次新增使用的代理" hint="只影响 Sparrow 服务端的请求（换取令牌、刷新、调用），浏览器出口不受控制。登录成功后，这里的选择会保存为该账号的代理；最好不要多个账号共用同一出口。">
-          <Select v-model="proxyTarget" :options="proxyOptions" />
-        </Field>
+        <Disclosure title="高级选项（代理与网络）" summary="默认继承现有规则">
+          <Field label="本次新增使用的代理" hint="只影响 Sparrow 服务端的请求（换取令牌、刷新、调用），浏览器出口不受控制。登录成功后，这里的选择会保存为该账号的代理。">
+            <Select v-model="proxyTarget" :options="proxyOptions" />
+          </Field>
+        </Disclosure>
         <p v-if="INSTRUCTIONS[provider]" class="note">{{ INSTRUCTIONS[provider] }}</p>
       </template>
       <p v-else-if="method === 'json'" class="note">{{ JSON_HINT[provider] || '粘贴包含 email、access_token、refresh_token 的账号 JSON。' }}</p>
@@ -762,7 +808,7 @@ const JSON_HINT: Record<string, string> = {
         <Btn variant="ghost" @click="close">取消</Btn>
       </template>
       <template v-else-if="step === 'options'">
-        <Btn variant="ghost" @click="step = 'pick'"><ArrowLeft /> 上一步</Btn>
+        <Btn variant="ghost" @click="backToPick"><ArrowLeft /> 上一步</Btn>
         <Btn variant="primary" :loading="busy" @click="next">
           <template v-if="method === 'login'"><LogIn /> 开始登录</template>
           <template v-else>下一步</template>

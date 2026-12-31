@@ -7,6 +7,7 @@ export const catalog = reactive({
   channels: {} as Record<string, { name: string; type: string; protocol: string; health: string }>,
   status: null as RuntimeStatusData | null,
   loadedAt: 0,
+  failed: false,
 })
 
 let inflight: Promise<void> | null = null
@@ -23,15 +24,21 @@ export function refreshCatalog(force = false): Promise<void> {
     do {
       refreshQueued = false
       const seq = ++requestSeq
-      const res = await api.get<RuntimeStatusData>('/runtime/status')
-      if (seq !== requestSeq) continue
-      const map: typeof catalog.channels = {}
-      for (const ch of res.data.channels) {
-        map[ch.id] = { name: ch.name, type: ch.type, protocol: ch.protocol, health: ch.health }
+      try {
+        const res = await api.get<RuntimeStatusData>('/runtime/status')
+        if (seq !== requestSeq) continue
+        const map: typeof catalog.channels = {}
+        for (const ch of res.data.channels) {
+          map[ch.id] = { name: ch.name, type: ch.type, protocol: ch.protocol, health: ch.health }
+        }
+        catalog.channels = map
+        catalog.status = res.data
+        catalog.loadedAt = Date.now()
+        catalog.failed = false
+      } catch (err) {
+        if (seq === requestSeq) catalog.failed = true
+        throw err
       }
-      catalog.channels = map
-      catalog.status = res.data
-      catalog.loadedAt = Date.now()
     } while (refreshQueued)
   }
   inflight = run().finally(() => {

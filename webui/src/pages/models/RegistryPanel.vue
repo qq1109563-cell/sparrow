@@ -13,8 +13,9 @@ import Badge from '@/components/ui/Badge.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Switch from '@/components/ui/Switch.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import RuleModal from './RuleModal.vue'
-import { channelLabel, loadModels } from './shared'
+import { channelLabel, loadModels, modelStore } from './shared'
 
 type Registry = Schemas['ModelRegistryData']
 type Rule = Schemas['RegistryRuleData']
@@ -26,16 +27,28 @@ const error = ref('')
 const busy = ref('')
 const ruleOpen = ref(false)
 
-async function load(): Promise<void> {
+async function load(): Promise<boolean> {
   loading.value = true
   try {
     data.value = (await api.get<Registry>('/models/registry')).data
     error.value = ''
+    return true
   } catch (err) {
     error.value = errorTitle(err)
+    return false
   } finally {
     loading.value = false
   }
+}
+
+async function refreshAfterWrite(notifyOnFail = true): Promise<boolean> {
+  const registryOk = await load()
+  await loadModels(true)
+  const modelsOk = !modelStore?.error
+  if ((!registryOk || !modelsOk) && notifyOnFail) {
+    toast('操作已保存，但刷新列表失败，请手动刷新', 'warning', '服务器已保存本次操作。', 7000)
+  }
+  return registryOk && modelsOk
 }
 onMounted(() => {
   load()
@@ -66,8 +79,7 @@ async function write(change: (rules: Rule[], dismissed: string[]) => void, done:
   try {
     await api.put('/models/registry/rules', { rules, dismissed }, { ifMatch: data.value.revision })
     toast(done, 'success')
-    await load()
-    loadModels(true)
+    await refreshAfterWrite()
     return true
   } catch (err) {
     if (err instanceof ApiError && err.code === 'REVISION_CONFLICT') {
@@ -141,7 +153,7 @@ async function toggleEnabled(next: boolean): Promise<void> {
   try {
     await api.put('/models/registry/enabled', { enabled: next }, { ifMatch: data.value.revision })
     toast(next ? '已开启统一模型命名' : '已关闭统一模型命名', 'success')
-    await Promise.all([load(), loadModels(true)])
+    await refreshAfterWrite()
   } catch (err) {
     if (err instanceof ApiError && err.code === 'REVISION_CONFLICT') {
       toast('配置已在别处被修改', 'warning', '已载入最新状态，请重试。', 7000)
@@ -149,7 +161,7 @@ async function toggleEnabled(next: boolean): Promise<void> {
     } else {
       toast(errorTitle(err), 'error', errorDetail(err), 7000)
       if (err instanceof ApiError && err.fields?.some((field) => field.code === 'SAVED_RELOAD_UNCONFIRMED')) {
-        await Promise.all([load(), loadModels(true)])
+        await refreshAfterWrite(false)
       }
     }
   } finally {
@@ -231,16 +243,17 @@ async function addRule(rule: Rule): Promise<void> {
         </Card>
       </div>
 
-      <Card title="人工规则" :subtitle="`${data.rules.length} 条 · 优先于自动归并`" flush>
-        <template #actions>
-          <Btn size="sm" variant="primary" @click="ruleOpen = true"><Plus /> 新增规则</Btn>
-        </template>
-        <div class="legend">
-          <span><Badge tone="pink">合并</Badge> 把一个模型名并入另一个，旧名字变成别名，仍可调用。</span>
-          <span><Badge tone="teal">指定</Badge> 某个账户/渠道的某个上游模型，固定归到指定的模型名下。</span>
-        </div>
-        <Empty v-if="!data.rules.length" title="还没有人工规则" detail="自动归并不准确时，在这里新增规则。" />
-        <div v-for="(r, i) in data.rules" :key="i" class="rule">
+      <Disclosure title="人工规则" :summary="`${data.rules.length} 条 · 优先于自动归并`" :count="data.rules.length" :default-open="false">
+        <Card :subtitle="`${data.rules.length} 条 · 优先于自动归并`" flush>
+          <template #actions>
+            <Btn size="sm" variant="primary" @click="ruleOpen = true"><Plus /> 新增规则</Btn>
+          </template>
+          <div class="legend">
+            <span><Badge tone="pink">合并</Badge> 把一个模型名并入另一个，旧名字变成别名，仍可调用。</span>
+            <span><Badge tone="teal">指定</Badge> 某个账户/渠道的某个上游模型，固定归到指定的模型名下。</span>
+          </div>
+          <Empty v-if="!data.rules.length" title="还没有人工规则" detail="自动归并不准确时，在这里新增规则。" />
+          <div v-for="(r, i) in data.rules" :key="i" class="rule">
           <Badge :tone="r.type === 'merge' ? 'pink' : 'teal'">{{ r.type === 'merge' ? '合并' : '指定' }}</Badge>
           <p v-if="r.type === 'merge'" class="rule-t">
             <button class="lnk mono" @click="openModel(r.model)">{{ r.model }}</button>
@@ -256,8 +269,9 @@ async function addRule(rule: Rule): Promise<void> {
           </p>
           <span v-if="r.pin" class="faint small pin">价格目录：{{ r.pin.catalog }}</span>
           <Btn icon size="sm" variant="ghost" title="删除规则" :loading="busy === `rm:${i}`" @click="removeRule(r, i)"><Trash2 /></Btn>
-        </div>
-      </Card>
+          </div>
+        </Card>
+      </Disclosure>
 
       <Card v-if="data.conflicts.length" title="别名冲突" subtitle="这些名字同时指向多个模型，需要人工处理">
         <ul class="conf">

@@ -7,6 +7,7 @@ import { errorTitle } from '@/utils/errors'
 import SubBlock from '@/components/SubBlock.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Modal from '@/components/ui/Modal.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { accountPath } from './oauthApi'
@@ -169,18 +170,16 @@ async function execute(): Promise<void> {
         <strong :class="lastResult.status === 'succeeded' ? 'c-green' : 'warning'">{{ RESET_ACTION[lastResult.status] }}</strong>
         <p class="small muted">{{ resetActionDetail(lastResult) }}</p>
       </div>
-      <details v-if="history.length" class="history">
-        <summary>最近操作（{{ history.length }}）</summary>
+      <Disclosure v-if="history.length" title="最近操作" :summary="`${history.length} 条记录`" :count="history.length">
         <div v-for="action in history" :key="action.requestId" class="record">
           <p>{{ dateTime(action.startedAt) }} · {{ RESET_ACTION[action.status] }}</p>
           <p class="small muted">{{ resetActionDetail(action) }}</p>
         </div>
-      </details>
-      <details v-if="availability.length" class="history">
-        <summary>官方模型运行状态</summary>
+      </Disclosure>
+      <Disclosure v-if="availability.length" title="官方模型运行状态" summary="仅表示服务流量情况，不代表此账号还有可用额度">
         <p class="small muted">只表示服务流量情况，不代表此账号还有可用额度。</p>
         <p v-for="[model, value] in availability" :key="model" class="availability">{{ model }} <span>{{ modelAvailability(value.state) }}</span></p>
-      </details>
+      </Disclosure>
     </SubBlock>
   </Teleport>
   <Modal :open="Boolean(plan)" title="使用这次额度重置？" subtitle="已重新查询资格，请确认作用范围。" width="sm" :dismissible="!submitting" @close="plan = null">

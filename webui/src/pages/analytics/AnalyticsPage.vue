@@ -111,6 +111,7 @@ const trend = ref<InstanceType<typeof GroupTrend> | null>(null)
 const misses = ref<InstanceType<typeof CacheMisses> | null>(null)
 
 function refresh(): void {
+  window.dispatchEvent(new Event('sparrow:analytics-refresh'))
   loadSummary()
   loadRows()
   trend.value?.reload()
@@ -148,21 +149,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Page title="统计分析" subtitle="按时间范围查看用量、金额、缓存与速度，并按模型、渠道或 Key 拆分。">
+  <Page title="统计分析" subtitle="用量、金额与请求分布">
     <template #actions>
       <span v-if="loadedAt" class="faint upd">更新于 {{ relative(loadedAt, now) }}</span>
       <Btn :loading="summaryLoading || rowsLoading" @click="refresh"><RefreshCw /> 刷新</Btn>
       <Btn @click="goLogs({ from: periodStart(period) })"><ListFilter /> 查看这段时间的请求</Btn>
     </template>
     <template #toolbar>
-      <div class="toolbar-cluster">
-        <span class="lab faint">时间范围</span>
-        <Segmented v-model="period" :options="PERIODS" />
-      </div>
-      <span class="spacer" />
-      <div class="toolbar-cluster metric-cluster">
-        <span class="lab faint">重点指标</span>
-        <Segmented v-model="focus" size="sm" :options="FOCI" />
+      <div class="toolbar-controls">
+        <div class="toolbar-cluster">
+          <span class="lab faint">范围</span>
+          <Segmented v-model="period" size="sm" :options="PERIODS" aria-label="时间范围" />
+        </div>
+        <div class="toolbar-cluster metric-cluster">
+          <span class="lab faint">指标</span>
+          <Segmented v-model="focus" size="sm" :options="FOCI" aria-label="核心指标" />
+        </div>
       </div>
     </template>
 
@@ -189,17 +191,24 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.spacer {
-  flex: 1;
+.toolbar-controls {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 .toolbar-cluster {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 5px 8px 5px 14px;
+  flex: 0 1 auto;
+  gap: 7px;
+  min-width: min(100%, 320px);
+  min-height: 36px;
+  padding: 4px 6px 4px 10px;
   border: 1px solid color-mix(in srgb, var(--glass-border) 72%, var(--border));
-  border-radius: 18px;
+  border-radius: 14px;
   background: color-mix(in srgb, var(--glass-bg) 86%, transparent);
   box-shadow: var(--glass-specular), var(--shadow-sm);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -241,7 +250,7 @@ onBeforeUnmount(() => {
 .two {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: 12px;
   align-items: stretch;
 }
 /* Analytics uses one glass treatment for every card without changing the shared Card component. */
@@ -300,29 +309,29 @@ onBeforeUnmount(() => {
   }
 }
 @container (max-width: 600px) {
-  .spacer,
-  .lab {
-    display: none;
+  .toolbar-controls {
+    flex: 1 1 100%;
+    gap: 6px;
   }
   .toolbar-cluster {
-    flex: 1 1 100%;
-    justify-content: center;
-    padding: 4px;
+    flex: 1 1 280px;
+    min-width: 0;
+    padding-inline: 8px;
   }
   .metric-cluster {
-    flex-basis: 100%;
+    flex-basis: 280px;
   }
 }
 
 .toolbar-cluster {
-  gap: 9px;
-  min-height: 42px;
-  padding: 5px 9px 5px 14px;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 6px 4px 10px;
   border-color: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--glass-border));
   background: color-mix(in srgb, var(--rome-glass) 82%, transparent);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
 }
-.toolbar-cluster :deep(.segmented) {
+.toolbar-cluster :deep(.seg) {
   border-color: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--glass-border));
   background: color-mix(in srgb, var(--surface-sunken) 42%, transparent);
 }
@@ -330,17 +339,17 @@ onBeforeUnmount(() => {
   border: 1px solid color-mix(in srgb, var(--red) 24%, transparent);
   background: color-mix(in srgb, var(--red) 10%, var(--rome-glass));
 }
-.two, .side { gap: 18px; }
+.two, .side { gap: 14px; }
 :deep(.card) {
   border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--glass-border));
   background: color-mix(in srgb, var(--rome-glass) 86%, var(--surface));
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-lg);
 }
-:deep(.card-head) { padding: 20px 22px 0; }
-:deep(.card-body) { padding: 18px 22px 22px; }
+:deep(.card-head) { padding: 16px 18px 0; }
+:deep(.card-body) { padding: 14px 18px 18px; }
 @media (max-width: 767px) {
   .two, .side { gap: 14px; }
-  :deep(.card-head) { padding: 16px 16px 0; }
-  :deep(.card-body) { padding: 14px 16px 16px; }
+  :deep(.card-head) { padding: 14px 14px 0; }
+  :deep(.card-body) { padding: 12px 14px 14px; }
 }
 </style>

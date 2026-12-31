@@ -8,6 +8,7 @@ import { dateTime } from '@/utils/format'
 import { useNow } from '@/composables/useNow'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Modal from '@/components/ui/Modal.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { accountPath, errorLine, notifyChanged } from './oauthApi'
@@ -540,9 +541,11 @@ const juniperReasonText = computed(() => {
             </div>
           </header>
 
-          <p class="sec-desc">
-            仅在 5 小时用满时可用，把当前 5 小时限制提前清零；后续用量仍计入本周 7 天总额度（不会增加周额度），每周可用 {{ pick(juniper, 'resetsPerWeek') ?? 1 }} 次。
-          </p>
+          <Disclosure title="使用说明" summary="仅在 5 小时用满时可用">
+            <p class="sec-desc">
+              仅在 5 小时用满时可用，把当前 5 小时限制提前清零；后续用量仍计入本周 7 天总额度（不会增加周额度），每周可用 {{ pick(juniper, 'resetsPerWeek') ?? 1 }} 次。
+            </p>
+          </Disclosure>
 
           <p v-if="errors.juniper_tide" class="err" role="alert" aria-live="assertive"><TriangleAlert /> {{ errors.juniper_tide }}（未消耗任何次数）</p>
           <p v-if="queryMeta('juniper_tide').warning" class="warn-line">{{ queryMeta('juniper_tide').warning }}</p>

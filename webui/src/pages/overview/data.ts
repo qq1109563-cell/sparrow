@@ -12,6 +12,8 @@ export const ov = reactive({
   ready: false,
   loading: false,
   loadedAt: 0,
+  error: '',
+  partialError: false,
   summary: null as StatsSummaryData | null,
   hourly: [] as TimePoint[],
   tenMinutes: [] as TimePoint[],
@@ -35,17 +37,23 @@ export async function loadOverview(): Promise<void> {
   const sequence = ++loadSequence
   ov.loading = true
   try {
+    let failedCount = 0
+    const track = <T>(p: Promise<T>, fallback: T): Promise<T> =>
+      p.catch(() => {
+        failedCount += 1
+        return fallback
+      })
     const [summary, hourly, tenMinutes, models, channels, apiKeys, outcomes, accounts, , compare] = await Promise.all([
-      api.get<StatsSummaryData>('/stats/summary', { period: 'today' }).catch(() => null),
-      api.get<TimeSeriesData>('/stats/timeseries', { range: '24h', bucket: 'hour' }).catch(() => null),
-      api.get<TimeSeriesData>('/stats/timeseries', { range: '24h', bucket: '10m' }).catch(() => null),
-      api.get<StatsBreakdownData[]>('/stats/breakdown', { dimension: 'model', period: 'today', sort: 'cost', pageSize: 8 }).catch(() => null),
-      api.get<StatsBreakdownData[]>('/stats/breakdown', { dimension: 'channel', period: 'today', sort: 'tokens', pageSize: 200 }).catch(() => null),
-      api.get<StatsBreakdownData[]>('/stats/breakdown', { dimension: 'apiKey', period: 'today', sort: 'cost', pageSize: 50 }).catch(() => null),
-      loadOutcomeTimeline('channel', { today: true }).catch(() => null),
-      api.get<{ items: OAuthAccountSummaryData[] }>('/oauth/accounts', { pageSize: 200 }).catch(() => null),
-      refreshCatalog(true).catch(() => undefined),
-      loadCompare({ period: 'today' }).catch(() => null),
+      track(api.get<StatsSummaryData>('/stats/summary', { period: 'today' }), null),
+      track(api.get<TimeSeriesData>('/stats/timeseries', { range: '24h', bucket: 'hour' }), null),
+      track(api.get<TimeSeriesData>('/stats/timeseries', { range: '24h', bucket: '10m' }), null),
+      track(api.get<StatsBreakdownData[]>('/stats/breakdown', { dimension: 'model', period: 'today', sort: 'cost', pageSize: 8 }), null),
+      track(api.get<StatsBreakdownData[]>('/stats/breakdown', { dimension: 'channel', period: 'today', sort: 'tokens', pageSize: 200 }), null),
+      track(api.get<StatsBreakdownData[]>('/stats/breakdown', { dimension: 'apiKey', period: 'today', sort: 'cost', pageSize: 50 }), null),
+      track(loadOutcomeTimeline('channel', { today: true }), null),
+      track(api.get<{ items: OAuthAccountSummaryData[] }>('/oauth/accounts', { pageSize: 200 }), null),
+      track(refreshCatalog(true), undefined),
+      track(loadCompare({ period: 'today' }), null),
     ])
     if (sequence !== loadSequence) return
     if (summary) ov.summary = summary.data
@@ -57,6 +65,8 @@ export async function loadOverview(): Promise<void> {
     if (outcomes) ov.outcomes = outcomes
     if (accounts) ov.accounts = accounts.data.items
     if (compare) ov.compare = compare
+    ov.error = !summary ? '概览数据加载失败，请检查服务连接后重试。' : ''
+    ov.partialError = Boolean(summary && failedCount > 0)
     ov.loadedAt = Date.now()
     ov.ready = true
   } finally {

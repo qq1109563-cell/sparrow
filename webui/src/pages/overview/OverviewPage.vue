@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { Activity, CircleCheck, Coins, DatabaseZap, Inbox, Layers, RefreshCw, Timer, Zap } from '@lucide/vue'
+import { Activity, CircleCheck, Coins, DatabaseZap, Inbox, Layers, RefreshCw, Settings2, Timer, TriangleAlert, UsersRound, Waypoints, Zap } from '@lucide/vue'
 import { onEvent } from '@/api/events'
 import type { RequestLogData } from '@/api/types'
 import { catalog } from '@/stores/catalog'
@@ -125,7 +125,26 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
     <div class="sec-row">
       <h3 class="sec">今日概览</h3>
       <span class="clock num">{{ clock(now) }}</span>
+      <nav class="quick-links" aria-label="常用入口">
+        <Btn class="quick-link" size="sm" variant="ghost" title="OAuth 账户" aria-label="OAuth 账户" @click="goPage('/oauth')">
+          <UsersRound aria-hidden="true" />
+          <span class="quick-label"><span class="quick-wide">OAuth 账户</span><span class="quick-compact">账号</span></span>
+        </Btn>
+        <Btn class="quick-link" size="sm" variant="ghost" title="API 渠道" aria-label="API 渠道" @click="goPage('/channels')">
+          <Waypoints aria-hidden="true" />
+          <span class="quick-label"><span class="quick-wide">API 渠道</span><span class="quick-compact">渠道</span></span>
+        </Btn>
+        <Btn class="quick-link quick-settings" size="sm" variant="ghost" title="系统设置" aria-label="系统设置" @click="goPage('/settings')">
+          <Settings2 aria-hidden="true" />
+          <span class="quick-label"><span class="quick-wide">系统设置</span><span class="quick-compact">设置</span></span>
+        </Btn>
+      </nav>
       <Btn size="sm" variant="secondary" :loading="ov.loading && ov.ready" @click="refresh"><RefreshCw /> 刷新</Btn>
+    </div>
+    <div v-if="ov.error || ov.partialError" class="ov-alert" role="alert">
+      <TriangleAlert aria-hidden="true" />
+      <span>{{ ov.error || '部分概览指标加载失败，当前展示的数据可能不完整。' }}</span>
+      <Btn size="sm" variant="secondary" :loading="ov.loading" @click="refresh">重试</Btn>
     </div>
     <section class="kpis">
       <StatTile label="今日请求" :icon="Inbox" tone="blue" :loading="!ov.ready" :value="m ? integer(m.total) : null"
@@ -173,6 +192,27 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   flex-direction: column;
   gap: var(--overview-gap);
 }
+.ov-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--orange) 36%, var(--border));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--orange) 10%, var(--surface));
+  color: var(--text);
+  font-size: 13px;
+}
+.ov-alert svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--text-orange, var(--orange));
+}
+.ov-alert span {
+  flex: 1;
+  min-width: 0;
+}
 .ov :deep(.card),
 .ov :deep(.tile) {
   border-radius: var(--overview-radius);
@@ -215,7 +255,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   border: 1px solid var(--rome-glass-border);
   border-radius: 16px;
   background: color-mix(in srgb, var(--rome-glass) 88%, transparent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 28px -24px color-mix(in srgb, var(--purple) 42%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 28px -24px color-mix(in srgb, var(--accent) 42%, transparent);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
@@ -233,6 +273,29 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   border-radius: 999px;
   padding-inline: 12px;
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
+}
+.quick-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.quick-link {
+  flex: 0 0 auto;
+  min-width: 0;
+  color: var(--text-2);
+}
+.quick-link :deep(svg) {
+  width: 13px;
+  height: 13px;
+}
+.quick-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quick-compact {
+  display: none;
 }
 .sec {
   display: flex;
@@ -351,6 +414,18 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
     width: 100%;
     justify-content: space-between;
   }
+  .quick-links {
+    gap: 4px;
+  }
+  .quick-link {
+    padding-inline: 7px;
+  }
+  .quick-wide {
+    display: none;
+  }
+  .quick-compact {
+    display: inline;
+  }
 }
 @media (max-width: 390px) {
   .ov {
@@ -370,6 +445,17 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   }
   .sec-row :deep(.btn) {
     order: 2;
+  }
+  .quick-links {
+    order: 4;
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+  .quick-link {
+    min-height: 30px;
+  }
+  .quick-settings {
+    display: none;
   }
   .kpis {
     grid-template-columns: minmax(0, 1fr);

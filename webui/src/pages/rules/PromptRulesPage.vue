@@ -21,6 +21,7 @@ import { channelProvider, providerTile } from '@/utils/providers'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
 import Card from '@/components/ui/Card.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Field from '@/components/ui/Field.vue'
 import Modal from '@/components/ui/Modal.vue'
@@ -630,9 +631,10 @@ async function runTest(): Promise<void> {
         </div>
       </Card>
 
-      <Card class="test-card" title="试运行测试器（Dry-run）" subtitle="使用当前已保存规则在本地预览改写效果，不会发送上游请求">
-        <template #icon><Play /></template>
-        <div class="test-grid">
+      <Disclosure class="test-disclosure" title="本地试运行测试" summary="使用当前已保存规则在本地预览改写效果，不会发送上游请求" :default-open="false">
+        <div class="test-card-body">
+          <div class="test-heading"><Play /> <span>Dry-run 测试器</span></div>
+          <div class="test-grid">
           <Field label="测试模型">
             <TextInput v-model="testModel" mono placeholder="如 glm-5.3 / deepseek-v4.1-flash / gemini-4-neon" />
           </Field>
@@ -650,7 +652,7 @@ async function runTest(): Promise<void> {
             />
           </Field>
         </div>
-        <div class="test-inputs">
+          <div class="test-inputs">
           <Field label="系统提示词样例">
             <TextArea v-model="testSystem" :rows="3" placeholder="输入测试用的系统提示词" />
           </Field>
@@ -658,11 +660,11 @@ async function runTest(): Promise<void> {
             <TextArea v-model="testUser" :rows="3" placeholder="输入测试用的用户消息" />
           </Field>
         </div>
-        <div class="test-actions">
+          <div class="test-actions">
           <Btn variant="primary" :loading="testing" @click="runTest"><Play /> 运行试测</Btn>
         </div>
 
-        <div v-if="testResult" class="test-result">
+          <div v-if="testResult" class="test-result">
           <div class="res-bar">
             <Badge v-if="!testResult.enabled" tone="orange">规则引擎总开关已关闭，当前不会执行改写</Badge>
             <Badge v-else :tone="testResult.changed ? 'green' : 'neutral'">
@@ -681,7 +683,8 @@ async function runTest(): Promise<void> {
             <pre class="mono">{{ testResult.after.user_text }}</pre>
           </div>
         </div>
-      </Card>
+        </div>
+      </Disclosure>
     </template>
 
     <Modal
@@ -886,7 +889,10 @@ async function runTest(): Promise<void> {
 }
 .engine-card { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--surface-raised)), color-mix(in srgb, var(--accent-soft) 32%, var(--surface-raised))); }
 .rules-card { background: color-mix(in srgb, var(--surface-raised) 88%, var(--accent) 12%); }
-.test-card { background: linear-gradient(145deg, color-mix(in srgb, var(--accent-soft) 38%, var(--surface-raised)), color-mix(in srgb, var(--accent) 5%, var(--surface-raised))); }
+.test-disclosure { background: linear-gradient(145deg, color-mix(in srgb, var(--accent-soft) 38%, var(--surface-raised)), color-mix(in srgb, var(--accent) 5%, var(--surface-raised))); }
+.test-card-body { display: flex; flex-direction: column; gap: 4px; }
+.test-heading { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; color: var(--text-2); font-size: 12px; font-weight: 600; }
+.test-heading svg { width: 15px; height: 15px; color: var(--accent); }
 .rule-row {
   position: relative;
   padding: 16px 16px 15px 20px;
@@ -1126,7 +1132,7 @@ async function runTest(): Promise<void> {
 .chip { border: 0.5px solid color-mix(in srgb, var(--accent) 18%, var(--hairline)); background: color-mix(in srgb, var(--accent) 7%, var(--fill-2)); }
 :root[data-theme='dark'] .engine-card { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 15%, var(--surface-raised)), color-mix(in srgb, var(--accent-soft) 38%, var(--surface-raised))); }
 :root[data-theme='dark'] .rules-card { background: color-mix(in srgb, var(--surface-raised) 92%, var(--accent) 8%); }
-:root[data-theme='dark'] .test-card { background: linear-gradient(145deg, color-mix(in srgb, var(--accent-soft) 46%, var(--surface-raised)), color-mix(in srgb, var(--accent) 10%, var(--surface-raised))); }
+:root[data-theme='dark'] .test-disclosure { background: linear-gradient(145deg, color-mix(in srgb, var(--accent-soft) 46%, var(--surface-raised)), color-mix(in srgb, var(--accent) 10%, var(--surface-raised))); }
 :root[data-theme='dark'] .rule-row { background: color-mix(in srgb, var(--surface-raised) 90%, var(--accent-soft) 10%); border-color: color-mix(in srgb, var(--accent-line) 72%, var(--glass-border)); }
 @media (max-width: 720px) {
   .test-grid,

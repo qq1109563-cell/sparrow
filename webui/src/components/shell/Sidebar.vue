@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { visibleNavGroups as navGroups, type NavItem } from '@/nav'
+import { ChevronDown } from '@lucide/vue'
+import { visibleNavGroups as navGroups, type NavGroup, type NavItem } from '@/nav'
 import { eventLink } from '@/api/events'
 import { live, qps } from '@/stores/live'
 import { goPage } from '@/links'
@@ -14,10 +15,53 @@ import StatusDot from '@/components/ui/StatusDot.vue'
 defineProps<{ rail?: boolean }>()
 
 const route = useRoute()
+const advancedStorageKey = 'sparrow.sidebar.advanced'
+
+function readAdvancedExpanded(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.localStorage.getItem(advancedStorageKey) === '1'
+  } catch {
+    return false
+  }
+}
+
+const advancedExpanded = ref(readAdvancedExpanded())
+
+watch(advancedExpanded, (expanded) => {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(advancedStorageKey, expanded ? '1' : '0')
+  } catch {
+    // Storage can be unavailable in privacy-restricted browser contexts.
+  }
+})
+
+watch(
+  () => route.path,
+  (path, previousPath) => {
+    if (path === previousPath) return
+    const advancedGroup = navGroups.find((group) => group.advanced)
+    if (advancedGroup?.items.some((item) => path === item.to || path.startsWith(item.to + '/'))) advancedExpanded.value = true
+  },
+  { immediate: true },
+)
 
 function active(item: NavItem): boolean {
   if (item.to === '/') return route.path === '/'
   return route.path === item.to || route.path.startsWith(item.to + '/')
+}
+
+function isGroupExpanded(group: NavGroup): boolean {
+  return !group.collapsible || advancedExpanded.value
+}
+
+function groupId(index: number): string {
+  return `sidebar-nav-group-${index}`
+}
+
+function toggleGroup(group: NavGroup) {
+  if (group.collapsible) advancedExpanded.value = !advancedExpanded.value
 }
 
 const inFlight = computed(() => live.inFlight.size)
@@ -62,9 +106,36 @@ const pulse = computed(() => {
     </div>
 
     <nav class="nav">
-      <div v-for="group in navGroups" :key="group.label" class="group">
-        <p v-if="!rail" class="group-label">{{ group.label }}</p>
+      <div v-for="(group, groupIndex) in navGroups" :key="group.label" class="group" :class="{ collapsed: group.collapsible && !isGroupExpanded(group) }">
+        <button
+          v-if="!rail && group.collapsible"
+          class="group-toggle"
+          type="button"
+          :aria-expanded="isGroupExpanded(group)"
+          :aria-controls="groupId(groupIndex)"
+          @click="toggleGroup(group)"
+        >
+          <span class="group-label">{{ group.label }}</span>
+          <span class="group-meta">
+            <span class="group-count mono">{{ group.items.length }}</span>
+            <ChevronDown class="group-chevron" :class="{ rotated: isGroupExpanded(group) }" aria-hidden="true" />
+          </span>
+        </button>
+        <p v-else-if="!rail" class="group-label">{{ group.label }}</p>
+        <button
+          v-else-if="group.collapsible"
+          class="group-toggle-rail"
+          type="button"
+          :aria-expanded="isGroupExpanded(group)"
+          :aria-controls="groupId(groupIndex)"
+          :aria-label="`${group.label}，${isGroupExpanded(group) ? '收起' : '展开'}`"
+          :title="`${group.label}，${isGroupExpanded(group) ? '收起' : '展开'}`"
+          @click="toggleGroup(group)"
+        >
+          <ChevronDown class="group-chevron" :class="{ rotated: isGroupExpanded(group) }" aria-hidden="true" />
+        </button>
         <div v-else class="group-sep" />
+        <div v-show="isGroupExpanded(group)" :id="groupId(groupIndex)" class="group-items">
         <RouterLink
           v-for="item in group.items"
           :key="item.key"
@@ -81,6 +152,7 @@ const pulse = computed(() => {
             <span v-if="item.key === 'live' && inFlight" class="count mono">{{ inFlight }}</span>
           </template>
         </RouterLink>
+        </div>
       </div>
     </nav>
 
@@ -186,10 +258,91 @@ const pulse = computed(() => {
   color: var(--text-3);
   text-transform: uppercase;
 }
+.group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.group-toggle:hover .group-label,
+.group-toggle:focus-visible .group-label {
+  color: var(--text);
+}
+.group-toggle:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+  border-radius: var(--radius-md, 10px);
+}
+.group-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 7px 0;
+}
+.group-count {
+  display: inline-grid;
+  min-width: 20px;
+  height: 17px;
+  padding: 0 5px;
+  place-items: center;
+  border: 1px solid var(--rome-glass-border);
+  border-radius: var(--radius-pill, 999px);
+  color: var(--text-3);
+  background: color-mix(in srgb, var(--rome-glass-highlight) 55%, transparent);
+  font-size: 10px;
+  line-height: 1;
+}
+.group-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+  transition: transform 0.22s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.group-chevron.rotated {
+  transform: rotate(180deg);
+}
 .group-sep {
   height: 0.5px;
   margin: 8px 10px;
   background: var(--border);
+}
+.group-toggle-rail {
+  position: relative;
+  display: grid;
+  width: calc(100% - 20px);
+  height: 28px;
+  margin: 4px 10px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  color: var(--text-3);
+  background: transparent;
+  cursor: pointer;
+}
+.group-toggle-rail::before {
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 0.5px;
+  pointer-events: none;
+  content: '';
+  background: var(--border);
+}
+.group-toggle-rail:hover,
+.group-toggle-rail:focus-visible {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent-soft) 64%, transparent);
+  border-radius: var(--radius-pill, 999px);
+}
+.group-toggle-rail:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
 }
 .group:first-child .group-sep {
   display: none;
@@ -243,8 +396,8 @@ const pulse = computed(() => {
   color: var(--rome-primary-contrast) !important;
 }
 .item.on .count {
-  background: rgb(255 255 255 / 55%);
-  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-contrast);
+  color: var(--rome-primary-solid);
 }
 .item.on::before {
   display: none;
@@ -256,7 +409,7 @@ const pulse = computed(() => {
   pointer-events: none;
   content: '';
   border-radius: inherit;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 42%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-primary-contrast) 42%, transparent);
 }
 .ic {
   width: 16px;
@@ -351,6 +504,7 @@ const pulse = computed(() => {
 }
 @media (prefers-reduced-motion: reduce) {
   .item,
+  .group-chevron,
   .status-card,
   .rail-dot {
     transition: none;

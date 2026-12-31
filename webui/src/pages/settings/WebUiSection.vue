@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { MapPin, TriangleAlert } from '@lucide/vue'
 import type { Schemas } from '@/api/client'
 import { useResource } from '@/composables/useResource'
@@ -10,10 +10,13 @@ import Field from '@/components/ui/Field.vue'
 import Switch from '@/components/ui/Switch.vue'
 import TextInput from '@/components/ui/TextInput.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 
 type WebUi = Schemas['WebUiSettingsData']
 const res = useResource<WebUi>('/settings/web-ui')
 const { draft, data, dirty, saving, loading, error } = res
+const urlDisclosureOpen = ref(false)
+const urlDisclosure = ref<HTMLElement | null>(null)
 
 // Same rule as the server: an absolute http(s) address without credentials, query or fragment.
 const urlInvalid = computed(() => {
@@ -26,6 +29,7 @@ const urlInvalid = computed(() => {
     return true
   }
 })
+const urlDisclosureSummary = computed(() => urlInvalid.value ? '访问地址存在校验错误，请修正后保存' : '访问地址与反向代理 Origin')
 
 function setUrl(value: string): void {
   if (draft.value) draft.value.publicUrl = value
@@ -35,7 +39,13 @@ function useCurrent(): void {
 }
 
 async function save(): Promise<void> {
-  if (!draft.value || urlInvalid.value) return
+  if (!draft.value) return
+  if (urlInvalid.value) {
+    urlDisclosureOpen.value = true
+    await nextTick()
+    urlDisclosure.value?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true })
+    return
+  }
   if (data.value?.enabled && !draft.value.enabled) {
     const ok = await confirmAction({
       title: '关闭网页控制台？',
@@ -70,13 +80,17 @@ async function save(): Promise<void> {
       <p v-if="data?.enabled && !draft.enabled" class="warn">
         <TriangleAlert /> 保存后当前网页会立即断开，且无法从网页重新开启。
       </p>
-      <Field label="访问地址" hint="控制台对外显示的访问链接。留空时按公网 IP 和端口推算；经域名或反向代理访问时，填写实际打开的地址。">
-        <div class="url-row">
-          <TextInput :model-value="draft?.publicUrl ?? ''" type="url" mono clearable :invalid="urlInvalid" placeholder="例如 https://example.com/ui/" @update:model-value="setUrl" />
-          <Btn @click="useCurrent()"><MapPin /> 使用当前地址</Btn>
-        </div>
-        <p v-if="urlInvalid" class="warn"><TriangleAlert /> 需要以 http:// 或 https:// 开头的完整地址，不能带账号密码、? 或 #。</p>
-      </Field>
+      <div ref="urlDisclosure">
+        <Disclosure v-model:open="urlDisclosureOpen" title="高级会话与安全参数" :summary="urlDisclosureSummary" :default-open="false">
+          <Field label="访问地址" hint="控制台对外显示的访问链接。留空时按公网 IP 和端口推算；经域名或反向代理访问时，填写实际打开的地址。">
+            <div class="url-row">
+              <TextInput :model-value="draft?.publicUrl ?? ''" type="url" mono clearable :invalid="urlInvalid" placeholder="例如 https://example.com/ui/" @update:model-value="setUrl" />
+              <Btn @click="useCurrent()"><MapPin /> 使用当前地址</Btn>
+            </div>
+            <p v-if="urlInvalid" class="warn"><TriangleAlert /> 需要以 http:// 或 https:// 开头的完整地址，不能带账号密码、? 或 #。</p>
+          </Field>
+        </Disclosure>
+      </div>
     </template>
   </SettingsSection>
 </template>

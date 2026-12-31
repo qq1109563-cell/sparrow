@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <span ref="root" class="palette-picker" :class="[{ compact, inline: !popover }, `align-${align}`]">
+  <div ref="root" class="palette-picker" :class="[{ compact, inline: !popover }, `align-${align}`]">
     <button
       v-if="popover"
       ref="trigger"
@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
         <span v-if="!compact" class="inline-name">{{ option.shortName }}</span>
       </button>
     </div>
-  </span>
+  </div>
 </template>
 
 <style scoped>

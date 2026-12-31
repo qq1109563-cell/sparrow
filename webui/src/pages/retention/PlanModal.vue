@@ -54,6 +54,7 @@ const plan = ref<Plan | null>(null)
 const creating = ref(false)
 const createError = ref('')
 const cancelling = ref(false)
+let createSeq = 0
 const commit = useOperation()
 const result = computed<CommitResult | null>(() => (commit.op.value?.status === 'succeeded' ? (commit.op.value.result as CommitResult) : null))
 const phase = computed<'scan' | 'review' | 'running' | 'done' | 'failed'>(() => {
@@ -90,18 +91,21 @@ const expiresIn = computed(() => {
 })
 
 async function create(req: PlanRequest): Promise<void> {
+  const mine = ++createSeq
   plan.value = null
   createError.value = ''
   commit.reset()
   creating.value = true
   try {
-    plan.value = (await api.post<Plan>('/logs/retention/plans', { days: req.days, scope: req.scope })).data
+    const next = (await api.post<Plan>('/logs/retention/plans', { days: req.days, scope: req.scope })).data
+    if (mine === createSeq && props.request?.scope === req.scope && props.request?.days === req.days) plan.value = next
   } catch (err) {
+    if (mine !== createSeq || props.request?.scope !== req.scope || props.request?.days !== req.days) return
     createError.value = errorTitle(err)
     const d = errorDetail(err)
     if (d) createError.value += `：${d}`
   } finally {
-    creating.value = false
+    if (mine === createSeq) creating.value = false
   }
 }
 watch(

@@ -15,6 +15,7 @@ import Segmented from '@/components/ui/Segmented.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import Btn from '@/components/ui/Btn.vue'
 import Badge from '@/components/ui/Badge.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import PlanModal, { type PlanRequest } from './PlanModal.vue'
 
 type Retention = Schemas['RetentionSettingsData']
@@ -96,13 +97,31 @@ function onPlanDone(committed: boolean): void {
   if (!queue.value.length) reloadAll()
 }
 
+function previewAndClean(): void {
+  if (quickPlanRequest.value) queue.value = [quickPlanRequest.value]
+}
+
 // ── live body-cleanup status (polled separately so the form draft is untouched) ──
 const live = ref<Retention | null>(null)
 const status = computed(() => live.value || data.value)
+const quickPlanRequest = computed<PlanRequest | null>(() => {
+  const d = draft.value
+  const s = status.value
+  const requestDays = d?.mode === 'days' ? d.days : s?.mode === 'days' ? s.days : null
+  if (requestDays) return { scope: 'requests', days: requestDays }
+  const bodyDays = d?.bodyMode === 'days' ? d.bodyDays : s?.bodyMode === 'days' ? s.bodyDays : null
+  return bodyDays ? { scope: 'bodies', days: bodyDays } : null
+})
+const quickPlanSummary = computed(() => {
+  const request = quickPlanRequest.value
+  if (!request) return '先选择按天保留，预览才会有清理范围'
+  return request.scope === 'requests' ? `请求日志 · 最近 ${request.days} 天` : `完整正文 · 最近 ${request.days} 天`
+})
 const bc = computed(() => {
   const b = status.value?.bodyCleanup
   return b ? { ...b, errors: b.errors || [], compaction: b.compaction || [] } : null
 })
+const cleanupRunning = computed(() => Boolean(status.value?.busy || status.value?.bodyCleanup?.running))
 let timer = 0
 async function poll(): Promise<void> {
   try {
@@ -145,6 +164,11 @@ const storageSegments = computed(() => {
         { key: 'index', label: '索引与统计', width: 36, color: 'mint' },
       ]
 })
+const advancedSummary = computed(() => {
+  const parts = ['留存内容构成']
+  if (bc.value) parts.push(bc.value.running ? '正文清理进行中' : '正文清理状态')
+  return parts.join(' · ')
+})
 </script>
 
 <template>
@@ -153,41 +177,32 @@ const storageSegments = computed(() => {
       <Btn variant="ghost" @click="goLogs()">查看请求日志</Btn>
     </template>
 
-    <section v-if="status" class="storage-card" aria-label="留存内容构成">
-      <div class="storage-topline">
-        <div>
-          <span class="eyebrow">留存内容</span>
-          <h3>这台 Sparrow 保存什么</h3>
+    <section v-if="status" class="overview" aria-label="日志留存摘要">
+      <div class="overview-primary">
+         <span class="eyebrow">日志数量摘要</span>
+        <strong class="overview-value num">{{ integer(status.currentData.rows) }} 条日志</strong>
+        <span class="overview-note">可释放空间将在清理预览中按数据库扫描后给出</span>
+      </div>
+      <div class="overview-policies">
+        <div class="overview-policy">
+          <span>请求日志</span>
+          <b>{{ status.mode === 'days' ? `最近 ${status.days} 天` : '永久保留' }}</b>
         </div>
-        <span class="storage-note">策略预览 · 不代表实际磁盘占用</span>
+        <div class="overview-policy">
+          <span>完整正文</span>
+          <b>{{ !status.logStoreBodies ? '不保存' : status.bodyMode === 'days' ? `最近 ${status.bodyDays} 天` : '永久保留' }}</b>
+        </div>
+        <div class="overview-policy overview-task">
+          <span>清理任务</span>
+           <b v-if="cleanupRunning" class="c-orange"><LoaderCircle class="spin" /> 正在执行</b>
+          <b v-else class="c-green">空闲</b>
+        </div>
       </div>
-      <div class="storage-bar" role="img" aria-label="请求日志、完整正文和索引统计的策略构成">
-        <span v-for="segment in storageSegments" :key="segment.key" class="storage-segment" :class="`is-${segment.color}`" :style="{ flex: segment.width }"></span>
-      </div>
-      <div class="storage-legend">
-        <span v-for="segment in storageSegments" :key="segment.key"><i :class="`dot-${segment.color}`"></i>{{ segment.label }}</span>
+      <div class="overview-action">
+         <Btn variant="primary" :disabled="!quickPlanRequest || cleanupRunning" @click="previewAndClean">预览并清理</Btn>
+        <span class="overview-action-hint">{{ quickPlanSummary }}</span>
       </div>
     </section>
-
-    <div v-if="status" class="stats">
-      <div class="kv">
-        <span>当前请求日志</span>
-        <b class="num">{{ integer(status.currentData.rows) }} 条</b>
-      </div>
-      <div class="kv">
-        <span>请求日志</span>
-        <b>{{ status.mode === 'days' ? `保留最近 ${status.days} 天` : '永久保留' }}</b>
-      </div>
-      <div class="kv">
-        <span>完整正文</span>
-        <b>{{ !status.logStoreBodies ? '不保存' : status.bodyMode === 'days' ? `保留最近 ${status.bodyDays} 天` : '永久保留' }}</b>
-      </div>
-      <div class="kv">
-        <span>清理任务</span>
-        <b v-if="status.busy" class="c-orange"><LoaderCircle class="spin" /> 正在执行</b>
-        <b v-else class="c-green">空闲</b>
-      </div>
-    </div>
 
     <SettingsSection
       title="保留策略"
@@ -231,11 +246,27 @@ const storageSegments = computed(() => {
             </Field>
           </div>
         <p v-if="bodyDanger" class="notice"><Info /> 正文将从{{ data?.bodyMode === 'days' ? ` ${data?.bodyDays} 天缩短为` : '永久保留改为保留' }} {{ draft.bodyDays }} 天。点击保存会先预览要清理的正文，不会立即删除。</p>
-        <p v-if="data?.busy" class="notice warn"><TriangleAlert /> 有清理任务正在执行，完成前不能修改保留策略。</p>
+         <p v-if="cleanupRunning" class="notice warn"><TriangleAlert /> 有清理任务正在执行，完成前不能修改保留策略。</p>
         </div>
       </template>
     </SettingsSection>
 
+    <Disclosure title="高级保留细项" :summary="advancedSummary" :count="bc ? 2 : 1" :default-open="false">
+      <section class="storage-card" aria-label="留存内容构成">
+        <div class="storage-topline">
+          <div>
+            <span class="eyebrow">留存内容</span>
+            <h3>这台 Sparrow 保存什么</h3>
+          </div>
+          <span class="storage-note">策略构成 · 不代表实际磁盘占用</span>
+        </div>
+        <div class="storage-bar" role="img" aria-label="请求日志、完整正文和索引统计的策略构成">
+          <span v-for="segment in storageSegments" :key="segment.key" class="storage-segment" :class="`is-${segment.color}`" :style="{ flex: segment.width }"></span>
+        </div>
+        <div class="storage-legend">
+          <span v-for="segment in storageSegments" :key="segment.key"><i :class="`dot-${segment.color}`"></i>{{ segment.label }}</span>
+        </div>
+      </section>
     <Card v-if="bc" title="正文清理进度" subtitle="完整正文的后台清理状态（服务重启后清零）。">
       <template #icon><Database /></template>
       <template #actions>
@@ -265,6 +296,7 @@ const storageSegments = computed(() => {
         </ul>
       </div>
     </Card>
+    </Disclosure>
 
     <PlanModal :request="current" @done="onPlanDone" />
   </Page>
@@ -279,6 +311,79 @@ const storageSegments = computed(() => {
   overflow: hidden;
   background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--hairline));
   box-shadow: inset 0 0 0 0.5px var(--border);
+}
+.overview {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.1fr) minmax(0, 1.6fr) auto;
+  align-items: stretch;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--hairline));
+  box-shadow: var(--shadow-sm);
+}
+.overview-primary,
+.overview-policy,
+.overview-action {
+  min-width: 0;
+  padding: 15px 16px;
+  background: color-mix(in srgb, var(--rome-glass) 82%, var(--surface));
+}
+.overview-primary {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+.overview-value {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.overview-note,
+.overview-action-hint {
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.overview-policies {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--hairline);
+}
+.overview-policy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+.overview-policy > span {
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+.overview-policy > b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.overview-action {
+  display: flex;
+  min-width: 152px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 7px;
+}
+.overview-action-hint {
+  max-width: 152px;
+  text-align: center;
 }
 .storage-card {
   padding: 18px;
@@ -516,6 +621,18 @@ const storageSegments = computed(() => {
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 640px) {
+  .overview {
+    grid-template-columns: 1fr;
+  }
+  .overview-policies {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .overview-action {
+    min-width: 0;
+  }
+  .overview-action-hint {
+    max-width: none;
+  }
   .storage-topline {
     flex-direction: column;
     gap: 4px;

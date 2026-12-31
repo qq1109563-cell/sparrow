@@ -7,6 +7,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 function onKeydown(e: KeyboardEvent): void {
   if (e.key === 'Escape' && props.modelValue) {
     e.preventDefault()
+    e.stopPropagation()
     emit('update:modelValue', '')
   }
 }
@@ -16,6 +17,7 @@ function onKeydown(e: KeyboardEvent): void {
   <div class="ctl sf" role="search" :style="{ width: width || '240px' }">
     <Search class="ic" />
     <input
+      data-search-field
       :value="modelValue"
       :placeholder="placeholder || '搜索'"
       :aria-label="placeholder || '搜索'"

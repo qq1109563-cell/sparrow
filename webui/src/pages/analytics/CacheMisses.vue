@@ -11,6 +11,8 @@ import Btn from '@/components/ui/Btn.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Card from '@/components/ui/Card.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import ProviderIcon from '@/components/ProviderIcon.vue'
+import { channelProvider } from '@/utils/providers'
 import { PERIOD_LONG, type Period } from './metrics'
 
 // 最近未命中样本：listCacheMissSamples 返回最近最多 3 条有输入用量且未读缓存的成功请求。
@@ -66,6 +68,7 @@ function missLabel(sample: Sample): string {
         @keydown.space.prevent="openRequest(s.id)"
       >
         <p class="l1">
+          <ProviderIcon v-if="s.channelId" :provider="channelProvider(s.channelId)" :size="22" :title="channelName(s.channelId)" />
           <span class="identity">
             <span v-if="s.model" class="mono truncate model" :title="s.model">{{ s.model }}</span>
             <span v-else class="faint">—</span>
@@ -76,8 +79,6 @@ function missLabel(sample: Sample): string {
         <p class="l2">
           <span class="tok mono" title="输入 Token · 缓存写入 Token · 输出 Token">↑{{ compact(s.inputTokens) }} · 写 {{ compact(s.cacheCreationTokens) }} · ↓{{ compact(s.outputTokens) }}</span>
           <span class="faint">{{ s.messageCount }} 条消息<template v-if="s.toolCount"> · {{ s.toolCount }} 个工具</template></span>
-        </p>
-        <p class="l3">
           <span v-if="s.channelId" class="meta-chip truncate" :title="s.channelId">{{ channelName(s.channelId) }}</span>
           <span v-if="s.apiKeyName" class="meta-chip key truncate" :title="s.apiKeyName">{{ s.apiKeyName }}</span>
         </p>
@@ -137,8 +138,7 @@ li.sel {
   background: var(--accent-soft);
 }
 .l1,
-.l2,
-.l3 {
+.l2 {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -151,6 +151,9 @@ li.sel {
   gap: 8px;
   min-width: 0;
   flex: 1 1 auto;
+}
+.l1 > :deep(.pi) {
+  margin-right: 1px;
 }
 .model {
   min-width: 0;
@@ -167,12 +170,10 @@ li.sel {
 }
 .l2 {
   font-size: 11.5px;
+  flex-wrap: wrap;
+  gap: 6px 10px;
 }
 .tok {
-  color: var(--text-2);
-}
-.l3 {
-  font-size: 11.5px;
   color: var(--text-2);
 }
 .meta-chip {
@@ -201,8 +202,7 @@ li.sel { background: color-mix(in srgb, var(--accent-soft) 76%, var(--fill-3)); 
   .identity { align-items: flex-start; flex-wrap: wrap; gap: 5px; }
   .model { flex-basis: 100%; max-width: 100%; }
   .time { padding-top: 2px; }
-  .l2 { align-items: flex-start; flex-direction: column; gap: 2px; }
-  .l3 { flex-wrap: wrap; gap: 5px; }
+  .l2 { align-items: flex-start; gap: 4px 8px; }
   .meta-chip { max-width: 100%; }
 }
 </style>

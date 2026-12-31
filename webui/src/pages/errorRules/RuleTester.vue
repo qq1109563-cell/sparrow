@@ -100,7 +100,7 @@ async function run(): Promise<void> {
 </script>
 
 <template>
-  <Modal :open="open" title="试一试" subtitle="填一段上游错误，看看会由哪条规则处理、会做什么。只是模拟，不会真的暂停或停用任何东西。" width="xl" @close="emit('close')">
+  <Modal :open="open" title="试一试" subtitle="输入一段错误，查看命中规则和处理动作。只做模拟，不会影响真实渠道。" width="xl" @close="emit('close')">
     <div class="tester">
       <div class="input">
         <div class="examples">
@@ -133,10 +133,10 @@ async function run(): Promise<void> {
       </div>
       <div class="output">
         <TraceView v-if="result" :result="result" :categories="data.categories" />
-        <Empty v-else title="结果会显示在这里" detail="可以先点上面的示例看看效果。" />
+        <Empty v-else title="结果会显示在这里" detail="点一个示例，或粘贴错误后试一下。" />
         <div v-if="result && !result.matched" class="cta">
-          <p>想让 Sparrow 换一种方式处理这类错误？</p>
-          <Btn size="sm" @click="emit('createFrom', { ...form })">为它创建规则</Btn>
+          <p>这类错误还没有规则处理</p>
+          <Btn variant="primary" size="sm" @click="emit('createFrom', { ...form })"><FlaskConical /> 一键创建规则</Btn>
         </div>
       </div>
     </div>

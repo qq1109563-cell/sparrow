@@ -42,8 +42,8 @@ const cells = computed(() => {
 </script>
 
 <template>
-  <span class="strip" role="img" aria-label="每小时请求结果" :style="{ gap: `${gap}px`, height: `${height}px` }">
-    <i v-for="(c, i) in cells" :key="i" :class="c.tone" :title="c.title" aria-hidden="true" :style="{ width: `${width}px` }" />
+  <span class="strip" role="group" aria-label="每小时请求结果" :style="{ gap: `${gap}px`, height: `${height}px` }">
+    <i v-for="(c, i) in cells" :key="i" :class="c.tone" :title="c.title" role="img" :aria-label="`第 ${i + 1} 小时：${c.title}`" :style="{ width: `${width}px` }" />
   </span>
 </template>
 

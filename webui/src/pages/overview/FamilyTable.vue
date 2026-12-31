@@ -5,9 +5,9 @@ import ProviderIcon from '@/components/ProviderIcon.vue'
 import { channelName } from '@/stores/catalog'
 import { channelProvider } from '@/utils/providers'
 import { openChannel, openModel } from '@/links'
-import { compact, integer, ms, usd } from '@/utils/format'
+import { compact, integer, usd } from '@/utils/format'
 import { ov } from './data'
-import { cacheShare, pctText, promptOf, successRateOf, tpsText, type Metrics } from './metrics'
+import { pctText, promptOf, successRateOf, type Metrics } from './metrics'
 
 defineProps<{ ready: boolean }>()
 
@@ -46,13 +46,8 @@ const rows = computed(() => {
             <th class="l">家族</th>
             <th>请求</th>
             <th>成功率</th>
-            <th>读入 ↑</th>
-            <th>写出 ↓</th>
-            <th>缓存占比</th>
+            <th>Token</th>
             <th>金额</th>
-            <th>首字</th>
-            <th>总耗时</th>
-            <th>TPS</th>
             <th class="l">渠道 Top 3</th>
             <th class="l">模型 Top 3</th>
           </tr>
@@ -70,13 +65,11 @@ const rows = computed(() => {
             </td>
             <td class="num">{{ integer(r.m.total) }}</td>
             <td class="num" :class="(successRateOf(r.m) ?? 1) >= 0.99 ? 'g' : 'o'">{{ pctText(successRateOf(r.m)) }}</td>
-            <td class="num">{{ compact(promptOf(r.m)) }}</td>
-            <td class="num">{{ compact(r.m.outputTokens) }}</td>
-            <td class="num">{{ pctText(cacheShare(r.m)) }}</td>
+            <td class="num token-pair">
+              <span>↑ {{ compact(promptOf(r.m)) }}</span>
+              <span>↓ {{ compact(r.m.outputTokens) }}</span>
+            </td>
             <td class="num strong">{{ usd(r.m.costTicks) }}</td>
-            <td class="num">{{ ms(r.m.averageFirstTokenMilliseconds) }}</td>
-            <td class="num">{{ ms(r.m.averageTotalMilliseconds) }}</td>
-            <td class="num">{{ tpsText(r.m.averageTokensPerSecond) }}</td>
             <td class="l">
               <div v-if="r.tops" class="tops">
                 <button v-for="c in r.tops.channels" :key="c.key" @click="openChannel(c.key)">
@@ -98,10 +91,10 @@ const rows = computed(() => {
             </td>
           </tr>
           <tr v-if="!ready">
-            <td colspan="12" class="dim empty-cell">加载中…</td>
+            <td colspan="7" class="dim empty-cell">加载中…</td>
           </tr>
           <tr v-if="ready && !rows.length">
-            <td colspan="12" class="dim empty-cell">暂无协议家族数据</td>
+            <td colspan="7" class="dim empty-cell">暂无协议家族数据</td>
           </tr>
         </tbody>
       </table>
@@ -207,6 +200,20 @@ tr.all td {
 }
 .strong {
   font-weight: 650;
+}
+.token-pair {
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.token-pair span {
+  display: block;
+}
+.token-pair span:first-child {
+  color: var(--text-green);
+}
+.token-pair span:last-child {
+  color: var(--text-orange);
 }
 .dim {
   color: var(--text-3);

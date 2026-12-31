@@ -1,14 +1,42 @@
 <script setup lang="ts">
-defineProps<{ title: string; note?: string }>()
+import { ref, useId } from 'vue'
+
+const props = withDefaults(defineProps<{
+  title: string
+  note?: string
+  collapsible?: boolean
+  defaultOpen?: boolean
+}>(), {
+  collapsible: false,
+  defaultOpen: true,
+})
+
+const open = ref(props.defaultOpen)
+const contentId = `detail-section-${useId()}`
 </script>
 
 <template>
   <section class="ds">
-    <header>
-      <p class="t">{{ title }}<span v-if="note" class="n">{{ note }}</span></p>
+    <header :class="{ collapsible: props.collapsible }">
+      <button
+        v-if="props.collapsible"
+        type="button"
+        class="trigger"
+        :aria-expanded="open"
+        :aria-controls="contentId"
+        :aria-label="`${title}${open ? '，收起' : '，展开'}`"
+        @click="open = !open"
+      >
+        <span class="t">{{ title }}<span v-if="note" class="n">{{ note }}</span></span>
+        <span class="chevron" aria-hidden="true" />
+      </button>
+      <p v-else class="t">{{ title }}<span v-if="note" class="n">{{ note }}</span></p>
       <div v-if="$slots.actions" class="a"><slot name="actions" /></div>
     </header>
-    <slot />
+    <div v-if="props.collapsible" v-show="open" :id="contentId" class="body">
+      <slot />
+    </div>
+    <slot v-else />
   </section>
 </template>
 
@@ -33,6 +61,40 @@ header {
   gap: 8px;
   padding-bottom: 8px;
   border-bottom: 0.5px solid color-mix(in srgb, var(--hairline) 82%, transparent);
+}
+header.collapsible {
+  align-items: center;
+}
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 7px;
+}
+.chevron {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-right: 1.5px solid var(--text-2);
+  border-bottom: 1.5px solid var(--text-2);
+  transform: rotate(-45deg);
+  transition: transform 0.18s var(--ease-out);
+}
+.trigger[aria-expanded='true'] .chevron {
+  transform: rotate(45deg);
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
 .t {
   font-size: 12px;

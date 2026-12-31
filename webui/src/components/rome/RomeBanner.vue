@@ -21,9 +21,9 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
 </script>
 
 <template>
-  <section class="rome-banner rome-glass">
+  <section class="rome-banner rome-glass" aria-labelledby="rome-banner-title">
     <div class="rb-copy">
-      <p class="rome-title rb-title">条条大路通模型</p>
+      <h2 id="rome-banner-title" class="rome-title rb-title">条条大路通模型</h2>
       <p v-if="subtitle" class="rb-sub">{{ subtitle }}</p>
     </div>
     <div class="rb-crew" aria-hidden="true">
@@ -48,8 +48,8 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px clamp(16px, 2.5vw, 32px);
-  min-height: 126px;
-  padding: 16px 28px 0;
+  min-height: 108px;
+  padding: 10px 24px 0;
   overflow: hidden;
   border-radius: 26px;
   isolation: isolate;
@@ -63,7 +63,9 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
   inset: 0;
 }
 .rome-banner::before {
-  background: linear-gradient(112deg, color-mix(in srgb, var(--accent) 15%, transparent), transparent 48%, var(--banner-overlay, color-mix(in srgb, var(--surface-solid) 10%, transparent)));
+  background:
+    linear-gradient(112deg, color-mix(in srgb, var(--accent) 15%, transparent), transparent 48%),
+    var(--banner-overlay, linear-gradient(112deg, transparent 48%, color-mix(in srgb, var(--surface-solid) 10%, transparent)));
 }
 .rome-banner::after {
   background: linear-gradient(90deg, transparent 48%, color-mix(in srgb, var(--rome-glass-highlight) 38%, transparent));
@@ -75,10 +77,11 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
   min-width: min(270px, 36%);
   flex: 0 1 330px;
   align-self: center;
-  padding-bottom: 16px;
+  padding-bottom: 10px;
 }
 .rb-title {
-  font-size: clamp(26px, 2.6vw, 36px);
+  margin: 0;
+  font-size: clamp(25px, 2.5vw, 34px);
   line-height: 1.2;
 }
 .rb-sub {
@@ -112,7 +115,8 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
   .rome-banner {
     flex-direction: column;
     align-items: flex-start;
-    padding: 14px 20px 0;
+    min-height: 104px;
+    padding: 10px 20px 0;
   }
   .rb-copy {
     padding-bottom: 0;
@@ -135,15 +139,15 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
   .rome-banner {
     flex-direction: row;
     align-items: center;
-    min-height: 92px;
-    padding: 10px 14px 0;
+    min-height: 78px;
+    padding: 8px 14px 0;
     gap: 6px;
     border-radius: 22px;
   }
   .rb-copy {
     min-width: 0;
     flex: 1 1 auto;
-    padding-bottom: 10px;
+    padding-bottom: 8px;
   }
   .rb-title {
     font-size: clamp(19px, 5vw, 24px);
@@ -154,15 +158,15 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
   }
   .rb-crew {
     width: auto;
-    max-width: 48%;
+    max-width: 50%;
     flex-shrink: 0;
-    padding-left: 16px;
+    padding-left: 12px;
   }
   .rb-crew img {
-    margin-left: -16px;
-    width: clamp(42px, 16vw, 64px);
+    margin-left: -13px;
+    width: clamp(36px, 13vw, 52px);
     max-width: none;
-    flex: 0 0 clamp(42px, 16vw, 64px);
+    flex: 0 0 clamp(36px, 13vw, 52px);
   }
   .rb-crew img:nth-child(n + 5) {
     display: none;

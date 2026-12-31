@@ -21,6 +21,19 @@
   -webkit-backdrop-filter: var(--glass-blur);
   overflow: hidden;
 }
+.model-list :deep(.row) {
+  min-height: 40px;
+  padding: 6px 10px;
+  gap: 8px;
+}
+.model-list :deep(.main) {
+  gap: 0;
+}
+.model-list :deep(.meta),
+.model-list :deep(.main .sub) {
+  font-size: 10.5px;
+  line-height: 1.3;
+}
 @media (prefers-reduced-transparency: reduce) {
   .model-list {
     background: var(--surface-solid);

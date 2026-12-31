@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Brackets, Plus, Trash2 } from '@lucide/vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Segmented from '@/components/ui/Segmented.vue'
 import ConditionRow from './ConditionRow.vue'
-import { newCond, newGroup, type Group } from './model'
+import { countConds, newCond, newGroup, type Group, type Node } from './model'
 
 const props = withDefaults(defineProps<{
   group: Group
@@ -43,6 +44,10 @@ function removeAt(i: number): void {
   props.group.items.splice(i, 1)
   if (!props.group.items.length && props.depth > 0) emit('remove')
 }
+
+function groupCount(item: Node): number {
+  return item.kind === 'group' ? countConds(item) : 0
+}
 </script>
 
 <template>
@@ -56,15 +61,23 @@ function removeAt(i: number): void {
     <div class="items">
       <template v-for="(item, i) in group.items" :key="keyOf(item)">
         <div v-if="i > 0" class="joiner" aria-hidden="true"><span>{{ group.mode === 'all' ? '且' : '或' }}</span></div>
-        <ConditionGroup
-          v-if="item.kind === 'group'"
-          :group="item"
-          :depth="depth + 1"
-          :providers="providers"
-          :channel-options="channelOptions"
-          :channel-label="channelLabel"
-          @remove="removeAt(i)"
-        />
+        <div v-if="item.kind === 'group'" class="nested-wrap">
+          <Disclosure
+            :title="item.mode === 'all' ? '条件组 · 全部满足' : '条件组 · 任一满足'"
+            :summary="`${groupCount(item)} 个条件`"
+            class="nested-disclosure"
+            :default-open="true"
+          >
+            <ConditionGroup
+              :group="item"
+              :depth="depth + 1"
+              :providers="providers"
+              :channel-options="channelOptions"
+              :channel-label="channelLabel"
+              @remove="removeAt(i)"
+            />
+          </Disclosure>
+        </div>
         <ConditionRow
           v-else
           :cond="item"
@@ -169,8 +182,8 @@ function removeAt(i: number): void {
 }
 .items { position: relative; padding-left: 12px; }
 .items::before { content: ''; position: absolute; left: 3px; top: 12px; bottom: 12px; width: 1px; border-radius: 999px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 72%, transparent), var(--accent-line), color-mix(in srgb, var(--teal) 62%, transparent)); opacity: .7; }
-.items > .cond, .items > .grp { position: relative; }
-.items > .cond::before, .items > .grp::before { content: ''; position: absolute; left: -9px; top: 16px; width: 9px; height: 1px; background: var(--accent-line); }
+.items > .cond, .items > .grp, .items > .nested-wrap { position: relative; }
+.items > .cond::before, .items > .grp::before, .items > .nested-wrap::before { content: ''; position: absolute; left: -9px; top: 16px; width: 9px; height: 1px; background: var(--accent-line); }
 .joiner { position: relative; z-index: 1; height: 20px; padding-left: 0; }
 .joiner::before { content: ''; position: absolute; left: -9px; right: 0; top: 50%; height: 1px; background: var(--accent-line); }
 .joiner span { position: relative; z-index: 1; min-width: 25px; padding: 2px 7px; border: 0.5px solid var(--accent-line); border-radius: 999px; background: var(--glass-bg, var(--surface-raised)); color: var(--accent); text-align: center; box-shadow: 0 2px 8px var(--accent-glow, color-mix(in srgb, var(--accent) 12%, transparent)); }

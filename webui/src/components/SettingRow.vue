@@ -1,14 +1,19 @@
 <script setup lang="ts">
+import { useId } from 'vue'
+
 defineProps<{ title: string; hint?: string }>()
+const id = useId()
+const titleId = `${id}-title`
+const hintId = `${id}-hint`
 </script>
 
 <template>
-  <div class="sr">
+  <div class="sr" role="group" :aria-labelledby="titleId" :aria-describedby="hint ? hintId : undefined">
     <div class="sr-txt">
-      <p>{{ title }}</p>
-      <p v-if="hint" class="sr-hint">{{ hint }}</p>
+      <p :id="titleId">{{ title }}</p>
+      <p v-if="hint" :id="hintId" class="sr-hint">{{ hint }}</p>
     </div>
-    <div class="sr-ctl"><slot /></div>
+    <div class="sr-ctl"><slot :title-id="titleId" :hint-id="hintId" /></div>
   </div>
 </template>
 
@@ -19,8 +24,8 @@ defineProps<{ title: string; hint?: string }>()
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 11px 13px;
+  gap: 12px;
+  padding: 8px 12px;
   margin-top: -0.5px;
   border-top: 0.5px solid var(--hairline);
   transition: background 0.18s var(--ease-out);
@@ -33,11 +38,13 @@ defineProps<{ title: string; hint?: string }>()
 .sr-txt {
   min-width: 0;
   font-size: 13px;
+  line-height: 1.35;
   color: var(--text);
 }
 .sr-hint {
-  margin-top: 1px;
-  font-size: 11.5px;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.35;
   color: color-mix(in srgb, var(--text-2) 82%, var(--text-3));
 }
 .sr-ctl {

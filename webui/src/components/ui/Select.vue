@@ -1,3 +1,7 @@
+<script lang="ts">
+let selectId = 0
+</script>
+
 <script setup lang="ts" generic="T extends string | number | null">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Check, ChevronDown, Search } from '@lucide/vue'
@@ -11,8 +15,6 @@ const props = defineProps<{
   searchable?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
-
-let selectId = 0
 
 const open = ref(false)
 const query = ref('')
@@ -83,6 +85,7 @@ function show(): void {
   open.value = true
   nextTick(() => {
     if (withSearch.value) searchInput.value?.focus()
+    else panel.value?.focus()
     place()
     scrollActive()
   })
@@ -100,6 +103,7 @@ function pick(o: { value: T; disabled?: boolean }): void {
 }
 
 function onKey(e: KeyboardEvent): void {
+  if (e.isComposing || e.keyCode === 229) return
   if (!open.value) {
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
       e.preventDefault()
@@ -109,8 +113,11 @@ function onKey(e: KeyboardEvent): void {
   }
   if (e.key === 'Escape') {
     e.preventDefault()
+    e.stopPropagation()
     close()
     trigger.value?.focus()
+  } else if (e.key === 'Tab') {
+    close()
   } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault()
     moveActive(e.key === 'ArrowDown' ? 1 : -1)
@@ -179,12 +186,23 @@ onBeforeUnmount(() => {
       :style="{ left: `${pos.left}px`, top: `${pos.top}px`, minWidth: `${pos.width}px`, maxHeight: `${pos.maxHeight}px` }"
       role="listbox"
       tabindex="-1"
-      :aria-activedescendant="active >= 0 ? `${listboxId}-option-${active}` : undefined"
+      data-select-open
+      :aria-activedescendant="!withSearch && active >= 0 ? `${listboxId}-option-${active}` : undefined"
       @keydown="onKey"
     >
       <label v-if="withSearch" class="sel-search">
         <Search />
-        <input ref="searchInput" v-model="query" placeholder="搜索…" aria-label="搜索选项" />
+        <input
+          ref="searchInput"
+          v-model="query"
+          placeholder="搜索…"
+          aria-label="搜索选项"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="true"
+          :aria-controls="listboxId"
+          :aria-activedescendant="active >= 0 ? `${listboxId}-option-${active}` : undefined"
+        />
       </label>
       <div class="sel-list">
         <button
@@ -195,6 +213,7 @@ onBeforeUnmount(() => {
           class="opt"
           :class="{ on: o.value === modelValue, act: i === active }"
           :disabled="o.disabled"
+          tabindex="-1"
           role="option"
           :aria-selected="o.value === modelValue"
           :aria-disabled="o.disabled || undefined"

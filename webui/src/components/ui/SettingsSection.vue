@@ -53,8 +53,8 @@ const emit = defineEmits<{ save: []; reset: [] }>()
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px 12px;
-  padding: 0 8px 9px;
+  gap: 6px 10px;
+  padding: 0 6px 7px;
 }
 .titles {
   min-width: 0;
@@ -68,9 +68,9 @@ h3 {
   color: var(--text-3);
 }
 .desc {
-  margin-top: 5px;
+  margin-top: 3px;
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.4;
   color: var(--text-3);
   max-width: 640px;
 }
@@ -80,7 +80,7 @@ h3 {
   gap: 6px;
 }
 .body {
-  padding: 4px 18px 12px;
+  padding: 2px 14px 8px;
   border: 1px solid var(--rome-glass-border);
   border-radius: var(--radius-lg, 20px);
   background: var(--rome-glass);
@@ -89,8 +89,8 @@ h3 {
   backdrop-filter: blur(10px) saturate(1.4);
 }
 .body :deep(.field.inline) {
-  margin-inline: -6px;
-  padding-inline: 12px;
+  margin-inline: -4px;
+  padding: 8px 10px;
 }
 .body :deep(.field.inline:last-child) {
   border-bottom: 0;
@@ -107,20 +107,33 @@ h3 {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  padding: 10px 14px;
+  gap: 6px;
+  padding: 8px 12px;
   border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--rome-glass-border));
   border-top-color: var(--rome-glass-highlight);
   border-radius: 0 0 var(--radius-lg, 20px) var(--radius-lg, 20px);
-  background: var(--rome-glass);
+  background: color-mix(in srgb, var(--accent-soft) 54%, var(--rome-glass));
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   backdrop-filter: blur(10px) saturate(1.4);
 }
 .note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   margin-right: auto;
   font-size: 12px;
+  font-weight: 600;
   color: var(--accent);
+}
+.note::before {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+  content: '';
 }
 .err {
   padding: 12px 0;

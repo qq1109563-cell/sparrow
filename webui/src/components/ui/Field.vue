@@ -40,15 +40,15 @@ const describedBy = computed(() => [props.hint ? hintId : '', props.error ? erro
 .field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 .field.inline {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 10px 0;
+  gap: 14px;
+  padding: 7px 0;
   border-bottom: 0.5px solid var(--hairline);
 }
 .field.inline:last-child {
@@ -80,10 +80,13 @@ const describedBy = computed(() => [props.hint ? hintId : '', props.error ? erro
   color: var(--red);
 }
 .hint {
-  margin-top: 3px;
-  font-size: 11.5px;
-  line-height: 1.45;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.35;
   color: var(--text-3);
+}
+.inline .hint {
+  max-width: 48rem;
 }
 .error {
   display: flex;
@@ -106,7 +109,7 @@ const describedBy = computed(() => [props.hint ? hintId : '', props.error ? erro
 @media (max-width: 560px) {
   .field.inline {
     flex-wrap: wrap;
-    gap: 8px 12px;
+    gap: 6px 12px;
   }
   .inline .meta {
     flex: 1 1 180px;

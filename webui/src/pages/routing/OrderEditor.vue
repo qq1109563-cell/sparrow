@@ -19,13 +19,18 @@ const props = withDefaults(
 const emit = defineEmits<{ save: [order: string[]]; change: [order: string[]] }>()
 
 const draft = ref<string[]>([...props.order])
+const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(props.order))
 watch(
   () => props.order,
-  (o) => (draft.value = [...o]),
+  (o, prev) => {
+    const incoming = JSON.stringify(o)
+    const current = JSON.stringify(draft.value)
+    const wasDirty = prev !== undefined && current !== JSON.stringify(prev)
+    if (!wasDirty || incoming === current) draft.value = [...o]
+  },
 )
 watch(draft, (d) => emit('change', d), { deep: true })
 
-const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(props.order))
 const moved = computed(() => {
   const orig = new Map(props.order.map((k, i) => [k, i]))
   return new Set(draft.value.filter((k, i) => orig.get(k) !== i))

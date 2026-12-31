@@ -14,6 +14,7 @@ import { ATTEMPT_KEYS, SAFETY_REVIEW_TEXT, cacheRatio, chainLabel, chainMark, co
 import Badge from '@/components/ui/Badge.vue'
 import CopyText from '@/components/ui/CopyText.vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Segmented from '@/components/ui/Segmented.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import BodyViewer from './BodyViewer.vue'
@@ -30,15 +31,20 @@ const detail = ref<RequestLogDetailData | null>(null)
 const error = ref('')
 const bodyTab = ref<'request' | 'response'>('request')
 let pollTimer: number | undefined
+let currentSeq = 0
 
 async function load(): Promise<void> {
+  const seq = ++currentSeq
+  window.clearTimeout(pollTimer)
   try {
     const res = await api.get<RequestLogDetailData>(`/logs/${enc(props.id)}`)
+    if (seq !== currentSeq) return
     detail.value = res.data
     error.value = ''
     window.clearTimeout(pollTimer)
     if (res.data.log.status === 'pending') pollTimer = window.setTimeout(load, 2500)
   } catch (err) {
+    if (seq !== currentSeq) return
     error.value = err instanceof ApiError && err.code === 'RESOURCE_NOT_FOUND' ? '找不到这条请求，可能已被清理。' : (err as Error).message
   }
 }
@@ -49,6 +55,7 @@ const off = onEvent('request.finished', ({ log }) => {
 
 onMounted(load)
 onBeforeUnmount(() => {
+  currentSeq++
   off()
   window.clearTimeout(pollTimer)
 })
@@ -120,6 +127,16 @@ const requestTiming = computed<Metric[]>(() => {
 })
 const requestStages = computed(() => requestStageMetrics(log.value?.stageMilliseconds))
 const speed = computed(() => (log.value ? rowTps(log.value) : null))
+const elapsed = computed(() => log.value?.requestElapsedMilliseconds ?? log.value?.durationMilliseconds ?? null)
+const elapsedText = computed(() => (elapsed.value === null ? (log.value?.status === 'pending' ? '进行中' : '—') : ms(elapsed.value)))
+const tokenTotal = computed(() => (log.value ? prompt.value + (log.value.outputTokens || 0) : 0))
+const channelText = computed(() => (log.value?.channelId ? rowChannelName(log.value) : '未分配渠道'))
+const debugCount = computed(() => attempts.value.length + rounds.value.length + searches.value.length)
+const debugSummary = computed(() => {
+  const parts = [`${attempts.value.length} 次渠道尝试`, `${rounds.value.length} 个上游轮次`]
+  if (searches.value.length) parts.push(`${searches.value.length} 次搜索`)
+  return parts.join(' · ')
+})
 
 // ---- execution chain: rounds nest under their channel attempt (retryAttemptId) ----
 const chain = computed(() => {
@@ -301,6 +318,38 @@ function bodyPurgedText(at: string | null | undefined): string {
           </template>
         </div>
       </section>
+
+      <section class="quick-summary" aria-label="请求摘要">
+        <div class="summary-card summary-status">
+          <span class="summary-label">状态</span>
+          <Badge :tone="statusTone(log.status)" dot>{{ statusLabel(log.status) }}</Badge>
+        </div>
+        <div class="summary-card">
+          <span class="summary-label">请求耗时</span>
+          <strong class="summary-value mono">{{ elapsedText }}</strong>
+        </div>
+        <div class="summary-card">
+          <span class="summary-label">模型</span>
+          <span class="summary-value mono truncate" :title="log.requestedModel || ''">{{ log.requestedModel || '—' }}</span>
+          <span v-if="modelChanged(log)" class="summary-sub mono truncate" :title="log.finalModel || ''">→ {{ log.finalModel }}</span>
+        </div>
+        <div class="summary-card">
+          <span class="summary-label">渠道</span>
+          <span class="summary-value truncate" :title="channelText">{{ channelText }}</span>
+          <span v-if="log.apiKeyName" class="summary-sub truncate">{{ log.apiKeyName }}</span>
+        </div>
+        <div class="summary-card">
+          <span class="summary-label">Token</span>
+          <strong class="summary-value mono">{{ note || compact(tokenTotal) }}</strong>
+          <span v-if="!note" class="summary-sub mono">↑ {{ compact(prompt) }} · ↓ {{ compact(log.outputTokens) }}</span>
+        </div>
+      </section>
+
+      <Disclosure
+        title="请求与调试详情"
+        :summary="debugSummary"
+        :count="debugCount || undefined"
+      >
 
       <dl class="facts">
         <div class="wide">
@@ -493,6 +542,7 @@ function bodyPurgedText(at: string | null | undefined): string {
           </li>
         </ul>
       </section>
+      </Disclosure>
 
       <!-- final error -->
       <section v-if="(log.status === 'error' || log.status === 'cancelled') && log.error" class="error-box" :class="{ cancelled: log.status === 'cancelled' }">
@@ -587,6 +637,44 @@ function bodyPurgedText(at: string | null | undefined): string {
 }
 .hero > * {
   position: relative;
+}
+.quick-summary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.summary-card {
+  display: flex;
+  min-width: 0;
+  min-height: 68px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 92%, var(--accent) 8%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight, rgb(255 255 255 / 24%)), var(--shadow-sm);
+}
+.summary-label {
+  color: var(--text-3);
+  font-size: 10.5px;
+}
+.summary-value {
+  min-width: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.summary-sub {
+  min-width: 0;
+  color: var(--text-3);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+.summary-status :deep(.badge) {
+  align-self: flex-start;
 }
 .hero-top {
   display: flex;
@@ -830,6 +918,15 @@ dd.ch {
   background: color-mix(in srgb, var(--surface) 91%, var(--accent) 9%);
   border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--hairline));
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 18%, var(--hairline));
+}
+
+@media (max-width: 720px) {
+  .quick-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .summary-card:first-child {
+    grid-column: span 2;
+  }
 }
 .kv {
   display: grid;

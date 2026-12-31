@@ -12,6 +12,7 @@ import Switch from '@/components/ui/Switch.vue'
 import Field from '@/components/ui/Field.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import NumberList from '@/components/ui/NumberList.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 
 type Guard = Schemas['ApiKeyGuardSettingsData']
 type NumberKey = Exclude<keyof Guard, 'enabled' | 'stages' | 'revision'>
@@ -25,6 +26,7 @@ const savedTitle = '异常保护设置已保存'
 const res = useResource<Guard>('/settings/api-key-guard', { successText: savedTitle })
 const { draft, dirty, saving, loading, error } = res
 const target = ref<HTMLElement | null>(null)
+const advancedOpen = ref(false)
 const bad = ref(false)
 const inputVersion = ref(0)
 const isDefault = computed(() => !bad.value && keys.every(k => JSON.stringify(draft.value?.[k]) === JSON.stringify(defaults[k])))
@@ -46,6 +48,12 @@ const groups = computed<{ name: string; rows: Row[] }[]>(() => {
       { key: 'percent', label: '错误占比达到多少才暂停', unit: '%', max: 100, hint: `这类错误至少出现 ${d.hits} 次，且占比不低于 ${d.percent}% 才暂停。总数只算这把 Key 在所有模型上成功和发错的请求。` },
     ] },
   ]
+})
+const advancedCount = computed(() => groups.value.reduce((n, group) => n + group.rows.length, 0) + 2)
+const advancedSummary = computed(() => {
+  const d = draft.value
+  if (!d) return ''
+  return `提醒 ${d.warn} 次 · 暂停 ${d.stop} 次 · ${d.stages.length} 档恢复`
 })
 
 function duration(minutes: number): string {
@@ -85,6 +93,8 @@ function restore(useDefaults = false): void {
 async function save(): Promise<void> {
   await validate()
   if (bad.value || warning.value || stagesError.value || resetError.value) {
+    advancedOpen.value = true
+    await nextTick()
     const problem = target.value?.querySelector<HTMLElement>('.ctl.invalid input, .error')
     problem?.scrollIntoView({ block: 'center' })
     if (problem?.matches('input')) problem.focus({ preventScroll: true })
@@ -113,33 +123,35 @@ async function save(): Promise<void> {
         <Field inline label="启用异常保护" :hint="draft.enabled ? '触发暂停后，这把 Key 不能调用任何模型或接口。' : '关闭后不再新增限制。已暂停的 Key 按原时间恢复，永久禁用仍需管理员解除。'">
           <Switch v-model="draft.enabled" label="启用异常保护" />
         </Field>
-        <template v-for="group in groups" :key="group.name">
-          <p class="group">{{ group.name }}</p>
-          <Field v-for="f in group.rows" :key="f.key" inline :label="f.label" :hint="f.hint" :error="f.error" :data-rule="f.key">
-            <NumberInput :key="inputVersion" :model-value="draft[f.key]" integer :min="f.min ?? 1" :max="f.max" :unit="f.unit" @update:model-value="setNumber(f.key, $event)" />
+        <Disclosure v-model:open="advancedOpen" title="高级检测阈值" :summary="advancedSummary" :count="advancedCount" :default-open="false">
+          <template v-for="group in groups" :key="group.name">
+            <p class="group">{{ group.name }}</p>
+            <Field v-for="f in group.rows" :key="f.key" inline :label="f.label" :hint="f.hint" :error="f.error" :data-rule="f.key">
+              <NumberInput :key="inputVersion" :model-value="draft[f.key]" integer :min="f.min ?? 1" :max="f.max" :unit="f.unit" @update:model-value="setNumber(f.key, $event)" />
+            </Field>
+          </template>
+          <p class="group">暂停与恢复</p>
+          <Field class="periods" label="每次暂停多久" :hint="`解禁后再触发就用下一档。第 ${draft.stages.length + 1} 次永久禁用，需管理员解除。暂停期间重试不会延长时间或升级。`" :error="stagesError">
+            <NumberList
+              :key="`${inputVersion}-${draft.stages.length}`"
+              v-model="draft.stages"
+              :min="1"
+              :max="43200"
+              :min-items="1"
+              :max-items="8"
+              integer
+              unit="分钟"
+              :item-label="i => `第 ${i + 1} 次`"
+              :caption="v => v >= 60 && v % 60 === 0 ? duration(v) : ''"
+            />
           </Field>
-        </template>
-        <p class="group">暂停与恢复</p>
-        <Field class="periods" label="每次暂停多久" :hint="`解禁后再触发就用下一档。第 ${draft.stages.length + 1} 次永久禁用，需管理员解除。暂停期间重试不会延长时间或升级。`" :error="stagesError">
-          <NumberList
-            :key="`${inputVersion}-${draft.stages.length}`"
-            v-model="draft.stages"
-            :min="1"
-            :max="43200"
-            :min-items="1"
-            :max-items="8"
-            integer
-            unit="分钟"
-            :item-label="i => `第 ${i + 1} 次`"
-            :caption="v => v >= 60 && v % 60 === 0 ? duration(v) : ''"
-          />
-        </Field>
-        <Field inline data-rule="reset" label="暂停次数清零间隔" :hint="`从上一次暂停开始，满 ${draft.reset} 小时没再触发，下次只停 ${duration(draft.stages[0])}。永久禁用除外。`" :error="resetError">
-          <NumberInput :key="inputVersion" :model-value="draft.reset" integer :min="1" :max="8760" unit="小时" @update:model-value="setNumber('reset', $event)" />
-        </Field>
-        <div class="restore">
-          <button class="jump" type="button" :disabled="isDefault" @click="restore(true)"><RotateCcw /> 恢复默认值</button>
-        </div>
+          <Field inline data-rule="reset" label="暂停次数清零间隔" :hint="`从上一次暂停开始，满 ${draft.reset} 小时没再触发，下次只停 ${duration(draft.stages[0])}。永久禁用除外。`" :error="resetError">
+            <NumberInput :key="inputVersion" :model-value="draft.reset" integer :min="1" :max="8760" unit="小时" @update:model-value="setNumber('reset', $event)" />
+          </Field>
+          <div class="restore">
+            <button class="jump" type="button" :disabled="isDefault" @click="restore(true)"><RotateCcw /> 恢复默认值</button>
+          </div>
+        </Disclosure>
       </template>
     </SettingsSection>
   </div>

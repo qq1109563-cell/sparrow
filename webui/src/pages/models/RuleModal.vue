@@ -87,17 +87,17 @@ function onPick(id: string): void {
       <Segmented
         v-model="form.type"
         :options="[
-          { value: 'merge', label: '合并两个模型名' },
-          { value: 'assign', label: '指定来源的上游模型' },
+          { value: 'merge', label: '合并模型' },
+          { value: 'assign', label: '指定来源' },
         ]"
       />
       <p class="explain">
-        <template v-if="form.type === 'merge'">把「旧名字」的所有来源归入「目标模型」。旧名字继续可以调用，相当于目标模型的别名。</template>
-        <template v-else>某个账户/渠道提供的上游模型（例如 <span class="mono">hy3-x</span>），固定归到你指定的模型名下。填已有模型名即并入它，填新名字即单独成为一个模型。</template>
+        <template v-if="form.type === 'merge'">旧名字的来源归入目标模型，旧名字仍可调用。</template>
+        <template v-else>把指定账户或渠道的上游模型归入本地模型名。</template>
       </p>
 
       <template v-if="form.type === 'merge'">
-        <Field label="旧名字" required :error="touched ? errors.model : ''" hint="会变成别名的那个模型名">
+        <Field label="旧名字" required :error="touched ? errors.model : ''" hint="保留调用的原模型名">
           <div class="pick">
             <TextInput v-model="form.model" mono placeholder="如 claude-haiku-4-5" />
             <Btn icon title="从模型列表选择" @click="picking = 'model'"><ChevronDown /></Btn>
@@ -114,7 +114,7 @@ function onPick(id: string): void {
         <Field label="来源" required :error="touched ? errors.source : ''">
           <Select v-model="form.source" :options="sourceOptions" />
         </Field>
-        <Field label="上游模型名" required :error="touched ? errors.upstreamModel : ''" hint="这个来源实际发给上游的模型 ID">
+        <Field label="上游模型名" required :error="touched ? errors.upstreamModel : ''" hint="发送给上游的模型 ID">
           <TextInput v-model="form.upstreamModel" mono placeholder="如 hy3-x" />
         </Field>
         <Field label="归入模型名" required :error="touched ? errors.model : ''">
@@ -144,7 +144,7 @@ function onPick(id: string): void {
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 .form :deep(.seg) {
   border-radius: 999px;
@@ -162,7 +162,7 @@ function onPick(id: string): void {
 .pick {
   display: flex;
   gap: 6px;
-  padding: 5px;
+  padding: 4px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--accent) 6%, var(--fill-3));
   border: 0.5px solid var(--hairline);

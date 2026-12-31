@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Schemas } from '@/api/client'
+import { Plus } from '@lucide/vue'
 import Card from '@/components/ui/Card.vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
 import { goPage, openAccount } from '@/links'
 import { compact, dollars, integer, pctValue, relative, usd } from '@/utils/format'
 import { ov } from './data'
-import { promptOf } from './metrics'
 import { accountState, countdown, quotaLabel, remainingAmount } from '@/pages/oauth/meta'
 import { accountPauseSummary } from '@/pages/oauth/facts'
 import OAuthPauseSummary from '@/components/OAuthPauseSummary.vue'
@@ -44,7 +44,6 @@ const rows = computed(() => {
       const values = items.filter((i) => remaining(i) == null && (i.remaining != null || i.used != null)).slice(0, 2)
       return {
         a,
-        tokens: m ? promptOf(m) + m.outputTokens : 0,
         requests: m?.total ?? 0,
         cost: m?.costTicks ?? 0,
         pause: accountPauseSummary(a, now.value),
@@ -58,7 +57,7 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <Card title="OAuth 账号额度" subtitle="按配置顺序列出账号：剩余额度、余额、积分与当前限制">
+  <Card title="OAuth 账号额度" subtitle="余额、窗口额度与状态">
     <template #actions>
       <button class="more" @click="goPage('/oauth')">全部账号</button>
     </template>
@@ -75,7 +74,7 @@ const rows = computed(() => {
           </div>
           <div class="use num" title="今日用量">
             <b>{{ usd(r.cost) }}</b>
-            <span>今日 {{ integer(r.requests) }} 次 · {{ compact(r.tokens) }} Token</span>
+            <span>今日 {{ integer(r.requests) }} 次</span>
           </div>
         </div>
         <OAuthPauseSummary v-if="r.pause" :status="r.pause" />
@@ -97,7 +96,11 @@ const rows = computed(() => {
         </div>
         <p v-else class="noq">{{ r.fetchedAt ? `额度更新于 ${relative(r.fetchedAt)}，无额度窗口` : '尚未获取额度数据' }}</p>
       </button>
-      <p v-if="ready && !rows.length" class="empty">尚未配置 OAuth 账号</p>
+      <div v-if="ready && !rows.length" class="empty-state" role="status">
+        <span class="empty-mark" aria-hidden="true">—</span>
+        <p>尚未配置 OAuth 账号</p>
+        <button class="empty-action" @click.stop="goPage('/oauth')"><Plus /> 去添加 OAuth 账户</button>
+      </div>
     </div>
   </Card>
 </template>
@@ -277,10 +280,48 @@ const rows = computed(() => {
   font-size: 12.5px;
   color: var(--accent);
 }
-.empty {
-  padding: 40px 0;
+.empty-state {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 34px 16px;
+  border: 1px dashed color-mix(in srgb, var(--rome-glass-border) 80%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface-sunken) 42%, transparent);
   text-align: center;
   color: var(--text-3);
+}
+.empty-state p {
+  margin: 0;
+}
+.empty-mark {
+  color: var(--text-2);
+  font-size: 22px;
+  line-height: 1;
+}
+.empty-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
+  border-radius: 999px;
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-solid);
+  font-size: 12px;
+  font-weight: 650;
+}
+.empty-action:hover {
+  background: var(--rome-primary-hover);
+}
+.empty-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.empty-action :deep(svg) {
+  width: 14px;
+  height: 14px;
 }
 @media (max-width: 767px) {
   .list { overflow-x: auto; padding-bottom: 4px; }

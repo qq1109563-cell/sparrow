@@ -6,6 +6,7 @@ import { toast } from '@/stores/ui'
 import { dateTime, relative } from '@/utils/format'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import SubBlock from '@/components/SubBlock.vue'
 import { accountPath, errorLine, errorToast } from './oauthApi'
@@ -110,10 +111,15 @@ function reset(): void {
             </div>
           </li>
         </ul>
-        <p class="faint small">
-          {{ data.source === 'live' ? '实时数据' : '缓存数据' }}<template v-if="data.fetchedAt"> · 更新于 {{ relative(data.fetchedAt) }}</template>
-          <template v-if="!data.cards.length"> · {{ count === 0 ? '当前无可用重置卡' : '上游没有返回卡片明细' }}</template>
-        </p>
+        <Disclosure
+          title="查询详情"
+          :summary="data.source === 'live' ? '实时数据' : '缓存数据'"
+        >
+          <p class="faint small">
+            {{ data.source === 'live' ? '实时数据' : '缓存数据' }}<template v-if="data.fetchedAt"> · 更新于 {{ relative(data.fetchedAt) }}</template>
+            <template v-if="!data.cards.length"> · {{ count === 0 ? '当前无可用重置卡' : '上游没有返回卡片明细' }}</template>
+          </p>
+        </Disclosure>
       </template>
       <template v-if="data" #footer>
         <span class="faint small hint">{{ footerHint }}</span>

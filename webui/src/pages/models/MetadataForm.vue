@@ -11,6 +11,7 @@ import Switch from '@/components/ui/Switch.vue'
 import TextInput from '@/components/ui/TextInput.vue'
 import Segmented from '@/components/ui/Segmented.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import CatalogPicker from './CatalogPicker.vue'
 import {
   META_FIELDS,
@@ -51,6 +52,7 @@ const errors = reactive<Record<string, string>>({})
 const draft = reactive<Record<string, Draft>>({})
 const initial = ref<Record<string, Draft>>({})
 const catalogOpen = ref(false)
+const extraOpen = ref(false)
 let loadSeq = 0
 
 const scopeQuery = computed(() => (props.scope.type === 'global' ? {} : { scopeId: props.scope.id }))
@@ -172,7 +174,10 @@ async function save(): Promise<void> {
     if (key.startsWith('cost.')) cost[key.slice(5)] = r.value
     else set[key] = r.value
   }
-  if (Object.keys(errors).length) return
+  if (Object.keys(errors).length) {
+    revealExtraErrors()
+    return
+  }
   if (Object.keys(cost).length) set.cost = cost
   if (!Object.keys(set).length && !unset.length) return
   saving.value = true
@@ -187,6 +192,7 @@ async function save(): Promise<void> {
         const k = fe.path.replace(/^set\./, '').replace(/^body\./, '')
         if (META_FIELDS.some((f) => f.key === k)) errors[k] = fe.message
       }
+      revealExtraErrors()
     }
     if (err instanceof ApiError && err.code === 'REVISION_CONFLICT') {
       toast('元数据已在别处被修改', 'warning', '已重新载入，请检查后再保存。', 7000)
@@ -264,7 +270,18 @@ async function unbind(): Promise<void> {
   }
 }
 
-const groups = computed(() => (['capacity', 'capability', 'price'] as const).map((g) => ({ g, fields: META_FIELDS.filter((f) => f.group === g) })))
+const coreKeys = new Set(['contextWindow', 'cost.input', 'cost.output'])
+const coreFields = computed(() => META_FIELDS.filter((f) => coreKeys.has(f.key)))
+const groups = computed(() =>
+  (['capacity', 'capability', 'price'] as const)
+    .map((g) => ({ g, fields: META_FIELDS.filter((f) => f.group === g && !coreKeys.has(f.key)) }))
+    .filter((group) => group.fields.length),
+)
+const extraFieldCount = computed(() => groups.value.reduce((total, group) => total + group.fields.length, 0))
+const extraFieldKeys = computed(() => new Set(groups.value.flatMap((group) => group.fields.map((field) => field.key))))
+function revealExtraErrors(): void {
+  if (Object.keys(errors).some((key) => extraFieldKeys.value.has(key))) extraOpen.value = true
+}
 const hasLayer = computed(() => overrideKeys(layer.value).length > 0)
 const title = computed(() => (props.scope.type === 'global' ? '编辑模型通用元数据' : `编辑 ${props.scope.label} 的元数据`))
 const catalogQuery = computed(() => props.modelId.replace(/[-_.]/g, ' '))
@@ -305,9 +322,44 @@ function close(): void {
         </div>
       </section>
 
-      <p class="note">打开「手工设置」后填写的值会覆盖目录和账户资料；关闭即恢复继承。0、不支持、空列表都会按明确值保存。</p>
+      <section class="core">
+        <div class="model-name">
+          <div>
+            <p class="name">模型展示名</p>
+            <p class="cur faint">用于识别与调用，模型名称本身不可在此修改</p>
+          </div>
+          <span class="mono model-id">{{ modelId }}</span>
+        </div>
+        <div v-for="f in coreFields" :key="f.key" class="row" :class="{ on: draft[f.key]?.on }">
+          <div class="lab">
+            <p class="name">{{ f.label }}</p>
+            <p class="cur faint">
+              当前 {{ formatMeta(f, metaValue(record.effective, f.key)) }}
+              <template v-if="record.valueSource?.[f.key]"> · {{ valueSourceLabel(record.valueSource?.[f.key]) }}</template>
+            </p>
+            <p v-if="record.constrainedBy?.[f.key]?.length" class="cur warn">已按服务方硬限制收紧，手工值不能超过限制</p>
+          </div>
+          <div class="fctl">
+            <template v-if="draft[f.key]?.on">
+              <TextInput
+                v-model="draft[f.key].text"
+                mono
+                :invalid="Boolean(errors[f.key])"
+                :placeholder="f.kind === 'tokens' ? '如 200k' : '美元 / 百万 Token'"
+                width="140px"
+              />
+            </template>
+            <span v-else class="inherit faint">继承</span>
+            <Switch v-model="draft[f.key].on" :label="`手工设置${f.label}`" />
+          </div>
+          <p v-if="errors[f.key]" class="ferr">{{ errors[f.key] }}</p>
+        </div>
+      </section>
 
-      <section v-for="grp in groups" :key="grp.g" class="grp">
+      <p class="note">手工设置会覆盖目录和账户资料，关闭后恢复继承。</p>
+
+      <Disclosure v-model:open="extraOpen" title="更多能力与参数" summary="低频能力、容量边界和长尾价格" :count="extraFieldCount">
+        <section v-for="grp in groups" :key="grp.g" class="grp">
         <p class="grp-title">{{ META_GROUP_LABEL[grp.g] }}</p>
         <div v-for="f in grp.fields" :key="f.key" class="row" :class="{ on: draft[f.key]?.on }">
           <div class="lab">
@@ -343,7 +395,8 @@ function close(): void {
           </div>
           <p v-if="errors[f.key]" class="ferr">{{ errors[f.key] }}</p>
         </div>
-      </section>
+        </section>
+      </Disclosure>
     </div>
     <footer v-if="record" class="foot">
       <Btn v-if="hasLayer" size="sm" variant="ghost" :loading="busy === 'reset'" @click="resetLayer"><RotateCcw /> 全部恢复继承</Btn>
@@ -411,6 +464,35 @@ function close(): void {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+.core {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 0;
+  border: 0.5px solid var(--hairline);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 64%, transparent);
+}
+.model-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0 9px;
+  border-bottom: 0.5px solid var(--hairline);
+}
+.model-id {
+  max-width: 52%;
+  color: var(--text-2);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.core .row {
+  padding-inline: 0;
+}
+.core .row:last-child {
+  border-bottom: 0;
 }
 .bind {
   display: flex;

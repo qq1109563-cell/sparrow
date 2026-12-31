@@ -57,6 +57,27 @@ function boundaryList(hours: number | null | undefined): string {
   for (let x = 0; x < 24; x += hours) list.push(x)
   return list.length > 8 ? `每 ${hours} 小时` : `北京时间 ${list.map((x) => `${x} 点`).join('、')}`
 }
+
+function stepHint(s: Step): string {
+  if (s.type === 'pause') {
+    const hints: Record<string, string> = {
+      fixed: '每次暂停同样时长',
+      message_time: '按错误里的恢复时间暂停',
+      retry_after: '按上游 Retry-After 暂停',
+      usage_window: '暂停到额度窗口结束',
+      boundary: '暂停到下一个周期边界',
+      ladder: '按错误冷却阶梯逐级延长',
+    }
+    return hints[s.mode || 'fixed'] || ''
+  }
+  const hints: Record<string, string> = {
+    retry: '重试成功即结束，仍失败才继续',
+    deprioritize: '失败后暂时降低该渠道优先级',
+    disable: '停用当前账号或渠道',
+    notify: '通过通知中心提醒',
+  }
+  return hints[s.type] || ''
+}
 </script>
 
 <template>
@@ -111,7 +132,7 @@ function boundaryList(hours: number | null | undefined): string {
             </template>
             <small v-if="s.mode === 'ladder'">阶梯在「系统设置 → 错误冷却」里调整</small>
           </div>
-          <p class="hint">{{ s.type === 'pause' ? MODE_OPTIONS.find((o) => o.value === s.mode)?.hint : STEP_META[s.type].hint }}</p>
+          <p class="hint">{{ stepHint(s) }}</p>
         </div>
         <div class="ops">
           <button type="button" title="上移" :aria-label="`步骤 ${i + 1} 上移`" :disabled="i === 0" @click="move(i, -1)"><ArrowUp aria-hidden="true" /></button>

@@ -24,15 +24,23 @@ async function copy(): Promise<void> {
     await navigator.clipboard.writeText(props.secret)
     copied = true
   } catch {
+    let ta: HTMLTextAreaElement | null = null
     try {
-      const ta = document.createElement('textarea')
+      ta = document.createElement('textarea')
       ta.value = props.secret
+      ta.setAttribute('readonly', '')
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
       document.body.appendChild(ta)
       ta.select()
       copied = document.execCommand('copy')
-      ta.remove()
     } catch {
       copied = false
+    } finally {
+      if (ta) {
+        ta.value = ''
+        ta.remove()
+      }
     }
   }
   if (!copied) return

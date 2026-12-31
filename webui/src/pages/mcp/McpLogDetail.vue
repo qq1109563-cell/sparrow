@@ -6,6 +6,7 @@ import { goPage, openAccount, openApiKey, openModel } from '@/links'
 import Badge from '@/components/ui/Badge.vue'
 import CopyText from '@/components/ui/CopyText.vue'
 import DetailSection from '@/components/DetailSection.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import McpResult from './McpResult.vue'
 import { bytes, errorLabel, STATUS_LABEL, STATUS_TONE, subjectOf, toolIcon, toolLabel } from './labels'
 
@@ -76,21 +77,21 @@ const isSearch = computed(() => l.value.toolName === 'web_search' || l.value.too
       <div v-if="l.mediaTokens.length"><dt>媒体资源</dt><dd>{{ l.mediaTokens.length }} 个</dd></div>
     </dl>
 
-    <DetailSection title="客户端">
+    <Disclosure title="客户端信息" summary="调用方、协议版本与调用 ID" :default-open="false">
       <dl class="kv">
         <div><dt>名称</dt><dd>{{ l.clientName ? `${l.clientName}${l.clientVersion ? ` ${l.clientVersion}` : ''}` : '未上报' }}</dd></div>
         <div><dt>协议版本</dt><dd class="mono">{{ l.protocolVersion || '—' }}</dd></div>
         <div class="full"><dt>调用 ID</dt><dd><CopyText :text="l.callId" /></dd></div>
       </dl>
-    </DetailSection>
+    </Disclosure>
 
     <DetailSection title="调用结果" note="留存的结果正文">
       <McpResult :key="l.callId" :call-id="l.callId" />
     </DetailSection>
 
-    <DetailSection v-if="params" title="调用参数">
+    <Disclosure v-if="params" title="调用参数" summary="原始 JSON 参数" :default-open="false">
       <pre class="json">{{ params }}</pre>
-    </DetailSection>
+    </Disclosure>
 
     <p v-if="isSearch" class="hint">这次调用实际发起的上游搜索记录在「搜索」页的调用记录中。</p>
   </div>

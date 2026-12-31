@@ -49,7 +49,7 @@ async function save(): Promise<void> {
 <template>
   <SettingsSection
     title="渠道开关"
-    description="单独控制特定 OAuth 渠道的全局接入状态，修改后立即生效；API 渠道不受影响。"
+    description="控制 OAuth 渠道的全局接入状态。API 渠道始终不受影响。"
     :dirty="dirty"
     :saving="submitting"
     :loading="loading && !draft"
@@ -63,7 +63,7 @@ async function save(): Promise<void> {
     <template v-if="draft">
       <Field
         label="Antigravity OAuth"
-        hint="默认开启，可自行关闭。关闭时不允许接入和使用 Antigravity OAuth（包括已登录的账号），不影响任何 API 渠道。"
+        hint="关闭后，已登录账号和新账号都不能使用此 OAuth 渠道。"
         inline
       >
         <Switch v-model="draft.antigravityOAuthEnabled" label="Antigravity OAuth" />

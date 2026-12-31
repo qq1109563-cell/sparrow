@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useAttrs } from 'vue'
 import { Eye, EyeOff, X } from '@lucide/vue'
+
+defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{
   modelValue: string | null | undefined
@@ -14,9 +16,16 @@ const props = defineProps<{
   width?: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string]; enter: [] }>()
+const attrs = useAttrs()
 
 const reveal = ref(false)
 const inputType = computed(() => (props.type === 'password' && !reveal.value ? 'password' : props.type === 'password' ? 'text' : props.type || 'text'))
+const ariaLabel = computed(() => (typeof attrs['aria-label'] === 'string' ? attrs['aria-label'] : undefined))
+const ariaLabelledby = computed(() => (typeof attrs['aria-labelledby'] === 'string' ? attrs['aria-labelledby'] : undefined))
+
+function onKeydown(e: KeyboardEvent): void {
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) emit('enter')
+}
 </script>
 
 <template>
@@ -27,13 +36,15 @@ const inputType = computed(() => (props.type === 'password' && !reveal.value ? '
       :placeholder="placeholder"
       :disabled="disabled"
       :autofocus="autofocus"
+      :aria-label="ariaLabel"
+      :aria-labelledby="ariaLabelledby"
       spellcheck="false"
       autocomplete="off"
       @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
-      @keydown.enter="emit('enter')"
+      @keydown="onKeydown"
     />
-    <button v-if="clearable && modelValue" type="button" class="icon" aria-label="清除" @click="emit('update:modelValue', '')"><X /></button>
-    <button v-if="type === 'password'" type="button" class="icon" :aria-label="reveal ? '隐藏' : '显示'" @click="reveal = !reveal">
+    <button v-if="!disabled && clearable && modelValue" type="button" class="icon" aria-label="清除" @click="emit('update:modelValue', '')"><X /></button>
+    <button v-if="!disabled && type === 'password'" type="button" class="icon" :aria-label="reveal ? '隐藏' : '显示'" @click="reveal = !reveal">
       <EyeOff v-if="reveal" /><Eye v-else />
     </button>
   </div>

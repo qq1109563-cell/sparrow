@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { GripVertical } from '@lucide/vue'
+import { ChevronRight, GripVertical } from '@lucide/vue'
 import { channelProvider } from '@/utils/providers'
 import StatusDot from '@/components/ui/StatusDot.vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
@@ -8,6 +8,7 @@ import StatsLines from './StatsLines.vue'
 import UsageBlock from './UsageBlock.vue'
 import { channelStatus, dotTone, toUsage, type ChannelListItem } from './meta'
 import ProtocolTag from './ProtocolTag.vue'
+import Switch from '@/components/ui/Switch.vue'
 
 const props = defineProps<{
   channel: ChannelListItem
@@ -16,14 +17,15 @@ const props = defineProps<{
   selected?: boolean
   dragging?: boolean
   draggable?: boolean
+  busy?: boolean
 }>()
-const emit = defineEmits<{ open: []; dragstart: [e: PointerEvent]; reorder: [delta: -1 | 1] }>()
+const emit = defineEmits<{ open: []; dragstart: [e: PointerEvent]; reorder: [delta: -1 | 1]; toggle: [on: boolean] }>()
 
 const status = computed(() => channelStatus(props.channel))
 const usage = computed(() => toUsage(props.channel.monthStats))
 const provider = computed(() => channelProvider(props.channel.id, props.channel.providerId))
 function onKeydown(event: KeyboardEvent): void {
-  if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+  if (!props.draggable || !event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
   event.preventDefault()
   event.stopPropagation()
   emit('reorder', event.key === 'ArrowUp' ? -1 : 1)
@@ -36,7 +38,7 @@ function onKeydown(event: KeyboardEvent): void {
     :class="{ selected, off: !channel.enabled, dragging }"
     role="button"
     tabindex="0"
-    aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+    :aria-keyshortcuts="draggable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined"
     :data-drag-id="channel.id"
     @click="emit('open')"
     @keydown.enter="emit('open')"
@@ -90,6 +92,11 @@ function onKeydown(event: KeyboardEvent): void {
         <template #empty>{{ channel.monthStatsLoading && !channel.monthStats ? '统计初始化中…' : '暂无调用' }}</template>
       </StatsLines>
     </section>
+
+    <footer class="card-actions" @click.stop @keydown.stop>
+      <Switch :model-value="channel.enabled" :loading="busy" label="启用渠道" @update:model-value="emit('toggle', $event)" />
+      <button type="button" class="detail" @click="emit('open')">查看详情 <ChevronRight /></button>
+    </footer>
   </div>
 </template>
 
@@ -250,6 +257,30 @@ function onKeydown(event: KeyboardEvent): void {
 }
 .block:last-child {
   margin-top: auto;
+}
+.card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--hairline);
+}
+.detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  padding: 0 8px 0 10px;
+  border-radius: var(--radius-pill);
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+.detail svg {
+  width: 14px;
+  height: 14px;
 }
 .bt {
   font-size: 11px;

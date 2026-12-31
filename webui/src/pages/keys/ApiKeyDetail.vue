@@ -16,6 +16,7 @@ import StatusDot from '@/components/ui/StatusDot.vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
 import { channelProvider } from '@/utils/providers'
 import Switch from '@/components/ui/Switch.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import DetailSection from '@/components/DetailSection.vue'
 import UsageTiles, { type UsageTile } from '@/components/UsageTiles.vue'
 import { cacheText, toUsage, tokens, tps } from '@/pages/channels/meta'
@@ -230,6 +231,57 @@ const mcpText = computed(() => {
   if (!t.length) return '跟随全局'
   return t.map((x) => MCP_TOOLS.find((m) => m.value === x)?.label || x).join('、')
 })
+
+const allowedModelsSummary = computed(() => {
+  const count = data.value?.allowedModels.length ?? 0
+  return count ? `已允许 ${count} 个模型` : '不限制模型'
+})
+const modelBlocksSummary = computed(() => {
+  const blocks = data.value?.modelBlocks || []
+  if (!blocks.length) return '未配置模型拦截'
+  const enabled = blocks.filter((r) => r.enabled).length
+  return `${enabled} 条拦截规则生效，共 ${blocks.length} 条`
+})
+const channelsSummary = computed(() => {
+  const d = data.value
+  const count = d?.allowedChannels?.length ?? 0
+  if (d?.channelBindingEnabled) return count ? `已绑定 ${count} 个渠道` : '已启用渠道绑定（未选渠道，拒绝全部）'
+  return count ? `已选 ${count} 个渠道，绑定未启用` : '不限制渠道'
+})
+const mediaSummary = computed(() => {
+  const d = data.value
+  const enabled = [d?.allowImages && '图片已启用', d?.allowVideos && '视频已启用'].filter(Boolean)
+  return enabled.length ? enabled.join('、') : '图片、视频均未启用'
+})
+const advancedCount = computed(() => {
+  const d = data.value
+  if (!d) return 0
+  return (d.allowedModels?.length || 0) +
+    (d.modelBlocks || []).filter((r) => r.enabled).length +
+    (d.channelBindingEnabled ? Math.max(d.allowedChannels?.length || 0, 1) : 0) +
+    (d.allowImages ? 1 : 0) +
+    (d.allowVideos ? 1 : 0) +
+    (d.allowMcp ? 1 : 0) +
+    (lim.value?.enabled ? 1 : 0)
+})
+const advancedSummary = computed(() => {
+  const d = data.value
+  if (!d) return ''
+  const enabledBlocks = (d.modelBlocks || []).filter((r) => r.enabled).length
+  const parts = [
+    d.allowedModels?.length ? `允许 ${d.allowedModels.length} 个模型` : '不限制模型',
+    enabledBlocks ? `拦截 ${enabledBlocks} 条规则` : '无已启用拦截',
+    channelsSummary.value,
+    mediaSummary.value,
+    d.allowMcp ? 'MCP 已启用' : 'MCP 未启用',
+    lim.value?.enabled ? '限流已开启' : '限流关闭',
+  ]
+  return parts.join(' · ')
+})
+const metadataSummary = computed(() => {
+  const d = data.value
+  return d ? `${SOURCE_LABEL[d.source] || '来源未知'} · 第 ${d.order} 位` : ''
+})
 </script>
 
 <template>
@@ -250,11 +302,11 @@ const mcpText = computed(() => {
         </div>
         <KeySecret :secret="keySecret(k)" :masked="k.maskedHint" size="md" />
         <p class="sub">
-          {{ SOURCE_LABEL[k.source] || '来源未知' }} · 第 {{ k.order }} 位 ·
           <template v-if="protection">{{ k.enabled ? '管理开关已启用' : '管理开关已手动停用' }}，全部模型和接口受自动限制</template>
           <template v-else>{{ k.enabled ? '持有这个 Key 的客户端可以正常调用' : '已停用，使用这个 Key 的请求会被拒绝' }}</template>
         </p>
         <div class="actions">
+          <Btn variant="primary" @click="modal = 'models'"><Pencil /> 允许模型 · 快速编辑</Btn>
           <Btn @click="goLogs({ apiKey: k.name })"><ListFilter /> 查看相关请求</Btn>
           <Btn @click="modal = 'regen'"><RefreshCcw /> 重新生成</Btn>
           <Btn @click="modal = 'custom'"><KeySquare /> 替换为自定义密钥</Btn>
@@ -275,12 +327,12 @@ const mcpText = computed(() => {
         </div>
       </DetailSection>
 
-      <DetailSection title="权限">
+      <Disclosure title="权限与接口" :summary="advancedSummary" :count="advancedCount">
         <div class="rows">
           <div class="row col">
             <div class="r-head">
               <span>允许的模型</span>
-              <button type="button" class="edit" @click="modal = 'models'"><Pencil /> {{ k.allowedModels.length ? `${k.allowedModels.length} 个` : '不限制' }}</button>
+              <button type="button" class="edit" @click="modal = 'models'"><Pencil /> {{ allowedModelsSummary }}</button>
             </div>
             <div v-if="k.allowedModels.length" class="chips">
               <button v-for="m in k.allowedModels" :key="m" type="button" class="chip mono" @click="openModel(m)">{{ m }}</button>
@@ -291,10 +343,7 @@ const mcpText = computed(() => {
               <span>模型拦截</span>
               <button type="button" class="edit" @click="modal = 'blocks'">
                 <Pencil />
-                <template v-if="!(k.modelBlocks || []).length">未配置</template>
-                <template v-else-if="(k.modelBlocks || []).every((r) => r.enabled)">已启用 {{ (k.modelBlocks || []).length }} 个</template>
-                <template v-else-if="(k.modelBlocks || []).every((r) => !r.enabled)">已选 {{ (k.modelBlocks || []).length }} 个（全部未启用）</template>
-                <template v-else>{{ (k.modelBlocks || []).filter((r) => r.enabled).length }} 条启用 / {{ (k.modelBlocks || []).length }} 条规则</template>
+                {{ modelBlocksSummary }}
               </button>
             </div>
             <div v-if="(k.modelBlocks || []).length" class="chips">
@@ -315,7 +364,7 @@ const mcpText = computed(() => {
             <div class="r-head">
               <span>允许的渠道</span>
               <button type="button" class="edit" @click="modal = 'channels'">
-                <Pencil /> {{ k.channelBindingEnabled ? `已绑定 ${(k.allowedChannels || []).length} 个` : (k.allowedChannels || []).length ? `已选 ${(k.allowedChannels || []).length} 个（未启用）` : '不限制' }}
+                <Pencil /> {{ channelsSummary }}
               </button>
             </div>
             <div v-if="(k.allowedChannels || []).length" class="chips" :class="{ dim: !k.channelBindingEnabled }">
@@ -339,7 +388,7 @@ const mcpText = computed(() => {
             <button type="button" class="edit" :disabled="!k.allowMcp" @click="modal = 'mcp'"><Pencil /> 选择</button>
           </div>
         </div>
-      </DetailSection>
+      </Disclosure>
 
       <DetailSection title="本月使用统计" :note="stats ? `自 ${dateTime(stats.since).slice(0, 5)} 起${compare?.previousComplete ? ' · 右上角对比上月同期' : ''}` : ''">
         <UsageTiles v-if="tiles.length" :tiles="tiles" />
@@ -363,11 +412,11 @@ const mcpText = computed(() => {
         <Skeleton v-else-if="!stats" h="60px" r="10px" />
       </DetailSection>
 
-      <DetailSection title="实时负载">
-        <template #actions>
+      <Disclosure title="限流与实时负载" :summary="lim.enabled ? `并发 ${lim.unlimited ? '不限' : lim.maxConcurrent} · 队列 ${lim.maxQueue}` : '限流关闭'">
+        <div class="disclosure-actions">
           <Btn size="sm" variant="ghost" @click="modal = 'limits'"><Gauge /> 限流设置</Btn>
           <Btn size="sm" variant="ghost" :loading="busy === 'reset'" @click="resetLimiter"><RotateCcw /> 重置</Btn>
-        </template>
+        </div>
         <div class="load">
           <div>
             <p class="k">在途请求</p>
@@ -388,7 +437,15 @@ const mcpText = computed(() => {
           限流{{ lim.enabled ? '开启' : '关闭' }}（{{ sourceLabel(lim.enabledSource) }}）· 并发上限 {{ lim.unlimited ? '不限' : lim.maxConcurrent }}（{{ sourceLabel(lim.maxConcurrentSource) }}）· 队列 {{ lim.maxQueue }}（{{ sourceLabel(lim.maxQueueSource) }}）· 最长等待
           {{ waitText(lim.queueWaitSeconds) }}（{{ sourceLabel(lim.queueWaitSource) }}）
         </p>
-      </DetailSection>
+      </Disclosure>
+
+      <Disclosure title="更多信息" :summary="metadataSummary">
+        <div class="rows">
+          <div class="row"><span>来源</span><span>{{ SOURCE_LABEL[k.source] || '来源未知' }}</span></div>
+          <div class="row"><span>排序位置</span><span class="num">第 {{ k.order }} 位</span></div>
+          <div class="row"><span>密钥末尾</span><span class="mono">{{ k.maskedHint }}</span></div>
+        </div>
+      </Disclosure>
 
       <DetailSection title="危险操作">
         <div class="maint">
@@ -467,6 +524,12 @@ const mcpText = computed(() => {
 }
 .actions {
   padding-top: 4px;
+}
+.disclosure-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 .load,
 .mini {
@@ -789,16 +852,5 @@ const mcpText = computed(() => {
   .ds :deep(header) {
     align-items: flex-start;
   }
-}
-:root[data-theme='dark'] .hero {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 82%, var(--surface-sunken)), color-mix(in srgb, var(--surface-solid) 92%, var(--surface-sunken)));
-  border-color: color-mix(in srgb, var(--accent-line) 64%, var(--border-strong));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 82%, transparent), 0 18px 42px -28px color-mix(in srgb, var(--accent) 24%, transparent);
-}
-:root[data-theme='dark'] .rows,
-:root[data-theme='dark'] .load,
-:root[data-theme='dark'] .models {
-  background: color-mix(in srgb, var(--surface-solid) 86%, var(--surface-sunken));
-  border-color: color-mix(in srgb, var(--accent-line) 54%, var(--border-strong));
 }
 </style>

@@ -115,19 +115,19 @@ const diffs = computed(() => {
       />
     </header>
 
-    <p v-if="pause && ready" class="line faint">此来源部分路线受限</p>
+    <p v-if="pause && ready" class="line faint">部分路线受限</p>
     <OAuthPauseSummary v-if="pause" :status="pause" :title="pauseTooltip" />
     <p v-if="reason" class="why"><TriangleAlert /><span>{{ reason }}</span></p>
     <p v-else-if="model.globalEnabled === false && group.enabledOverride" class="line faint">本来源单独启用（覆盖全局停用）</p>
 
     <p class="line">
-      <span class="k">上游名</span>
+      <span class="k">上游</span>
       <span class="wires"><span v-for="w in wires" :key="w" class="mono wire">{{ w }}</span></span>
     </p>
     <p v-if="rate" class="line rate">{{ rate }}</p>
 
     <p v-if="diffs.length" class="diffs">
-      <span class="k">与上方不同</span>
+      <span class="k">差异</span>
       <span v-for="d in diffs" :key="d.key" class="chip">{{ d.label }} <b class="mono">{{ d.value }}</b></span>
     </p>
 
@@ -141,8 +141,8 @@ const diffs = computed(() => {
 .src {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 10px 12px;
+  gap: 4px;
+  padding: 8px 10px;
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--glass-bg) 78%, var(--fill-3));
   border: 0.5px solid var(--hairline);

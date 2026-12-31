@@ -13,6 +13,7 @@ import Pager from '@/components/ui/Pager.vue'
 import DnsCard from './DnsCard.vue'
 import DnsCacheCard from './DnsCacheCard.vue'
 import MonitorSection from './MonitorSection.vue'
+import Socks5Card from './Socks5Card.vue'
 import ChecksList from './ChecksList.vue'
 import type { NetworkSettings } from './types'
 
@@ -77,6 +78,10 @@ onMounted(() => {
             <span class="kv-label">DNS <i class="status-dot" /></span>
           <b class="mono truncate">{{ net.dns.servers.join(', ') }}</b>
           </div>
+          <div class="kv">
+            <span class="kv-label">SOCKS5 <i class="status-dot" :class="net.socks5.configured ? (net.socks5.enabled ? '' : 'status-dot-warning') : 'status-dot-muted'" /></span>
+            <b>{{ net.socks5.configured ? (net.socks5.enabled ? '已启用' : '已关闭') : '未配置' }}</b>
+          </div>
           <button type="button" class="kv link" @click="goPage('/proxies')">
             <span class="kv-label">代理 <i class="status-dot status-dot-accent" /></span>
             <b>{{ net.proxySummary.proxyCount }} 个代理 · {{ net.proxySummary.groupCount }} 个代理组 · {{ net.proxySummary.ruleCount }} 条规则</b>
@@ -88,9 +93,9 @@ onMounted(() => {
         </div>
 
         <DnsCard :net="net" @updated="onDnsUpdated" />
+        <Socks5Card :net="net" @updated="onDnsUpdated" />
         <DnsCacheCard ref="cache" />
       </template>
-
       <MonitorSection @ran="loadChecks(1)" />
 
       <Card title="检测记录" subtitle="网络监控每个检测项最近一次的结果。">
@@ -158,6 +163,10 @@ onMounted(() => {
 .status-dot-accent {
   background: var(--accent);
   box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.status-dot-warning {
+  background: var(--orange);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--orange) 14%, transparent);
 }
 .status-dot-muted {
   background: var(--text-3);

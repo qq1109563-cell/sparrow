@@ -7,6 +7,7 @@ import Btn from './Btn.vue'
 const text = ref('')
 const input = ref<HTMLInputElement | HTMLTextAreaElement | null>(null)
 const cur = computed(() => dialogs.current)
+const confirmHintId = `dialog-confirm-hint-${Math.random().toString(36).slice(2)}`
 
 watch(cur, async (c) => {
   if (!c) return
@@ -40,8 +41,8 @@ function onFieldKeydown(event: KeyboardEvent, multiline = false): void {
     <template v-if="cur">
       <p v-if="cur.opts.detail" class="detail">{{ cur.opts.detail }}</p>
       <template v-if="cur.kind === 'confirm' && cur.opts.requireText">
-        <p class="label">请输入 <b class="mono">{{ cur.opts.requireText }}</b> 以确认</p>
-        <input ref="input" v-model="text" class="field mono" @keydown="onFieldKeydown" />
+        <p :id="confirmHintId" class="label">请输入 <b class="mono">{{ cur.opts.requireText }}</b> 以确认</p>
+        <input ref="input" v-model="text" class="field mono" :aria-describedby="confirmHintId" @keydown="onFieldKeydown" />
       </template>
       <template v-if="cur.kind === 'prompt'">
         <p v-if="cur.opts.label" class="label">{{ cur.opts.label }}</p>

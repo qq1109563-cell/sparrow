@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api, enc, type Schemas } from '@/api/client'
 import { channelName } from '@/stores/catalog'
 import { integer, percent } from '@/utils/format'
@@ -16,13 +16,29 @@ import { periodStart, type Period } from './metrics'
 const props = defineProps<{ model: string; period: Period }>()
 const data = ref<Schemas['ModelStatsData'] | null>(null)
 const error = ref('')
+let currentSeq = 0
 
-onMounted(async () => {
+async function load(): Promise<void> {
+  const seq = ++currentSeq
+  data.value = null
+  error.value = ''
   try {
-    data.value = (await api.get<Schemas['ModelStatsData']>(`/stats/models/${enc(props.model)}`, { period: props.period })).data
+    const res = await api.get<Schemas['ModelStatsData']>(`/stats/models/${enc(props.model)}`, { period: props.period })
+    if (seq !== currentSeq) return
+    data.value = res.data
   } catch (err) {
-    error.value = errorTitle(err)
+    if (seq === currentSeq) error.value = errorTitle(err)
   }
+}
+
+watch(() => [props.period, props.model], load, { immediate: true })
+function onAnalyticsRefresh(): void {
+  load()
+}
+onMounted(() => window.addEventListener('sparrow:analytics-refresh', onAnalyticsRefresh))
+onBeforeUnmount(() => {
+  currentSeq++
+  window.removeEventListener('sparrow:analytics-refresh', onAnalyticsRefresh)
 })
 
 const total = computed(() => (data.value?.channels || []).reduce((s, c) => s + c.count, 0))
@@ -45,7 +61,7 @@ const PROTO: Record<string, string> = {
     <p v-else-if="!data.channels.length" class="faint">没有渠道记录</p>
     <ul v-else aria-label="渠道列表">
       <li v-for="c in data.channels" :key="c.key">
-        <span class="provider"><ProviderIcon :provider="channelProvider(c.key)" :size="20" /></span>
+        <span class="provider"><ProviderIcon :provider="channelProvider(c.key)" :size="22" :title="channelName(c.key)" /></span>
         <button type="button" class="ch truncate" :title="c.key" @click="openChannel(c.key)">{{ channelName(c.key) }}</button>
         <span class="badges">
           <Badge v-if="c.type" :tone="c.type === 'oauth' ? 'orange' : 'green'">{{ c.type === 'oauth' ? 'OAuth' : 'API' }}</Badge>
@@ -101,12 +117,14 @@ li {
   flex: 1;
 }
 .n {
-  color: var(--text-2);
+  color: var(--text);
+  font-weight: 650;
 }
 .p {
   width: 36px;
   text-align: right;
-  color: var(--text-3);
+  color: var(--text-2);
+  font-weight: 600;
 }
 .lk {
   font-size: 11.5px;
@@ -148,8 +166,9 @@ li {
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
+  opacity: 0.78;
 }
-li { min-height: 34px; }
+li { min-height: 36px; }
 .ch {
   min-width: 0;
   flex: 0 1 auto;

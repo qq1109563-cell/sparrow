@@ -20,6 +20,7 @@ import ProviderIcon from '@/components/ProviderIcon.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Select from '@/components/ui/Select.vue'
 import Switch from '@/components/ui/Switch.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import { useProxyRoute } from '@/composables/useProxyRoute'
 import DetailSection from '@/components/DetailSection.vue'
 import ModelList from '@/components/ModelList.vue'
@@ -320,47 +321,56 @@ async function remove(): Promise<void> {
             </p>
           </div>
           <div class="hero-actions" aria-label="渠道快捷操作">
-            <Btn icon size="sm" variant="ghost" title="编辑连接" aria-label="编辑连接" @click="editOpen = true"><Pencil /></Btn>
             <Btn v-if="c.providerUsage.supported" icon size="sm" variant="ghost" :loading="busy === 'usage'" title="刷新额度" aria-label="刷新额度" @click="refreshUsage"><RefreshCw /></Btn>
           </div>
+        </div>
+        <div class="quick-actions" aria-label="常用操作">
+          <div class="quick-toggle">
+            <span>启用渠道</span>
+            <Switch :model-value="c.enabled" :loading="busy === 'enabled'" label="启用渠道" @update:model-value="patch({ enabled: $event }, $event ? '已启用' : '已停用')" />
+          </div>
+          <Btn size="sm" variant="secondary" @click="editOpen = true"><Pencil /> 编辑连接</Btn>
+          <Btn size="sm" variant="secondary" @click="modelsOpen = true"><Layers /> 管理模型</Btn>
+          <Btn size="sm" variant="primary" :loading="probingAll" :disabled="probing && !probingAll" title="逐个测试连通性，不会修改冷却状态" @click="probeAll"><Play /> 测活探测</Btn>
         </div>
       </section>
 
       <!-- 设置: everything switched or typed in place -->
       <DetailSection title="设置">
         <div class="settings">
-          <SettingRow title="启用渠道" hint="停用后不再调度到这个渠道">
-            <Switch :model-value="c.enabled" :loading="busy === 'enabled'" label="启用渠道" @update:model-value="patch({ enabled: $event }, $event ? '已启用' : '已停用')" />
-          </SettingRow>
           <SettingRow title="最大并发" hint="同时处理的请求上限，0 表示使用默认值">
             <span @keydown.enter="saveConcurrency"><NumberInput v-model="ccDraft" :min="0" :max="10000" integer width="92px" /></span>
             <Btn v-if="ccDirty" size="sm" variant="primary" :loading="busy === 'maxConcurrent'" @click="saveConcurrency">保存</Btn>
           </SettingRow>
-          <SettingRow title="出口代理" :hint="route.hint">
-            <Select :model-value="route.value" :options="route.options" :disabled="!route.ready || route.saving" width="172px" @update:model-value="route.set" />
-          </SettingRow>
-          <SettingRow v-if="c.protocol === 'anthropic' || c.ccMimicry" title="CC 伪装" hint="以 Claude Code 客户端身份请求上游">
-            <Switch :model-value="c.ccMimicry" :loading="busy === 'ccMimicry'" label="CC 伪装" @update:model-value="patch({ ccMimicry: $event }, $event ? '已开启 CC 伪装' : '已关闭 CC 伪装')" />
-          </SettingRow>
-          <SettingRow title="剔除 temperature" hint="转发前去掉 temperature 参数，用于不接受它的上游">
-            <Switch :model-value="c.omitTemperature" :loading="busy === 'omitTemperature'" label="剔除 temperature" @update:model-value="patch({ omitTemperature: $event }, '已更新')" />
-          </SettingRow>
-          <SettingRow title="剔除 thinking" hint="转发前去掉 thinking 参数，用于不支持思考的上游">
-            <Switch :model-value="c.omitThinking" :loading="busy === 'omitThinking'" label="剔除 thinking" @update:model-value="patch({ omitThinking: $event }, '已更新')" />
-          </SettingRow>
-          <SettingRow title="兼容性" :hint="compatSummary">
-            <Btn size="sm" @click="compatOpen = true"><SlidersHorizontal /> 设置…</Btn>
-          </SettingRow>
         </div>
+        <Disclosure title="高级兼容与转发" :summary="compatSummary" :count="5 + (c.protocol === 'anthropic' || c.ccMimicry ? 1 : 0)">
+          <div class="settings">
+            <SettingRow title="出口代理" :hint="route.hint">
+              <Select :model-value="route.value" :options="route.options" :disabled="!route.ready || route.saving" width="172px" @update:model-value="route.set" />
+            </SettingRow>
+            <SettingRow v-if="c.protocol === 'anthropic' || c.ccMimicry" title="CC 伪装" hint="以 Claude Code 客户端身份请求上游">
+              <Switch :model-value="c.ccMimicry" :loading="busy === 'ccMimicry'" label="CC 伪装" @update:model-value="patch({ ccMimicry: $event }, $event ? '已开启 CC 伪装' : '已关闭 CC 伪装')" />
+            </SettingRow>
+            <SettingRow title="剔除 temperature" hint="转发前去掉 temperature 参数，用于不接受它的上游">
+              <Switch :model-value="c.omitTemperature" :loading="busy === 'omitTemperature'" label="剔除 temperature" @update:model-value="patch({ omitTemperature: $event }, '已更新')" />
+            </SettingRow>
+            <SettingRow title="剔除 thinking" hint="转发前去掉 thinking 参数，用于不支持思考的上游">
+              <Switch :model-value="c.omitThinking" :loading="busy === 'omitThinking'" label="剔除 thinking" @update:model-value="patch({ omitThinking: $event }, '已更新')" />
+            </SettingRow>
+            <SettingRow title="兼容性" :hint="compatSummary">
+              <Btn size="sm" @click="compatOpen = true"><SlidersHorizontal /> 设置…</Btn>
+            </SettingRow>
+          </div>
+        </Disclosure>
       </DetailSection>
 
       <!-- 连接 -->
-      <DetailSection title="连接">
-        <template #actions>
+      <Disclosure title="连接信息" :summary="providerInfo" :count="connection.length">
+        <div class="disclosure-action">
           <Btn size="sm" variant="ghost" @click="editOpen = true"><Pencil /> 编辑连接</Btn>
-        </template>
+        </div>
         <KeyValue :items="connection" />
-      </DetailSection>
+      </Disclosure>
 
       <!-- 额度 -->
       <DetailSection v-if="c.providerUsage.supported" title="额度" note="上游账户">
@@ -380,8 +390,6 @@ async function remove(): Promise<void> {
       <DetailSection title="模型" :note="probeSummary.ok || probeSummary.fail ? `${c.modelCount} 个 · 测试通过 ${probeSummary.ok} · 失败 ${probeSummary.fail}` : `${c.modelCount} 个`">
         <template #actions>
           <Btn v-if="hasFaults" size="sm" variant="ghost" :loading="busy === 'errors'" @click="clearErrors"><Eraser /> 清除模型故障</Btn>
-          <Btn size="sm" variant="ghost" :loading="probingAll" :disabled="probing && !probingAll" title="逐个测试连通性，不会修改冷却状态" @click="probeAll"><Play /> 测试全部</Btn>
-          <Btn size="sm" variant="ghost" @click="modelsOpen = true"><Layers /> 管理模型</Btn>
         </template>
         <ModelList>
           <ModelListRow v-for="m in sortedModels" :id="m.alias" :key="m.real" :off="m.disabled || m.globallyDisabled" :meta="modelMeta(m)">
@@ -424,13 +432,13 @@ async function remove(): Promise<void> {
       </DetailSection>
 
       <!-- 维护 -->
-      <DetailSection title="维护">
+      <Disclosure title="维护与清理" :summary="`${c.affinityCount} 个会话已绑定`" :count="Number(c.affinityCount || 0) + Number(c.clientAffinityCount || 0)">
         <p class="small">亲和绑定：{{ c.affinityCount }} 个会话<template v-if="c.clientAffinityCount"> · 客户端 {{ c.clientAffinityCount }} 个</template></p>
         <div class="maint">
           <Btn size="sm" :loading="busy === 'affinity'" title="让已绑定到这个渠道的会话重新选择渠道" @click="clearAffinity"><Link2Off /> 清除亲和绑定</Btn>
           <Btn size="sm" variant="ghost" @click="goLogs({ channel: id })"><ListFilter /> 查看相关请求</Btn>
         </div>
-      </DetailSection>
+      </Disclosure>
 
       <section class="danger">
         <div>
@@ -522,6 +530,26 @@ async function remove(): Promise<void> {
   flex: 0 0 auto;
   margin-left: auto;
 }
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+}
+.quick-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0.5px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--fill-2) 76%, transparent);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 550;
+}
 .titles {
   flex: 1;
   min-width: 0;
@@ -554,6 +582,11 @@ async function remove(): Promise<void> {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.disclosure-action {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
 }
 .panel {
   padding: 12px 14px;

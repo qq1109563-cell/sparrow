@@ -137,9 +137,10 @@ function cssColor(name: string, fallback: string): string {
 }
 
 const chartPalette = computed(() => {
+  void ui.dark
   void ui.palette
   const c = chartColors()
-  const primary = cssColor('--chart-primary', cssColor('--accent', c.pink || c.series[0]))
+  const primary = cssColor('--chart-primary', c.primary || c.series[0])
   return { ...c, series: [primary, ...c.series.slice(1)] }
 })
 const colors = computed(() => chartPalette.value.series)
@@ -246,7 +247,7 @@ function toggle(key: string): void {
 </script>
 
 <template>
-  <Card title="分组趋势" subtitle="按时间分桶；点击图上的点可查看该时段的请求">
+  <Card title="分组趋势" subtitle="点击数据点查看请求">
     <template #icon><ChartLine /></template>
     <template #actions>
       <Segmented
@@ -340,9 +341,9 @@ function toggle(key: string): void {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 14px;
-  padding: 8px;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 6px;
   border: 1px solid var(--hairline);
   border-radius: 16px;
   background: color-mix(in srgb, var(--fill-3) 70%, transparent);
@@ -373,7 +374,7 @@ function toggle(key: string): void {
 }
 .legend {
   list-style: none;
-  margin: 14px 0 0;
+  margin: 10px 0 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -384,7 +385,7 @@ function toggle(key: string): void {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  height: 30px;
+  height: 28px;
   padding: 0 8px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--fill-3) 55%, transparent);
@@ -437,14 +438,14 @@ function toggle(key: string): void {
 }
 
 .controls {
-  gap: 10px;
-  margin: 0 0 16px;
-  padding: 9px;
+  gap: 7px;
+  margin: 0 0 10px;
+  padding: 6px;
   border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--glass-border));
   background: color-mix(in srgb, var(--rome-glass) 68%, var(--fill-3));
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
 }
-.controls :deep(.segmented), .controls :deep(.select) {
+.controls :deep(.seg), .controls :deep(.ctl.trig) {
   border-color: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--glass-border));
 }
 .chart-box {
@@ -461,7 +462,7 @@ function toggle(key: string): void {
     gap: 6px;
     padding: 7px;
   }
-  .controls :deep(.segmented) {
+  .controls :deep(.seg) {
     max-width: 100%;
     overflow-x: auto;
   }

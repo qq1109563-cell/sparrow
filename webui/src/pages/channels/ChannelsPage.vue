@@ -23,6 +23,7 @@ import { loadOutcomeTimeline, type OutcomeTimeline } from '@/utils/outcomes'
 import { channelBus, notifyChannelsChanged, type Catalog, type Channel, type ChannelListItem } from './meta'
 
 type Filter = 'all' | 'ok' | 'problem' | 'off'
+const MAX_CHANNEL_PAGES = 200
 
 const route = useRoute()
 const channels = ref<ChannelListItem[]>([])
@@ -43,9 +44,11 @@ async function loadAll(): Promise<ChannelListItem[]> {
   let page = 1
   for (;;) {
     const res = await api.get<ChannelListItem[]>('/channels', { page, pageSize: 200 })
-    if (Array.isArray(res.data)) all.push(...res.data)
+    if (!Array.isArray(res.data)) throw new Error('渠道列表第 ' + page + ' 页返回了无效数据')
+    all.push(...res.data)
     orderRevision.value = (res.meta as { orderRevision?: string }).orderRevision || ''
     if (!res.meta.hasNext) return all
+    if (page >= MAX_CHANNEL_PAGES) throw new Error('渠道列表超过最大分页上限（' + MAX_CHANNEL_PAGES + ' 页）')
     page++
   }
 }
@@ -165,6 +168,10 @@ function moveChannel(id: string, delta: -1 | 1): void {
 const drag = useCardDrag(order, async (next, previous) => {
   await persistOrder(next, previous)
 })
+function startDrag(e: PointerEvent, id: string): void {
+  if (savingOrder.value) return
+  drag.start(e, id)
+}
 
 async function clearAllErrors(): Promise<void> {
   const ok = await confirmAction({
@@ -220,11 +227,9 @@ onBeforeUnmount(() => window.clearInterval(timer))
 </script>
 
 <template>
-  <Page title="API 渠道" subtitle="接入第三方 API 服务商：每个渠道包含地址、密钥和一组模型。点击渠道查看详情、测试和修改；拖动右上角的把手调整顺序。" width="wide">
+  <Page title="API 渠道" subtitle="管理第三方 API 服务商与模型，拖动把手调整渠道顺序。" width="wide">
     <template #actions>
-      <Btn :loading="busy === 'errors'" @click="clearAllErrors"><Eraser /> 清除全部错误</Btn>
-      <Btn :loading="busy === 'affinity'" @click="clearAllAffinity"><Link2Off /> 清除全部亲和</Btn>
-      <Btn variant="primary" @click="createOpen = true"><Plus /> 添加渠道</Btn>
+      <Btn variant="primary" size="lg" @click="createOpen = true"><Plus /> 添加渠道</Btn>
     </template>
     <template #toolbar>
       <div class="toolbar-main">
@@ -241,15 +246,19 @@ onBeforeUnmount(() => window.clearInterval(timer))
         />
       </div>
       <div class="toolbar-side">
-      <span v-if="savingOrder" class="saving">正在保存顺序…</span>
-      <Segmented
-        v-model="view"
-        :options="[
-          { value: 'table', label: '表格' },
-          { value: 'cards', label: '卡片' },
-        ]"
-      />
-      <Btn icon title="刷新" :loading="loading && !!channels.length" @click="load()"><RefreshCw /></Btn>
+        <span v-if="savingOrder" class="saving">正在保存顺序…</span>
+        <div class="utility-actions" aria-label="渠道维护操作">
+          <Btn icon size="sm" variant="ghost" title="清除全部错误" aria-label="清除全部错误" :loading="busy === 'errors'" @click="clearAllErrors"><Eraser /></Btn>
+          <Btn icon size="sm" variant="ghost" title="清除全部亲和绑定" aria-label="清除全部亲和绑定" :loading="busy === 'affinity'" @click="clearAllAffinity"><Link2Off /></Btn>
+        </div>
+        <Segmented
+          v-model="view"
+          :options="[
+            { value: 'table', label: '表格' },
+            { value: 'cards', label: '卡片' },
+          ]"
+        />
+        <Btn icon title="刷新" aria-label="刷新渠道" :loading="loading && !!channels.length" @click="load()"><RefreshCw /></Btn>
       </div>
     </template>
 
@@ -257,64 +266,70 @@ onBeforeUnmount(() => window.clearInterval(timer))
     <div v-else-if="loading && !channels.length" class="grid">
       <Skeleton v-for="i in 6" :key="i" h="300px" r="14px" />
     </div>
-    <div v-else-if="channels.length" class="channel-kpis">
-      <div class="kpi"><span>渠道总数</span><strong>{{ counts.all }}</strong><small>{{ providerCount }} 个服务商</small></div>
-      <div class="kpi"><span>可用渠道</span><strong>{{ enabledCount }}</strong><small>{{ counts.problem ? `${counts.problem} 个需关注` : '当前无异常' }}</small></div>
-      <div class="kpi"><span>当前视图</span><strong>{{ visible.length }}</strong><small>{{ filtered ? '已应用筛选' : '显示全部渠道' }}</small></div>
-    </div>
-    <Empty v-else-if="!channels.length" title="还没有 API 渠道" detail="添加一个第三方服务商的 API 渠道，就能把它的模型提供给下游使用。">
-      <template #icon><Waypoints /></template>
-      <Btn variant="primary" @click="createOpen = true"><Plus /> 添加渠道</Btn>
-    </Empty>
-    <Empty v-else-if="!visible.length" title="没有符合条件的渠道" detail="换个关键词或筛选条件试试" />
-    <div v-else-if="view === 'table'" class="ctable">
-      <div class="chead">
-        <span />
-        <span>渠道</span>
-        <span>协议</span>
-        <span>状态</span>
-        <span>最近请求</span>
-        <span>本月用量</span>
-        <span>上游额度</span>
-        <span class="r">操作</span>
+    <div v-else-if="channels.length" class="channel-content">
+      <div class="channel-summary" aria-label="渠道概览">
+        <span><strong>{{ counts.all }}</strong> 个渠道</span>
+        <span class="summary-divider" aria-hidden="true" />
+        <span><strong>{{ enabledCount }}</strong> 个可用</span>
+        <span v-if="counts.problem" class="summary-warning"><strong>{{ counts.problem }}</strong> 个需关注</span>
+        <span class="summary-muted">{{ providerCount }} 个服务商 · {{ visible.length }} 个当前显示</span>
       </div>
-      <TransitionGroup tag="div" name="reorder" class="clist" data-drag-grid>
-        <ChannelRow
+      <Empty v-if="!visible.length" title="没有符合条件的渠道" detail="换个关键词或筛选条件试试" />
+      <div v-else-if="view === 'table'" class="ctable">
+        <div class="chead">
+          <span />
+          <span>渠道</span>
+          <span>协议</span>
+          <span>状态</span>
+          <span>最近请求</span>
+          <span>本月用量</span>
+          <span>上游额度</span>
+          <span class="r">操作</span>
+        </div>
+        <TransitionGroup tag="div" name="reorder" class="clist" data-drag-grid>
+          <ChannelRow
+            v-for="c in visible"
+            :key="c.id"
+            :channel="c"
+            :priority="priorityOf.get(c.id) ?? 0"
+            :provider-name="providerName(c)"
+            :preset-name="presetName(c)"
+            :outcome="outcomes?.items[c.id]"
+            :outcome-from="outcomes?.from"
+            :last-at="outcomes?.items[c.id]?.lastAt"
+            :selected="selectedId === c.id"
+            :dragging="drag.dragging.value === c.id"
+            :draggable="!filtered && !savingOrder && channels.length > 1"
+            :busy="toggling === c.id"
+            @open="openChannel(c.id)"
+            @dragstart="startDrag($event, c.id)"
+            @reorder="moveChannel(c.id, $event)"
+            @toggle="toggleChannel(c, $event)"
+          />
+        </TransitionGroup>
+      </div>
+      <TransitionGroup v-else tag="div" name="reorder" class="grid" data-drag-grid>
+        <ChannelCard
           v-for="c in visible"
           :key="c.id"
           :channel="c"
-          :priority="priorityOf.get(c.id) ?? 0"
           :provider-name="providerName(c)"
           :preset-name="presetName(c)"
-          :outcome="outcomes?.items[c.id]"
-          :outcome-from="outcomes?.from"
-          :last-at="outcomes?.items[c.id]?.lastAt"
           :selected="selectedId === c.id"
           :dragging="drag.dragging.value === c.id"
           :draggable="!filtered && !savingOrder && channels.length > 1"
           :busy="toggling === c.id"
           @open="openChannel(c.id)"
-          @dragstart="drag.start($event, c.id)"
+          @dragstart="startDrag($event, c.id)"
           @reorder="moveChannel(c.id, $event)"
           @toggle="toggleChannel(c, $event)"
         />
       </TransitionGroup>
     </div>
-    <TransitionGroup v-else tag="div" name="reorder" class="grid" data-drag-grid>
-      <ChannelCard
-        v-for="c in visible"
-        :key="c.id"
-        :channel="c"
-        :provider-name="providerName(c)"
-        :preset-name="presetName(c)"
-        :selected="selectedId === c.id"
-        :dragging="drag.dragging.value === c.id"
-        :draggable="!filtered && !savingOrder && channels.length > 1"
-        @open="openChannel(c.id)"
-        @dragstart="drag.start($event, c.id)"
-        @reorder="moveChannel(c.id, $event)"
-      />
-    </TransitionGroup>
+    <Empty v-else title="还没有 API 渠道" detail="添加一个第三方服务商的 API 渠道，就能把它的模型提供给下游使用。">
+      <template #icon><Waypoints /></template>
+      <Btn variant="primary" @click="createOpen = true"><Plus /> 添加渠道</Btn>
+    </Empty>
 
     <ChannelCreateModal :open="createOpen" :existing-names="channels.map((c) => c.name)" @close="createOpen = false" @created="onCreated" />
   </Page>
@@ -419,45 +434,45 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .toolbar-side {
   margin-left: auto;
 }
-.channel-kpis {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding: 2px 4px;
-}
-.kpi {
-  display: grid;
-  grid-template-columns: 1fr auto;
+.utility-actions {
+  display: inline-flex;
   align-items: center;
-  gap: 2px 12px;
-  min-width: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-raised) 74%, white 26%), color-mix(in srgb, var(--glass-bg) 92%, var(--accent-soft)));
-  box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  gap: 3px;
+  padding-right: 2px;
+  border-right: 1px solid var(--hairline);
 }
-.kpi span,
-.kpi small {
+.channel-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.channel-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-height: 32px;
+  padding: 0 4px;
   color: var(--text-2);
-}
-.kpi span {
   font-size: 12px;
-  font-weight: 600;
 }
-.kpi strong {
-  grid-row: span 2;
-  color: var(--rome-title);
-  font-size: 26px;
-  line-height: 1;
+.channel-summary strong {
+  color: var(--text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
-.kpi small {
-  font-size: 11px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.summary-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--hairline);
+}
+.summary-warning,
+.summary-warning strong {
+  color: var(--text-orange);
+}
+.summary-muted {
+  margin-left: auto;
+  color: var(--text-3);
 }
 .saving {
   display: inline-flex;
@@ -508,12 +523,13 @@ onBeforeUnmount(() => window.clearInterval(timer))
   .toolbar-side {
     justify-content: space-between;
   }
-  .channel-kpis {
-    grid-template-columns: 1fr;
-    gap: 8px;
+  .summary-muted {
+    width: 100%;
+    margin-left: 0;
   }
-  .kpi {
-    padding: 12px 14px;
+  .utility-actions {
+    border-right: 0;
+    padding-right: 0;
   }
 }
 @container (max-width: 640px) {

@@ -74,3 +74,9 @@ export function goLogs(filter: LogFilter = {}): void {
 export function goPage(path: string, query?: Record<string, string>): void {
   router.push({ path, query })
 }
+
+/** Open system settings, optionally focused on one settings section. */
+export function goSettings(section?: string): void {
+  const id = section?.trim()
+  router.push(id ? { path: '/settings', query: { section: id } } : { path: '/settings' })
+}

@@ -9,7 +9,7 @@ const item = computed(() => findNav(props.navKey))
 
 <template>
   <div v-if="item" class="page">
-    <div class="card rome-glass">
+    <div class="card rome-glass" role="status" aria-live="polite">
       <span class="ic">
         <component :is="item.icon" />
       </span>
@@ -19,7 +19,8 @@ const item = computed(() => findNav(props.navKey))
       <ul v-if="item.features?.length" class="features">
         <li v-for="f in item.features" :key="f"><Check /> {{ f }}</li>
       </ul>
-      <p class="status"><span class="status-dot" />正在准备中</p>
+      <p class="status"><span class="status-dot" aria-hidden="true" />功能正在准备中，稍后会开放</p>
+      <RouterLink class="back-link" to="/">返回概览</RouterLink>
     </div>
   </div>
 </template>
@@ -136,6 +137,30 @@ h2 {
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  margin-top: 5px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--border));
+  border-radius: 999px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 76%, transparent);
+  font-size: 12.5px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: transform 0.2s var(--ease-spring), background 0.2s ease, border-color 0.2s ease;
+}
+.back-link:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.back-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
   .card {

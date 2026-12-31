@@ -10,7 +10,7 @@ import { goPage, openApiKey, openChannel, openModel } from '@/links'
 import { compact, integer, usd } from '@/utils/format'
 import { inView, RANK_VIEWS, UNKNOWN_KEYS, VIEW_NAME, type RankView } from '@/pages/analytics/metrics'
 import { ov } from './data'
-import { cacheShare, pctText, promptOf, successRateOf, tpsText } from './metrics'
+import { pctText, promptOf, successRateOf } from './metrics'
 
 defineProps<{ ready: boolean }>()
 
@@ -56,9 +56,7 @@ function open(key: string): void {
           <div class="bar"><span :style="{ width: `${Math.max(r.share * 100, 2)}%` }" /></div>
           <div class="meta">
             <span>{{ integer(r.metrics.total) }} 次 · {{ pctText(successRateOf(r.metrics)) }}</span>
-            <span>↑{{ compact(promptOf(r.metrics)) }} ↓{{ compact(r.metrics.outputTokens) }}</span>
-            <span>缓存占比 {{ pctText(cacheShare(r.metrics)) }}</span>
-            <span>{{ tpsText(r.metrics.averageTokensPerSecond) }}</span>
+            <span>Token ↑{{ compact(promptOf(r.metrics)) }} ↓{{ compact(r.metrics.outputTokens) }}</span>
             <span v-if="r.owner" class="owner">
               <ProviderIcon :provider="channelProvider(r.owner.key)" :size="13" />
               {{ channelName(r.owner.key) }}
@@ -102,6 +100,15 @@ function open(key: string): void {
   transform: translateY(-1px);
 }
 .rank {
+  /* Five semantic palette families keep badge contrast under every theme. */
+  --rank-gold: var(--rome-primary-solid);
+  --rank-silver: var(--accent);
+  --rank-bronze: var(--text-2);
+  --rank-neutral: color-mix(in srgb, var(--accent-soft) 72%, var(--fill-2));
+  --rank-contrast: var(--rome-primary-contrast);
+  --rank-bg: var(--rank-neutral);
+  --rank-fg: var(--text);
+  --rank-edge: var(--accent-line);
   display: grid;
   place-items: center;
   width: 22px;
@@ -110,24 +117,24 @@ function open(key: string): void {
   border-radius: 6px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--text);
-  background: color-mix(in srgb, var(--accent-soft) 72%, var(--fill-2));
-  border: 1px solid var(--accent-line);
+  color: var(--rank-fg);
+  background: var(--rank-bg);
+  border: 1px solid var(--rank-edge);
 }
 .rank.r1 {
-  color: var(--surface-solid);
-  background: var(--accent);
-  border-color: var(--accent-line);
+  --rank-bg: var(--rank-gold);
+  --rank-fg: var(--rank-contrast);
+  --rank-edge: var(--rank-gold);
 }
 .rank.r2 {
-  color: var(--surface-solid);
-  background: var(--accent);
-  border-color: var(--accent-line);
+  --rank-bg: var(--rank-silver);
+  --rank-fg: var(--text-inverse);
+  --rank-edge: var(--rank-silver);
 }
 .rank.r3 {
-  color: var(--surface-solid);
-  background: var(--accent);
-  border-color: var(--accent-line);
+  --rank-bg: var(--rank-bronze);
+  --rank-fg: var(--surface-solid);
+  --rank-edge: var(--rank-bronze);
 }
 .item:focus-visible,
 .more:focus-visible {
@@ -180,7 +187,6 @@ function open(key: string): void {
   color: var(--text-3);
 }
 .meta span:nth-child(2) { color: var(--text-green); }
-.meta span:nth-child(3) { color: var(--text-orange); }
 .owner {
   display: inline-flex;
   align-items: center;
@@ -188,6 +194,7 @@ function open(key: string): void {
   max-width: 180px;
   overflow: hidden;
   white-space: nowrap;
+  color: var(--text-3);
 }
 .tabs {
   align-self: flex-start;

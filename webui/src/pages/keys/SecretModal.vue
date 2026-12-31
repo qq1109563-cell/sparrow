@@ -16,17 +16,14 @@ watch(
   () => props.secret,
   () => (copied.value = false),
 )
-function copy(): void {
-  copied.value = true
-}
 </script>
 
 <template>
   <Modal :open="Boolean(secret)" :title="title || 'API Key 已创建'" :subtitle="name" width="md" :dismissible="false" @close="emit('close')">
     <div class="body">
       <p v-if="note" class="note">{{ note }}</p>
-      <div class="box" :class="{ copied }" role="group" aria-label="一次性 API Key 密钥，点击复制" @click.capture="copy">
-        <CopyText :text="secret || ''" class="secret" />
+      <div class="box" :class="{ copied }" role="group" aria-label="一次性 API Key 密钥">
+        <CopyText :text="secret || ''" class="secret" @copied="copied = true" />
       </div>
       <p class="warn" role="alert"><ShieldAlert /> 请立即复制并妥善保存。关闭后无法再次查看。</p>
       <p class="copy-status" role="status" aria-live="polite">{{ copied ? '已复制到剪贴板' : '点击密钥右侧的复制按钮' }}</p>

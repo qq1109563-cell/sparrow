@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ArrowDown, ArrowUp, ChevronRight, FlaskConical, GripVertical, Plus, Search, SearchX, Waypoints, X } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Check, ChevronRight, FlaskConical, GripVertical, Plus, Search, SearchX, TriangleAlert, Waypoints, X } from '@lucide/vue'
 import { api } from '@/api/client'
+import { waitOperation, operationErrorText, type Operation } from '@/api/operations'
 import { useResource, useSection } from '@/composables/useResource'
 import { inspector, openInspector } from '@/stores/ui'
-import { fieldErrors } from '@/utils/errors'
+import { errorDetail, errorTitle, fieldErrors } from '@/utils/errors'
 import Page from '@/components/ui/Page.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
 import Card from '@/components/ui/Card.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Field from '@/components/ui/Field.vue'
 import Modal from '@/components/ui/Modal.vue'
@@ -21,7 +23,7 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import Switch from '@/components/ui/Switch.vue'
 import TextArea from '@/components/ui/TextArea.vue'
 import TextInput from '@/components/ui/TextInput.vue'
-import { errorTitle } from '@/utils/errors'
+import { integer, newIdempotencyKey } from '@/utils/format'
 import BackendDetail from './BackendDetail.vue'
 import SearchActivity from './SearchActivity.vue'
 import {
@@ -36,7 +38,7 @@ import {
   type BackendType,
   type Settings,
 } from './labels'
-import { mutateSearch, searchRes } from './store'
+import { mutateSearch, searchRes, searchUi } from './store'
 
 const route = useRoute()
 const res = useResource<Settings>('/search', { successText: '搜索设置已保存' })
@@ -81,6 +83,7 @@ const counts = computed(() => {
   return { total: b.length, ready: b.filter((x) => x.enabled && x.available).length, off: b.filter((x) => !x.enabled).length }
 })
 const spotlightQuery = ref('')
+const spotlightActive = computed(() => Boolean(spotlightQuery.value.trim()))
 const filteredOrder = computed(() => {
   const q = spotlightQuery.value.trim().toLocaleLowerCase()
   if (!q) return order.value
@@ -89,8 +92,52 @@ const filteredOrder = computed(() => {
 const spotlightCountLabel = computed(() => {
   const total = order.value.length
   const shown = filteredOrder.value.length
-  return spotlightQuery.value.trim() ? '显示 ' + shown + ' / ' + total + ' 个来源' : '共 ' + total + ' 个来源'
+  return spotlightActive.value ? '显示 ' + shown + ' / ' + total + ' 个来源' : '共 ' + total + ' 个来源'
 })
+
+// ---- one-click search smoke test ----
+const quickSourceId = ref('')
+const quickQuery = ref('')
+const quickTesting = ref(false)
+const quickResult = ref<{ ok: boolean; text: string } | null>(null)
+const quickSource = computed(() => order.value.find((b) => b.id === quickSourceId.value) || null)
+const quickSourceOptions = computed(() =>
+  order.value.map((b) => ({
+    value: b.id,
+    label: `${b.name} · ${TYPE_NAME[b.type] || b.type}${b.enabled ? '' : ' · 已停用'}`,
+  })),
+)
+watch(
+  () => order.value,
+  (list) => {
+    if (!list.some((b) => b.id === quickSourceId.value)) quickSourceId.value = list.find((b) => b.enabled && b.available)?.id || list[0]?.id || ''
+  },
+  { immediate: true },
+)
+async function runQuickSearch(): Promise<void> {
+  const query = quickQuery.value.trim()
+  if (!query || !quickSourceId.value) return
+  quickTesting.value = true
+  quickResult.value = null
+  try {
+    const op = (await api.post<Operation>('/search/test', { backendId: quickSourceId.value, operation: 'search', query }, { headers: { 'Idempotency-Key': newIdempotencyKey() } })).data
+    const done = await waitOperation(op)
+    if (done.status === 'succeeded') {
+      const result = (done.result || {}) as { resultCount?: number; contentChars?: number; attemptCount?: number }
+      quickResult.value = {
+        ok: true,
+        text: `测试成功 · 返回 ${integer(result.resultCount ?? 0)} 条结果 · 正文 ${integer(result.contentChars ?? 0)} 字符 · 尝试 ${integer(result.attemptCount ?? 0)} 次`,
+      }
+    } else {
+      quickResult.value = { ok: false, text: `测试失败：${operationErrorText(done)}` }
+    }
+  } catch (err) {
+    quickResult.value = { ok: false, text: `测试失败：${errorTitle(err)}${errorDetail(err) ? `（${errorDetail(err)}）` : ''}` }
+  } finally {
+    searchUi.logsTick++
+    quickTesting.value = false
+  }
+}
 function clearSpotlight(): void {
   spotlightQuery.value = ''
 }
@@ -125,11 +172,13 @@ function move(i: number, d: number): void {
 
 const dragId = ref('')
 function onDragStart(e: DragEvent, b: Backend): void {
+  if (spotlightActive.value) return
   dragId.value = b.id
   e.dataTransfer?.setData('text/plain', b.id)
   if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
 }
 function onDragOver(e: DragEvent, target: Backend): void {
+  if (spotlightActive.value) return
   if (!dragId.value || dragId.value === target.id) return
   e.preventDefault()
   const from = order.value.findIndex((b) => b.id === dragId.value)
@@ -141,7 +190,10 @@ function onDragOver(e: DragEvent, target: Backend): void {
   order.value = next
 }
 function onDragEnd(): void {
-  if (!dragId.value) return
+  if (!dragId.value || spotlightActive.value) {
+    dragId.value = ''
+    return
+  }
   dragId.value = ''
   commitOrder(order.value.map((b) => b.id))
 }
@@ -246,7 +298,7 @@ onMounted(() => {
           role="button"
           tabindex="0"
           :aria-label="b.name + '，' + (TYPE_NAME[b.type] || b.type) + '，' + stateOf(b).label + '，按 Enter 打开详情'"
-          :draggable="!spotlightQuery.trim()"
+            :draggable="!spotlightActive"
           @dragstart="onDragStart($event, b)"
           @dragover="onDragOver($event, b)"
           @drop.prevent="onDragEnd"
@@ -266,8 +318,8 @@ onMounted(() => {
             <span class="meta">{{ TYPE_NAME[b.type] || b.type }} · {{ kindLabel(b.type) }} · {{ credentialText(b) }}</span>
           </span>
           <span class="ops" @click.stop @keydown.stop>
-            <Btn size="sm" variant="ghost" icon title="上移" :disabled="sourcePosition(b.id) === 0 || savingOrder" @click="move(sourcePosition(b.id), -1)"><ArrowUp /></Btn>
-            <Btn size="sm" variant="ghost" icon title="下移" :disabled="sourcePosition(b.id) === order.length - 1 || savingOrder" @click="move(sourcePosition(b.id), 1)"><ArrowDown /></Btn>
+            <Btn size="sm" variant="ghost" icon title="上移" :disabled="spotlightActive || sourcePosition(b.id) === 0 || savingOrder" @click="move(sourcePosition(b.id), -1)"><ArrowUp /></Btn>
+            <Btn size="sm" variant="ghost" icon title="下移" :disabled="spotlightActive || sourcePosition(b.id) === order.length - 1 || savingOrder" @click="move(sourcePosition(b.id), 1)"><ArrowDown /></Btn>
             <Btn size="sm" variant="ghost" class="test-btn" title="测试这个来源" @click="openBackend(b)"><FlaskConical /> 测试</Btn>
             <Switch :model-value="b.enabled" :label="b.enabled ? '停用' : '启用'" @update:model-value="(v: boolean) => toggle(b, v)" />
           </span>
@@ -276,7 +328,30 @@ onMounted(() => {
       </ol>
     </Card>
 
+    <Card title="快速测试" subtitle="选一个来源，输入搜索词即可发起一次真实上游调用。">
+      <template #icon><FlaskConical /></template>
+      <div class="quick-test">
+        <div class="quick-fields">
+          <Field label="搜索来源" hint="只调用选中的来源，不会按优先级切换。">
+            <Select v-model="quickSourceId" :options="quickSourceOptions" :disabled="!quickSourceOptions.length" searchable />
+          </Field>
+          <Field label="搜索词" hint="会真实调用该来源，可能消耗额度。">
+            <div class="quick-row">
+              <TextInput v-model="quickQuery" placeholder="例如：本周 AI 行业新闻" @enter="runQuickSearch" />
+              <Btn variant="primary" :loading="quickTesting" :disabled="!quickQuery.trim() || !quickSource" @click="runQuickSearch"><FlaskConical /> 测试搜索</Btn>
+            </div>
+          </Field>
+        </div>
+        <div v-if="quickResult" class="quick-result" :class="quickResult.ok ? 'ok' : 'bad'" role="status" aria-live="polite">
+          <component :is="quickResult.ok ? Check : TriangleAlert" />
+          <span>{{ quickResult.text }}</span>
+        </div>
+      </div>
+    </Card>
+
     <div class="stack">
+      <Disclosure title="进阶调用设置" summary="工具模式、超时、并发、区域与提取约束">
+        <div class="advanced-stack">
       <SettingsSection
         title="调用方式"
         description="客户端在请求里声明搜索工具时，交给谁来执行。"
@@ -367,6 +442,8 @@ onMounted(() => {
           </div>
         </template>
       </SettingsSection>
+        </div>
+      </Disclosure>
     </div>
 
     <SearchActivity />
@@ -546,6 +623,42 @@ onMounted(() => {
   flex-direction: column;
   gap: 16px;
 }
+.advanced-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.advanced-stack :deep(.sec) { margin: 0; }
+.quick-test {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 2px 2px;
+}
+.quick-fields {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.8fr) minmax(0, 1.5fr);
+  gap: 16px;
+  align-items: end;
+}
+.quick-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quick-row :deep(.ctl) { flex: 1; min-width: 0; }
+.quick-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.quick-result.ok { color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); }
+.quick-result.bad { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
+.quick-result svg { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 1px; }
 .modes,
 .pgrid {
   display: grid;
@@ -602,6 +715,8 @@ onMounted(() => {
   .ops :deep(.switch) {
     margin-left: 4px;
   }
+  .quick-fields { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .quick-row { align-items: stretch; flex-direction: column; }
 }
 .spotlight-search { border-color: color-mix(in srgb, var(--accent-line) 78%, var(--border)); background: color-mix(in srgb, var(--surface-raised) 82%, var(--accent-soft) 18%); box-shadow: 0 16px 34px -24px var(--accent-glow, color-mix(in srgb, var(--accent) 42%, transparent)), inset 0 1px 0 color-mix(in srgb, #fff 68%, transparent); }
 .spotlight-icon { color: var(--accent); }

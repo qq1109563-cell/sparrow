@@ -34,8 +34,7 @@ function setScope(t: Threshold, scope: Threshold['scope']): void {
       </div>
       <button type="button" class="del" title="删除这条累计触发" :aria-label="`删除第 ${i + 1} 条累计触发`" @click="props.thresholds.splice(i, 1)"><Trash2 aria-hidden="true" /></button>
       <p class="th-hint">
-        每次上游返回这个错误算一次，同渠道重试后又失败也算。{{ t.mode === 'consecutive' ? '中间只要成功一次就重新计数。' : `只数最近 ${t.windowMinutes} 分钟内的次数，成功不清零。` }}
-        达到次数后执行下面的动作并重新计数；如果动作里有暂停或停用，这次就不再往同一渠道重试。
+        每次出现计数，{{ t.mode === 'consecutive' ? '成功一次就重新计数' : `只统计最近 ${t.windowMinutes} 分钟` }}；达到次数后执行下方动作并重新计数。
       </p>
       <StepList :steps="t.steps" :allow-retry="false" empty-text="还没有动作，从下面添加" />
     </div>
