@@ -6,6 +6,7 @@ import { visibleNavItems as navItems } from '@/nav'
 import { logout } from '@/stores/session'
 import { PALETTES, setPalette, setTheme, ui, type PaletteId } from '@/stores/ui'
 import { openRequest } from '@/pages/live/openRequest'
+import { trapFocusTab } from '@/utils/focusTrap'
 
 interface Cmd {
   id: string
@@ -22,6 +23,7 @@ const router = useRouter()
 const query = ref('')
 const cursor = ref(0)
 const input = ref<HTMLInputElement | null>(null)
+const dialogRef = ref<HTMLElement | null>(null)
 const listRef = ref<HTMLElement | null>(null)
 let previousFocus: HTMLElement | null = null
 const activeDescendant = computed(() => {
@@ -153,8 +155,10 @@ function onKey(e: KeyboardEvent): void {
   if (!ui.paletteOpen) return
   if (e.key === 'Escape') {
     e.preventDefault()
-    e.stopPropagation()
+    e.stopImmediatePropagation()
     ui.paletteOpen = false
+  } else if (e.key === 'Tab') {
+    trapFocusTab(e, dialogRef.value)
   } else if (e.key === 'ArrowDown') {
     e.preventDefault()
     move(1)
@@ -173,7 +177,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 <template>
   <Transition name="palette">
     <div v-if="ui.paletteOpen" class="wrap" @mousedown.self="ui.paletteOpen = false">
-      <div class="palette glass" role="dialog" aria-modal="true" aria-label="搜索">
+      <div ref="dialogRef" class="palette glass" role="dialog" aria-modal="true" aria-label="搜索" tabindex="-1">
         <div class="field">
           <Search />
           <input ref="input" v-model="query" role="combobox" aria-label="搜索页面和操作" aria-controls="command-palette-list" aria-autocomplete="list" :aria-expanded="ui.paletteOpen" :aria-activedescendant="activeDescendant" placeholder="搜索页面、操作，或粘贴请求 ID" spellcheck="false" autocomplete="off" />
@@ -192,6 +196,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               :class="{ on: index === cursor }"
               role="option"
               :aria-selected="index === cursor"
+              @focus="cursor = index"
               @mousemove="cursor = index"
               @click="run(cmd)"
             >

@@ -18,17 +18,23 @@ const { draft, data, dirty, saving, loading, error } = res
 const urlDisclosureOpen = ref(false)
 const urlDisclosure = ref<HTMLElement | null>(null)
 
-// Same rule as the server: an absolute http(s) address without credentials, query or fragment.
-const urlInvalid = computed(() => {
+// Same rule as the server: an absolute http(s) address (<= 300 chars) without credentials, query or fragment.
+const urlError = computed(() => {
   const value = draft.value?.publicUrl?.trim()
-  if (!value) return false
+  if (!value) return ''
+  if (value.length > 300) return '访问地址长度不能超过 300 个字符。'
+  if (!/^https?:\/\//i.test(value)) return '需要以 http:// 或 https:// 开头的完整地址，不能带账号密码、? 或 #。'
   try {
     const u = new URL(value)
-    return !/^https?:$/.test(u.protocol) || !u.hostname || Boolean(u.username || u.password || u.search || u.hash)
+    if (!/^https?:$/.test(u.protocol) || !u.hostname || Boolean(u.username || u.password || u.search || u.hash)) {
+      return '需要以 http:// 或 https:// 开头的完整地址，不能带账号密码、? 或 #。'
+    }
+    return ''
   } catch {
-    return true
+    return '需要以 http:// 或 https:// 开头的完整地址，不能带账号密码、? 或 #。'
   }
 })
+const urlInvalid = computed(() => Boolean(urlError.value))
 const urlDisclosureSummary = computed(() => urlInvalid.value ? '访问地址存在校验错误，请修正后保存' : '访问地址与反向代理 Origin')
 
 function setUrl(value: string): void {
@@ -87,7 +93,7 @@ async function save(): Promise<void> {
               <TextInput :model-value="draft?.publicUrl ?? ''" type="url" mono clearable :invalid="urlInvalid" placeholder="例如 https://example.com/ui/" @update:model-value="setUrl" />
               <Btn @click="useCurrent()"><MapPin /> 使用当前地址</Btn>
             </div>
-            <p v-if="urlInvalid" class="warn"><TriangleAlert /> 需要以 http:// 或 https:// 开头的完整地址，不能带账号密码、? 或 #。</p>
+            <p v-if="urlInvalid" class="warn"><TriangleAlert /> {{ urlError }}</p>
           </Field>
         </Disclosure>
       </div>

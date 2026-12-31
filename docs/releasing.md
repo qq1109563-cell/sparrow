@@ -21,7 +21,7 @@
 说明文件开头讲清用户价值，写明旧版本到新版本跨度，按新功能/优化修复/质量分组。旧版本取 GitHub 上最近一个已公开的正式 Release（跳过草稿、预发布和未发布的本地版本号），与 GitHub 自动生成的对比链接一致。不要手写Full Changelog，由GitHub生成。
 
 ```bash
-./venv/bin/python scripts/release.py start 0.34.6 \
+./venv/bin/python scripts/release.py start 1.0.1 \
   --notes /path/to/approved-notes.md \
   --files src/changed_module.py src/tests/test_changed_module.py \
   --approve-restart

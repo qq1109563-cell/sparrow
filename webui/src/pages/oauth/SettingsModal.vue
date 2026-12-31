@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue'
 import type { Schemas } from '@/api/client'
 import { useResource } from '@/composables/useResource'
+import { confirmAction } from '@/stores/dialogs'
 import Disclosure from '@/components/ui/Disclosure.vue'
 import Field from '@/components/ui/Field.vue'
 import Modal from '@/components/ui/Modal.vue'
@@ -30,14 +31,24 @@ watch(
 
 const s = computed(() => settings.draft.value)
 
-function close(): void {
-  if (settings.dirty.value) settings.reset()
+async function close(): Promise<void> {
+  if (settings.saving.value) return
+  if (settings.dirty.value) {
+    const ok = await confirmAction({
+      title: '放弃未保存的 OAuth 设置？',
+      detail: '当前修改尚未保存，关闭后将丢失这些改动。',
+      confirmText: '放弃修改',
+      danger: true,
+    })
+    if (!ok) return
+    settings.reset()
+  }
   emit('close')
 }
 </script>
 
 <template>
-  <Modal :open="open" title="OAuth 设置" subtitle="对全部 OAuth 账号生效" width="md" @close="close">
+  <Modal :open="open" title="OAuth 设置" subtitle="对全部 OAuth 账号生效" width="md" :dismissible="!settings.saving.value" @close="close">
     <div class="stack">
       <SettingsSection
         title="额度监控与请求伪装"

@@ -106,9 +106,9 @@
 
 新增`oauth/claude_reset.py`和管理控制 mixin；历史 TG 子菜单不属于当前 Sparrow 范围。`oauth_manager.py`只加组织字段。`state_db.py`新增三项Claude接口，`state_store.py`只增加一个durable域。原OpenAI reset/WHAM/WS不重做。后续恢复修正集中在`claude_reset.py`、通用额度评估和`quota_save`的缺失窗口保留，不改变其他provider的保存策略；`test_quota_recovery_review_fixes.py`覆盖实际调度、持久化、部分/空额度、旧卡与新卡隔离以及有限401恢复。
 
-`test_claude_reset.py`覆盖50个正式用例：eligibility与next grant、两种精确wire、同/跨按钮并发、未决ID、真实state重载、权限及两阶段服务端确认、无组织、账号删除重建、回包/刷新期间新限制、Fable scope、成功后仍超限/刷新失败。旧版 Telegram callback 与严格快照用例属于历史基线记录，不代表当前 Sparrow 功能；历史v0.31.13和其它provider内容未重录。
+`test_claude_reset.py`覆盖50个正式用例：eligibility与next grant、两种精确wire、同/跨按钮并发、未决ID、真实state重载、权限及两阶段服务端确认、无组织、账号删除重建、回包/刷新期间新限制、Fable scope、成功后仍超限/刷新失败。旧版外部审批回调与严格快照用例属于历史基线记录，不代表当前 Sparrow 功能；历史v0.31.13和其它provider内容未重录。
 
-追加最终定向验证：**300 passed（8.72s）**，`git diff --check`通过。该历史结果包含旧版 Telegram 合同测试，不能作为当前 Sparrow Telegram 功能的证明。
+追加最终定向验证：**300 passed（8.72s）**，`git diff --check`通过。该历史结果包含旧版外部通道合同测试，不能作为当前 Sparrow 外部通道功能的证明。
 
 ```bash
 /opt/src-space/sparrow/venv/bin/python src/tests/isolated_pytest.py -q \

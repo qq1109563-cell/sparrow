@@ -28,8 +28,12 @@ const error = ref('')
 const checking = ref(false)
 const savingAuto = ref(false)
 let epoch = 0
+let disposed = false
 
-onBeforeUnmount(() => { epoch++ })
+onBeforeUnmount(() => {
+  disposed = true
+  epoch++
+})
 
 async function load(): Promise<void> {
   const current = ++epoch
@@ -132,7 +136,7 @@ async function doCheckin(): Promise<void> {
     const why = r.errorKind ? ERROR_KIND[r.errorKind] || '原因未知' : undefined
     toast(CHECKIN[r.status] || r.status, good ? 'success' : 'warning', r.credit ? `获得 ${amount(r.credit)} 积分` : why, 7000)
     await load()
-    if (id !== props.accountId) return
+    if (disposed || id !== props.accountId) return
     emit('changed')
   } catch (err) {
     errorToast(err)

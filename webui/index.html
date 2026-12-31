@@ -43,14 +43,20 @@
           root.dataset.palette = 'sky'
         }
 
+        var pref = 'auto'
         try {
-          var pref = localStorage.getItem('parrot.theme')
-          if (pref !== 'light' && pref !== 'dark') pref = 'auto'
-          var dark = pref === 'dark' || (pref === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
-          root.dataset.theme = dark ? 'dark' : 'light'
+          var stored = localStorage.getItem('parrot.theme')
+          if (stored === 'light' || stored === 'dark') pref = stored
         } catch (e) {
-          root.dataset.theme = 'dark'
+          pref = 'auto'
         }
+        var prefersDark = false
+        try {
+          prefersDark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches
+        } catch (e) {
+          prefersDark = false
+        }
+        root.dataset.theme = pref === 'dark' || (pref === 'auto' && prefersDark) ? 'dark' : 'light'
 
         syncThemeColor()
         new MutationObserver(syncThemeColor).observe(root, {

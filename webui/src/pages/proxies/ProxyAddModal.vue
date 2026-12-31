@@ -70,7 +70,13 @@ const taken = computed(() => [...props.taken, ...added.value])
 const hostError = computed(() => {
   const h = f.value.server.trim()
   if (!h) return '请填写服务器地址'
-  if (/[\s/@?#]/.test(h)) return '只填主机名或 IP，不要带协议、路径或端口'
+  if (/[\s/@?#[\]]/.test(h)) return '只填主机名或 IP，不要带协议、路径或端口'
+  if (h.includes(':')) {
+    const colonCount = h.match(/:/g)?.length ?? 0
+    if (colonCount < 2 || !/^[0-9a-fA-F:]+(?:\.[0-9a-fA-F.]+)?$/.test(h)) {
+      return '只填主机名或 IP，不要带协议、路径或端口'
+    }
+  }
   return ''
 })
 const formErrors = computed(() => ({

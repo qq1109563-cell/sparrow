@@ -1,8 +1,22 @@
 <script setup lang="ts">
+import { computed, useAttrs } from 'vue'
 import { Search, X } from '@lucide/vue'
+
+defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{ modelValue: string; placeholder?: string; width?: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const attrs = useAttrs()
+
+const ariaLabel = computed(() =>
+  typeof attrs['aria-label'] === 'string'
+    ? attrs['aria-label']
+    : typeof attrs['aria-labelledby'] === 'string'
+      ? undefined
+      : props.placeholder || '搜索',
+)
+const ariaLabelledby = computed(() => (typeof attrs['aria-labelledby'] === 'string' ? attrs['aria-labelledby'] : undefined))
+const ariaDescribedby = computed(() => (typeof attrs['aria-describedby'] === 'string' ? attrs['aria-describedby'] : undefined))
 
 function onKeydown(e: KeyboardEvent): void {
   if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && props.modelValue) {
@@ -14,13 +28,15 @@ function onKeydown(e: KeyboardEvent): void {
 </script>
 
 <template>
-  <div class="ctl sf" role="search" :style="{ width: width || '240px' }">
+  <div class="ctl sf" :class="attrs.class" role="search" :style="[{ width: width || '240px' }, attrs.style as any]">
     <Search class="ic" />
     <input
       data-search-field
       :value="modelValue"
       :placeholder="placeholder || '搜索'"
-      :aria-label="placeholder || '搜索'"
+      :aria-label="ariaLabel"
+      :aria-labelledby="ariaLabelledby"
+      :aria-describedby="ariaDescribedby"
       spellcheck="false"
       @keydown="onKeydown"
       @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"

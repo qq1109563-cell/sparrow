@@ -72,6 +72,10 @@ function relativeLuminance([red, green, blue]) {
   return 0.2126 * linearize(red) + 0.7152 * linearize(green) + 0.0722 * linearize(blue)
 }
 
+function mixRgb(a, b, ratioA) {
+  return a.map((channel, index) => Math.round(channel * ratioA + b[index] * (1 - ratioA)))
+}
+
 function contrastRatio(foreground, background) {
   const foregroundLuminance = relativeLuminance(foreground)
   const backgroundLuminance = relativeLuminance(background)
@@ -126,12 +130,23 @@ test('palette/theme foreground tokens meet WCAG AA contrast on their surfaces', 
     const textInverse = hexColor(block.declarations.get('--text-inverse'), '--text-inverse', selector)
     const inverseRatio = contrastRatio(textInverse, accent)
     assert.ok(inverseRatio >= 4.5, selector + ' --text-inverse contrast ' + inverseRatio.toFixed(2) + ':1 is below 4.5:1 on --accent')
+    const red = hexColor(block.declarations.get('--red'), '--red', selector)
+    const textRed = hexColor(block.declarations.get('--text-red'), '--text-red', selector)
+    const text = hexColor(block.declarations.get('--text'), '--text', selector)
+    const dangerFg = mixRgb(textRed, text, 0.76)
+    const dangerHoverBg = mixRgb(red, surface, 0.24)
+    const dangerHoverRatio = contrastRatio(dangerFg, dangerHoverBg)
+    assert.ok(dangerHoverRatio >= 4.5, selector + ' danger hover contrast ' + dangerHoverRatio.toFixed(2) + ':1 is below 4.5:1')
   }
 })
 
 test('ui store declares the five palettes and preserves compatibility storage keys', () => {
   const source = read(uiPath)
   assert.match(source, /export\s+type\s+PaletteId\s*=\s*'sky'\s*\|\s*'lavender'\s*\|\s*'mint'\s*\|\s*'neutral'\s*\|\s*'rose'/)
+  const palettesBlock = source.match(/export\s+const\s+PALETTES[\s\S]*?=\s*\[([\s\S]*?)\n\]/)
+  assert.ok(palettesBlock, 'ui.ts must define PALETTES array')
+  const declaredIds = [...palettesBlock[1].matchAll(/\bid\s*:\s*'([^']+)'/g)].map((m) => m[1])
+  assert.deepEqual(declaredIds, palettes)
   assert.match(source, /DEFAULT_PALETTE\s*:\s*PaletteId\s*=\s*'sky'/)
   assert.match(source, /localStorage\.getItem\(\s*['\"]sparrow\.palette['\"]\s*\)/)
   assert.match(source, /localStorage\.setItem\(\s*['\"]sparrow\.palette['\"]\s*,/)
@@ -147,6 +162,7 @@ test('index.html applies the stored palette before first render and observes pal
   assert.match(source, /root\.dataset\.palette\s*=\s*palette/)
   assert.match(source, /new\s+MutationObserver\s*\(/)
   assert.match(source, /attributeFilter\s*:[\s\S]*['\"]data-palette['\"]/)
+  assert.doesNotMatch(source, /catch\s*\([^)]*\)\s*\{\s*root\.dataset\.theme\s*=\s*['\"]dark['\"]/)
 })
 
 const forbiddenRomeColors = new Set([

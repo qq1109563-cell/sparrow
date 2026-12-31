@@ -324,7 +324,7 @@ sessions 表新增 `client_name`、`source_address`、`device_summary`（旧库�
 样例：
 
 ```json
-{"type":"hello","ts":"2026-10-22T07:31:36.2Z","data":{"serverTime":"2026-10-22T07:31:36.200000Z","version":"0.35.0","sessionExpiresAt":"2026-10-25T07:31:36.123456Z"}}
+{"type":"hello","ts":"2026-10-22T07:31:36.2Z","data":{"serverTime":"2026-10-22T07:31:36.200000Z","version":"1.0.0","sessionExpiresAt":"2026-10-25T07:31:36.123456Z"}}
 {"type":"request.started","ts":"…","data":{"id":"5f0c…","createdAt":"2026-10-22T07:31:37.010000Z","apiKeyName":"cli","requestedModel":"claude-sonnet-4","protocol":"anthropic","isStream":true,"clientIp":"203.0.113.5","reasoningEffort":"high","fastMode":false}}
 {"type":"request.updated","ts":"…","data":{"id":"5f0c…","channelId":"oauth:claude:…","model":"claude-sonnet-4","retryCount":1}}
 {"type":"request.finished","ts":"…","data":{"log":{"id":"5f0c…","status":"success","createdAt":"…","apiKeyName":"cli","requestedModel":"claude-sonnet-4","finalModel":"claude-sonnet-4","channelId":"oauth:claude:…","protocol":"anthropic","transport":"http","retryCount":1,"durationMilliseconds":6230,"inputTokens":5400,"outputTokens":2100,"costTicks":1234567890,"billing":{…},"error":null,"revision":"rev_…"}}}
@@ -354,7 +354,7 @@ sessions 表新增 `client_name`、`source_address`、`device_summary`（旧库�
 {
   "publicIp": "203.0.113.10",
 
-  "update": { "available": true, "latestVersion": "v0.36.0" }
+  "update": { "available": true, "latestVersion": "v1.0.1" }
 }
 ```
 
@@ -526,9 +526,9 @@ sessions 表新增 `client_name`、`source_address`、`device_summary`（旧库�
 
 - `getUpdateState` 返回：
   ```json
-  {"stage": "staged", "mode": "git|docker|...", "fromVersion": null, "toVersion": "v0.36.0",
-   "targetVersion": "v0.36.0", "message": null, "repository": "qq1109563-cell/sparrow",
-   "currentVersion": "0.35.0", "busy": false, "activationAvailable": true, "revision": "..."}
+  {"stage": "staged", "mode": "git|docker|...", "fromVersion": null, "toVersion": "v1.0.1",
+   "targetVersion": "v1.0.1", "message": null, "repository": "qq1109563-cell/sparrow",
+   "currentVersion": "1.0.0", "busy": false, "activationAvailable": true, "revision": "..."}
   ```
 - `getCachedUpdateCheck` 返回上次检查的结果，形状与 `checkForUpdates` 相同，包含更新说明 `changelog`，不访问 GitHub。
 - 激活凭据的重新获取：刷新页面或换浏览器后没有 `stageUpdate` 返回的 token。此时用 `getUpdateState.revision` 作为

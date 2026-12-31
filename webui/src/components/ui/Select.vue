@@ -5,6 +5,7 @@ let selectId = 0
 <script setup lang="ts" generic="T extends string | number | null">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Check, ChevronDown, Search } from '@lucide/vue'
+import { focusableElements } from '@/utils/focusTrap'
 
 const props = defineProps<{
   modelValue: T
@@ -118,6 +119,21 @@ function onKey(e: KeyboardEvent): void {
     trigger.value?.focus()
   } else if (e.key === 'Tab') {
     close()
+    const trig = trigger.value
+    const modal = trig?.closest<HTMLElement>('[aria-modal="true"]') ?? null
+    if (trig && modal) {
+      e.preventDefault()
+      const items = focusableElements(modal)
+      const idx = items.indexOf(trig)
+      if (idx >= 0 && items.length > 0) {
+        const nextIdx = (idx + (e.shiftKey ? -1 : 1) + items.length) % items.length
+        items[nextIdx]?.focus()
+      } else {
+        trig.focus()
+      }
+    } else if (trig) {
+      trig.focus()
+    }
   } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault()
     moveActive(e.key === 'ArrowDown' ? 1 : -1)

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref, useId } from 'vue'
 import { Check, Copy } from '@lucide/vue'
 import { toast } from '@/stores/ui'
 
@@ -7,6 +7,7 @@ const props = defineProps<{ text: string; display?: string; mono?: boolean }>()
 const emit = defineEmits<{ copied: [] }>()
 const done = ref(false)
 const copying = ref(false)
+const valueId = useId()
 let resetTimer: number | undefined
 
 async function copy(): Promise<void> {
@@ -63,8 +64,8 @@ onBeforeUnmount(() => {
 
 <template>
   <span class="ct">
-    <span class="t" :class="{ mono: mono !== false }">{{ display ?? text }}</span>
-    <button type="button" class="b" :class="{ done }" :disabled="copying" :title="done ? '已复制' : '复制'" :aria-label="done ? '已复制' : '复制文本'" @click.stop="copy">
+    <span :id="valueId" class="t" :class="{ mono: mono !== false }">{{ display ?? text }}</span>
+    <button type="button" class="b" :class="{ done }" :disabled="copying" :title="done ? '已复制' : '复制'" :aria-label="done ? '已复制' : '复制文本'" :aria-describedby="valueId" @click.stop="copy">
       <Check v-if="done" /><Copy v-else />
     </button>
   </span>

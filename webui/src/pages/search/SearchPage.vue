@@ -172,13 +172,13 @@ function move(i: number, d: number): void {
 
 const dragId = ref('')
 function onDragStart(e: DragEvent, b: Backend): void {
-  if (spotlightActive.value) return
+  if (spotlightActive.value || savingOrder.value) return
   dragId.value = b.id
   e.dataTransfer?.setData('text/plain', b.id)
   if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
 }
 function onDragOver(e: DragEvent, target: Backend): void {
-  if (spotlightActive.value) return
+  if (spotlightActive.value || savingOrder.value) return
   if (!dragId.value || dragId.value === target.id) return
   e.preventDefault()
   const from = order.value.findIndex((b) => b.id === dragId.value)
@@ -190,7 +190,7 @@ function onDragOver(e: DragEvent, target: Backend): void {
   order.value = next
 }
 function onDragEnd(): void {
-  if (!dragId.value || spotlightActive.value) {
+  if (!dragId.value || spotlightActive.value || savingOrder.value) {
     dragId.value = ''
     return
   }
@@ -298,7 +298,7 @@ onMounted(() => {
           role="button"
           tabindex="0"
           :aria-label="b.name + '，' + (TYPE_NAME[b.type] || b.type) + '，' + stateOf(b).label + '，按 Enter 打开详情'"
-            :draggable="!spotlightActive"
+          :draggable="!spotlightActive && !savingOrder"
           @dragstart="onDragStart($event, b)"
           @dragover="onDragOver($event, b)"
           @drop.prevent="onDragEnd"

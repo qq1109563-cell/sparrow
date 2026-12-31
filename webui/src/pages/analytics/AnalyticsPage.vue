@@ -136,6 +136,7 @@ onMounted(() => {
   // Statistics are served from the backend's period cache, so every range (lifetime too) refreshes itself.
   timer = window.setInterval(() => {
     if (document.visibilityState !== 'visible') return
+    window.dispatchEvent(new Event('sparrow:analytics-refresh'))
     loadSummary()
     loadRows()
     misses.value?.reload()

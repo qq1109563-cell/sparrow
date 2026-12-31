@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useResource } from '@/composables/useResource'
 import { errorTitle } from '@/utils/errors'
 import { humanSeconds } from '@/utils/format'
@@ -28,6 +28,11 @@ type Flat = Record<string, unknown> & { revision?: string }
 const res = useResource<Flat>(props.path)
 const { draft, dirty, saving, loading, error } = res
 const advancedOpen = ref(false)
+const target = ref<HTMLElement | null>(null)
+const advancedWrap = ref<HTMLElement | null>(null)
+const bad = ref(false)
+const advancedBad = ref(false)
+const inputVersion = ref(0)
 const query = computed(() => props.filterQuery?.trim().toLocaleLowerCase() || '')
 const terms = computed(() => query.value.split(/\s+/).filter(Boolean))
 const regularFields = computed(() => props.fields.filter(f => !f.advanced))
@@ -41,10 +46,42 @@ const matchesQuery = (f: FieldDef): boolean => {
 }
 const visibleRegularFields = computed(() => regularFields.value.filter(matchesQuery))
 const visibleAdvancedFields = computed(() => advancedFields.value.filter(matchesQuery))
-const autoOpenAdvanced = computed(() => advancedOpen.value || Boolean(query.value && visibleAdvancedFields.value.length))
+const autoOpenAdvanced = computed(() => advancedOpen.value || advancedBad.value || Boolean(query.value && visibleAdvancedFields.value.length))
+const advancedSummary = computed(() => advancedBad.value ? '高级参数存在校验错误，请修正后保存' : '一般保持默认即可，按需微调')
 
 function setAdvancedOpen(value: boolean): void {
   advancedOpen.value = value
+}
+
+async function validate(): Promise<void> {
+  await nextTick()
+  const invalid = target.value?.querySelector('.ctl.invalid')
+  bad.value = Boolean(invalid)
+  advancedBad.value = Boolean(advancedWrap.value?.querySelector('.ctl.invalid'))
+}
+
+function reset(): void {
+  res.reset()
+  bad.value = false
+  advancedBad.value = false
+  inputVersion.value += 1
+}
+
+async function save(): Promise<void> {
+  await validate()
+  if (bad.value) {
+    if (advancedBad.value) advancedOpen.value = true
+    await nextTick()
+    const input = target.value?.querySelector<HTMLInputElement>('.ctl.invalid input')
+    input?.scrollIntoView({ block: 'center' })
+    input?.focus({ preventScroll: true })
+    return
+  }
+  if (await res.save()) {
+    bad.value = false
+    advancedBad.value = false
+    inputVersion.value += 1
+  }
 }
 
 function num(key: string): number | null {
@@ -67,15 +104,16 @@ defineExpose({ reload: res.load })
 </script>
 
 <template>
+  <div ref="target" @input="validate" @click="validate">
   <SettingsSection
     :title="title"
     :description="description"
-    :dirty="dirty"
+    :dirty="dirty || bad"
     :saving="saving"
     :loading="loading && !draft"
     :error="error ? errorTitle(error) : ''"
-    @save="res.save()"
-    @reset="res.reset()"
+    @save="save"
+    @reset="reset"
   >
     <template v-if="$slots.actions" #actions><slot name="actions" /></template>
     <template v-if="draft">
@@ -97,6 +135,7 @@ defineExpose({ reload: res.load })
           <div v-else class="numwrap">
             <span v-if="human(f)" class="human">{{ human(f) }}</span>
             <NumberInput
+              :key="`${f.key}-${inputVersion}`"
               :model-value="num(f.key)"
               :min="f.min"
               :max="f.max"
@@ -126,6 +165,7 @@ defineExpose({ reload: res.load })
           <div v-else class="numwrap">
             <span v-if="human(f)" class="human">{{ human(f) }}</span>
             <NumberInput
+              :key="`${f.key}-${inputVersion}`"
               :model-value="num(f.key)"
               :min="f.min"
               :max="f.max"
@@ -136,46 +176,49 @@ defineExpose({ reload: res.load })
             <span v-if="f.defaultLabel" class="default-label">{{ f.defaultLabel }}</span>
           </div>
         </Field>
-        <Disclosure
-          v-if="visibleAdvancedFields.length"
-          title="高级参数"
-          :count="advancedFields.length"
-          summary="一般保持默认即可，按需微调"
-          :open="autoOpenAdvanced"
-          @update:open="setAdvancedOpen"
-        >
-          <Field v-for="f in visibleAdvancedFields" :key="f.key" :label="f.label" :hint="f.hint" inline>
-            <div v-if="f.type === 'bool'" class="control-note">
-              <Switch :model-value="Boolean(draft[f.key])" :label="f.label" @update:model-value="setVal(f.key, $event)" />
-              <span v-if="f.defaultLabel" class="default-label">{{ f.defaultLabel }}</span>
-            </div>
-            <div v-else-if="f.type === 'select'" class="control-note">
-              <Segmented
-                :model-value="String(draft[f.key])"
-                :options="f.options || []"
-                size="sm"
-                @update:model-value="setVal(f.key, $event)"
-              />
-              <span v-if="f.defaultLabel" class="default-label">{{ f.defaultLabel }}</span>
-            </div>
-            <div v-else class="numwrap">
-              <span v-if="human(f)" class="human">{{ human(f) }}</span>
-              <NumberInput
-                :model-value="num(f.key)"
-                :min="f.min"
-                :max="f.max"
-                :integer="f.type === 'int'"
-                :unit="f.unit"
-                @update:model-value="setVal(f.key, $event)"
-              />
-              <span v-if="f.defaultLabel" class="default-label">{{ f.defaultLabel }}</span>
-            </div>
-          </Field>
-        </Disclosure>
+        <div v-if="visibleAdvancedFields.length" ref="advancedWrap">
+          <Disclosure
+            title="高级参数"
+            :count="advancedFields.length"
+            :summary="advancedSummary"
+            :open="autoOpenAdvanced"
+            @update:open="setAdvancedOpen"
+          >
+            <Field v-for="f in visibleAdvancedFields" :key="f.key" :label="f.label" :hint="f.hint" inline>
+              <div v-if="f.type === 'bool'" class="control-note">
+                <Switch :model-value="Boolean(draft[f.key])" :label="f.label" @update:model-value="setVal(f.key, $event)" />
+                <span v-if="f.defaultLabel" class="default-label">{{ f.defaultLabel }}</span>
+              </div>
+              <div v-else-if="f.type === 'select'" class="control-note">
+                <Segmented
+                  :model-value="String(draft[f.key])"
+                  :options="f.options || []"
+                  size="sm"
+                  @update:model-value="setVal(f.key, $event)"
+                />
+                <span v-if="f.defaultLabel" class="default-label">{{ f.defaultLabel }}</span>
+              </div>
+              <div v-else class="numwrap">
+                <span v-if="human(f)" class="human">{{ human(f) }}</span>
+                <NumberInput
+                  :key="`${f.key}-${inputVersion}`"
+                  :model-value="num(f.key)"
+                  :min="f.min"
+                  :max="f.max"
+                  :integer="f.type === 'int'"
+                  :unit="f.unit"
+                  @update:model-value="setVal(f.key, $event)"
+                />
+                <span v-if="f.defaultLabel" class="default-label">{{ f.defaultLabel }}</span>
+              </div>
+            </Field>
+          </Disclosure>
+        </div>
       </template>
       <slot :draft="draft" />
     </template>
   </SettingsSection>
+  </div>
 </template>
 
 <style scoped>

@@ -35,8 +35,12 @@ const savingAuto = ref(false)
 const records = ref<Records | null>(null)
 const recordsPage = ref(1)
 let requestSeq = 0
+let disposed = false
 
-onBeforeUnmount(() => { requestSeq++ })
+onBeforeUnmount(() => {
+  disposed = true
+  requestSeq++
+})
 
 async function load(): Promise<void> {
   const current = ++requestSeq
@@ -186,7 +190,7 @@ async function act(action: 'checkin' | 'claim_trial'): Promise<void> {
       toast(`${ACTION_LABEL[action]}：${RESULT[status] || status || '已提交'}`, status === 'rejected' || status === 'unknown' ? 'warning' : 'success', credits ? `本次获得 ${amount(credits)} 积分` : undefined, 7000)
     }
     await load()
-    if (id !== props.accountId) return
+    if (disposed || id !== props.accountId) return
     loadRecords()
     emit('changed')
   } finally {

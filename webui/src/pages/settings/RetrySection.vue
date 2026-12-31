@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import type { Schemas } from '@/api/client'
 import { useResource } from '@/composables/useResource'
 import { errorTitle } from '@/utils/errors'
@@ -16,6 +16,12 @@ type RecKey = keyof Retry['recovery']
 
 const res = useResource<Retry>('/settings/retry')
 const { draft, dirty, saving, loading, error } = res
+const target = ref<HTMLElement | null>(null)
+const advancedWrap = ref<HTMLElement | null>(null)
+const advancedOpen = ref(false)
+const bad = ref(false)
+const advancedBad = ref(false)
+const inputVersion = ref(0)
 
 const ERRORS: { key: ErrKey; label: string; hint: string }[] = [
   { key: 'openaiServerOverloaded', label: 'OpenAI 服务过载', hint: 'OpenAI 返回“服务器繁忙/过载”时加试。' },
@@ -42,18 +48,49 @@ function setBaseBackoff(value: number | null): void {
     draft.value.transient.backoffSeconds = [value, ...draft.value.transient.backoffSeconds.slice(1)]
   }
 }
+
+async function validate(): Promise<void> {
+  await nextTick()
+  bad.value = Boolean(target.value?.querySelector('.ctl.invalid'))
+  advancedBad.value = Boolean(advancedWrap.value?.querySelector('.ctl.invalid'))
+}
+
+function reset(): void {
+  res.reset()
+  bad.value = false
+  advancedBad.value = false
+  inputVersion.value += 1
+}
+
+async function save(): Promise<void> {
+  await validate()
+  if (bad.value) {
+    if (advancedBad.value) advancedOpen.value = true
+    await nextTick()
+    const input = target.value?.querySelector<HTMLInputElement>('.ctl.invalid input')
+    input?.scrollIntoView({ block: 'center' })
+    input?.focus({ preventScroll: true })
+    return
+  }
+  if (await res.save()) {
+    bad.value = false
+    advancedBad.value = false
+    inputVersion.value += 1
+  }
+}
 </script>
 
 <template>
+  <div ref="target" @input="validate" @click="validate">
   <SettingsSection
     title="重试"
     description="只在客户端收到第一段内容之前生效：当前渠道失败后会按调度顺序尝试其他渠道，所有候选都失败才返回错误。下面的设置决定遇到临时错误时是否先在原渠道再试几次。"
-    :dirty="dirty"
+    :dirty="dirty || bad"
     :saving="saving"
     :loading="loading && !draft"
     :error="error ? errorTitle(error) : ''"
-    @save="res.save()"
-    @reset="res.reset()"
+    @save="save"
+    @reset="reset"
   >
     <template v-if="draft">
       <Field label="总重试开关" hint="遇到上游临时错误时，先在同一渠道再试几次，再换下一个渠道。关闭后直接换渠道。" inline>
@@ -61,6 +98,7 @@ function setBaseBackoff(value: number | null): void {
       </Field>
       <Field label="最大重试次数" hint="整个请求共享的加试机会（1–5 次），不会按渠道数量倍增；排队等待不计入。" inline>
         <NumberInput
+          :key="`attempts-${inputVersion}`"
           :model-value="draft.transient.maxExtraAttempts"
           :min="1"
           :max="5"
@@ -71,6 +109,7 @@ function setBaseBackoff(value: number | null): void {
       </Field>
       <Field label="基础延迟" hint="第一次加试前等待的秒数。完整退避阶梯可在高级重试细则中编辑。" inline>
         <NumberInput
+          :key="`backoff0-${inputVersion}`"
           :model-value="draft.transient.backoffSeconds[0] ?? 0"
           :min="0"
           :max="60"
@@ -79,9 +118,11 @@ function setBaseBackoff(value: number | null): void {
         />
       </Field>
 
-      <Disclosure title="高级重试细则" :summary="advancedSummary" :count="ERRORS.length + RECOVERY.length + 1" :default-open="false">
+      <div ref="advancedWrap">
+      <Disclosure v-model:open="advancedOpen" title="高级重试细则" :summary="advancedBad ? '高级重试参数存在校验错误，请修正后保存' : advancedSummary" :count="ERRORS.length + RECOVERY.length + 1" :default-open="false">
         <Field label="退避延迟阶梯（秒）" hint="第 N 次加试前等待的秒数（1–5 项，每项 0–60 秒），实际另加 0–0.25 秒随机抖动；项数不足时沿用最后一项。">
         <NumberList
+          :key="`backoff-${inputVersion}`"
           v-model="draft.transient.backoffSeconds"
           :min="0"
           :max="60"
@@ -103,8 +144,10 @@ function setBaseBackoff(value: number | null): void {
         <Switch v-model="draft.recovery[r.key]" :label="r.label" />
       </Field>
       </Disclosure>
+      </div>
     </template>
   </SettingsSection>
+  </div>
 </template>
 
 <style scoped>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import * as Vue from 'vue'
-import { compileScript, parse } from 'vue/compiler-sfc'
+import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 import ts from 'typescript'
 
 const paths = {
@@ -50,74 +50,140 @@ test('Disclosure provides an accessible, reduced-motion and reduced-transparency
 test('Disclosure supports uncontrolled, defaultOpen and controlled modes in Vue 3 runtime', async () => {
   const source = read(paths.disclosure, 'Disclosure.vue')
   const { descriptor } = parse(source, { filename: paths.disclosure.pathname })
-  const js = ts.transpileModule(compileScript(descriptor, { id: 'test-disclosure-runtime' }).content, {
+  const scriptCompiled = compileScript(descriptor, { id: 'test-disclosure-runtime' })
+  const templateCompiled = compileTemplate({
+    source: descriptor.template.content,
+    filename: paths.disclosure.pathname,
+    id: 'test-disclosure-runtime',
+    compilerOptions: { bindingMetadata: scriptCompiled.bindings },
+  })
+  assert.deepEqual(templateCompiled.errors, [], 'Disclosure template must compile without errors')
+  const js = ts.transpileModule(scriptCompiled.content, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText
+  const tplJs = ts.transpileModule(templateCompiled.code, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText
   const mod = { exports: {} }
+  const tplMod = { exports: {} }
+  const VueStub = {
+    ...Vue,
+    Transition: { inheritAttrs: false, setup(_props, { slots }) { return () => slots.default?.() } },
+  }
   function require(id) {
-    if (id === 'vue') return Vue
-    if (id === '@lucide/vue') return { ChevronDown: {} }
+    if (id === 'vue') return VueStub
+    if (id === '@lucide/vue') return { ChevronDown: { render: () => Vue.h('svg') } }
     return {}
   }
   new Function('require', 'exports', 'module', js)(require, mod.exports, mod)
+  new Function('require', 'exports', 'module', tplJs)(require, tplMod.exports, tplMod)
   const Disclosure = mod.exports.default
-  Disclosure.render = () => null
+  Disclosure.render = tplMod.exports.render
+
+  function makeNode(tag) {
+    return { tag, props: {}, children: [], parent: null, style: { display: '' }, classList: { add() {}, remove() {} } }
+  }
   const renderer = Vue.createRenderer({
-    createElement: () => ({}), createText: () => ({}), createComment: () => ({}),
-    insert() {}, remove() {}, setText() {}, setElementText() {}, patchProp() {},
-    parentNode: () => null, nextSibling: () => null,
+    createElement: (tag) => makeNode(tag),
+    createText: (text) => ({ tag: '#text', text, parent: null }),
+    createComment: (text) => ({ tag: '#comment', text, parent: null }),
+    insert(child, parent, anchor) {
+      child.parent = parent
+      if (!parent.children) parent.children = []
+      const idx = anchor ? parent.children.indexOf(anchor) : -1
+      if (idx >= 0) parent.children.splice(idx, 0, child)
+      else parent.children.push(child)
+    },
+    remove(child) {
+      if (!child.parent?.children) return
+      const idx = child.parent.children.indexOf(child)
+      if (idx >= 0) child.parent.children.splice(idx, 1)
+      child.parent = null
+    },
+    setText(node, text) { node.text = text },
+    setElementText(node, text) { node.children = [{ tag: '#text', text, parent: node }] },
+    patchProp(el, key, _prev, next) { el.props[key] = next },
+    parentNode: (node) => node.parent,
+    nextSibling(node) {
+      const siblings = node.parent?.children || []
+      const idx = siblings.indexOf(node)
+      return idx >= 0 ? siblings[idx + 1] ?? null : null
+    },
   })
+
+  function findNode(root, predicate) {
+    if (!root) return null
+    if (predicate(root)) return root
+    for (const child of root.children || []) {
+      const found = findNode(child, predicate)
+      if (found) return found
+    }
+    return null
+  }
 
   function mount(props) {
     const emitted = []
-    let instance
+    const root = makeNode('root')
     const state = Vue.reactive({ ...props })
     const app = renderer.createApp({
       setup: () => () => Vue.h(Disclosure, {
         ...state,
         'onUpdate:open': (v) => emitted.push(v),
-        ref: (value) => { if (value) instance = value.$ },
       }),
     })
-    app.mount({})
-    return { state, emitted, setupState: () => instance.setupState, unmount: () => app.unmount() }
+    app.mount(root)
+    return {
+      state,
+      emitted,
+      button: () => findNode(root, (n) => n.tag === 'button'),
+      region: () => findNode(root, (n) => n.props?.role === 'region'),
+      unmount: () => app.unmount(),
+    }
   }
 
-  // 1. Uncontrolled default closed: omitted `open` must stay undefined (not coerced to false)
+  // 1. Uncontrolled default closed: clicking trigger button must toggle aria-expanded & v-show region
   const uncontrolled = mount({ title: '高级选项' })
   try {
-    assert.equal(uncontrolled.setupState().isOpen, false)
-    uncontrolled.setupState().toggle()
+    assert.equal(uncontrolled.button().props['aria-expanded'], false)
+    assert.equal(uncontrolled.region().style.display, 'none')
+    uncontrolled.button().props.onClick()
     await Vue.nextTick()
-    assert.equal(uncontrolled.setupState().isOpen, true)
+    assert.equal(uncontrolled.button().props['aria-expanded'], true)
+    assert.equal(uncontrolled.region().style.display, '')
     assert.deepEqual(uncontrolled.emitted, [true])
-    uncontrolled.setupState().toggle()
+    uncontrolled.button().props.onClick()
     await Vue.nextTick()
-    assert.equal(uncontrolled.setupState().isOpen, false)
+    assert.equal(uncontrolled.button().props['aria-expanded'], false)
+    assert.equal(uncontrolled.region().style.display, 'none')
     assert.deepEqual(uncontrolled.emitted, [true, false])
   } finally { uncontrolled.unmount() }
 
   // 2. Uncontrolled with defaultOpen: true
   const openedByDefault = mount({ title: '条件组', defaultOpen: true })
   try {
-    assert.equal(openedByDefault.setupState().isOpen, true)
-    openedByDefault.setupState().toggle()
+    assert.equal(openedByDefault.button().props['aria-expanded'], true)
+    assert.notEqual(openedByDefault.region().style.display, 'none')
+    openedByDefault.button().props.onClick()
     await Vue.nextTick()
-    assert.equal(openedByDefault.setupState().isOpen, false)
+    assert.equal(openedByDefault.button().props['aria-expanded'], false)
+    assert.equal(openedByDefault.region().style.display, 'none')
     assert.deepEqual(openedByDefault.emitted, [false])
   } finally { openedByDefault.unmount() }
 
   // 3. Controlled v-model:open
   const controlled = mount({ title: '受控区', open: false })
   try {
-    assert.equal(controlled.setupState().isOpen, false)
-    controlled.setupState().toggle()
+    assert.equal(controlled.button().props['aria-expanded'], false)
+    assert.equal(controlled.region().style.display, 'none')
+    controlled.button().props.onClick()
     await Vue.nextTick()
-    assert.equal(controlled.setupState().isOpen, false)
+    assert.equal(controlled.button().props['aria-expanded'], false)
+    assert.equal(controlled.region().style.display, 'none')
     assert.deepEqual(controlled.emitted, [true])
     controlled.state.open = true
     await Vue.nextTick()
-    assert.equal(controlled.setupState().isOpen, true)
+    assert.equal(controlled.button().props['aria-expanded'], true)
+    assert.equal(controlled.region().style.display, '')
   } finally { controlled.unmount() }
 })
 
@@ -140,6 +206,7 @@ test('navigation keeps nine core items and every original advanced route', () =>
   const visibleSource = source.slice(coreStart, combinedStart)
   const visibleKeys = literalKeys(visibleSource).filter((key) => key !== 'translation')
   assert.deepEqual(sorted(visibleKeys), sorted(allVisibleKeys), 'visible navigation routes must remain complete')
+  assert.equal((visibleSource.match(/hidden\s*:\s*true/g) || []).length, 1, 'only translation should be hidden')
   assert.match(advancedSource, /key\s*:\s*['"]translation['"][\s\S]*?hidden\s*:\s*true/)
 })
 
@@ -157,8 +224,9 @@ test('Sidebar persists advanced navigation collapse and keeps active-item contra
 
 test('PresetsCard exposes exactly three safe presets and revision-checked writes', () => {
   const source = read(paths.presets, 'PresetsCard.vue')
-  const presetsBlock = source.slice(source.indexOf('const PRESETS'))
-  const presetIds = [...presetsBlock.matchAll(/\bid\s*:\s*['"](personal|reasoning|pool)['"]/g)].map((match) => match[1])
+  const presetsMatch = source.match(/const\s+PRESETS[\s\S]*?=\s*\[([\s\S]*?)\n\]/)
+  assert.ok(presetsMatch, 'PresetsCard must define PRESETS array')
+  const presetIds = [...presetsMatch[1].matchAll(/\bid\s*:\s*['"]([^'"]+)['"]/g)].map((match) => match[1])
   assert.deepEqual(sorted(presetIds), sorted(['personal', 'reasoning', 'pool']))
 
   const pathsInSource = [...source.matchAll(/['"](\/settings\/[a-z-]+)['"]/g)].map((match) => match[1])

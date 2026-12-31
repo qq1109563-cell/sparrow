@@ -564,6 +564,31 @@ def _src_pull(target_tag: str, prev_commit: str = "") -> tuple[bool, str]:
     return True, f"checked out {target_tag}"
 
 
+def _systemd_unit_exists(unit: str) -> bool:
+    rc, out = _run(["systemctl", "show", "-p", "LoadState", "--value", unit], timeout=10)
+    if rc != 0:
+        return False
+    state = (out or "").strip().splitlines()
+    load_state = state[-1].strip() if state else ""
+    return bool(load_state) and load_state != "not-found"
+
+
+def _resolve_systemd_service(mode: str) -> str:
+    cfg_service = _cfg()["serviceName"]
+    if mode != MODE_SYSTEMD:
+        return cfg_service
+    uc = (config.get() or {}).get("updateChecker") or {}
+    if str(uc.get("serviceName") or "").strip():
+        return cfg_service
+    if _systemd_unit_exists(cfg_service):
+        return cfg_service
+    for legacy in ("parrot.service",):
+        if legacy != cfg_service and _systemd_unit_exists(legacy):
+            append_update_log(f"⚠️ 未检测到 {cfg_service}，自动兼容使用旧 systemd 服务：{legacy}")
+            return legacy
+    return cfg_service
+
+
 def _src_restart() -> tuple[bool, str]:
     """Dispatch an independent, stdlib-only monitor before stopping this process."""
     try:
@@ -583,7 +608,7 @@ def _src_restart() -> tuple[bool, str]:
             "app": _app_dir(), "archive": meta["tar"], "excludes": meta.get("excludes", []),
             "dependencies": meta.get("dependencies"), "mode": mode,
             "target_code_digest": st.get("target_code_digest"),
-            "service": _cfg()["serviceName"], "old_pid": os.getpid(),
+            "service": _resolve_systemd_service(mode), "old_pid": os.getpid(),
             "old_identity": update_supervisor.process_identity(os.getpid()),
             "command": [sys.executable, *sys.argv], "environment": dict(os.environ),
             "health_url": _health_url(), "health_timeout": _cfg()["healthTimeoutSeconds"],

@@ -133,12 +133,13 @@ withDefaults(
 }
 .v-danger {
   background: linear-gradient(180deg, color-mix(in srgb, var(--red) 12%, transparent), color-mix(in srgb, var(--red) 18%, transparent));
-  color: var(--text-red, var(--red));
+  color: color-mix(in srgb, var(--text-red, var(--red)) 76%, var(--text));
   border: 0.5px solid color-mix(in srgb, var(--red) 38%, var(--border));
   box-shadow: var(--glass-specular);
 }
 .v-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--red) 24%, transparent);
+  color: color-mix(in srgb, var(--text-red, var(--red)) 76%, var(--text));
   border-color: color-mix(in srgb, var(--red) 58%, var(--border-strong));
   box-shadow: var(--glass-specular), 0 4px 10px -5px color-mix(in srgb, var(--red) 32%, transparent);
 }

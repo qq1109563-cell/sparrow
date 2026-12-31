@@ -32,6 +32,7 @@ const error = ref('')
 const bodyTab = ref<'request' | 'response'>('request')
 let pollTimer: number | undefined
 let currentSeq = 0
+let ruleLookupSeq = 0
 
 async function load(): Promise<void> {
   const seq = ++currentSeq
@@ -56,12 +57,15 @@ const off = onEvent('request.finished', ({ log }) => {
 onMounted(load)
 onBeforeUnmount(() => {
   currentSeq++
+  ruleLookupSeq++
   off()
   window.clearTimeout(pollTimer)
 })
 watch(
   () => props.id,
   () => {
+    ruleLookupSeq++
+    currentRule.value = {}
     detail.value = null
     load()
   },
@@ -186,14 +190,19 @@ watch(
 )
 
 async function lookupCurrentRules(list: Json[]): Promise<void> {
+  const seq = ++ruleLookupSeq
+  const id = props.id
   for (const a of list) {
+    if (seq !== ruleLookupSeq || id !== props.id) return
     const key = String(a.id)
     if (!canCreateRule(a) || key in currentRule.value) continue
     const sample = attemptSample(a, str(a.model))
     try {
       const res = await api.post<TestResult>('/error-rules/test', { ...sample, body: sample.body.slice(0, 65536) })
+      if (seq !== ruleLookupSeq || id !== props.id) return
       currentRule.value = { ...currentRule.value, [key]: res.data.matched ?? null }
     } catch {
+      if (seq !== ruleLookupSeq || id !== props.id) return
       currentRule.value = { ...currentRule.value, [key]: null }
     }
   }

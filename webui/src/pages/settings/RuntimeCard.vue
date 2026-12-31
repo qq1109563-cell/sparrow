@@ -76,8 +76,9 @@ const cdTruncated = ref(false)
 const loading = ref(true)
 const jobsError = ref('')
 const cdError = ref('')
+let loadSeq = 0
 
-async function loadCooldowns(): Promise<{ data: Cooldown[]; total: number; truncated: boolean }> {
+async function loadCooldowns(seq: number): Promise<{ data: Cooldown[]; total: number; truncated: boolean }> {
   const items: Cooldown[] = []
   let page = 1
   let total = 0
@@ -85,7 +86,9 @@ async function loadCooldowns(): Promise<{ data: Cooldown[]; total: number; trunc
   let truncated = false
 
   while (page <= COOLDOWN_MAX_PAGES) {
+    if (seq !== loadSeq) return { data: items, total, truncated }
     const result = await api.get<Cooldown[]>('/runtime/cooldowns', { page, pageSize: COOLDOWN_PAGE_SIZE })
+    if (seq !== loadSeq) return { data: items, total, truncated }
     items.push(...result.data)
     total = result.meta.total ?? items.length
     hasNext = Boolean(result.meta.hasNext) || total > items.length
@@ -103,13 +106,14 @@ async function loadCooldowns(): Promise<{ data: Cooldown[]; total: number; trunc
 }
 
 async function load(): Promise<void> {
+  const seq = ++loadSeq
   loading.value = true
-  cdTruncated.value = false
   refreshCatalog().catch(() => undefined)
   const [j, c] = await Promise.allSettled([
     api.get<Job[]>('/runtime/background-jobs', { pageSize: 200 }),
-    loadCooldowns(),
+    loadCooldowns(seq),
   ])
+  if (seq !== loadSeq) return
   if (j.status === 'fulfilled') {
     jobs.value = j.value.data
     jobsError.value = ''
@@ -119,7 +123,10 @@ async function load(): Promise<void> {
     cdTotal.value = c.value.total
     cdTruncated.value = c.value.truncated
     cdError.value = ''
-  } else cdError.value = errorTitle(c.reason)
+  } else {
+    cdTruncated.value = false
+    cdError.value = errorTitle(c.reason)
+  }
   loading.value = false
 }
 
@@ -128,7 +135,10 @@ onMounted(() => {
   load()
   timer = window.setInterval(() => document.visibilityState === 'visible' && load(), 30_000)
 })
-onBeforeUnmount(() => window.clearInterval(timer))
+onBeforeUnmount(() => {
+  loadSeq += 1
+  window.clearInterval(timer)
+})
 
 function jobName(id: string): string {
   return JOB[id]?.label || id
@@ -173,25 +183,25 @@ function jobName(id: string): string {
       <div v-else class="cooldown-groups">
         <section v-for="group in cooldownGroups" :key="group.key" class="cd-group">
           <h5 class="cd-group-title">{{ group.title }} <span>{{ group.items.length }}</span></h5>
-          <div class="tbl cds">
-            <div class="tr th">
-              <span>渠道</span><span>模型</span><span>状态</span><span>{{ group.isOAuth ? '失败计数' : '连续失败' }}</span><span>{{ group.isOAuth ? '时间 / 处理' : '解除时间' }}</span>
+          <div class="tbl cds" role="table" :aria-label="group.title">
+            <div class="tr th" role="row">
+              <span role="columnheader">渠道</span><span role="columnheader">模型</span><span role="columnheader">状态</span><span role="columnheader">{{ group.isOAuth ? '失败计数' : '连续失败' }}</span><span role="columnheader">{{ group.isOAuth ? '时间 / 处理' : '解除时间' }}</span>
             </div>
-            <div v-for="c in group.items" :key="c.channelId + c.model" class="tr">
-              <span class="name"><EntityLink kind="channel" :id="c.channelId" /></span>
-              <span class="mdl">
+            <div v-for="c in group.items" :key="c.channelId + c.model" class="tr" role="row">
+              <span class="name" role="cell"><EntityLink kind="channel" :id="c.channelId" /></span>
+              <span class="mdl" role="cell">
                 <EntityLink v-if="c.model && c.model !== '__account__'" kind="model" :id="c.model" />
                 <span v-else class="muted">{{ c.restriction?.scope === 'account' ? '此 OAuth 账号' : '整个渠道' }}</span>
               </span>
               <template v-if="c.restriction">
-                <span><Badge :tone="pauseTone(c.restriction)" :title="pauseTitle([c.restriction], now)" dot>{{ pauseReason(c.restriction) }}</Badge></span>
-                <span class="num" title="此来源模型已有的失败计数，不代表当前限制的成因">{{ c.errorCount ? c.errorCount + ' 次' : '—' }}</span>
-                <span class="num" :title="pauseTitle([c.restriction], now)">{{ pauseTiming(c.restriction, now) }}</span>
+                <span role="cell"><Badge :tone="pauseTone(c.restriction)" :title="pauseTitle([c.restriction], now)" dot>{{ pauseReason(c.restriction) }}</Badge></span>
+                <span class="num" role="cell" title="此来源模型已有的失败计数，不代表当前限制的成因"><span class="m-lab">失败计数 </span>{{ c.errorCount ? c.errorCount + ' 次' : '—' }}</span>
+                <span class="num" role="cell" :title="pauseTitle([c.restriction], now)"><span class="m-lab">时间 / 处理 </span>{{ pauseTiming(c.restriction, now) }}</span>
               </template>
               <template v-else>
-                <span><Badge :tone="c.state === 'permanent' ? 'red' : 'orange'" dot>{{ c.state === 'permanent' ? '永久冷却' : '冷却中' }}</Badge></span>
-                <span class="num">{{ c.errorCount }} 次</span>
-                <span class="num" :title="dateTime(c.until)">{{ c.state === 'permanent' ? '需手动解除' : c.until ? relative(c.until, now) : '—' }}</span>
+                <span role="cell"><Badge :tone="c.state === 'permanent' ? 'red' : 'orange'" dot>{{ c.state === 'permanent' ? '永久冷却' : '冷却中' }}</Badge></span>
+                <span class="num" role="cell"><span class="m-lab">连续失败 </span>{{ c.errorCount }} 次</span>
+                <span class="num" role="cell" :title="dateTime(c.until)"><span class="m-lab">解除时间 </span>{{ c.state === 'permanent' ? '需手动解除' : c.until ? relative(c.until, now) : '—' }}</span>
               </template>
               <span v-if="c.message" class="jerr muted">{{ c.message }}</span>
             </div>
@@ -316,7 +326,8 @@ function jobName(id: string): string {
   font-weight: 650;
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-glow, var(--accent)) 22%, transparent), 0 1px 3px color-mix(in srgb, var(--accent) 10%, transparent);
 }
-.c-mob {
+.c-mob,
+.m-lab {
   display: none;
 }
 .jerr {
@@ -363,6 +374,10 @@ function jobName(id: string): string {
   .cds .tr {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 4px;
+  }
+  .cds .tr .m-lab {
+    display: inline;
+    color: var(--text-3);
   }
   .cds .tr > span { overflow-wrap: anywhere; }
   .cds .tr .mdl :deep(a),

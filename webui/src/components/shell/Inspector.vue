@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronLeft, X } from '@lucide/vue'
 import { backInspector, closeInspector, inspector, inspectorHistory, markInspectorInteraction, ui } from '@/stores/ui'
+import { trapFocusTab } from '@/utils/focusTrap'
 
 // Details float over the page (like a drawer) so opening one never reflows the list underneath.
 const mode = computed(() => (ui.width >= 768 ? 'overlay' : 'sheet'))
@@ -72,10 +73,16 @@ watch(mode, (nextMode) => {
   else if (nextMode === 'overlay') unlockBody()
 })
 
+function onPanelKeydown(e: KeyboardEvent): void {
+  if (e.key === 'Tab' && inspector.open && !ui.paletteOpen) {
+    trapFocusTab(e, panel.value)
+  }
+}
+
 function onKey(e: KeyboardEvent): void {
   if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && !e.defaultPrevented && inspector.open && !ui.paletteOpen) {
     e.preventDefault()
-    e.stopPropagation()
+    e.stopImmediatePropagation()
     closeInspector()
   }
 }
@@ -90,7 +97,7 @@ onBeforeUnmount(() => {
   <Transition name="backdrop">
     <div v-if="inspector.open" class="backdrop" @click="closeInspector" />
   </Transition>
-  <aside ref="panel" class="inspector" :class="[mode, { open: inspector.open }]" :role="inspector.open ? 'dialog' : undefined" :aria-modal="inspector.open ? 'true' : undefined" :aria-hidden="!inspector.open" :inert="!inspector.open || undefined" tabindex="-1" aria-label="详情" @pointerdown.capture="markInspectorInteraction">
+  <aside ref="panel" class="inspector" :class="[mode, { open: inspector.open }]" :role="inspector.open ? 'dialog' : undefined" :aria-modal="inspector.open ? 'true' : undefined" :aria-hidden="!inspector.open" :inert="!inspector.open || undefined" tabindex="-1" aria-label="详情" @pointerdown.capture="markInspectorInteraction" @keydown="onPanelKeydown">
     <div class="inner">
       <header class="head">
         <button v-if="inspectorHistory.length" class="back" :title="`返回 ${inspectorHistory[inspectorHistory.length - 1].title}`" @click="backInspector">

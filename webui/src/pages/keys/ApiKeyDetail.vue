@@ -105,14 +105,14 @@ const tiles = computed<UsageTile[]>(() => {
 })
 
 // Update responses carry neither the plaintext key (only list/get do) nor usage (monthStats
-// comes back zeroed, historyTotal null). Keep what we already have — or the freshly generated
-// key after a key change — so the panel never drops to the masked hint or to "闲置", then
-// re-read the key in the background.
-function saved(next: ApiKey, newSecret?: string): void {
+// comes back zeroed, historyTotal null). Keep what we already have across metadata updates,
+// but drop any prior secret after regeneration/replacement so one-time keys only live inside
+// SecretModal until it is closed.
+function saved(next: ApiKey, clearPreviousSecret = false): void {
   const prev = data.value
   data.value = {
     ...next,
-    secret: newSecret ?? next.secret ?? prev?.secret ?? null,
+    secret: clearPreviousSecret ? (next.secret ?? null) : (next.secret ?? prev?.secret ?? null),
     historyTotal: next.historyTotal ?? prev?.historyTotal ?? null,
     monthStats: prev?.monthStats ?? next.monthStats,
     modelStats: prev?.modelStats ?? next.modelStats,
@@ -188,8 +188,12 @@ async function resetLimiter(): Promise<void> {
 }
 
 function onSecret(next: ApiKey, value: string, generated: boolean): void {
-  saved(next, value)
+  saved(next, true)
   secret.value = { value, title: generated ? '新密钥已生成' : '密钥已替换' }
+}
+
+function closeSecret(): void {
+  secret.value = null
 }
 
 async function remove(): Promise<void> {
@@ -459,7 +463,7 @@ const metadataSummary = computed(() => {
       <KeyMcpModal :open="modal === 'mcp'" :k="k" @close="modal = ''" @saved="saved" />
       <KeyLimitsModal :open="modal === 'limits'" :k="k" @close="modal = ''" @saved="saved" />
       <KeyRegenModal :open="modal === 'regen' || modal === 'custom'" :k="k" :mode="modal === 'custom' ? 'custom' : 'generate'" @close="modal = ''" @done="(n, s) => onSecret(n, s, modal === 'regen')" />
-      <SecretModal :secret="secret?.value || null" :name="k.name" :title="secret?.title" note="下游客户端需要更新为这个新密钥，旧密钥已经失效。" @close="secret = null" />
+      <SecretModal :secret="secret?.value || null" :name="k.name" :title="secret?.title" note="下游客户端需要更新为这个新密钥，旧密钥已经失效。" @close="closeSecret" />
     </template>
     <div v-else class="sk"><Skeleton h="24px" /><Skeleton h="90px" /><Skeleton h="80px" /><Skeleton h="140px" /></div>
   </div>

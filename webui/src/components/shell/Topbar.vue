@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Eye, EyeOff, LogOut, Monitor, MonitorSmartphone, Moon, Search, Sun, SunMoon, UserRound } from '@lucide/vue'
 import { eventLink } from '@/api/events'
@@ -40,13 +40,16 @@ function onDoc(e: MouseEvent): void {
   if (menuOpen.value && menuRef.value && !menuRef.value.contains(e.target as Node)) menuOpen.value = false
 }
 function closeMenuOnEscape(e: KeyboardEvent): void {
-  if (menuOpen.value && !ui.paletteOpen && !e.defaultPrevented && e.key === 'Escape') {
+  if (menuOpen.value && !ui.paletteOpen && !e.defaultPrevented && !e.isComposing && e.keyCode !== 229 && e.key === 'Escape') {
     e.preventDefault()
-    e.stopPropagation()
+    e.stopImmediatePropagation()
     menuOpen.value = false
     menuTriggerRef.value?.focus()
   }
 }
+watch(() => ui.paletteOpen, (open) => {
+  if (open && menuOpen.value) menuOpen.value = false
+})
 onMounted(() => document.addEventListener('mousedown', onDoc))
 onMounted(() => document.addEventListener('keydown', closeMenuOnEscape))
 onBeforeUnmount(() => {

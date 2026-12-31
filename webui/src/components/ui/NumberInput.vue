@@ -3,7 +3,9 @@ let numberInputId = 0
 </script>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, useAttrs, watch } from 'vue'
+
+defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{
   modelValue: number | null | undefined
@@ -18,8 +20,27 @@ const props = defineProps<{
   width?: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
+const attrs = useAttrs()
 const inputId = `number-input-${++numberInputId}`
 const errorId = `${inputId}-error`
+
+const resolvedId = computed(() => (typeof attrs.id === 'string' && attrs.id ? attrs.id : inputId))
+const resolvedAriaLabel = computed(() =>
+  typeof attrs['aria-label'] === 'string'
+    ? attrs['aria-label']
+    : typeof attrs['aria-labelledby'] === 'string'
+      ? undefined
+      : props.unit
+        ? `数值（${props.unit}）`
+        : undefined,
+)
+const resolvedAriaLabelledby = computed(() => (typeof attrs['aria-labelledby'] === 'string' ? attrs['aria-labelledby'] : undefined))
+const resolvedAriaDescribedby = computed(() => {
+  const parts = [typeof attrs['aria-describedby'] === 'string' ? attrs['aria-describedby'] : '', invalid.value ? errorId : ''].filter(Boolean)
+  return parts.length ? parts.join(' ') : undefined
+})
+const resolvedName = computed(() => (typeof attrs.name === 'string' ? attrs.name : undefined))
+const resolvedAutocomplete = computed(() => (typeof attrs.autocomplete === 'string' ? attrs.autocomplete : undefined))
 
 const text = ref(props.modelValue === null || props.modelValue === undefined ? '' : String(props.modelValue))
 const invalid = ref(false)
@@ -60,9 +81,11 @@ function commit(raw: string): void {
 </script>
 
 <template>
-  <div class="ctl wrap" :class="{ invalid, disabled }" :style="{ width: width || '140px' }">
+  <div class="ctl wrap" :class="[attrs.class, { invalid, disabled }]" :style="{ width: width || '140px' }">
     <input
-      :id="inputId"
+      :id="resolvedId"
+      :name="resolvedName"
+      :autocomplete="resolvedAutocomplete"
       :value="text"
       :inputmode="integer ? 'numeric' : 'decimal'"
       :step="step"
@@ -71,8 +94,9 @@ function commit(raw: string): void {
       :placeholder="placeholder ?? (nullable ? '不限' : '')"
       :disabled="disabled"
       :aria-invalid="invalid"
-      :aria-describedby="invalid ? errorId : undefined"
-      :aria-label="unit ? `数值（${unit}）` : undefined"
+      :aria-describedby="resolvedAriaDescribedby"
+      :aria-labelledby="resolvedAriaLabelledby"
+      :aria-label="resolvedAriaLabel"
       @input="commit(($event.target as HTMLInputElement).value)"
     />
     <span v-if="unit" class="unit">{{ unit }}</span>

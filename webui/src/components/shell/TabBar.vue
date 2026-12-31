@@ -3,37 +3,85 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Activity, ChevronDown, Ellipsis, LayoutDashboard, ShieldCheck, Waypoints, X } from '@lucide/vue'
 import { visibleNavGroups as navGroups } from '@/nav'
+import { ui } from '@/stores/ui'
+import { trapFocusTab } from '@/utils/focusTrap'
 import PalettePicker from '@/components/PalettePicker.vue'
 
+const ADVANCED_STORAGE_KEY = 'sparrow.sidebar.advanced'
+
 const route = useRoute()
+const commonGroups = navGroups.filter((group) => !group.advanced)
+const advancedGroups = navGroups.filter((group) => group.advanced)
 const moreOpen = ref(false)
-const advancedOpen = ref(false)
 const moreTrigger = ref<HTMLButtonElement | null>(null)
 const moreClose = ref<HTMLButtonElement | null>(null)
+const sheetRef = ref<HTMLElement | null>(null)
 const sheetTitleId = 'tabbar-more-title'
 let previousFocus: HTMLElement | null = null
 
-function closeMore(): void {
-  moreOpen.value = false
-  advancedOpen.value = false
+function active(to: string): boolean {
+  return to === '/' ? route.path === '/' : route.path.startsWith(to)
 }
 
-const commonGroups = navGroups.filter((group) => !group.advanced)
-const advancedGroups = navGroups.filter((group) => group.advanced)
+function isOnAdvancedRoute(): boolean {
+  return advancedGroups.some((group) => group.items.some((item) => active(item.to)))
+}
 
-function onEsc(e: KeyboardEvent): void {
-  if (e.key === 'Escape' && moreOpen.value) {
+function readAdvancedOpen(): boolean {
+  try {
+    return localStorage.getItem(ADVANCED_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+const advancedOpen = ref(readAdvancedOpen() || isOnAdvancedRoute())
+
+function toggleAdvanced(): void {
+  advancedOpen.value = !advancedOpen.value
+  try {
+    localStorage.setItem(ADVANCED_STORAGE_KEY, advancedOpen.value ? '1' : '0')
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+watch(
+  () => route.path,
+  () => {
+    if (isOnAdvancedRoute() && !advancedOpen.value) {
+      advancedOpen.value = true
+      try {
+        localStorage.setItem(ADVANCED_STORAGE_KEY, '1')
+      } catch {
+        /* storage unavailable */
+      }
+    }
+  },
+)
+
+function closeMore(): void {
+  moreOpen.value = false
+}
+
+function onSheetKeydown(e: KeyboardEvent): void {
+  if (!moreOpen.value || e.isComposing || e.keyCode === 229) return
+  if (e.key === 'Escape' && !e.defaultPrevented && !ui.paletteOpen) {
     e.preventDefault()
+    e.stopImmediatePropagation()
     closeMore()
+  } else if (e.key === 'Tab') {
+    trapFocusTab(e, sheetRef.value)
   }
 }
 watch(moreOpen, (open) => {
   if (open) {
     previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : moreTrigger.value
-    window.addEventListener('keydown', onEsc)
+    if (isOnAdvancedRoute()) advancedOpen.value = true
+    window.addEventListener('keydown', onSheetKeydown)
     void nextTick(() => moreClose.value?.focus())
   } else {
-    window.removeEventListener('keydown', onEsc)
+    window.removeEventListener('keydown', onSheetKeydown)
     void nextTick(() => {
       const target = previousFocus ?? moreTrigger.value
       if (target?.isConnected) target.focus()
@@ -41,7 +89,7 @@ watch(moreOpen, (open) => {
     })
   }
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', onEsc))
+onBeforeUnmount(() => window.removeEventListener('keydown', onSheetKeydown))
 
 const tabs = [
   { to: '/', label: '概览', icon: LayoutDashboard },
@@ -49,10 +97,6 @@ const tabs = [
   { to: '/oauth', label: '账户', icon: ShieldCheck },
   { to: '/channels', label: '渠道', icon: Waypoints },
 ]
-
-function active(to: string): boolean {
-  return to === '/' ? route.path === '/' : route.path.startsWith(to)
-}
 </script>
 
 <template>
@@ -69,7 +113,7 @@ function active(to: string): boolean {
 
   <Transition name="sheet">
     <div v-if="moreOpen" class="sheet-wrap" role="presentation" @click.self="closeMore">
-      <div class="sheet glass" role="dialog" aria-modal="true" :aria-labelledby="sheetTitleId">
+      <div ref="sheetRef" class="sheet glass" role="dialog" aria-modal="true" :aria-labelledby="sheetTitleId" tabindex="-1">
         <div class="sheet-head">
           <span class="grabber" />
           <p :id="sheetTitleId">全部功能</p>
@@ -93,7 +137,7 @@ function active(to: string): boolean {
             </div>
           </section>
           <section v-for="(g, idx) in advancedGroups" :key="g.label" class="sheet-section advanced-section">
-            <button type="button" class="section-toggle" :aria-expanded="advancedOpen" :aria-controls="`tabbar-adv-${idx}`" @click="advancedOpen = !advancedOpen">
+            <button type="button" class="section-toggle" :aria-expanded="advancedOpen" :aria-controls="`tabbar-adv-${idx}`" @click="toggleAdvanced">
               <span class="section-label">{{ g.label }}</span>
               <span class="section-meta">{{ g.items.length }} 项 <ChevronDown :class="{ open: advancedOpen }" /></span>
             </button>
