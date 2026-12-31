@@ -71,13 +71,15 @@ function tone(left: number | null): string {
   <div
     class="arow"
     :class="{ selected, dragging, dim: state.key === 'invalid' || state.key === 'disabled' }"
+    role="button"
     tabindex="0"
     @click="emit('open')"
+    @keydown.space.prevent="emit('open')"
   >
     <span class="grip" title="拖动调整调度顺序"><GripVertical /></span>
 
     <div class="c-who">
-      <ProviderIcon :provider="account.provider" :size="34" />
+      <ProviderIcon :provider="account.provider" :size="38" :state="state.key === 'disabled' ? 'disabled' : state.key === 'invalid' ? 'error' : 'idle'" />
       <div class="who">
         <p class="name truncate" :title="account.displayName">{{ account.displayName }}</p>
         <p class="sub truncate who-sub" data-private>{{ account.identity !== account.displayName ? account.identity : providerMeta(account.provider).label }}</p>
@@ -462,5 +464,57 @@ function tone(left: number | null): string {
   .arow {
     transition: none;
   }
+}
+
+/* Dense table rows stay tactile without introducing a separate blue/gray palette. */
+.arow {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--rome-glass) 90%, transparent), color-mix(in srgb, var(--accent-soft) 24%, var(--rome-glass)));
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+}
+.arow::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: color-mix(in srgb, var(--accent) 62%, transparent);
+  opacity: 0;
+  transition: opacity .2s var(--ease-out);
+}
+.arow:hover::before,
+.arow.selected::before {
+  opacity: 1;
+}
+.arow:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--glass-border));
+  box-shadow: var(--glass-specular), var(--shadow-md);
+}
+.badge {
+  border-radius: 999px;
+  padding-inline: 10px;
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
+}
+.c-quota {
+  border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent);
+  background: color-mix(in srgb, var(--fill-3) 62%, var(--accent-soft));
+}
+.bar {
+  height: 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent);
+  background: color-mix(in srgb, var(--track) 72%, var(--rome-glass));
+}
+.bar span {
+  box-shadow: 0 0 10px color-mix(in srgb, currentColor 24%, transparent);
+}
+.act {
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-soft) 64%, transparent);
+}
+.act.primary {
+  border-color: color-mix(in srgb, var(--accent) 26%, transparent);
+  background: color-mix(in srgb, var(--rome-primary-solid) 25%, var(--accent-soft));
 }
 </style>

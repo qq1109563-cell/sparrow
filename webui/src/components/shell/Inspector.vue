@@ -41,7 +41,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   position: relative;
   display: flex;
   flex-direction: column;
-  background: color-mix(in srgb, var(--bg-elev) 78%, transparent);
+  background: color-mix(in srgb, var(--popover) 86%, transparent);
   z-index: 50;
   backdrop-filter: saturate(180%) blur(28px);
   -webkit-backdrop-filter: saturate(180%) blur(28px);
@@ -71,9 +71,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   right: 14px;
   bottom: 14px;
   width: min(var(--inspector-w), 92vw);
-  border: 0.5px solid color-mix(in srgb, var(--border-strong) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 92%, transparent);
   border-radius: 26px;
-  box-shadow: 0 30px 78px -22px rgba(0, 0, 0, 0.5), 0 12px 30px -18px rgba(0, 0, 0, 0.28), inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent);
+  box-shadow: 0 30px 82px -22px rgb(74 60 110 / 52%), 0 12px 30px -18px rgb(74 60 110 / 28%), inset 0 1px 0 var(--rome-glass-highlight);
   transform: translateX(calc(100% + 28px));
   transition: transform 0.34s var(--ease-out);
 }
@@ -87,9 +87,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   bottom: 0;
   top: max(env(safe-area-inset-top), 7dvh);
   border-radius: 26px 26px 0 0;
-  border: 0.5px solid color-mix(in srgb, var(--border-strong) 74%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 92%, transparent);
   border-bottom: 0;
-  box-shadow: 0 -22px 60px -28px rgba(0, 0, 0, 0.52), inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent);
+  box-shadow: 0 -24px 64px -28px rgb(74 60 110 / 52%), inset 0 1px 0 var(--rome-glass-highlight);
   transform: translateY(102%);
   transition: transform 0.36s var(--ease-out);
   padding-bottom: env(safe-area-inset-bottom);
@@ -102,7 +102,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   width: 38px;
   height: 5px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--text-3) 42%, transparent);
+  background: color-mix(in srgb, var(--rome-primary-solid) 62%, var(--text-3));
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -120,7 +120,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   padding: 0 14px 0 20px;
   flex-shrink: 0;
   border-bottom: 0.5px solid color-mix(in srgb, var(--border) 74%, transparent);
-  background: color-mix(in srgb, var(--bg-elev) 62%, transparent);
+  background: color-mix(in srgb, var(--popover) 72%, transparent);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
@@ -150,10 +150,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  color: var(--accent);
+  color: var(--rome-primary-contrast);
 }
 .back:hover {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--rome-primary-solid) 22%, var(--fill-2));
 }
 .back svg {
   width: 18px;
@@ -166,8 +166,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   display: grid;
   place-items: center;
   color: var(--text-2);
-  background: color-mix(in srgb, var(--fill-2) 86%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 38%, transparent), 0 1px 2px rgba(0, 0, 0, 0.08);
+  background: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--fill-2));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 2px 5px rgb(74 60 110 / 16%);
 }
 .close:hover {
   background: var(--fill);
@@ -210,6 +210,27 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   .head {
     height: calc(var(--topbar-h) + 8px);
     padding-top: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inspector.overlay,
+  .inspector.sheet,
+  .backdrop-enter-active,
+  .backdrop-leave-active {
+    transition: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .inspector,
+  .head {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .backdrop {
+    background: var(--overlay);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 </style>

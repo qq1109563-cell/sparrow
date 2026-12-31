@@ -211,6 +211,10 @@ const emptyText = computed(() =>
   flex-wrap: wrap;
   gap: 6px;
   justify-content: flex-end;
+  padding: 4px;
+  border: 0.5px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
 }
 .target {
   height: 30px;
@@ -218,13 +222,13 @@ const emptyText = computed(() =>
   border-radius: 999px;
   font-size: 12.5px;
   color: var(--text-2);
-  background: var(--fill-2);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  background: color-mix(in srgb, var(--surface) 72%, var(--accent-soft));
+  box-shadow: inset 0 0 0 0.5px var(--glass-border);
   transition: background 0.15s, color 0.15s;
 }
 .target.on {
-  color: #fff;
-  background: var(--accent);
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-solid);
   box-shadow: none;
 }
 
@@ -235,6 +239,10 @@ const emptyText = computed(() =>
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 10px;
+  padding: 6px;
+  border: 0.5px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-raised) 60%, transparent);
 }
 .gap {
   margin-bottom: 10px;
@@ -268,7 +276,7 @@ const emptyText = computed(() =>
   padding: 13px 14px 13px 16px;
   border: 0.5px solid var(--glass-border);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--surface-raised) 74%, transparent);
+  background: color-mix(in srgb, var(--rome-glass) 78%, transparent);
   box-shadow: var(--glass-specular), 0 4px 14px color-mix(in srgb, #000 5%, transparent);
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
@@ -334,6 +342,7 @@ const emptyText = computed(() =>
 }
 .meta :deep(.badge) {
   border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .muted-tag {
   display: inline-flex;

@@ -576,7 +576,7 @@ const JSON_HINT: Record<string, string> = {
         :class="{ 'prov-disabled': p === 'antigravity' && antigravityOAuthEnabled === false }"
         @click="choose(p)"
       >
-        <ProviderIcon :provider="p" :size="32" />
+        <ProviderIcon :provider="p" :size="40" :state="p === 'antigravity' && antigravityOAuthEnabled === false ? 'disabled' : 'idle'" />
         <span class="pl">{{ providerMeta(p).label }}</span>
         <span class="ph">
           {{
@@ -591,7 +591,7 @@ const JSON_HINT: Record<string, string> = {
     <!-- 2. options -->
     <div v-else-if="step === 'options'" class="form">
       <div class="provider-context">
-        <ProviderIcon :provider="provider" :size="28" />
+        <ProviderIcon :provider="provider" :size="36" />
         <div><strong>{{ providerMeta(provider).label }}</strong><span>{{ providerMeta(provider).hint }}</span></div>
       </div>
       <Field label="添加方式">
@@ -797,9 +797,9 @@ const JSON_HINT: Record<string, string> = {
 }
 .prov {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-columns: 40px minmax(0, 1fr);
   grid-template-rows: auto auto;
-  column-gap: 10px;
+  column-gap: 12px;
   align-items: center;
   padding: 12px;
   border-radius: var(--radius-md);
@@ -851,10 +851,17 @@ const JSON_HINT: Record<string, string> = {
   gap: 6px;
   margin: 0 0 14px;
   padding: 8px 10px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
   background: var(--glass-bg);
   box-shadow: var(--glass-specular);
+}
+.flow-steps::-webkit-scrollbar,
+.sheet-steps::-webkit-scrollbar {
+  display: none;
 }
 .step {
   display: inline-flex;
@@ -883,7 +890,7 @@ const JSON_HINT: Record<string, string> = {
   font-weight: 650;
 }
 .step.active { color: var(--accent); font-weight: 600; }
-.step.active b { color: #fff; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.step.active b { color: var(--rome-primary-contrast); background: var(--rome-primary-solid); box-shadow: 0 0 0 4px var(--accent-soft); }
 .step.complete b { color: var(--text-green); background: color-mix(in srgb, var(--green) 16%, transparent); }
 .provider-context {
   display: flex;
@@ -1000,7 +1007,7 @@ const JSON_HINT: Record<string, string> = {
   border-radius: var(--radius-sm);
   background: var(--surface);
   border: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 var(--card-highlight);
+  box-shadow: var(--card-highlight);
   font-size: 12.5px;
   text-align: left;
 }
@@ -1068,4 +1075,25 @@ const JSON_HINT: Record<string, string> = {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Rome glass alignment: unify provider cards and flow steps without touching auth logic. */
+:deep(.faint),
+.faint,
+.ph { color: var(--text-2); }
+:deep(.modal) {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--glass-border));
+}
+.providers .prov,
+.flow-steps,
+.sheet-steps,
+.box {
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--glass-border));
+}
+.providers .prov:hover,
+.choice:hover:not(:disabled) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-line), var(--shadow-sm);
+}
+.step.active b { color: var(--text-inverse); }
 </style>

@@ -97,12 +97,16 @@ const list = computed(() => {
   gap: 10px;
   min-height: 44px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: 12px;
   text-align: left;
   width: 100%;
+  border: 0.5px solid transparent;
+  transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.18s var(--ease-out);
 }
 .opt:hover {
-  background: var(--fill-3);
+  background: color-mix(in srgb, var(--pink) 11%, var(--fill-3));
+  border-color: color-mix(in srgb, var(--pink) 26%, var(--hairline));
+  transform: translateX(2px);
 }
 .opt.on {
   background: var(--accent-soft);

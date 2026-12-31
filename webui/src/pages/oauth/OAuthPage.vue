@@ -436,8 +436,12 @@ function onCardClick(a: AccountSummary): void {
   open(a)
 }
 function onCardKey(e: KeyboardEvent, a: AccountSummary): void {
-  if (e.key === 'Enter') open(a)
-  else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowLeft')) (e.preventDefault(), moveStep(a.accountId, -1))
+  const target = e.target as HTMLElement | null
+  if (target && target !== e.currentTarget && target.closest('button, a, input, select, textarea, [role="switch"]')) return
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    open(a)
+  } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowLeft')) (e.preventDefault(), moveStep(a.accountId, -1))
   else if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowRight')) (e.preventDefault(), moveStep(a.accountId, 1))
 }
 const fullIndex = computed(() => new Map(visible.value.map((a, i) => [a.accountId, i])))
@@ -547,7 +551,7 @@ function onCreated(id: string | null): void {
       <div class="ptabs">
         <button :class="{ on: !providerFilter }" @click="providerFilter = ''">全部 <i v-if="accounts.length">{{ accounts.length }}</i></button>
         <button v-for="p in providers" :key="p.value" :class="{ on: providerFilter === p.value }" @click="providerFilter = p.value">
-          <ProviderIcon :provider="p.value" :size="16" />{{ providerMeta(p.value).label }} <i>{{ p.count }}</i>
+          <ProviderIcon :provider="p.value" :size="20" />{{ providerMeta(p.value).label }} <i>{{ p.count }}</i>
         </button>
       </div>
       <div class="frow">
@@ -853,7 +857,7 @@ function onCreated(id: string | null): void {
   line-height: 16px;
   text-align: center;
   color: #fff;
-  background: var(--red);
+  background: #d9485f;
 }
 .progress {
   display: flex;
@@ -899,5 +903,67 @@ function onCreated(id: string | null): void {
     flex: 1 1 140px;
     width: auto !important;
   }
+
+/* Rome OAuth workspace: a soft plum control surface that works in both skies. */
+.ptabs {
+  background: color-mix(in srgb, var(--rome-glass) 82%, var(--accent-soft));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.ptabs button {
+  border-radius: 999px;
+  transition: background .2s var(--ease-out), color .2s var(--ease-out), transform .2s var(--ease-out);
+}
+.ptabs button:hover {
+  transform: translateY(-1px);
+  color: var(--accent);
+}
+.ptabs button.on {
+  background: color-mix(in srgb, var(--rome-primary-solid) 28%, var(--rome-glass));
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 5px 14px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.frow {
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--rome-glass) 72%, transparent);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.kpis {
+  padding: 4px;
+}
+.kpis > :deep(*) {
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+}
+.atable,
+.grid {
+  padding: 4px;
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--rome-glass) 42%, transparent);
+}
+.ahead {
+  padding-inline: 14px;
+  color: var(--text-2);
+}
+.hint,
+.summary .hint {
+  color: var(--text-2);
+}
+.progress {
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 74%, var(--rome-glass));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
+}
+.count {
+  color: var(--text-inverse);
+  background: var(--rome-primary-solid);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 22%, transparent);
+}
 }
 </style>

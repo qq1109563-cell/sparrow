@@ -73,9 +73,18 @@ function onKey(e: KeyboardEvent): void {
     trigger.value?.focus()
   } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault()
-    const n = visible.value.length
+    const list = visible.value
+    const n = list.length
     if (!n) return
-    active.value = (active.value + (e.key === 'ArrowDown' ? 1 : -1) + n) % n
+    const step = e.key === 'ArrowDown' ? 1 : -1
+    let idx = active.value
+    for (let k = 0; k < n; k++) {
+      idx = (idx + step + n) % n
+      if (!list[idx]?.disabled) {
+        active.value = idx
+        break
+      }
+    }
     nextTick(() => panel.value?.querySelectorAll('.opt')[active.value]?.scrollIntoView({ block: 'nearest' }))
   } else if (e.key === 'Enter') {
     e.preventDefault()
@@ -142,7 +151,7 @@ onBeforeUnmount(() => {
       <div class="sel-list">
         <button
           v-for="(o, i) in visible"
-          :key="String(o.value)"
+          :key="`${typeof o.value}:${String(o.value)}`"
           type="button"
           class="opt"
           :class="{ on: o.value === modelValue, act: i === active }"
@@ -185,7 +194,7 @@ onBeforeUnmount(() => {
   width: 15px;
   height: 15px;
   flex-shrink: 0;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--accent) 72%, var(--text-2));
   transition: transform 0.15s;
 }
 .trig.open .chev {
@@ -202,8 +211,8 @@ onBeforeUnmount(() => {
   flex-direction: column;
   padding: 7px;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--popover) 82%, transparent);
-  border: 0.5px solid color-mix(in srgb, var(--border-strong) 82%, transparent);
+  background: color-mix(in srgb, var(--popover) 94%, var(--surface-sunken));
+  border: 0.75px solid color-mix(in srgb, #ecd2dd 62%, var(--border-strong));
   -webkit-backdrop-filter: blur(22px) saturate(145%);
   backdrop-filter: blur(22px) saturate(145%);
   box-shadow: var(--shadow-lg), inset 0 0 0 0.5px color-mix(in srgb, white 36%, transparent),
@@ -222,9 +231,9 @@ onBeforeUnmount(() => {
   margin: 1px 1px 6px;
   padding: 0 10px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--fill-3) 80%, transparent);
-  box-shadow: inset 0 0 0 0.5px var(--border), inset 0 1px 0 color-mix(in srgb, white 24%, transparent);
-  color: var(--text-3);
+  background: color-mix(in srgb, var(--surface-solid) 78%, var(--fill-3));
+  box-shadow: inset 0 0 0 0.75px color-mix(in srgb, #ecd2dd 52%, var(--border-strong)), inset 0 1px 0 color-mix(in srgb, white 24%, transparent);
+  color: color-mix(in srgb, var(--accent) 72%, var(--text-2));
 }
 .sel-search svg {
   width: 14px;
@@ -237,6 +246,9 @@ onBeforeUnmount(() => {
   outline: 0;
   background: none;
   color: var(--text);
+}
+.sel-search:focus-within {
+  box-shadow: inset 0 0 0 0.9px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent-soft) 72%, transparent);
 }
 .sel-list {
   max-height: 300px;
@@ -256,8 +268,8 @@ onBeforeUnmount(() => {
   color: var(--text);
 }
 .sel-pop .opt.act {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 12%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 72%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
 }
 .sel-pop .opt.on {
   color: var(--accent);
@@ -282,8 +294,8 @@ onBeforeUnmount(() => {
   height: 13px;
   padding: 2px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--rome-primary-solid);
+  color: var(--rome-primary-contrast);
   flex-shrink: 0;
 }
 .sel-pop .none {

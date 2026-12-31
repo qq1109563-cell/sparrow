@@ -138,7 +138,7 @@ function reset(): void {
   border-radius: var(--radius-md);
   background: var(--glass-bg);
   border: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 var(--card-highlight);
+  box-shadow: var(--card-highlight);
   cursor: pointer;
 }
 .cards li.off {
@@ -175,5 +175,18 @@ function reset(): void {
 }
 .small {
   font-size: 11.5px;
+}
+
+
+/* Rome glass alignment: make credit-card states readable in both themes. */
+:deep(.faint),
+.faint { color: var(--text-2); }
+.cards li {
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--border));
+}
+.cards li.off { opacity: 0.78; }
+.cards li.on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-line), 0 8px 22px -14px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 </style>

@@ -35,6 +35,7 @@ const cells = computed<UsageTile[]>(() => {
   margin-bottom: 6px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-2);
+  color: var(--text);
+  letter-spacing: 0.01em;
 }
 </style>

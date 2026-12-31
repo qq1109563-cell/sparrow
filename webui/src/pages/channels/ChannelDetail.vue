@@ -308,7 +308,7 @@ async function remove(): Promise<void> {
     <template v-else-if="c">
       <section class="hero">
         <div class="top">
-          <ProviderIcon :provider="provider" :size="36" />
+          <ProviderIcon :provider="provider" :size="40" :state="!c.enabled ? 'disabled' : status.tone === 'red' ? 'error' : 'idle'" />
           <div class="titles">
             <p class="name">{{ c.name }}</p>
             <p class="state">
@@ -459,7 +459,7 @@ async function remove(): Promise<void> {
   padding: 18px 18px 16px;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 88%, white 12%), var(--glass-bg));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-raised) 72%, white 28%), color-mix(in srgb, var(--glass-bg) 94%, var(--accent-soft)));
   box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -468,7 +468,7 @@ async function remove(): Promise<void> {
   gap: 0;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  background: var(--glass-bg);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--glass-bg-strong) 78%, var(--accent-soft)), var(--glass-bg));
   box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -519,6 +519,7 @@ async function remove(): Promise<void> {
   font-size: 17px;
   font-weight: 650;
   word-break: break-word;
+  color: var(--text);
 }
 .state {
   display: flex;
@@ -620,7 +621,11 @@ async function remove(): Promise<void> {
   color: var(--red);
 }
 .probe.running {
-  color: var(--blue);
+  color: var(--accent);
+}
+.d :deep(.ds:focus-within) {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--glass-border));
+  box-shadow: var(--glass-specular), var(--shadow-md), inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .spin {
   animation: spin 0.9s linear infinite;

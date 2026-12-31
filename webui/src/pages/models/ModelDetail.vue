@@ -528,10 +528,10 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
               <span class="faint">目录匹配</span>
               <span v-if="matchTarget(meta.target)" class="mono truncate">{{ meta.target }}</span>
               <span v-else class="faint">未匹配</span>
-              <Badge :tone="isManualSource(meta.source) ? 'blue' : meta.source === 'none' ? 'neutral' : 'green'">{{ metaSourceLabel(meta) }}</Badge>
+              <Badge :tone="isManualSource(meta.source) ? 'pink' : meta.source === 'none' ? 'neutral' : 'green'">{{ metaSourceLabel(meta) }}</Badge>
             </p>
             <div v-if="capabilityTags(meta.effective).length" class="tags">
-              <Badge v-for="t in capabilityTags(meta.effective)" :key="t.key" tone="blue">{{ t.label }}</Badge>
+              <Badge v-for="t in capabilityTags(meta.effective)" :key="t.key" tone="pink">{{ t.label }}</Badge>
             </div>
             <div v-for="grp in summary" :key="grp.g" class="grp">
               <p class="grp-t">{{ META_GROUP_LABEL[grp.g] }}</p>
@@ -607,7 +607,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   border: 0.5px solid var(--hairline);
   border-radius: 21px;
   background: color-mix(in srgb, var(--glass-bg) 86%, transparent);
-  box-shadow: var(--glass-specular), 0 6px 20px rgba(15, 23, 42, 0.045);
+  box-shadow: var(--glass-specular), 0 6px 20px color-mix(in srgb, var(--purple) 12%, transparent);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
@@ -667,7 +667,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   border: 0.5px solid var(--hairline);
   border-radius: 20px;
   background: color-mix(in srgb, var(--glass-bg) 86%, transparent);
-  box-shadow: var(--glass-specular), 0 6px 20px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--glass-specular), 0 6px 20px color-mix(in srgb, var(--purple) 11%, transparent);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
@@ -711,12 +711,16 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   border: 0.5px solid var(--hairline);
   border-radius: 20px;
   background: color-mix(in srgb, var(--glass-bg) 84%, transparent);
-  box-shadow: var(--glass-specular), 0 5px 18px rgba(15, 23, 42, 0.035);
+  box-shadow: var(--glass-specular), 0 5px 18px color-mix(in srgb, var(--purple) 10%, transparent);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
 .d :deep(.ds > header) {
   min-height: 26px;
+  padding-inline: 8px;
+  margin-inline: -8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--purple) 10%, transparent);
 }
 .d :deep(.ds .t) {
   font-size: 13px;

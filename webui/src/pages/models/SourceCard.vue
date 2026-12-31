@@ -105,7 +105,7 @@ const diffs = computed(() => {
       <span v-if="group.rank" class="rank mono" title="调度位次">{{ group.rank }}</span>
       <ProviderIcon :provider="provider" :size="22" />
       <button class="name truncate" :title="group.id" @click="open">{{ name }}</button>
-      <Badge v-if="model.globalEnabled === false && group.enabledOverride && group.sourceEnabled" tone="blue">单独启用</Badge>
+      <Badge v-if="model.globalEnabled === false && group.enabledOverride && group.sourceEnabled" tone="pink">单独启用</Badge>
       <Switch
         v-if="editable && group.containerEnabled"
         :model-value="group.sourceEnabled"
@@ -144,8 +144,15 @@ const diffs = computed(() => {
   gap: 5px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  background: color-mix(in srgb, var(--glass-bg) 78%, var(--fill-3));
+  border: 0.5px solid var(--hairline);
+  box-shadow: var(--glass-specular), 0 5px 16px color-mix(in srgb, var(--purple) 10%, transparent);
+  transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.18s var(--ease-out);
+}
+.src:hover {
+  background: color-mix(in srgb, var(--pink) 9%, var(--glass-bg));
+  border-color: color-mix(in srgb, var(--pink) 30%, var(--hairline));
+  transform: translateY(-1px);
 }
 .src.movable {
   cursor: grab;
@@ -170,7 +177,7 @@ const diffs = computed(() => {
   height: 14px;
 }
 .src.off {
-  background: transparent;
+  background: color-mix(in srgb, var(--surface-sunken) 72%, transparent);
   box-shadow: inset 0 0 0 0.5px var(--border);
 }
 .top {

@@ -29,7 +29,7 @@ const pages = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)
   margin-right: auto;
   padding: 5px 10px;
   border-radius: 999px;
-  background: var(--surface-sunken);
+  background: color-mix(in srgb, var(--rome-glass) 72%, var(--surface-sunken));
   font-size: 12px;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
@@ -38,10 +38,10 @@ const pages = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)
   display: inline-flex;
   gap: 3px;
   padding: 3px;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--rome-glass-border);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-  box-shadow: var(--shadow-sm);
+  background: var(--rome-glass);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
 }
@@ -56,12 +56,12 @@ button {
   transition: color 0.18s var(--ease-out), background 0.18s var(--ease-out), transform 0.2s var(--ease-spring);
 }
 button:hover:not(:disabled) {
-  background: var(--fill);
+  background: color-mix(in srgb, var(--rome-primary-solid) 14%, transparent);
   color: var(--text);
 }
 button:active:not(:disabled) {
   transform: scale(0.86);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--rome-primary-solid) 20%, transparent);
   color: var(--accent);
 }
 button:disabled {

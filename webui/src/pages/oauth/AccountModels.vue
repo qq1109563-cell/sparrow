@@ -284,4 +284,35 @@ const hasMaxCtx = (m: ModelData) => Boolean(m.maxContextWindow && m.contextWindo
   border-right-color: transparent;
   animation: spin 0.8s linear infinite;
 }
+
+/* Model controls use a calm, readable list inside the inspector glass. */
+:deep(.model-list) {
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--rome-glass) 78%, var(--accent-soft));
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+}
+:deep(.model-list-row) {
+  border-radius: 14px;
+  transition: background .18s var(--ease-out), transform .18s var(--ease-out);
+}
+:deep(.model-list-row:hover) {
+  background: color-mix(in srgb, var(--accent-soft) 64%, transparent);
+  transform: translateX(2px);
+}
+.bulk-foot {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-soft) 48%, transparent);
+  border: 1px solid var(--glass-border);
+}
+.maxctx {
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-soft) 38%, transparent);
+}
+.more {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-soft) 60%, transparent);
+}
 </style>

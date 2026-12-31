@@ -121,7 +121,12 @@ async function toggle(v: boolean): Promise<void> {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 10px;
-  margin: 8px 0 14px;
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border: 0.5px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent-soft) 28%, var(--surface-raised));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent);
 }
 .lab {
   font-size: 12px;
@@ -131,7 +136,8 @@ async function toggle(v: boolean): Promise<void> {
   padding: 2px 8px;
   border-radius: 6px;
   font-size: 12px;
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--surface) 72%, var(--accent-soft));
+  box-shadow: inset 0 0 0 0.5px var(--glass-border);
   overflow-wrap: anywhere;
 }
 .pv {
@@ -153,5 +159,8 @@ async function toggle(v: boolean): Promise<void> {
 }
 .gap {
   margin-top: 12px;
+}
+.acts :deep(button) {
+  min-height: 36px;
 }
 </style>

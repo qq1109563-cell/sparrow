@@ -10,6 +10,8 @@ import Empty from '@/components/ui/Empty.vue'
 import SearchField from '@/components/ui/SearchField.vue'
 import Segmented from '@/components/ui/Segmented.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import ProviderIcon from '@/components/ProviderIcon.vue'
+import { channelProvider } from '@/utils/providers'
 import ModelChannels from './ModelChannels.vue'
 import { cacheShare, promptOf } from '@/pages/overview/metrics'
 import {
@@ -209,6 +211,7 @@ function viewLogs(r: Row): void {
               <span class="rank mono">{{ i + 1 }}</span>
               <span class="nm">
                 <span class="line">
+                  <ProviderIcon v-if="dim === 'channel' && !UNKNOWN_KEYS.has(r.key)" :provider="channelProvider(r.key)" :size="18" />
                   <span class="truncate" :class="{ mono: dim === 'model' }" :title="r.key">{{ entityName(dim, r.key) }}</span>
                   <Badge v-if="kindBadge(r.key)" :tone="kindBadge(r.key)!.tone">{{ kindBadge(r.key)!.text }}</Badge>
                 </span>
@@ -442,4 +445,21 @@ function viewLogs(r: Row): void {
     color: var(--text-3);
   }
 }
+
+.table {
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--glass-border));
+  background: color-mix(in srgb, var(--rome-glass) 58%, var(--surface-sunken));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
+}
+.head {
+  height: 36px;
+  background: color-mix(in srgb, var(--rome-primary-solid) 7%, var(--fill-3));
+  border-bottom-color: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--border));
+}
+.row { min-height: 52px; }
+.row:hover { background: color-mix(in srgb, var(--rome-primary-solid) 9%, var(--fill-3)); }
+.row.open { background: color-mix(in srgb, var(--rome-primary-solid) 11%, var(--fill-3)); }
+.bar { height: 4px; background: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--fill-2)); }
+.bar i { background: linear-gradient(90deg, #ee4480, #a48be0, #4f9fd6); }
+:root[data-theme='dark'] .bar i { background: linear-gradient(90deg, #ff7aa8, #b9a3f0, #74b8e6); }
 </style>

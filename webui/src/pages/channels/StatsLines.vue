@@ -67,7 +67,7 @@ const rate = computed(() => (props.usage?.successRate == null ? null : props.usa
   gap: 10px;
   min-height: 20px;
   padding-bottom: 4px;
-  border-bottom: 0.5px solid var(--hairline);
+  border-bottom: 0.5px solid color-mix(in srgb, var(--accent) 16%, var(--hairline));
   align-items: baseline;
 }
 .r:last-child {
@@ -78,7 +78,7 @@ dt {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 dd {
   margin: 0;
@@ -87,7 +87,7 @@ dd {
 }
 .sep {
   margin: 0 5px;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text-3) 72%, var(--accent) 28%);
 }
 b {
   font-weight: 600;

@@ -1,11 +1,23 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Activity, Ellipsis, LayoutDashboard, ShieldCheck, Waypoints, X } from '@lucide/vue'
 import { visibleNavGroups as navGroups } from '@/nav'
 
 const route = useRoute()
 const moreOpen = ref(false)
+
+function onEsc(e: KeyboardEvent): void {
+  if (e.key === 'Escape' && moreOpen.value) {
+    e.preventDefault()
+    moreOpen.value = false
+  }
+}
+watch(moreOpen, (open) => {
+  if (open) window.addEventListener('keydown', onEsc)
+  else window.removeEventListener('keydown', onEsc)
+})
+onBeforeUnmount(() => window.removeEventListener('keydown', onEsc))
 
 const tabs = [
   { to: '/', label: '概览', icon: LayoutDashboard },
@@ -65,10 +77,10 @@ function active(to: string): boolean {
   width: min(calc(100% - 24px), 430px);
   height: 64px;
   padding: 6px;
-  border: 0.5px solid color-mix(in srgb, var(--border) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 88%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--topbar) 82%, transparent);
-  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.48), inset 0 1px 0 color-mix(in srgb, #fff 46%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--border) 70%, transparent);
+  box-shadow: 0 18px 42px -18px rgb(74 60 110 / 44%), inset 0 1px 0 var(--rome-glass-highlight), inset 0 0 0 0.5px color-mix(in srgb, var(--border) 70%, transparent);
   backdrop-filter: saturate(180%) blur(24px);
   -webkit-backdrop-filter: saturate(180%) blur(24px);
   transform: translateX(-50%);
@@ -85,16 +97,16 @@ function active(to: string): boolean {
   color: var(--text-3);
   font-size: 10.5px;
   font-weight: 550;
-  transition: color 0.2s, background 0.24s var(--ease-out), transform 0.24s var(--ease-out);
+  transition: color 0.2s, background 0.24s var(--ease-spring), transform 0.24s var(--ease-spring);
 }
 .tab svg {
   width: 21px;
   height: 21px;
 }
 .tab.on {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent-soft) 92%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 46%, transparent);
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-solid);
+  box-shadow: 0 6px 14px -8px rgb(238 68 128 / 55%);
   animation: dock-pop 0.34s var(--ease-out);
 }
 .tab:active {
@@ -118,13 +130,11 @@ function active(to: string): boolean {
   max-height: 82dvh;
   display: flex;
   flex-direction: column;
-  border-radius: 24px 24px 0 0;
-  background: color-mix(in srgb, var(--popover) 90%, transparent);
-  border: 0.5px solid color-mix(in srgb, var(--border) 72%, transparent);
+  border-radius: 26px 26px 0 0;
+  background: var(--popover);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 72%, transparent);
   border-bottom: 0;
-  box-shadow: var(--shadow-lg);
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  box-shadow: 0 -24px 60px -26px rgb(74 60 110 / 46%), inset 0 1px 0 var(--rome-glass-highlight);
   padding-bottom: env(safe-area-inset-bottom);
 }
 .sheet-head {
@@ -138,21 +148,21 @@ function active(to: string): boolean {
 }
 .grabber {
   position: absolute;
-  top: 6px;
-  width: 36px;
+  top: 8px;
+  width: 40px;
   height: 5px;
-  border-radius: 3px;
-  background: var(--fill);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rome-primary-solid) 62%, var(--text-3));
 }
 .close {
   position: absolute;
   right: 12px;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--fill-2));
   color: var(--text-2);
 }
 .close svg {
@@ -180,9 +190,9 @@ function active(to: string): boolean {
   align-items: center;
   gap: 6px;
   padding: 10px 4px;
-  border-radius: 12px;
+  border-radius: 16px;
   color: var(--text);
-  background: var(--fill-3);
+  background: color-mix(in srgb, var(--rome-primary-solid) 8%, var(--fill-3));
   position: relative;
 }
 .cell-ic {
@@ -208,7 +218,7 @@ function active(to: string): boolean {
 }
 .sheet-enter-active .sheet,
 .sheet-leave-active .sheet {
-  transition: transform 0.32s var(--ease-out);
+  transition: transform 0.34s var(--ease-spring);
 }
 .sheet-enter-from,
 .sheet-leave-to {
@@ -217,5 +227,25 @@ function active(to: string): boolean {
 .sheet-enter-from .sheet,
 .sheet-leave-to .sheet {
   transform: translateY(100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab,
+  .sheet-enter-active,
+  .sheet-leave-active,
+  .sheet-enter-active .sheet,
+  .sheet-leave-active .sheet {
+    transition: none;
+  }
+
+  .tab.on {
+    animation: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tabbar {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 </style>

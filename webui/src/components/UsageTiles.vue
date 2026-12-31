@@ -34,7 +34,7 @@ defineProps<{ tiles: UsageTile[] }>()
 .cells {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 0.5px solid color-mix(in srgb, var(--glass-border) 68%, var(--border));
+  border: 0.5px solid color-mix(in srgb, var(--glass-border) 68%, var(--accent-line));
   border-radius: 18px;
   background: var(--glass-bg);
   box-shadow: var(--glass-specular), var(--shadow-sm);
@@ -51,7 +51,8 @@ defineProps<{ tiles: UsageTile[] }>()
   transition: background 0.18s var(--ease-out);
 }
 .cells > div:hover {
-  background: color-mix(in srgb, var(--fill-2) 70%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 52%, var(--glass-bg));
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--accent) 48%, transparent);
 }
 .ck {
   display: flex;
@@ -60,7 +61,7 @@ defineProps<{ tiles: UsageTile[] }>()
   justify-content: space-between;
   gap: 0 6px;
   font-size: 11px;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text-2) 78%, var(--text-3));
 }
 .ck > span:first-child {
   white-space: nowrap;
@@ -92,7 +93,7 @@ defineProps<{ tiles: UsageTile[] }>()
 .cs {
   margin-top: 1px;
   font-size: 11px;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text-2) 78%, var(--text-3));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

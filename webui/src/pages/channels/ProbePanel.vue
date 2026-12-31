@@ -95,6 +95,7 @@ defineExpose({ states })
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 2px;
 }
 .bar {
   display: flex;
@@ -109,7 +110,8 @@ defineExpose({ states })
   height: 5px;
   overflow: hidden;
   border-radius: var(--radius-pill);
-  background: var(--track);
+  background: color-mix(in srgb, var(--track) 78%, var(--accent-soft));
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--text) 12%, transparent);
 }
 .progress-fill {
   display: block;
@@ -128,8 +130,9 @@ defineExpose({ states })
   margin: 0;
   padding: 5px;
   border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  background: color-mix(in srgb, var(--glass-bg) 78%, var(--fill-3));
+  border: 1px solid color-mix(in srgb, var(--accent) 12%, var(--hairline));
+  box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--hairline);
   max-height: 320px;
   overflow-y: auto;
 }
@@ -139,7 +142,7 @@ li {
   transition: background 160ms ease;
 }
 li:hover {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--surface-hover) 72%, var(--accent-soft));
 }
 li + li {
   border-top: 0.5px solid var(--hairline);
@@ -173,7 +176,7 @@ li + li {
   color: var(--red);
 }
 .running .ic {
-  color: var(--blue);
+  color: var(--accent);
 }
 .spin {
   animation: spin 0.9s linear infinite;
@@ -208,8 +211,9 @@ li + li {
   background: color-mix(in srgb, var(--red) 12%, transparent);
 }
 .status-pill.running {
-  color: var(--blue);
-  background: var(--accent-soft);
+  color: color-mix(in srgb, var(--text) 72%, var(--accent) 28%);
+  background: color-mix(in srgb, var(--accent-soft) 84%, var(--glass-bg));
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
 }
 .reason,
 .note {

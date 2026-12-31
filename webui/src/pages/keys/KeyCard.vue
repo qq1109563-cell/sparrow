@@ -195,4 +195,37 @@ const usage = computed(() => toUsage(props.k.monthStats))
   border-top: 0.5px solid var(--hairline);
   padding-top: 11px;
 }
+
+/* Rome key-card treatment: warm glass, plum text, and unmistakable state chips. */
+.kc {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 88%, var(--accent-soft)), color-mix(in srgb, var(--surface) 92%, var(--accent-soft)));
+  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 82%, var(--accent-line));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 14px 34px -24px rgb(117 48 93 / 48%);
+}
+.kc:hover {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-hover) 82%, var(--accent-soft)), var(--surface-hover));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 18px 36px -22px rgb(117 48 93 / 54%);
+}
+.kc.selected, .kc.dragging {
+  border-color: var(--accent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 16px 34px -20px color-mix(in srgb, var(--accent) 54%, transparent);
+}
+.kc .t-blue { color: var(--accent); }
+.kc .t-orange { color: var(--text-orange); }
+.kc :deep(.badge.t-blue) {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+.kc :deep(.badge.t-orange), .kc :deep(.badge.t-red) { font-weight: 650; }
+.limit {
+  padding: 7px 9px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface-sunken) 76%, var(--accent-soft));
+}
+.protection {
+  color: var(--text-red);
+  background: color-mix(in srgb, var(--red) 11%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 22%, transparent);
+}
 </style>

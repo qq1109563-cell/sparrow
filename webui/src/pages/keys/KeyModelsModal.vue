@@ -79,4 +79,9 @@ async function save(): Promise<void> {
   font-size: 12px;
   margin-bottom: 8px;
 }
+.lead {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-soft) 58%, var(--surface));
+}
 </style>

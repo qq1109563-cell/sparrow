@@ -61,7 +61,7 @@ export const CATEGORY_LOOK: Record<Category, { tone: Tone; color: string; icon: 
   quota_exhausted: { tone: 'orange', color: 'var(--orange)', icon: BatteryLow },
   plan_excluded: { tone: 'purple', color: 'var(--purple)', icon: PackageX },
   account_blocked: { tone: 'red', color: 'var(--red)', icon: UserX },
-  request_invalid: { tone: 'blue', color: 'var(--blue)', icon: FileWarning },
+  request_invalid: { tone: 'pink', color: 'var(--accent)', icon: FileWarning },
   content_blocked: { tone: 'pink', color: 'var(--pink)', icon: ShieldX },
   upstream_busy: { tone: 'teal', color: 'var(--teal)', icon: ServerCrash },
   observe: { tone: 'neutral', color: 'var(--text-3)', icon: Eye },
@@ -228,7 +228,7 @@ export function parseJsonBody(body: string): unknown {
 // ─── steps ───────────────────────────────────────────────────────────
 
 export const STEP_META: Record<StepType, { label: string; icon: Component; hint: string; tone: string }> = {
-  retry: { label: '等待后重试', icon: RotateCw, hint: '在同一个渠道重发。重试成功就到此结束；重试后还是这个错误，才继续执行下一步', tone: 'var(--blue)' },
+  retry: { label: '等待后重试', icon: RotateCw, hint: '在同一个渠道重发。重试成功就到此结束；重试后还是这个错误，才继续执行下一步', tone: 'var(--accent)' },
   pause: { label: '暂停', icon: PauseCircle, hint: '暂停期间调度会跳过它，到时间自动恢复', tone: 'var(--orange)' },
   deprioritize: { label: '降低调度优先级', icon: TrendingDown, hint: '智能调度按各渠道最近的成功率和速度排序。记一次失败，这个渠道会暂时排得靠后、少被选中，之后成功了会慢慢回升', tone: 'var(--teal)' },
   disable: { label: '停用账号', icon: UserX, hint: 'OAuth 账号会被停用，处理好后在「OAuth 账户」里手动启用；API 渠道会停用整个渠道', tone: 'var(--red)' },

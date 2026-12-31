@@ -209,7 +209,7 @@ onBeforeUnmount(() => io?.disconnect())
   padding: 12px 8px;
   border: 0.5px solid color-mix(in srgb, var(--border) 82%, transparent);
   border-radius: 20px;
-  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 92%, transparent), color-mix(in srgb, var(--surface) 72%, transparent));
   box-shadow: var(--card-highlight), 0 14px 36px -28px rgb(15 23 42 / 35%);
   backdrop-filter: blur(22px) saturate(1.1);
   -webkit-backdrop-filter: blur(22px) saturate(1.1);
@@ -257,8 +257,8 @@ onBeforeUnmount(() => io?.disconnect())
   color: var(--text);
 }
 .nav button.on {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--rome-primary-solid) 24%, var(--accent-soft));
+  color: var(--rome-primary-contrast);
   font-weight: 500;
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 18%, transparent);
 }
@@ -278,8 +278,8 @@ onBeforeUnmount(() => io?.disconnect())
   height: 13px;
 }
 .nav button.on .nav-icon {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent-soft) 76%, var(--surface));
+  color: var(--rome-primary-contrast);
+  background: color-mix(in srgb, var(--rome-primary-solid) 62%, var(--surface));
 }
 .secs {
   display: flex;
@@ -308,10 +308,13 @@ onBeforeUnmount(() => io?.disconnect())
    retaining the shared components and their existing save interactions. */
 .secs :deep(.sec) {
   border-radius: 20px;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 94%, transparent), color-mix(in srgb, var(--surface) 86%, transparent));
   box-shadow: var(--card-highlight), inset 0 0 0 0.5px color-mix(in srgb, var(--border) 90%, transparent), 0 12px 32px -28px rgb(15 23 42 / 42%);
   backdrop-filter: blur(18px) saturate(1.06);
   -webkit-backdrop-filter: blur(18px) saturate(1.06);
+}
+.secs :deep(.sec:hover) {
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 26%, var(--border));
 }
 .secs :deep(.head) {
   padding: 19px 22px 7px;
@@ -345,15 +348,15 @@ onBeforeUnmount(() => io?.disconnect())
   }
   .nav {
     position: sticky;
-    top: -16px;
+    top: 0;
     z-index: 4;
     flex-direction: row;
     gap: 6px;
     margin: 0 -12px;
-    padding: 8px 12px 9px;
+    padding: max(8px, env(safe-area-inset-top)) 12px 9px;
     overflow-x: auto;
     scrollbar-width: none;
-    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    background: color-mix(in srgb, var(--rome-glass) 92%, var(--bg));
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border: 0;
@@ -387,7 +390,14 @@ onBeforeUnmount(() => io?.disconnect())
     display: none;
   }
   .anchor {
-    scroll-margin-top: 60px;
+    scroll-margin-top: 72px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nav {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 </style>

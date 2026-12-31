@@ -50,11 +50,13 @@ function label(c: Check): string {
   min-height: 44px;
   padding: 5px 10px;
   font-size: 12.5px;
-  border-bottom: 0.5px solid var(--hairline);
+  border: 0.5px solid transparent;
+  border-bottom-color: var(--hairline);
   border-radius: 12px;
 }
 .row:hover {
-  background: color-mix(in srgb, var(--accent) 5%, var(--fill-3));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-raised));
+  border-color: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .compact .row {
   grid-template-columns: 16px 76px minmax(0, 1.2fr) 64px minmax(0, 1.6fr);
@@ -90,7 +92,8 @@ function label(c: Check): string {
   justify-self: end;
   padding: 4px 7px;
   border-radius: 99px;
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--accent-soft) 52%, var(--surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .at {
   text-align: left;

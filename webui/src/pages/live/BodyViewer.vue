@@ -190,8 +190,9 @@ watch(query, (q) => {
   height: 28px;
   padding: 0 9px;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--surface) 72%, var(--fill-3));
-  box-shadow: inset 0 0 0 0.5px var(--border), 0 2px 8px rgba(15, 23, 42, 0.035);
+  background: color-mix(in srgb, var(--surface) 78%, var(--fill-3));
+  border: 1px solid color-mix(in srgb, var(--border) 80%, var(--accent) 20%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight, rgb(255 255 255 / 35%)), var(--shadow-sm);
 }
 .search svg {
   width: 13px;
@@ -218,7 +219,7 @@ watch(query, (q) => {
 }
 .order:hover {
   color: var(--text);
-  background: var(--fill-2);
+  background: var(--surface-hover);
 }
 .order:active {
   transform: scale(0.98);
@@ -249,6 +250,10 @@ watch(query, (q) => {
   color: var(--accent);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 40%, transparent);
 }
+.chip:hover:not(.on) {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--surface-hover) 72%, var(--accent) 28%);
+}
 .items {
   display: flex;
   flex-direction: column;
@@ -257,12 +262,16 @@ watch(query, (q) => {
 .item {
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--surface) 86%, var(--fill-3));
-  box-shadow: inset 0 0 0 0.5px var(--hairline), 0 2px 9px rgba(15, 23, 42, 0.025);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, var(--accent) 20%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight, rgb(255 255 255 / 30%)), var(--shadow-sm);
   transition: background 0.18s, box-shadow 0.18s;
 }
 .item.open {
   background: color-mix(in srgb, var(--surface-sunken) 82%, var(--accent) 18%);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 28%, var(--hairline));
+}
+.item-head:hover {
+  background: color-mix(in srgb, var(--surface-hover) 70%, transparent);
 }
 .item-head {
   display: flex;
@@ -301,14 +310,22 @@ pre {
   overflow: auto;
   padding: 14px 15px;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--bg) 92%, var(--accent) 8%);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 15%, var(--border)), 0 5px 14px rgba(15, 23, 42, 0.05);
+  background: color-mix(in srgb, var(--surface-sunken) 88%, var(--accent) 12%);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight, rgb(255 255 255 / 24%)), var(--shadow-sm);
+  color: var(--text);
   font-family: var(--font-mono);
   font-size: 11.5px;
   line-height: 1.65;
   tab-size: 2;
   white-space: pre-wrap;
   word-break: break-word;
+  overflow-wrap: anywhere;
+  color-scheme: light dark;
+}
+pre::selection {
+  color: var(--text-inverse);
+  background: color-mix(in srgb, var(--accent) 36%, transparent);
 }
 .item-actions {
   display: flex;
@@ -344,5 +361,37 @@ pre {
   display: flex;
   justify-content: center;
   padding: 4px 0 8px;
+}
+@media (max-width: 480px) {
+  .viewer-toolbar {
+    flex-wrap: wrap;
+  }
+  .search {
+    flex-basis: 100%;
+  }
+  .order {
+    margin-left: auto;
+  }
+  .item-head {
+    min-height: 44px;
+    padding-right: 8px;
+  }
+  .item-body {
+    padding: 0 8px 10px;
+  }
+  pre {
+    max-height: 360px;
+    padding: 12px;
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .pager {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .pinfo {
+    flex-basis: 100%;
+    margin-right: 0;
+  }
 }
 </style>

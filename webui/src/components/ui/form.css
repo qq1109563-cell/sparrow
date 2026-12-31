@@ -7,10 +7,10 @@
   border: 0;
   outline: 0;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  background: color-mix(in srgb, var(--surface-solid) 88%, var(--surface-sunken));
   -webkit-backdrop-filter: blur(12px) saturate(125%);
   backdrop-filter: blur(12px) saturate(125%);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--border-strong) 88%, transparent),
+  box-shadow: inset 0 0 0 0.75px color-mix(in srgb, #ecd2dd 56%, var(--border-strong)),
     inset 0 1px 0 color-mix(in srgb, white 32%, transparent), 0 1px 2px rgba(0, 0, 0, 0.05);
   font-size: 13px;
   color: var(--text);
@@ -22,21 +22,21 @@
 .ctl:focus,
 .ctl:focus-within,
 .ctl.open {
-  background: color-mix(in srgb, var(--surface) 91%, var(--accent) 9%);
-  box-shadow: inset 0 0 0 0.75px color-mix(in srgb, var(--accent) 78%, transparent),
-    0 0 0 3.5px color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--surface-solid) 91%, var(--accent-soft));
+  box-shadow: inset 0 0 0 0.9px var(--accent),
+    0 0 0 3.5px color-mix(in srgb, var(--accent-soft) 76%, transparent);
 }
 .ctl:disabled,
 .ctl.disabled {
   opacity: 0.55;
 }
 .ctl.invalid {
-  box-shadow: inset 0 0 0 0.75px color-mix(in srgb, var(--red) 78%, transparent),
+  box-shadow: inset 0 0 0 0.75px var(--red),
     0 0 0 3.5px color-mix(in srgb, var(--red) 14%, transparent);
 }
 .ctl.invalid:focus,
 .ctl.invalid:focus-within {
-  background: color-mix(in srgb, var(--surface) 91%, var(--red) 9%);
+  background: color-mix(in srgb, var(--surface-solid) 91%, var(--accent-soft));
   box-shadow: inset 0 0 0 0.75px color-mix(in srgb, var(--red) 82%, transparent),
     0 0 0 3.5px color-mix(in srgb, var(--red) 18%, transparent);
 }

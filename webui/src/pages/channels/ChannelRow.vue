@@ -39,21 +39,23 @@ const cacheShare = computed(() => {
 </script>
 
 <template>
-  <div class="crow" :class="{ selected, off: !channel.enabled, dragging }" role="button" tabindex="0" :data-drag-id="channel.id" @click="emit('open')" @keydown.enter="emit('open')">
+  <div class="crow" :class="{ selected, off: !channel.enabled, dragging }" role="button" tabindex="0" :data-drag-id="channel.id" @click="emit('open')" @keydown.enter="emit('open')" @keydown.space.prevent="emit('open')">
     <button
       type="button"
       class="grip"
       :class="{ disabled: !draggable }"
       :title="draggable ? '拖动调整顺序' : '清除搜索和筛选后可以拖动排序'"
+      :disabled="!draggable"
       aria-label="拖动调整顺序"
       @click.stop
+      @keydown.stop
       @pointerdown="draggable && emit('dragstart', $event)"
     >
       <GripVertical />
     </button>
 
     <div class="c-who">
-      <ProviderIcon :provider="provider" :size="34" />
+      <ProviderIcon :provider="provider" :size="36" :state="!channel.enabled ? 'disabled' : status.tone === 'red' ? 'error' : 'idle'" />
       <div class="who">
         <p class="name truncate">{{ channel.name }}</p>
         <p class="sub truncate">{{ providerName || '自定义地址' }}<template v-if="presetName"> · {{ presetName }}</template></p>
@@ -90,7 +92,7 @@ const cacheShare = computed(() => {
       <p v-else class="sub">该服务商不提供额度查询</p>
     </div>
 
-    <div class="c-act" @click.stop>
+    <div class="c-act" @click.stop @keydown.stop>
       <Switch :model-value="channel.enabled" :loading="busy" label="启用渠道" @update:model-value="emit('toggle', $event)" />
       <button class="detail" @click="emit('open')">详情<ChevronRight /></button>
     </div>
@@ -106,7 +108,7 @@ const cacheShare = computed(() => {
   position: relative;
   isolation: isolate;
   padding: 13px 16px 13px 8px;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 88%, white 12%), var(--glass-bg));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-raised) 72%, white 28%), color-mix(in srgb, var(--glass-bg) 94%, var(--accent-soft)));
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
@@ -127,8 +129,8 @@ const cacheShare = computed(() => {
 }
 .crow:hover {
   transform: translateY(-1px);
-  background: var(--surface-hover);
-  box-shadow: var(--glass-specular), var(--shadow-md), inset 0 0 0 0.5px var(--border-strong);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-hover) 72%, white 28%), color-mix(in srgb, var(--glass-bg-strong) 92%, var(--accent-soft)));
+  box-shadow: var(--glass-specular), var(--shadow-md), 0 10px 26px -18px color-mix(in srgb, var(--accent) 52%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 34%, var(--border-strong));
 }
 .crow.selected {
   border-color: color-mix(in srgb, var(--accent) 68%, transparent);
@@ -138,8 +140,9 @@ const cacheShare = computed(() => {
 .crow.dragging {
   opacity: 0.88;
   transform: scale(0.985) rotate(-0.2deg);
-  border-color: var(--accent);
-  box-shadow: var(--shadow-lg), inset 0 0 0 2px var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 72%, var(--glass-border));
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--glass-bg-strong));
+  box-shadow: var(--shadow-lg), 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent), inset 0 0 0 2px var(--accent);
   cursor: grabbing;
 }
 .crow.dragging::before {
@@ -169,6 +172,7 @@ const cacheShare = computed(() => {
 .grip:hover:not(.disabled) {
   color: var(--text);
   background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
 }
 .grip svg {
   width: 15px;
@@ -185,10 +189,11 @@ const cacheShare = computed(() => {
 .name {
   font-size: 13.5px;
   font-weight: 650;
+  color: var(--text);
 }
 .sub {
   font-size: 11.5px;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text-2) 88%, var(--accent) 12%);
 }
 .c-proto,
 .c-state {
@@ -263,7 +268,7 @@ const cacheShare = computed(() => {
   font-weight: 650;
   white-space: nowrap;
 }
-.i-blue { color: var(--blue); }
+.i-blue { color: var(--accent); }
 .i-purple { color: var(--purple); }
 .i-orange { color: var(--orange); }
 .i-teal { color: var(--teal); }
@@ -290,6 +295,11 @@ const cacheShare = computed(() => {
   white-space: nowrap;
   color: var(--accent);
   background: var(--accent-soft);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 42%, transparent);
+}
+.crow:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  outline-offset: 3px;
 }
 .detail svg {
   width: 14px;

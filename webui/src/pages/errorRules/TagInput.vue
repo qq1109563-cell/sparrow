@@ -70,7 +70,7 @@ function onKey(e: KeyboardEvent): void {
   min-width: 0;
 }
 .tags:focus-within {
-  border-color: var(--accent, var(--blue));
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft, transparent);
 }
 .tag {
@@ -121,4 +121,8 @@ input {
   font-size: 12.5px;
   color: var(--text);
 }
+.tags { border-color: color-mix(in srgb, var(--accent) 22%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 5%, var(--surface-solid, var(--surface))), var(--surface-solid, var(--surface))); box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, transparent); }
+.tags:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent), inset 0 1px 0 color-mix(in srgb, white 45%, transparent); }
+.tag { border: 0.5px solid color-mix(in srgb, var(--accent) 28%, transparent); background: color-mix(in srgb, var(--accent) 11%, var(--fill-2)); color: var(--text); }
+.tag button:hover { background: color-mix(in srgb, var(--accent) 16%, var(--fill)); color: var(--accent); }
 </style>

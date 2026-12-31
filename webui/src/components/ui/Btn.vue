@@ -82,38 +82,47 @@ withDefaults(
   width: 100%;
 }
 .v-primary {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--blue) 88%, white 12%) 0%, var(--blue) 100%);
-  color: #fff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -0.5px 0 rgba(0, 0, 0, 0.12), 0 2px 5px rgba(0, 122, 255, 0.22);
+  background: var(--rome-primary-solid);
+  color: var(--rome-primary-contrast);
+  font-weight: 650;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%), 0 4px 12px -4px rgb(238 68 128 / 38%);
 }
 .v-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -0.5px 0 rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 122, 255, 0.24);
+  background: var(--rome-primary-hover);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 55%), 0 6px 16px -4px rgb(238 68 128 / 48%);
 }
 .v-secondary {
   background: color-mix(in srgb, var(--fill-2) 88%, transparent);
   color: var(--text);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, white 42%, var(--border)), inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 1px 2px rgba(0, 0, 0, 0.05);
+  border: 0.5px solid color-mix(in srgb, var(--rome-primary-solid) 22%, var(--border));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 38%), 0 1px 2px rgb(74 60 110 / 8%);
 }
 .v-secondary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--fill) 88%, transparent);
+  background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--fill-2));
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 42%, var(--border-strong));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 48%), 0 4px 10px -5px rgb(238 68 128 / 32%);
 }
 .v-ghost {
   color: var(--text-2);
-  background: color-mix(in srgb, var(--fill-2) 52%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, white 34%, var(--border));
+  background: color-mix(in srgb, var(--rome-primary-solid) 7%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--rome-primary-solid) 24%, var(--border));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%);
 }
 .v-ghost:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--fill-2) 88%, transparent);
+  background: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--fill-2));
   color: var(--text);
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 40%, var(--border-strong));
 }
 .v-danger {
   background: linear-gradient(180deg, color-mix(in srgb, var(--red) 12%, transparent), color-mix(in srgb, var(--red) 18%, transparent));
-  color: var(--red);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--red) 28%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  color: var(--text-red, var(--red));
+  border: 0.5px solid color-mix(in srgb, var(--red) 38%, var(--border));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%);
 }
 .v-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--red) 24%, transparent);
+  border-color: color-mix(in srgb, var(--red) 58%, var(--border-strong));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%), 0 4px 10px -5px color-mix(in srgb, var(--red) 32%, transparent);
 }
 .loading {
   color: transparent !important;
@@ -126,9 +135,15 @@ withDefaults(
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid currentColor;
-  border-color: rgba(255, 255, 255, 0.9) rgba(255, 255, 255, 0.25) rgba(255, 255, 255, 0.25);
+  border: 2px solid var(--text-2);
+  border-color: color-mix(in srgb, var(--text-2) 88%, transparent) color-mix(in srgb, var(--text-2) 24%, transparent) color-mix(in srgb, var(--text-2) 24%, transparent);
   animation: spin 0.7s linear infinite;
+}
+.v-primary .spinner {
+  border-color: var(--rome-primary-contrast) color-mix(in srgb, var(--rome-primary-contrast) 24%, transparent) color-mix(in srgb, var(--rome-primary-contrast) 24%, transparent);
+}
+.v-danger .spinner {
+  border-color: var(--text-red, var(--red)) color-mix(in srgb, var(--red) 24%, transparent) color-mix(in srgb, var(--red) 24%, transparent);
 }
 .v-secondary .spinner,
 .v-ghost .spinner {

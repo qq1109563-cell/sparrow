@@ -104,17 +104,17 @@ li:last-child {
 }
 li:hover {
   border-color: var(--hairline);
-  background: var(--glass-bg);
-  box-shadow: var(--card-highlight), var(--shadow-sm);
+  background: color-mix(in srgb, var(--glass-bg) 84%, var(--accent-soft));
+  box-shadow: var(--card-highlight), var(--shadow-sm), inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 li.dragging {
   position: relative;
   z-index: 1;
   transform: scale(1.012);
-  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 72%, transparent);
   border-bottom-color: transparent;
-  background: var(--glass-bg-strong);
-  box-shadow: var(--glass-specular), var(--shadow-lg), inset 0 0 0 1px var(--accent-soft);
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--glass-bg-strong));
+  box-shadow: var(--glass-specular), var(--shadow-lg), 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent), inset 0 0 0 1px var(--accent);
 }
 .handle {
   display: grid;
@@ -129,7 +129,8 @@ li.dragging {
 }
 .handle:hover {
   background: var(--accent-soft);
-  color: var(--text);
+  color: color-mix(in srgb, var(--text) 76%, var(--accent) 24%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
 }
 .dragging .handle {
   cursor: grabbing;
@@ -142,7 +143,7 @@ li.dragging {
   width: 22px;
   text-align: right;
   font-size: 11.5px;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text-2) 80%, var(--accent) 20%);
   flex-shrink: 0;
 }
 .text {
@@ -156,7 +157,7 @@ li.dragging {
 }
 .sub {
   font-size: 11.5px;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 .moves {
   display: flex;
@@ -174,6 +175,9 @@ li.dragging {
 .moves button:hover:not(:disabled) {
   background: var(--accent-soft);
   color: var(--text);
+}
+.sl li:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--hairline));
 }
 @media (prefers-reduced-motion: reduce) {
   li {

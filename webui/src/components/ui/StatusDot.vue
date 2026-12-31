@@ -42,9 +42,13 @@ withDefaults(
     opacity: 0;
   }
 }
-.t-green { --tone: var(--green); }
-.t-orange { --tone: var(--orange); }
-.t-red { --tone: var(--red); }
-.t-blue { --tone: var(--blue); }
+.t-green { --tone: #147766; }
+.t-orange { --tone: #a86612; }
+.t-red { --tone: #b9334e; }
+.t-blue { --tone: #3278ad; }
 .t-gray { --tone: var(--text-3); }
+:root[data-theme='dark'] .t-green { --tone: #7be0c9; }
+:root[data-theme='dark'] .t-orange { --tone: #ffd17e; }
+:root[data-theme='dark'] .t-red { --tone: #ffabb4; }
+:root[data-theme='dark'] .t-blue { --tone: #9cd2f2; }
 </style>

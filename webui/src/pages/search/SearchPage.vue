@@ -233,12 +233,16 @@ onMounted(() => {
           :key="b.id"
           class="brow"
           :class="{ dragging: dragId === b.id, sel: selected === b.id, off: !b.enabled }"
+          role="button"
+          tabindex="0"
           :draggable="!spotlightQuery.trim()"
           @dragstart="onDragStart($event, b)"
           @dragover="onDragOver($event, b)"
           @drop.prevent="onDragEnd"
           @dragend="onDragEnd"
           @click="openBackend(b)"
+          @keydown.enter.prevent="openBackend(b)"
+          @keydown.space.prevent="openBackend(b)"
         >
           <span class="grip" title="拖动调整顺序"><GripVertical /></span>
           <span class="pos mono">{{ sourcePosition(b.id) + 1 }}</span>
@@ -250,7 +254,7 @@ onMounted(() => {
             </span>
             <span class="meta">{{ TYPE_NAME[b.type] || b.type }} · {{ kindLabel(b.type) }} · {{ credentialText(b) }}</span>
           </span>
-          <span class="ops" @click.stop>
+          <span class="ops" @click.stop @keydown.stop>
             <Btn size="sm" variant="ghost" icon title="上移" :disabled="sourcePosition(b.id) === 0 || savingOrder" @click="move(sourcePosition(b.id), -1)"><ArrowUp /></Btn>
             <Btn size="sm" variant="ghost" icon title="下移" :disabled="sourcePosition(b.id) === order.length - 1 || savingOrder" @click="move(sourcePosition(b.id), 1)"><ArrowDown /></Btn>
             <Btn size="sm" variant="ghost" class="test-btn" title="测试这个来源" @click="openBackend(b)"><FlaskConical /> 测试</Btn>
@@ -582,4 +586,13 @@ onMounted(() => {
     margin-left: 4px;
   }
 }
+.spotlight-search { border-color: color-mix(in srgb, #d8a5bb 54%, var(--border)); background: color-mix(in srgb, var(--surface-raised) 82%, #ffe8f0 18%); box-shadow: 0 16px 34px rgb(105 48 82 / 10%), inset 0 1px 0 rgb(255 255 255 / 68%); }
+:root[data-theme='dark'] .spotlight-search { background: color-mix(in srgb, #33233f 86%, #6d3e62 14%); box-shadow: 0 16px 34px rgb(8 2 16 / 34%), inset 0 1px 0 rgb(255 255 255 / 10%); }
+.spotlight-icon { color: #bd356b; }
+:root[data-theme='dark'] .spotlight-icon { color: #ffabc8; }
+.brow { border-color: color-mix(in srgb, var(--border) 66%, var(--accent) 34%); background: color-mix(in srgb, var(--surface-raised) 82%, var(--accent-soft) 18%); }
+.brow:hover, .brow.sel { border-color: color-mix(in srgb, var(--accent) 58%, var(--border)); background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface-raised)); }
+.pos { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 78%, transparent); font-weight: 700; }
+.ops { padding: 4px 6px; border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent)); border-radius: 999px; background: color-mix(in srgb, var(--surface) 72%, transparent); }
+.brow.off { opacity: .7; }
 </style>

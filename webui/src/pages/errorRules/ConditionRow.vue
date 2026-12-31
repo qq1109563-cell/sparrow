@@ -184,8 +184,8 @@ const single = computed({
   background: var(--fill-2);
 }
 .pill.on {
-  border-color: var(--accent, var(--blue));
-  background: var(--accent-soft, color-mix(in srgb, var(--blue) 14%, transparent));
+  border-color: var(--accent);
+  background: var(--accent-soft, color-mix(in srgb, var(--accent) 14%, transparent));
   color: var(--text);
   font-weight: 550;
 }

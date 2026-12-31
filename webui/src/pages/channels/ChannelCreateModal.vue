@@ -13,6 +13,7 @@ import Segmented from '@/components/ui/Segmented.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import TextInput from '@/components/ui/TextInput.vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
+import { romeFaceUrl } from '@/utils/providers'
 import ModelPicker from './ModelPicker.vue'
 import ProbePanel, { type ProbeState } from './ProbePanel.vue'
 import {
@@ -87,8 +88,12 @@ watch(
 )
 
 // ---- provider / preset / protocol ----
+const HIDDEN_CATALOG_PROVIDERS = new Set(['iflytek', 'tencent-cloud'])
 const providers = computed(() => {
-  const list = catalog.value?.providers || []
+  const list = (catalog.value?.providers || [])
+    .filter((p) => !HIDDEN_CATALOG_PROVIDERS.has(p.id))
+    .slice()
+    .sort((a, b) => Number(Boolean(romeFaceUrl(b.id))) - Number(Boolean(romeFaceUrl(a.id))))
   const s = q.value.trim().toLowerCase()
   return s ? list.filter((p) => p.name.toLowerCase().includes(s) || p.id.includes(s)) : list
 })
@@ -250,7 +255,7 @@ async function save(): Promise<void> {
                 <span class="custom"><PenLine /></span><span class="truncate">自定义地址</span>
               </button>
               <button v-for="p in providers" :key="p.id" type="button" class="prov" :class="{ on: providerId === p.id }" :title="p.name" @click="pickProvider(p.id)">
-                <ProviderIcon :provider="p.id" :size="18" />
+                <ProviderIcon :provider="p.id" :size="26" />
                 <span class="truncate">{{ p.name }}</span>
               </button>
             </div>
@@ -357,10 +362,10 @@ async function save(): Promise<void> {
   gap: 8px;
   min-width: 0;
   padding: 14px;
-  border: 1px solid color-mix(in srgb, var(--glass-border) 78%, var(--hairline));
+  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 78%, var(--hairline));
   border-radius: var(--radius-lg);
-  background: var(--glass-bg);
-  box-shadow: var(--glass-specular), 0 8px 24px rgba(15, 23, 42, 0.04);
+  background: color-mix(in srgb, var(--rome-glass) 92%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px color-mix(in srgb, var(--rome-primary-solid) 10%, transparent);
   backdrop-filter: var(--glass-blur);
 }
 .st {
@@ -385,24 +390,24 @@ async function save(): Promise<void> {
 }
 .providers {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: 6px;
-  max-height: 196px;
+  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+  gap: 8px;
+  max-height: 244px;
   overflow-y: auto;
   padding: 3px;
 }
 .prov {
   display: flex;
   align-items: center;
-  gap: 7px;
-  min-height: 40px;
+  gap: 8px;
+  min-height: 44px;
   padding: 6px 10px;
-  border: 1px solid transparent;
+  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 68%, transparent);
   border-radius: var(--radius-sm);
   font-size: 12.5px;
   text-align: left;
-  background: color-mix(in srgb, var(--fill-3) 76%, transparent);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  background: color-mix(in srgb, var(--rome-glass) 62%, var(--fill-3));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 68%, transparent);
   transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 .prov:hover {
@@ -410,17 +415,21 @@ async function save(): Promise<void> {
   transform: translateY(-1px);
 }
 .prov.on {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--rome-primary-solid) 24%, var(--rome-glass));
   color: var(--accent);
-  border-color: var(--accent-line);
-  box-shadow: inset 0 0 0 1px var(--accent), 0 4px 12px color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 72%, var(--rome-glass-border));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rome-primary-solid) 72%, transparent), 0 6px 16px color-mix(in srgb, var(--rome-primary-solid) 18%, transparent);
 }
 .custom {
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rome-primary-solid) 20%, var(--surface-solid));
+  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 32%, var(--border));
+  color: var(--accent);
 }
 .custom svg {
   width: 14px;
@@ -443,21 +452,21 @@ async function save(): Promise<void> {
   gap: 5px;
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid transparent;
+  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 68%, transparent);
   border-radius: var(--radius-sm);
   font-size: 12px;
-  background: color-mix(in srgb, var(--fill-2) 80%, transparent);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  background: color-mix(in srgb, var(--rome-glass) 62%, var(--fill-2));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 68%, transparent);
   transition: background 160ms ease, border-color 160ms ease;
 }
 .pchip:hover {
   background: var(--surface-hover);
 }
 .pchip.on {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--rome-primary-solid) 24%, var(--rome-glass));
   color: var(--accent);
-  border-color: var(--accent-line);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 72%, var(--rome-glass-border));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rome-primary-solid) 72%, transparent);
 }
 .tag {
   font-size: 10.5px;
@@ -468,7 +477,7 @@ async function save(): Promise<void> {
   border-radius: var(--radius-xs);
   font-size: 12px;
   word-break: break-all;
-  background: var(--surface-sunken);
+  background: color-mix(in srgb, var(--rome-glass) 54%, var(--surface-sunken));
   color: var(--text-2);
   box-shadow: inset 0 0 0 0.5px var(--hairline);
 }
@@ -512,6 +521,19 @@ async function save(): Promise<void> {
 .foot-warn {
   font-size: 12px;
   color: var(--orange);
+}
+.sec :deep(.sf) {
+  background: color-mix(in srgb, var(--rome-glass) 78%, var(--surface-solid));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 0 0 1px color-mix(in srgb, var(--rome-primary-solid) 20%, var(--rome-glass-border));
+}
+.sec :deep(.ctl),
+.sec :deep(select),
+.sec :deep(textarea) {
+  border-color: color-mix(in srgb, var(--rome-glass-border) 78%, var(--border-strong));
+}
+.sec :deep(.ctl:focus-within) {
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 72%, var(--border-strong));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rome-primary-solid) 18%, transparent);
 }
 .grow {
   flex: 1;

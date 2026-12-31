@@ -307,6 +307,9 @@ onBeforeUnmount(() => window.clearInterval(timer))
   font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
+  padding-block: 7px 5px;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
+  text-shadow: 0 1px 0 color-mix(in srgb, white 35%, transparent);
 }
 .chead .r {
   text-align: right;
@@ -345,10 +348,13 @@ onBeforeUnmount(() => window.clearInterval(timer))
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   align-items: stretch;
   gap: 14px;
-  padding: 2px;
+  padding: 4px;
 }
 .ctable {
-  padding: 2px;
+  padding: 4px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--glass-bg) 42%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 34%, transparent);
 }
 .chead {
   letter-spacing: 0.01em;
@@ -373,13 +379,25 @@ onBeforeUnmount(() => window.clearInterval(timer))
   flex: 1;
 }
 .saving {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--glass-bg));
   font-size: 12px;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text) 82%, var(--accent) 18%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 58%, transparent);
 }
 .err {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--orange) 28%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--orange) 7%, var(--glass-bg));
   color: var(--text-2);
 }
 .err svg {

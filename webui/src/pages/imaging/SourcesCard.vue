@@ -132,4 +132,21 @@ li.off .lk {
     transition: none;
   }
 }
+
+.media-source-card {
+  border-color: color-mix(in srgb, var(--accent) 12%, var(--border));
+  box-shadow: var(--glass-specular), 0 18px 38px -32px rgb(82 36 58 / 38%);
+}
+.media-source-card :deep(.card-head) {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 54%);
+}
+li {
+  border-radius: var(--radius-sm);
+  margin: 2px 8px;
+  border-bottom-color: color-mix(in srgb, var(--border) 42%, transparent);
+}
+li:hover {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-raised));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent);
+}
 </style>

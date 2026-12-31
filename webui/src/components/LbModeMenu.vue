@@ -80,16 +80,17 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
   padding: 3px 6px 3px 4px;
   border: 0.5px solid transparent;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--fill-2) 78%, transparent);
+  background: color-mix(in srgb, var(--glass-bg) 68%, var(--fill-2));
+  box-shadow: var(--glass-specular);
   transition: background 0.18s, border-color 0.18s, transform 0.18s var(--ease-out);
 }
 .trigger:hover .tag,
 .trigger.on .tag {
-  background: color-mix(in srgb, var(--orange) 24%, transparent);
+  background: color-mix(in srgb, var(--pink) 24%, transparent);
 }
 .trigger:hover,
 .trigger.on {
-  border-color: color-mix(in srgb, var(--orange) 24%, transparent);
+  border-color: color-mix(in srgb, var(--pink) 34%, transparent);
 }
 .trigger:active {
   transform: scale(0.96);
@@ -98,8 +99,8 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11.5px;
-  color: var(--orange);
-  background: color-mix(in srgb, var(--orange) 14%, transparent);
+  color: var(--pink);
+  background: color-mix(in srgb, var(--pink) 16%, transparent);
   transition: background 0.15s;
 }
 .chev {
@@ -113,14 +114,21 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
   z-index: 60;
   width: 300px;
   padding: 7px;
-  border: 0.5px solid color-mix(in srgb, var(--glass-border) 72%, var(--border));
+  border: 0.5px solid var(--glass-border);
   border-radius: 20px;
-  background: color-mix(in srgb, var(--popover) 88%, transparent);
-  box-shadow: var(--shadow-lg);
+  background: color-mix(in srgb, var(--glass-bg-strong) 88%, var(--popover));
+  box-shadow: var(--shadow-lg), var(--glass-specular);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   text-align: left;
   white-space: normal;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .menu {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 .a-left .menu {
   left: 0;
@@ -148,14 +156,14 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
   text-align: left;
 }
 .opt:hover:not(:disabled) {
-  background: var(--fill-2);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent);
+  background: color-mix(in srgb, var(--pink) 12%, var(--fill-2));
+  box-shadow: var(--glass-specular);
 }
 .check {
   width: 16px;
   display: grid;
   place-items: center;
-  color: var(--accent);
+  color: var(--pink);
   flex-shrink: 0;
   padding-top: 1px;
 }

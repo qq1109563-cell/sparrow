@@ -25,13 +25,15 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
   height: 26px;
   flex-shrink: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--fill) 96%, transparent);
-  box-shadow: inset 0 0 0 0.5px var(--border), inset 0 1px 2px rgba(0, 0, 0, 0.08);
+  background: color-mix(in srgb, var(--fill-2) 92%, var(--surface-sunken));
+  border: 0.5px solid color-mix(in srgb, var(--rome-primary-solid) 16%, var(--border));
+  box-shadow: inset 0 0 0 0.5px var(--border), inset 0 1px 2px rgb(74 60 110 / 12%);
   transition: background 0.24s var(--ease-out), box-shadow 0.24s var(--ease-out), transform 0.2s var(--ease-spring);
 }
 .switch.on {
   background: var(--green);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--green) 72%, black), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 3px color-mix(in srgb, var(--green) 24%, transparent);
+  border-color: color-mix(in srgb, var(--green) 74%, black);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%), inset 0 0 0 0.5px color-mix(in srgb, var(--green) 72%, black), 0 2px 5px color-mix(in srgb, var(--green) 28%, transparent);
 }
 .switch:active:not(:disabled) {
   transform: scale(0.98);

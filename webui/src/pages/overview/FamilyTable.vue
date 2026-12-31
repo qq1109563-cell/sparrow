@@ -100,6 +100,9 @@ const rows = computed(() => {
           <tr v-if="!ready">
             <td colspan="12" class="dim l">加载中…</td>
           </tr>
+          <tr v-else-if="!rows.length">
+            <td colspan="12" class="dim l">暂无协议家族数据</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -123,16 +126,21 @@ th {
   color: var(--text-3);
   text-align: right;
   white-space: nowrap;
-  background: color-mix(in srgb, var(--surface-sunken) 72%, transparent);
-  border-top: 1px solid var(--hairline);
-  border-bottom: 1px solid var(--hairline);
+  background: color-mix(in srgb, var(--purple) 12%, var(--surface-sunken));
+  border-top: 1px solid color-mix(in srgb, var(--purple) 42%, var(--hairline));
+  border-bottom: 2px solid color-mix(in srgb, var(--purple) 46%, var(--hairline));
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--pink) 18%, transparent);
 }
 td {
   padding: 16px 12px;
   text-align: right;
   white-space: nowrap;
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 1px solid color-mix(in srgb, var(--purple) 16%, var(--hairline));
   vertical-align: middle;
+  transition: background .18s ease, color .18s ease;
+}
+tbody tr:hover td {
+  background: color-mix(in srgb, var(--surface-hover) 88%, var(--pink) 8%);
 }
 tr:last-child td {
   border-bottom: 0;
@@ -149,7 +157,7 @@ td:last-child {
   padding-right: 20px;
 }
 tr.all td {
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  background: color-mix(in srgb, var(--purple) 10%, var(--surface-raised));
 }
 .fam {
   display: flex;
@@ -186,7 +194,7 @@ tr.all td {
 }
 .tops button {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 5px;
   max-width: 240px;
   font-size: 12px;

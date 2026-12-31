@@ -306,4 +306,34 @@ onBeforeUnmount(() => {
     flex-basis: auto;
   }
 }
+
+.toolbar-cluster {
+  gap: 9px;
+  min-height: 42px;
+  padding: 5px 9px 5px 14px;
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--glass-border));
+  background: color-mix(in srgb, var(--rome-glass) 82%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px -20px rgb(74 60 110 / 48%);
+}
+.toolbar-cluster :deep(.segmented) {
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--glass-border));
+  background: color-mix(in srgb, var(--surface-sunken) 42%, transparent);
+}
+.err {
+  border: 1px solid color-mix(in srgb, var(--red) 24%, transparent);
+  background: color-mix(in srgb, var(--red) 10%, var(--rome-glass));
+}
+.two, .side { gap: 18px; }
+:deep(.card) {
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--glass-border));
+  background: color-mix(in srgb, var(--rome-glass) 86%, var(--surface));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 18px 40px -22px rgb(74 60 110 / 40%);
+}
+:deep(.card-head) { padding: 20px 22px 0; }
+:deep(.card-body) { padding: 18px 22px 22px; }
+@media (max-width: 767px) {
+  .two, .side { gap: 14px; }
+  :deep(.card-head) { padding: 16px 16px 0; }
+  :deep(.card-body) { padding: 14px 16px 16px; }
+}
 </style>

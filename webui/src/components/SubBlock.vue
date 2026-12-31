@@ -19,7 +19,7 @@ defineProps<{ title?: string; note?: string }>()
   flex-direction: column;
   gap: 10px;
   padding: 13px 14px;
-  border: 0.5px solid color-mix(in srgb, var(--glass-border) 68%, var(--border));
+  border: 0.5px solid color-mix(in srgb, var(--glass-border) 68%, var(--accent-line));
   border-radius: 18px;
   background: var(--glass-bg);
   box-shadow: var(--glass-specular), var(--shadow-sm);
@@ -37,12 +37,12 @@ defineProps<{ title?: string; note?: string }>()
 .sbt {
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--text-2);
+  color: var(--text);
 }
 .sbn {
   margin-left: 6px;
   font-weight: 400;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text-2) 78%, var(--text-3));
 }
 .sba {
   display: flex;

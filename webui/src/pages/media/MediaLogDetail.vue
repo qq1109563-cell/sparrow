@@ -261,7 +261,7 @@ const rows = computed(() => {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--teal), var(--blue));
+  background: linear-gradient(90deg, var(--accent), var(--purple));
   transition: width 0.6s var(--ease-out);
 }
 .links {
@@ -506,12 +506,47 @@ figcaption {
   padding: 0 12px;
   border-radius: var(--radius-sm);
   font-size: 12.5px;
-  font-weight: 500;
-  color: #fff;
-  background: var(--accent);
+  font-weight: 600;
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-solid);
 }
 .dl-btn svg {
   width: 14px;
   height: 14px;
+}
+
+.detail-section,
+.links,
+.art {
+  border-color: color-mix(in srgb, var(--accent) 12%, var(--border));
+  box-shadow: var(--glass-specular), 0 18px 38px -34px rgb(82 36 58 / 48%);
+}
+.art {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface-raised) 84%, var(--fill-3));
+  transition: transform 0.24s var(--ease-spring), box-shadow 0.24s ease, border-color 0.24s ease;
+}
+.art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 42%);
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+.art:hover {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+  box-shadow: var(--glass-specular), 0 22px 42px -28px color-mix(in srgb, var(--accent) 48%, transparent);
+}
+.art:hover::before { opacity: 1; }
+.thumb {
+  background: color-mix(in srgb, var(--surface-sunken) 88%, var(--accent-soft));
+}
+.zoom {
+  color: var(--text-inverse);
+  background: color-mix(in srgb, var(--accent) 82%, #fff);
 }
 </style>

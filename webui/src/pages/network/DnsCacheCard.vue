@@ -96,7 +96,7 @@ defineExpose({ reload: () => load(1) })
   border-radius: 12px;
 }
 .tr:not(.th):hover {
-  background: color-mix(in srgb, var(--accent) 5%, var(--fill-3));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-raised));
 }
 .host {
   display: inline-flex;
@@ -126,7 +126,8 @@ defineExpose({ reload: () => load(1) })
   width: fit-content;
   padding: 3px 7px;
   border-radius: 99px;
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--accent-soft) 52%, var(--surface));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .ips {
   font-size: 11.5px;

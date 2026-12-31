@@ -166,8 +166,12 @@ onBeforeUnmount(() => {
               :key="item.id"
               class="item"
               :class="{ unread: item.unread, link: item.links.length > 0 }"
+              role="button"
+              tabindex="0"
               :title="item.lines.join('\n')"
               @click="select(item)"
+              @keydown.enter.prevent="select(item)"
+              @keydown.space.prevent="select(item)"
             >
               <span class="tone" :data-tone="item.tone"><component :is="TONE[item.tone]" /></span>
               <div class="main">
@@ -202,17 +206,17 @@ onBeforeUnmount(() => {
   position: relative;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 999px;
   color: var(--text-2);
-  background: color-mix(in srgb, var(--fill-2) 86%, transparent);
-  box-shadow: inset 0 0 0 0.5px var(--border), inset 0 1px 0 color-mix(in srgb, #fff 32%, transparent);
+  background: color-mix(in srgb, var(--glass-bg) 72%, var(--fill-2));
+  box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--glass-border);
   transition: background 0.18s, color 0.18s, transform 0.18s var(--ease-out), box-shadow 0.18s;
 }
 .bell:hover,
 .bell.on {
-  background: var(--fill);
+  background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--fill));
   color: var(--text);
 }
 .bell:active {
@@ -230,13 +234,13 @@ onBeforeUnmount(() => {
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: #ff3b30;
+  background: #c4264a;
   color: #fff;
   font-size: 10px;
   font-weight: 650;
   line-height: 16px;
   text-align: center;
-  box-shadow: 0 0 0 2px var(--topbar), 0 1px 4px rgba(255, 59, 48, 0.35);
+  box-shadow: 0 0 0 2px var(--topbar), 0 1px 5px rgb(196 38 74 / 45%);
 }
 .panel {
   position: absolute;
@@ -247,9 +251,9 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   border-radius: 20px;
-  background: color-mix(in srgb, var(--popover) 88%, transparent);
-  border: 0.5px solid color-mix(in srgb, var(--border) 78%, transparent);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 color-mix(in srgb, #fff 42%, transparent);
+  background: color-mix(in srgb, var(--glass-bg-strong) 88%, var(--popover));
+  border: 0.5px solid var(--glass-border);
+  box-shadow: var(--shadow-lg), var(--glass-specular);
   backdrop-filter: saturate(180%) blur(24px);
   -webkit-backdrop-filter: saturate(180%) blur(24px);
   overflow: hidden;
@@ -259,7 +263,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  background: color-mix(in srgb, var(--fill-3) 74%, transparent);
+  background: color-mix(in srgb, var(--rome-glass) 68%, var(--fill-3));
   border-bottom: 0.5px solid var(--hairline);
 }
 .head-title {
@@ -270,9 +274,9 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 999px;
   font-size: 12px;
   color: var(--accent);
 }
@@ -313,15 +317,17 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 11px 10px 11px 14px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--fill-3) 72%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 20%, transparent);
+  min-height: 56px;
+  background: color-mix(in srgb, var(--rome-glass) 68%, var(--fill-3));
+  border: 0.5px solid color-mix(in srgb, var(--glass-border) 72%, transparent);
+  box-shadow: var(--glass-specular);
   transition: background 0.16s, transform 0.16s var(--ease-out);
 }
 .item.link {
   cursor: pointer;
 }
 .item:hover {
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--fill-2));
   transform: translateY(-1px);
 }
 .item.unread::before {
@@ -345,7 +351,7 @@ onBeforeUnmount(() => {
   height: 24px;
   border-radius: 9px;
   color: var(--text-2);
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--fill-2));
 }
 .tone svg {
   width: 14px;
@@ -451,7 +457,18 @@ onBeforeUnmount(() => {
     right: 8px;
     top: calc(var(--topbar-h) + env(safe-area-inset-top) + 6px);
     width: auto;
-    max-height: calc(100vh - var(--topbar-h) - env(safe-area-inset-top) - var(--tabbar-h) - env(safe-area-inset-bottom) - 16px);
+    max-height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top) - var(--tabbar-h) - env(safe-area-inset-bottom) - 16px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .panel {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .item {
+    background: var(--surface-solid);
   }
 }
 </style>

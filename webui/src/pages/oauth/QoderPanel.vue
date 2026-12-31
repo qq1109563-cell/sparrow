@@ -194,4 +194,9 @@ async function setAuto(on: boolean): Promise<void> {
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
+
+
+/* Rome glass alignment. */
+:deep(.faint),
+.faint { color: var(--text-2); }
 </style>

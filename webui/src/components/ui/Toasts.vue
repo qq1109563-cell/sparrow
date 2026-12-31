@@ -44,11 +44,11 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
   gap: 10px;
   padding: 12px 13px;
   border: 0.5px solid color-mix(in srgb, var(--text-1) 11%, transparent);
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--popover) 78%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rome-glass) 88%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(150%);
   backdrop-filter: blur(24px) saturate(150%);
-  box-shadow: 0 14px 34px color-mix(in srgb, #000 18%, transparent), 0 3px 10px color-mix(in srgb, #000 9%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent);
+  box-shadow: 0 14px 34px color-mix(in srgb, #4b2d52 18%, transparent), 0 3px 10px color-mix(in srgb, #4b2d52 9%, transparent), inset 0 1px 0 var(--rome-glass-highlight);
   transform-origin: top right;
 }
 .ic {
@@ -57,7 +57,7 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
   flex-shrink: 0;
   margin-top: 1px;
 }
-.t-info .ic { color: var(--blue); }
+.t-info .ic { color: var(--purple); }
 .t-success .ic { color: var(--green); }
 .t-warning .ic { color: var(--orange); }
 .t-error .ic { color: var(--red); }
@@ -76,8 +76,8 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
   word-break: break-word;
 }
 .close {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
@@ -116,6 +116,7 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
   }
   .toast {
     width: min(100%, 420px);
+    border-radius: 22px;
     transform-origin: bottom center;
   }
 }

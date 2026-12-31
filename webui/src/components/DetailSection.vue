@@ -18,7 +18,7 @@ defineProps<{ title: string; note?: string }>()
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
-  border: 0.5px solid color-mix(in srgb, var(--glass-border) 74%, var(--border));
+  border: 0.5px solid color-mix(in srgb, var(--glass-border) 70%, var(--accent-line));
   border-radius: 18px;
   background: var(--glass-bg);
   box-shadow: var(--glass-specular), var(--shadow-sm);
@@ -30,20 +30,32 @@ header {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 0.5px solid color-mix(in srgb, var(--hairline) 82%, transparent);
 }
 .t {
   font-size: 12px;
   font-weight: 650;
   letter-spacing: -0.01em;
+  color: var(--text);
 }
 .n {
   margin-left: 6px;
   font-weight: 400;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text-2) 84%, var(--text-3));
 }
 .a {
   display: flex;
   gap: 6px;
   align-items: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds {
+    transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+  }
+  .ds:hover {
+    border-color: color-mix(in srgb, var(--accent-line) 72%, var(--glass-border));
+    box-shadow: var(--glass-specular), 0 8px 22px -16px color-mix(in srgb, var(--accent) 28%, transparent);
+  }
 }
 </style>

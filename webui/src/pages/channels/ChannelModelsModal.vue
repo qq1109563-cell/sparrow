@@ -74,10 +74,10 @@ async function save(): Promise<void> {
 }
 .group {
   padding: 14px;
-  border: 1px solid color-mix(in srgb, var(--glass-border) 78%, var(--hairline));
+  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 78%, var(--hairline));
   border-radius: var(--radius-lg);
-  background: var(--glass-bg);
-  box-shadow: var(--glass-specular), 0 8px 24px rgba(15, 23, 42, 0.04);
+  background: color-mix(in srgb, var(--rome-glass) 92%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 28px color-mix(in srgb, var(--rome-primary-solid) 10%, transparent);
   backdrop-filter: var(--glass-blur);
 }
 .group-head {
@@ -101,8 +101,13 @@ async function save(): Promise<void> {
   padding: 4px 8px;
   border-radius: var(--radius-pill);
   color: var(--accent);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--rome-primary-solid) 24%, var(--rome-glass));
   font-size: 11px;
   white-space: nowrap;
+}
+.group :deep(.cl) {
+  border-color: color-mix(in srgb, var(--rome-glass-border) 82%, var(--hairline));
+  background: color-mix(in srgb, var(--rome-glass) 88%, var(--surface));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 8px 20px color-mix(in srgb, var(--rome-primary-solid) 8%, transparent);
 }
 </style>

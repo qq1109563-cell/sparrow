@@ -26,14 +26,14 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
   height: 36px;
   padding: 0 7px 0 13px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 74%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--border-strong) 82%, transparent),
+  background: color-mix(in srgb, var(--surface-solid) 88%, var(--surface-sunken));
+  box-shadow: inset 0 0 0 0.75px color-mix(in srgb, #ecd2dd 56%, var(--border-strong)),
     inset 0 1px 0 color-mix(in srgb, white 30%, transparent), 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 .ic {
   width: 13px;
   height: 13px;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--accent) 72%, var(--text-2));
   flex-shrink: 0;
 }
 input {
@@ -52,7 +52,7 @@ input {
   width: 24px;
   height: 24px;
   border-radius: 999px;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--accent) 72%, var(--text-2));
   transition: color 0.15s var(--ease-out), background 0.15s var(--ease-out);
 }
 .x:hover {
@@ -66,6 +66,9 @@ input {
 @media (max-width: 767px) {
   .sf {
     width: 100% !important;
+  }
+  input {
+    font-size: 16px;
   }
 }
 </style>

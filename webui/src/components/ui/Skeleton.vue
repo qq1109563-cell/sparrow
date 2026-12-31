@@ -12,12 +12,25 @@ defineProps<{ w?: string; h?: string; r?: string }>()
   position: relative;
   display: block;
   overflow: hidden;
-  background: color-mix(in srgb, var(--fill-2) 82%, transparent);
+  background: #f8e8ee;
   opacity: 0;
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 20%, transparent);
   animation:
     sk-in 0.35s ease-out 0.3s forwards,
     sk-breathe 2.4s ease-in-out 0.65s infinite alternate;
+}
+.sk::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: #fff6f9;
+  opacity: 0.52;
+}
+:root[data-theme='dark'] .sk {
+  background: #3a2947;
+}
+:root[data-theme='dark'] .sk::before {
+  background: #4c3659;
 }
 .sk::after {
   position: absolute;
@@ -49,6 +62,9 @@ defineProps<{ w?: string; h?: string; r?: string }>()
   .sk,
   .sk::after {
     animation: none;
+  }
+  .sk {
+    opacity: 0.85;
   }
 }
 </style>

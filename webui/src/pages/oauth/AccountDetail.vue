@@ -471,7 +471,7 @@ function onPanelChanged(): void {
     <template v-else-if="data && acc && state">
       <!-- 1. who / state -->
       <section class="hero">
-        <ProviderIcon :provider="acc.provider" :size="40" />
+        <ProviderIcon :provider="acc.provider" :size="44" :state="state.key === 'disabled' ? 'disabled' : state.key === 'invalid' ? 'error' : 'idle'" />
         <div class="who">
           <form v-if="nameDraft !== null" class="name-edit" @submit.prevent="saveName" @keydown.esc.stop="nameDraft = null">
             <TextInput v-model="nameDraft" autofocus :invalid="Boolean(nameError)" @enter="saveName" />
@@ -482,7 +482,7 @@ function onPanelChanged(): void {
             <span>{{ acc.displayName }}</span>
             <button type="button" class="edit" title="修改名称（只改显示名称）" @click="nameDraft = acc.displayName"><Pencil /></button>
           </p>
-          <p class="sub">{{ providerMeta(acc.provider).label }}<template v-if="plan"> · <b>{{ plan }}</b></template><template v-if="acc.identity !== acc.displayName"> · {{ acc.identity }}</template></p>
+          <p class="sub">{{ providerMeta(acc.provider).label }}<template v-if="plan"> · <b>{{ plan }}</b></template><template v-if="acc.identity !== acc.displayName"> · <span data-private>{{ acc.identity }}</span></template></p>
         </div>
         <Badge :tone="state.tone" dot>{{ state.label }}</Badge>
       </section>
@@ -1012,5 +1012,68 @@ function onPanelChanged(): void {
     border-right: 0.5px solid var(--hairline) !important;
     border-bottom: 0.5px solid var(--hairline) !important;
   }
+}
+
+/* Detail inspector surfaces are layered glass panels with plum text contrast. */
+.d {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 18%, transparent), transparent 28%);
+}
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--rome-glass) 94%, transparent), color-mix(in srgb, var(--accent-soft) 42%, var(--rome-glass)));
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-md);
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  right: -72px;
+  top: -92px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rome-primary-solid) 14%, transparent);
+  pointer-events: none;
+}
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+.facts,
+.settings,
+.danger {
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+}
+.facts {
+  background: color-mix(in srgb, var(--rome-glass) 78%, var(--accent-soft));
+}
+.settings {
+  background: color-mix(in srgb, var(--rome-glass) 76%, var(--accent-soft));
+}
+.banner.neutral {
+  background: color-mix(in srgb, var(--rome-glass) 70%, var(--accent-soft));
+  border-color: var(--glass-border);
+}
+.rerrs li,
+.kv-row {
+  border: 1px solid color-mix(in srgb, var(--accent) 10%, transparent);
+  background: color-mix(in srgb, var(--fill-3) 70%, var(--accent-soft));
+}
+.mtable {
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--rome-glass) 72%, transparent);
+}
+.mtable th {
+  background: color-mix(in srgb, var(--accent-soft) 58%, var(--rome-glass));
+}
+.mtable td {
+  border-top-color: var(--hairline);
+}
+.danger {
+  background: color-mix(in srgb, var(--red) 8%, var(--rome-glass));
 }
 </style>

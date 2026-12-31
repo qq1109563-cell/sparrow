@@ -30,14 +30,14 @@ const tone = computed(() => {
   height: 8px;
   border-radius: 999px;
   background: var(--track);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  box-shadow: inset 0 0 0 1px var(--rome-glass-border);
   overflow: hidden;
 }
 .meter span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.28), 0 0 8px rgba(0, 122, 255, 0.14);
+  box-shadow: inset 0 0.5px 0 var(--rome-glass-highlight), 0 0 8px color-mix(in srgb, var(--rome-primary-solid) 20%, transparent);
   transition: width 0.65s var(--ease-out), background 0.25s var(--ease-out);
 }
 .meter span::after {
@@ -47,9 +47,9 @@ const tone = computed(() => {
   height: 100%;
   margin-left: auto;
   border-radius: inherit;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18));
+  background: linear-gradient(90deg, transparent, var(--rome-glass-highlight));
 }
-.ok span { background: linear-gradient(90deg, var(--teal), var(--blue)); }
+.ok span { background: linear-gradient(90deg, var(--teal), var(--rome-primary-solid)); }
 .left span { background: var(--green); }
 .warn span { background: linear-gradient(90deg, var(--yellow), var(--orange)); }
 .danger span { background: linear-gradient(90deg, var(--orange), var(--red)); }

@@ -25,16 +25,16 @@ function open(): void {
   padding: 3px 9px;
   max-width: 100%;
   min-width: 0;
-  border: 0.5px solid transparent;
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--rome-glass));
   color: var(--accent);
   text-align: left;
   transition: background 0.2s var(--ease-out), border-color 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.18s var(--ease-spring);
 }
 .lnk:hover {
-  border-color: var(--accent-line);
-  background: var(--selection);
+  border-color: var(--rome-glass-highlight);
+  background: color-mix(in srgb, var(--rome-primary-solid) 24%, var(--rome-glass));
 }
 .lnk:active {
   transform: scale(0.96);

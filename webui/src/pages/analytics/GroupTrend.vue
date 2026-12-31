@@ -401,4 +401,25 @@ function toggle(key: string): void {
   color: var(--text-3);
   font-size: 12.5px;
 }
+
+.controls {
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 9px;
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--glass-border));
+  background: color-mix(in srgb, var(--rome-glass) 68%, var(--fill-3));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
+}
+.controls :deep(.segmented), .controls :deep(.select) {
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--glass-border));
+}
+.chart-box {
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--glass-border));
+  background: color-mix(in srgb, var(--surface-sunken) 54%, var(--rome-glass));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
+}
+.legend li {
+  border: 1px solid color-mix(in srgb, var(--glass-border) 72%, transparent);
+  background: color-mix(in srgb, var(--rome-glass) 54%, var(--fill-3));
+}
 </style>

@@ -276,7 +276,8 @@ const STEPS: Record<string, string> = {
   flex-direction: column;
   margin: 10px 0;
   border-radius: var(--radius-md);
-  background: var(--fill-3);
+  background: color-mix(in srgb, var(--rome-glass) 72%, var(--fill-3));
+  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 16%, var(--border));
   box-shadow: inset 0 0 0 0.5px var(--border);
 }
 .facts > div {
@@ -318,7 +319,10 @@ dd {
   gap: 4px 10px;
   padding: 7px 0;
   font-size: 12.5px;
-  border-bottom: 0.5px solid var(--hairline);
+  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 10%, var(--border));
+  border-radius: 12px;
+  padding: 9px 10px;
+  background: color-mix(in srgb, var(--rome-glass) 54%, transparent);
 }
 .it-m {
   display: flex;

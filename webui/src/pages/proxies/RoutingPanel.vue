@@ -140,7 +140,7 @@ async function addRule(sec: Section): Promise<void> {
   <p v-if="error" class="err"><TriangleAlert /> {{ error }} <Btn size="sm" @click="load">重试</Btn></p>
   <div v-else-if="!routing" class="cols"><Skeleton h="220px" r="14px" /><Skeleton h="220px" r="14px" /></div>
   <template v-else>
-    <p class="prio">命中顺序：账号规则 = 渠道规则 &gt; 模型规则 &gt; 上游类型 &gt; 旧兼容规则 &gt; 默认路线</p>
+    <p class="prio"><span class="prio-dot" />命中顺序：账号规则 = 渠道规则 &gt; 模型规则 &gt; 上游类型 &gt; 旧兼容规则 &gt; 默认路线</p>
     <div class="stack">
       <Card title="默认与兜底" subtitle="没有命中任何规则时的出口">
         <div class="rows grid2">
@@ -233,7 +233,22 @@ async function addRule(sec: Section): Promise<void> {
   margin: 2px 2px 0;
   padding: 0 2px;
   font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--pink) 18%, var(--hairline));
+  border-radius: 999px;
   color: var(--text-2);
+  background: color-mix(in srgb, var(--pink) 7%, var(--glass-bg));
+}
+.prio-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pink) 13%, transparent);
 }
 .cols {
   display: grid;

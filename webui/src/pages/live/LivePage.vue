@@ -851,4 +851,98 @@ const scopeNote = computed(() => {
     align-items: flex-end;
   }
 }
+
+/* Rome live stream polish. Keep the feed readable over both sky and night scenes. */
+.bar,
+.kpis :deep(.stat-tile),
+.ph-row,
+.more {
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
+}
+.bar {
+  background: color-mix(in srgb, var(--rome-glass, var(--surface)) 88%, var(--accent) 12%);
+  border-color: color-mix(in srgb, var(--rome-glass-border, var(--border)) 78%, var(--accent) 22%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight, rgb(255 255 255 / 38%)), var(--shadow-md);
+}
+.field,
+.mode-switch,
+.status-switch,
+.conn,
+.pause-btn {
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.field:hover,
+.conn:hover,
+.mode-switch:hover,
+.status-switch:hover {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border));
+  background: color-mix(in srgb, var(--surface-hover) 54%, transparent);
+}
+.field input::placeholder {
+  color: color-mix(in srgb, var(--text-3) 80%, transparent);
+}
+.range {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.head {
+  letter-spacing: .02em;
+  text-transform: none;
+}
+.ph-row {
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent) 12%);
+  border-color: color-mix(in srgb, var(--border) 78%, var(--accent) 22%);
+}
+.more {
+  background: color-mix(in srgb, var(--surface-sunken) 82%, var(--accent) 18%);
+  border-color: color-mix(in srgb, var(--accent-line) 72%, var(--border-strong));
+}
+.more:hover {
+  background: color-mix(in srgb, var(--surface-hover) 72%, var(--accent) 28%);
+}
+@media (max-width: 767px) {
+  .bar {
+    padding: 10px;
+    gap: 8px;
+    border-radius: var(--radius-lg);
+  }
+  .bar-row {
+    gap: 8px;
+  }
+  .bar-row > .mode-switch {
+    order: 0;
+  }
+  .bar-row > .field {
+    order: 2;
+    flex-basis: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .bar-row > .status-switch {
+    order: 3;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .bar-row > .conn,
+  .bar-row > .pause-btn {
+    order: 1;
+  }
+  .bar-row > .spacer {
+    display: none;
+  }
+  .selects {
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .selects > * {
+    min-width: 0;
+  }
+  .range {
+    grid-column: 1 / -1;
+    white-space: normal;
+    line-height: 1.35;
+  }
+}
 </style>

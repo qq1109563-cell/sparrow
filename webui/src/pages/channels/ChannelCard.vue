@@ -33,9 +33,10 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
     :data-drag-id="channel.id"
     @click="emit('open')"
     @keydown.enter="emit('open')"
+    @keydown.space.prevent="emit('open')"
   >
     <div class="head">
-      <ProviderIcon :provider="provider" :size="30" />
+      <ProviderIcon :provider="provider" :size="36" :state="!channel.enabled ? 'disabled' : status.tone === 'red' ? 'error' : 'idle'" />
       <div class="titles">
         <p class="name truncate">{{ channel.name }}</p>
         <p class="sub truncate">
@@ -47,8 +48,10 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
         class="handle"
         :class="{ disabled: !draggable }"
         :title="draggable ? '拖动调整顺序' : '清除搜索和筛选后可以拖动排序'"
+        :disabled="!draggable"
         aria-label="拖动调整顺序"
         @click.stop
+        @keydown.stop
         @pointerdown="draggable && emit('dragstart', $event)"
       >
         <GripVertical />
@@ -94,7 +97,7 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
   padding: 16px 16px 16px 18px;
   text-align: left;
   border-radius: var(--radius-lg);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 88%, white 12%), var(--glass-bg));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-raised) 72%, white 28%), color-mix(in srgb, var(--glass-bg) 94%, var(--accent-soft)));
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
   backdrop-filter: var(--glass-blur);
@@ -127,9 +130,9 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
   pointer-events: none;
 }
 .cc:hover {
-  background: var(--surface-hover);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-hover) 72%, white 28%), color-mix(in srgb, var(--glass-bg-strong) 92%, var(--accent-soft)));
   transform: translateY(-2px);
-  box-shadow: var(--glass-specular), var(--shadow-md), inset 0 0 0 0.5px var(--border-strong);
+  box-shadow: var(--glass-specular), var(--shadow-md), 0 10px 26px -18px color-mix(in srgb, var(--accent) 52%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 34%, var(--border-strong));
 }
 .cc.selected {
   background: color-mix(in srgb, var(--accent-soft) 36%, var(--surface));
@@ -138,7 +141,9 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
 .cc.dragging {
   opacity: 0.88;
   transform: scale(0.975) rotate(-0.35deg);
-  box-shadow: var(--shadow-lg), inset 0 0 0 2px var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 72%, var(--glass-border));
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--glass-bg-strong));
+  box-shadow: var(--shadow-lg), 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent), inset 0 0 0 2px var(--accent);
   cursor: grabbing;
 }
 .cc.dragging::before {
@@ -161,10 +166,11 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
 .name {
   font-size: 14.5px;
   font-weight: 650;
+  color: var(--text);
 }
 .sub {
   font-size: 11.5px;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text-2) 88%, var(--accent) 12%);
 }
 .handle {
   display: grid;
@@ -180,7 +186,12 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
 }
 .handle:hover:not(.disabled) {
   background: var(--accent-soft);
-  color: var(--text);
+  color: color-mix(in srgb, var(--text) 78%, var(--accent) 22%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+.cc:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  outline-offset: 3px;
 }
 .handle.disabled {
   cursor: not-allowed;
@@ -235,7 +246,7 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
 .bt {
   font-size: 11px;
   font-weight: 600;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text-2) 82%, var(--accent) 18%);
   letter-spacing: 0.02em;
 }
 @media (prefers-reduced-motion: reduce) {

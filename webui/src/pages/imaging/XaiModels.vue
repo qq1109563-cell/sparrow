@@ -201,4 +201,17 @@ li:hover {
     transform: none;
   }
 }
+
+.xai-model-card {
+  border-color: color-mix(in srgb, var(--accent) 12%, var(--border));
+  box-shadow: var(--glass-specular), 0 18px 38px -32px rgb(82 36 58 / 38%);
+}
+.ml {
+  background: color-mix(in srgb, var(--surface-raised) 82%, var(--fill-3));
+  border-color: color-mix(in srgb, var(--accent) 10%, var(--border));
+}
+li:hover {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-raised));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent);
+}
 </style>

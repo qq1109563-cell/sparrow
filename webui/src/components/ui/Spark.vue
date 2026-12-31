@@ -3,7 +3,7 @@ import { computed, useId } from 'vue'
 
 const props = withDefaults(
   defineProps<{ values: number[]; color?: string; height?: number; highlightLast?: boolean }>(),
-  { color: 'var(--blue)', height: 32 },
+  { color: 'var(--rome-primary-solid)', height: 32 },
 )
 
 const id = useId()
@@ -45,13 +45,13 @@ const geometry = computed(() => {
   overflow: visible;
 }
 .line {
-  filter: drop-shadow(0 1px 2px rgba(0, 122, 255, 0.18));
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--rome-primary-solid) 28%, transparent));
 }
 .halo {
   opacity: 0.14;
 }
 .dot {
-  stroke: var(--surface);
+  stroke: var(--rome-glass);
   stroke-width: 1.4px;
   vector-effect: non-scaling-stroke;
 }

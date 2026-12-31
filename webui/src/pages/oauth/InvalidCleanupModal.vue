@@ -182,4 +182,12 @@ async function execute(): Promise<void> {
 .err {
   color: var(--text-2);
 }
+
+
+/* Rome glass alignment: confirmation surfaces use the same pink edge. */
+:deep(.faint),
+.faint { color: var(--text-2); }
+:deep(.modal) { border-color: color-mix(in srgb, var(--accent) 24%, var(--glass-border)); }
+.sheet-steps,
+.plan li { border-color: color-mix(in srgb, var(--accent) 18%, var(--glass-border)); }
 </style>

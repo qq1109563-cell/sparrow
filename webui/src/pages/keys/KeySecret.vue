@@ -9,16 +9,23 @@ const done = ref(false)
 
 async function copy(): Promise<void> {
   if (!props.secret) return
+  let copied = false
   try {
     await navigator.clipboard.writeText(props.secret)
+    copied = true
   } catch {
-    const ta = document.createElement('textarea')
-    ta.value = props.secret
-    document.body.appendChild(ta)
-    ta.select()
-    document.execCommand('copy')
-    ta.remove()
+    try {
+      const ta = document.createElement('textarea')
+      ta.value = props.secret
+      document.body.appendChild(ta)
+      ta.select()
+      copied = document.execCommand('copy')
+      ta.remove()
+    } catch {
+      copied = false
+    }
   }
+  if (!copied) return
   done.value = true
   window.setTimeout(() => (done.value = false), 1400)
 }
@@ -27,7 +34,7 @@ async function copy(): Promise<void> {
 <template>
   <div class="ks" :class="[size === 'md' ? 'md' : 'sm', { missing: !secret }]" @click.stop>
     <code class="v" :title="secret || '后端尚未返回完整密钥'">{{ secret || masked }}</code>
-    <button type="button" class="b" :class="{ done }" :disabled="!secret" :title="secret ? (done ? '已复制' : '复制完整 Key') : '后端尚未返回完整密钥，暂时无法复制'" @click.stop="copy">
+    <button type="button" class="b" :class="{ done }" :disabled="!secret" :aria-label="secret ? (done ? '已复制完整 Key' : '复制完整 Key') : '后端尚未返回完整密钥，暂时无法复制'" :title="secret ? (done ? '已复制' : '复制完整 Key') : '后端尚未返回完整密钥，暂时无法复制'" @click.stop="copy">
       <Check v-if="done" /><Copy v-else />
       <span v-if="size === 'md'">{{ done ? '已复制' : '复制' }}</span>
     </button>
@@ -119,5 +126,30 @@ async function copy(): Promise<void> {
 @media (prefers-reduced-motion: reduce) {
   .b { transition: none; }
   .b.done { animation: none; }
+}
+
+/* Key material is deliberately distinct from surrounding content. */
+.ks {
+  background: color-mix(in srgb, var(--rome-glass) 74%, var(--accent-soft));
+  border: 1px solid color-mix(in srgb, var(--accent-line) 78%, var(--rome-glass-border));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 8px 20px -18px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.ks:hover {
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface-sunken));
+  border-color: var(--accent);
+}
+.v {
+  font-family: var(--font-mono);
+  letter-spacing: 0.015em;
+}
+.b {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 17%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.b.done {
+  color: var(--text-green);
+  background: color-mix(in srgb, var(--green) 15%, transparent);
+  border-color: color-mix(in srgb, var(--green) 30%, transparent);
 }
 </style>

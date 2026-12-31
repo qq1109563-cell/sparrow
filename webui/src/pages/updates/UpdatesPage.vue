@@ -396,8 +396,9 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
 }
 .update-hero {
   overflow: hidden;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 8%, var(--surface)), var(--surface));
-  border-color: color-mix(in srgb, var(--accent) 16%, var(--border));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-primary-solid) 15%, var(--rome-glass)), color-mix(in srgb, var(--surface) 92%, transparent));
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 28%, var(--border));
+  box-shadow: var(--glass-specular), 0 22px 48px -30px color-mix(in srgb, var(--rome-primary-solid) 54%, transparent);
 }
 .hero-kicker {
   display: flex;
@@ -413,8 +414,8 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--rome-primary-contrast);
+  background: color-mix(in srgb, var(--rome-primary-solid) 68%, var(--accent-soft));
 }
 .hero-icon svg {
   width: 16px;
@@ -463,7 +464,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   transform: rotate(90deg);
 }
 .arrow.hot {
-  color: var(--accent);
+  color: var(--rome-primary-solid);
 }
 .vstate {
   display: flex;
@@ -518,7 +519,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   margin: 0;
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  background: var(--surface-sunken);
+  background: color-mix(in srgb, var(--rome-glass) 72%, var(--surface-sunken));
   box-shadow: inset 0 0 0 0.5px var(--border);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -593,6 +594,20 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface-sunken) 78%, transparent);
   box-shadow: inset 0 0 0 0.5px var(--hairline);
+}
+.backup-card,
+.update-hero {
+  border-radius: 26px;
+}
+:deep(.update-hero + .sec),
+:deep(.backup-card),
+:deep(.sec) {
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--border));
+  box-shadow: var(--glass-specular), 0 16px 38px -30px rgb(48 24 63 / 44%);
+}
+:deep(.sec .head h3) {
+  font-family: var(--font-rome);
+  font-size: 17px;
 }
 .backup-list .brow {
   padding: 8px 10px;

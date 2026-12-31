@@ -203,7 +203,8 @@ const costKind = computed(() => {
 .row:hover {
   transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  background: color-mix(in srgb, var(--surface-hover) 62%, var(--surface));
+  box-shadow: var(--shadow-md);
 }
 .row.selected {
   border-color: color-mix(in srgb, var(--accent) 72%, var(--border));
@@ -401,8 +402,9 @@ const costKind = computed(() => {
   width: 210px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #111827;
-  color: #e5e7eb;
+  background: color-mix(in srgb, var(--surface-solid) 94%, var(--accent) 6%);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
   font-size: 12px;
   box-shadow: var(--shadow-lg);
   pointer-events: none;
@@ -412,7 +414,7 @@ const costKind = computed(() => {
 }
 .tip b {
   margin-bottom: 2px;
-  color: #fff;
+  color: var(--text);
 }
 .tip span {
   display: flex;
@@ -423,15 +425,15 @@ const costKind = computed(() => {
 .tip i {
   font-style: normal;
   font-variant-numeric: tabular-nums;
-  color: #fff;
+  color: var(--text);
 }
 .tip .sum {
   margin-top: 4px;
   padding-top: 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  border-top: 1px solid var(--hairline);
 }
 .tip .sum i {
-  color: #60a5fa;
+  color: var(--accent);
   font-weight: 700;
 }
 .cost {
@@ -490,5 +492,28 @@ const costKind = computed(() => {
   width: 13px;
   height: 13px;
   flex-shrink: 0;
+}
+@media (max-width: 767px) {
+  .row {
+    column-gap: 10px;
+    padding: 12px;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--surface) 90%, var(--accent) 10%);
+  }
+  .row:hover {
+    transform: none;
+  }
+  .sub {
+    font-size: 11px;
+  }
+  .tags,
+  .meta {
+    flex-wrap: wrap;
+    max-height: 40px;
+    overflow: hidden;
+  }
+  .c-err {
+    min-width: 0;
+  }
 }
 </style>

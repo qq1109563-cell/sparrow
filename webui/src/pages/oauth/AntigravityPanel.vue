@@ -210,7 +210,7 @@ async function execute(): Promise<void> {
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
-.reset-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); box-shadow: inset 0 1px 0 var(--card-highlight); }
+.reset-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--card-highlight); }
 .reset-info { min-width: 0; }
 .reset-name { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere; }
 .small { font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
@@ -226,4 +226,18 @@ summary { cursor: pointer; font-size: 11.5px; color: var(--text-2); }
 .confirm-facts dt { color: var(--text-3); }
 .confirm-facts dd { margin: 0; overflow-wrap: anywhere; }
 .confirm-warning { padding: 10px; background: color-mix(in srgb, var(--orange) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--orange) 24%, var(--border)); border-radius: var(--radius-md); font-size: 12px; line-height: 1.6; }
+
+
+/* Rome glass alignment: keep operational notices high contrast. */
+:deep(.faint),
+.faint,
+.muted { color: var(--text-2); }
+.reset-row,
+.history {
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--border));
+  background: color-mix(in srgb, var(--glass-bg) 88%, var(--accent-soft));
+}
+.confirm-warning {
+  border-color: color-mix(in srgb, var(--orange) 34%, var(--accent-line));
+}
 </style>

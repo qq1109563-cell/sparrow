@@ -105,4 +105,23 @@ function refreshAll(): void {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Rome glass grouping keeps the paired controls visually calm in both scenes. */
+.pair-settings,
+.pair-sources {
+  isolation: isolate;
+}
+.pair-settings::after,
+.pair-sources::after {
+  content: '';
+  position: absolute;
+  inset: 8px -8px;
+  z-index: -2;
+  border-radius: 28px;
+  background: radial-gradient(circle at 18% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 58%);
+  pointer-events: none;
+}
+.pair-sources {
+  position: relative;
+}
 </style>

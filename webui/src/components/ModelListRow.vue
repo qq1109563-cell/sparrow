@@ -30,16 +30,21 @@ defineProps<{ id: string; off?: boolean; meta?: string; metaTitle?: string }>()
   min-height: 44px;
   padding: 7px 11px;
   border-bottom: 0.5px solid var(--hairline);
-  transition: background 0.18s var(--ease-out);
+  transition: background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
 }
 .row:last-child {
   border-bottom: 0;
 }
 .row:hover {
-  background: color-mix(in srgb, var(--fill-2) 72%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 54%, var(--glass-bg));
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 58%, transparent);
+}
+.row:focus-within {
+  background: color-mix(in srgb, var(--accent-soft) 62%, var(--glass-bg));
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .row.off .main {
-  opacity: 0.5;
+  opacity: 0.62;
 }
 .main {
   flex: 1;
@@ -68,7 +73,7 @@ defineProps<{ id: string; off?: boolean; meta?: string; metaTitle?: string }>()
 .meta,
 .main :slotted(.sub) {
   font-size: 11px;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text-2) 78%, var(--text-3));
   overflow-wrap: anywhere;
 }
 .side {

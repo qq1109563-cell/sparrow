@@ -66,8 +66,10 @@ const elapsed = computed(() => {
   padding: 11px 13px;
   border: 0.5px solid color-mix(in srgb, var(--text-1) 8%, transparent);
   border-radius: 18px;
-  background: color-mix(in srgb, var(--fill-3) 78%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 34%, transparent), 0 4px 14px color-mix(in srgb, #000 6%, transparent);
+  background: color-mix(in srgb, var(--rome-glass) 86%, var(--fill-3));
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 4px 14px color-mix(in srgb, #4b2d52 9%, transparent);
 }
 .opp.succeeded {
   background: color-mix(in srgb, var(--green) 8%, transparent);
@@ -124,8 +126,8 @@ const elapsed = computed(() => {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent));
-  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 38%, transparent);
+  background: linear-gradient(90deg, var(--rome-primary-solid), var(--purple));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--rome-primary-solid) 38%, transparent);
   transition: width 0.5s var(--ease-out);
 }
 .bar.indet span {

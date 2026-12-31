@@ -100,6 +100,7 @@ onMounted(() => {
             <div class="i-top">
               <span class="name mono truncate">{{ p.name }}</span>
               <Badge tone="teal">{{ typeLabel(p.type) }}</Badge>
+              <span class="health" :class="p.runtimeStats.requests && p.runtimeStats.failures / p.runtimeStats.requests > 0.05 ? 'warn' : 'good'"><span class="health-dot" />{{ p.runtimeStats.requests ? '运行中' : '待使用' }}</span>
               <span class="grow" />
               <span v-if="p.runtimeStats.requests" class="rate num" :class="p.runtimeStats.failures / p.runtimeStats.requests > 0.05 ? 'c-orange' : 'c-green'">
                 {{ percent(p.runtimeStats.successes, p.runtimeStats.requests) }}
@@ -129,6 +130,7 @@ onMounted(() => {
             <div class="i-top">
               <span class="name mono truncate">{{ g.name }}</span>
               <Badge tone="purple">{{ g.members.length }} 个成员</Badge>
+              <span class="health" :class="g.runtimeStats.requests && g.runtimeStats.failures / g.runtimeStats.requests > 0.05 ? 'warn' : 'good'"><span class="health-dot" />{{ g.runtimeStats.requests ? '运行中' : '待使用' }}</span>
               <span class="grow" />
               <span v-if="g.runtimeStats.requests" class="rate num" :class="g.runtimeStats.failures / g.runtimeStats.requests > 0.05 ? 'c-orange' : 'c-green'">
                 {{ percent(g.runtimeStats.successes, g.runtimeStats.requests) }}
@@ -195,6 +197,7 @@ onMounted(() => {
   background: color-mix(in srgb, var(--surface-sunken) 82%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-border) 52%, transparent), inset 0 0 0 0.5px var(--hairline);
   transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  border: 1px solid transparent;
 }
 .item:hover {
   background: color-mix(in srgb, var(--accent-soft) 42%, var(--surface-sunken));
@@ -204,6 +207,10 @@ onMounted(() => {
 .item.selected {
   background: color-mix(in srgb, var(--accent-soft) 58%, var(--surface-sunken));
   box-shadow: inset 0 0 0 1px var(--accent-line), inset 0 1px 0 color-mix(in srgb, var(--glass-border) 82%, transparent), 0 8px 22px -18px var(--accent);
+}
+.item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .i-top {
   display: flex;
@@ -225,6 +232,34 @@ onMounted(() => {
   background: color-mix(in srgb, currentColor 12%, transparent);
   font-size: 12px;
   font-weight: 600;
+}
+.health {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--green) 9%, transparent);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.health.warn {
+  color: var(--text-orange);
+  background: color-mix(in srgb, var(--orange) 12%, transparent);
+}
+.health-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 13%, transparent);
+}
+.health.warn .health-dot {
+  background: var(--orange);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 13%, transparent);
 }
 .url,
 .chain {

@@ -381,6 +381,17 @@ onBeforeUnmount(() => {
   height: 16px;
   color: var(--orange);
 }
+
+/* Rome overview accents for the key inventory. */
+.khead { color: color-mix(in srgb, var(--accent) 58%, var(--text-3)); }
+.grid { gap: 16px; }
+.saving { color: var(--accent); }
+.err {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--orange) 9%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orange) 20%, transparent);
+}
 @container (max-width: 640px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);

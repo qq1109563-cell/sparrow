@@ -95,4 +95,11 @@ function close(): void {
 .stack :deep(.sec > *) {
   position: relative;
 }
+
+
+/* Rome glass alignment. */
+:deep(.faint),
+.faint { color: var(--text-2); }
+:deep(.modal) { border-color: color-mix(in srgb, var(--accent) 24%, var(--glass-border)); }
+.stack :deep(.sec) { border-color: color-mix(in srgb, var(--accent) 18%, var(--glass-border)); }
 </style>

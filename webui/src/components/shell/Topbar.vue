@@ -126,9 +126,9 @@ function goDevices(): void {
   height: var(--topbar-h);
   padding: 0 14px 0 20px;
   flex-shrink: 0;
-  background: color-mix(in srgb, var(--topbar) 86%, transparent);
-  border-bottom: 0.5px solid color-mix(in srgb, var(--border) 72%, transparent);
-  box-shadow: 0 0.5px 0 color-mix(in srgb, #fff 32%, transparent), 0 10px 28px -24px rgba(0, 0, 0, 0.5);
+  background: color-mix(in srgb, var(--glass-bg) 86%, var(--topbar));
+  border-bottom: 0.5px solid var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
@@ -157,8 +157,8 @@ function goDevices(): void {
   height: 28px;
   padding: 0 12px;
   border-radius: 999px;
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  background: color-mix(in srgb, var(--rome-glass) 72%, var(--fill-3));
+  box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--glass-border);
   font-size: 12px;
   white-space: nowrap;
   flex-shrink: 1;
@@ -212,9 +212,9 @@ function goDevices(): void {
   background: var(--fill);
 }
 .privacy.on {
-  color: #fff;
-  background: var(--accent);
-  box-shadow: none;
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-solid);
+  box-shadow: var(--glass-specular);
 }
 .privacy:active,
 .search:active,
@@ -232,8 +232,8 @@ function goDevices(): void {
   height: 30px;
   padding: 0 7px 0 11px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--fill-2) 86%, transparent);
-  box-shadow: inset 0 0 0 0.5px var(--border), inset 0 1px 0 color-mix(in srgb, #fff 32%, transparent);
+  background: color-mix(in srgb, var(--glass-bg) 72%, var(--fill-2));
+  box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--glass-border);
   color: var(--text-2);
   font-size: 12px;
   transition: background 0.18s, color 0.18s, transform 0.18s var(--ease-out), box-shadow 0.18s;
@@ -241,7 +241,7 @@ function goDevices(): void {
 .search:hover {
   background: var(--fill);
   color: var(--text);
-  box-shadow: inset 0 0 0 0.5px var(--border-strong), inset 0 1px 0 color-mix(in srgb, #fff 38%, transparent);
+  box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--border-strong);
 }
 .search svg {
   width: 13px;
@@ -255,7 +255,7 @@ kbd {
   white-space: nowrap;
   padding: 1px 5px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--fill) 82%, transparent);
+  background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--surface-raised));
   font-size: 10.5px;
   color: var(--text-2);
 }
@@ -270,7 +270,8 @@ kbd {
   display: grid;
   place-items: center;
   color: var(--text-2);
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--glass-bg) 68%, var(--fill-2));
+  box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--glass-border);
   transition: box-shadow 0.15s, background 0.15s;
 }
 .avatar-ic {
@@ -289,9 +290,9 @@ kbd {
   height: 13px;
   padding: 2px;
   border-radius: 50%;
-  background: var(--surface-raised);
+  background: var(--glass-bg-strong);
   color: var(--text-2);
-  box-shadow: 0 0 0 0.5px var(--border-strong);
+  box-shadow: var(--glass-specular), 0 0 0 0.5px var(--glass-border);
 }
 .menu {
   position: absolute;
@@ -300,8 +301,11 @@ kbd {
   width: 252px;
   padding: 6px;
   border-radius: var(--radius-md);
-  background: var(--popover);
-  box-shadow: var(--shadow-lg);
+  background: color-mix(in srgb, var(--glass-bg-strong) 90%, var(--popover));
+  border: 0.5px solid var(--glass-border);
+  box-shadow: var(--shadow-lg), var(--glass-specular);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
 }
 .menu-head {
   padding: 8px 10px 10px;
@@ -348,7 +352,7 @@ kbd {
   text-align: left;
 }
 .menu-item:hover {
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--fill-2));
 }
 .menu-item.danger {
   color: var(--red);
@@ -395,6 +399,13 @@ kbd {
   }
   .pill {
     display: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .topbar {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 </style>

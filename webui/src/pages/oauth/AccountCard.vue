@@ -49,9 +49,9 @@ const projection = computed(() => card.value?.weeklyProjection || null)
 </script>
 
 <template>
-  <article class="ac" :class="{ selected, dragging, dim: state.key === 'invalid' || state.key === 'disabled' }" tabindex="0">
+  <article class="ac" :class="{ selected, dragging, dim: state.key === 'invalid' || state.key === 'disabled' }" role="button" tabindex="0">
     <header class="top">
-      <ProviderIcon :provider="account.provider" :size="32" />
+      <ProviderIcon :provider="account.provider" :size="38" :state="state.key === 'disabled' ? 'disabled' : state.key === 'invalid' ? 'error' : 'idle'" />
       <div class="who">
         <p class="name truncate" :title="account.displayName">{{ account.displayName }}</p>
         <p class="sub truncate">
@@ -97,7 +97,7 @@ const projection = computed(() => card.value?.weeklyProjection || null)
       <span :title="`共 ${account.modelCount} 个模型，停用 ${account.disabledModelCount} 个`">模型 <b class="mono">{{ account.modelCount - account.disabledModelCount }}/{{ account.modelCount }}</b></span>
       <span>并发 <b class="mono">{{ account.maxConcurrent || '不限' }}</b></span>
       <span class="grip" title="拖动卡片调整调度顺序"><GripVertical /></span>
-      <span class="moves" @click.stop @pointerdown.stop>
+      <span class="moves" @click.stop @keydown.stop @pointerdown.stop>
         <button type="button" :disabled="index <= 0" aria-label="上移" @click="emit('move', -1)"><ChevronUp /></button>
         <button type="button" :disabled="index >= count - 1" aria-label="下移" @click="emit('move', 1)"><ChevronDown /></button>
       </span>
@@ -355,5 +355,51 @@ const projection = computed(() => card.value?.weeklyProjection || null)
   .ac {
     transition: none;
   }
+}
+
+/* Account cards use the same candy-glass language as the Rome shell. */
+.ac {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 92%, transparent), color-mix(in srgb, var(--accent-soft) 34%, var(--rome-glass)));
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+}
+.ac::before {
+  content: '';
+  position: absolute;
+  inset: 0 18% auto -12%;
+  height: 42%;
+  pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rome-primary-solid) 16%, transparent), transparent 68%);
+}
+.ac > * {
+  position: relative;
+}
+.ac:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--glass-border));
+  box-shadow: var(--glass-specular), var(--shadow-md), 0 0 24px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.top :deep(.provider-icon) {
+  filter: drop-shadow(0 5px 10px color-mix(in srgb, var(--accent) 16%, transparent));
+}
+.facts {
+  padding: 7px 9px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--accent-soft) 42%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
+}
+.local {
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
+  background: color-mix(in srgb, var(--fill-3) 68%, var(--accent-soft));
+}
+.foot {
+  padding-top: 3px;
+  border-top: 1px solid var(--hairline);
+}
+.moves button {
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-soft) 68%, transparent);
 }
 </style>

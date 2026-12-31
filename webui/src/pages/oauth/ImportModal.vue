@@ -167,7 +167,7 @@ const ERROR_CODES: Record<string, string> = {
       </div>
       <ul class="cands">
         <li v-for="c in preview.candidates" :key="c.candidateId">
-          <ProviderIcon :provider="c.provider" :size="24" />
+          <ProviderIcon :provider="c.provider" :size="28" />
           <div class="who">
             <p class="truncate">{{ c.displayName }}</p>
             <p class="faint truncate small">{{ providerMeta(c.provider).label }} · {{ c.identity }}</p>
@@ -393,4 +393,17 @@ const ERROR_CODES: Record<string, string> = {
   max-width: 100%;
   text-align: left;
 }
+
+
+/* Rome glass alignment: make import states and counters legible. */
+:deep(.faint),
+.faint { color: var(--text-2); }
+:deep(.c-blue),
+.c-blue { color: var(--accent); }
+:deep(.modal) { border-color: color-mix(in srgb, var(--accent) 24%, var(--glass-border)); }
+.sheet-steps,
+.drop,
+.cands li { border-color: color-mix(in srgb, var(--accent) 18%, var(--glass-border)); }
+.drop.over,
+.drop.has { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-line), var(--shadow-sm); }
 </style>

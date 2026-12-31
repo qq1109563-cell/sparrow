@@ -522,7 +522,7 @@ button.chip:hover {
 }
 .d.green { background: var(--green); }
 .d.red { background: var(--red); }
-.d.blue { background: var(--blue); }
+.d.blue { background: var(--accent); }
 .d.gray { background: var(--text-3); }
 .err {
   color: var(--red);
@@ -588,7 +588,7 @@ button.chip:hover {
 .t-green { --tone: var(--green); }
 .t-red { --tone: var(--red); }
 .t-orange { --tone: var(--orange); }
-.t-blue { --tone: var(--blue); }
+.t-blue { --tone: var(--accent); }
 .t-neutral { --tone: var(--text-3); }
 .c-time { grid-area: time; display: flex; flex-direction: column; font-size: 11.5px; }
 .rel { font-family: var(--font-sans); font-size: 10.5px; }
@@ -673,5 +673,29 @@ button.chip:hover {
   .c-status {
     justify-self: end;
   }
+}
+
+.media-summary-card,
+.media-top-card,
+.table {
+  border-color: color-mix(in srgb, var(--accent) 12%, var(--border));
+  box-shadow: var(--glass-specular), 0 20px 48px -42px rgb(82 36 58 / 48%);
+}
+.kind,
+.chip {
+  border-color: color-mix(in srgb, var(--accent) 10%, var(--border));
+  background: color-mix(in srgb, var(--surface-raised) 78%, var(--fill-3));
+}
+button.kind:hover,
+button.chip:hover {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-raised));
+}
+.kind.on,
+.chip.on {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 68%, transparent), var(--glass-specular);
+}
+.row:hover {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-raised));
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 58%, transparent);
 }
 </style>

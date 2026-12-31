@@ -116,7 +116,7 @@ async function select(c: Record<string, unknown>): Promise<void> {
   background: var(--glass-bg);
   box-shadow: var(--glass-specular);
 }
-.hint-index { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; background: var(--accent); font-size: 11px; font-weight: 700; flex: 0 0 auto; }
+.hint-index { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--rome-primary-contrast); background: var(--rome-primary-solid); font-size: 11px; font-weight: 700; flex: 0 0 auto; }
 .sheet-hint div { display: flex; flex-direction: column; gap: 2px; }
 .sheet-hint strong { font-size: 12.5px; }
 .sheet-hint span:not(.hint-index) { color: var(--text-2); font-size: 11.5px; line-height: 1.5; }
@@ -129,7 +129,7 @@ async function select(c: Record<string, unknown>): Promise<void> {
   border-radius: var(--radius-sm);
   background: var(--glass-bg);
   border: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 var(--card-highlight);
+  box-shadow: var(--card-highlight);
   text-align: left;
 }
 .choice:hover:not(:disabled) {
@@ -155,4 +155,17 @@ async function select(c: Record<string, unknown>): Promise<void> {
   flex-direction: column;
   gap: 6px;
 }
+
+
+/* Rome glass alignment: project choices use a consistent pink focus edge. */
+:deep(.faint),
+.faint { color: var(--text-2); }
+:deep(.modal) { border-color: color-mix(in srgb, var(--accent) 24%, var(--glass-border)); }
+.sheet-hint,
+.choice { border-color: color-mix(in srgb, var(--accent) 18%, var(--glass-border)); }
+.choice:hover:not(:disabled) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-line), var(--shadow-sm);
+}
+.hint-index { color: var(--text-inverse); }
 </style>

@@ -7,6 +7,8 @@ import { errorTitle } from '@/utils/errors'
 import { goLogs, openChannel } from '@/links'
 import Badge from '@/components/ui/Badge.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import ProviderIcon from '@/components/ProviderIcon.vue'
+import { channelProvider } from '@/utils/providers'
 import { periodStart, type Period } from './metrics'
 
 // 显示这个模型的请求实际落到哪些渠道。
@@ -43,6 +45,7 @@ const PROTO: Record<string, string> = {
     <p v-else-if="!data.channels.length" class="faint">没有渠道记录</p>
     <ul v-else>
       <li v-for="c in data.channels" :key="c.key">
+        <ProviderIcon :provider="channelProvider(c.key)" :size="18" />
         <button type="button" class="ch truncate" :title="c.key" @click="openChannel(c.key)">{{ channelName(c.key) }}</button>
         <Badge v-if="c.type" :tone="c.type === 'oauth' ? 'orange' : 'green'">{{ c.type === 'oauth' ? 'OAuth' : 'API' }}</Badge>
         <Badge v-if="c.upstreamProtocol">{{ PROTO[c.upstreamProtocol] || c.upstreamProtocol }}</Badge>
@@ -124,4 +127,13 @@ li {
     max-width: 100%;
   }
 }
+
+.mc {
+  margin: 0 16px 12px 42px;
+  padding: 12px 16px 14px;
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--glass-border));
+  background: color-mix(in srgb, var(--rome-glass) 58%, var(--fill-3));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
+}
+li { min-height: 31px; }
 </style>

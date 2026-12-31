@@ -35,27 +35,29 @@ const index = computed(() => Math.max(0, props.options.findIndex((o) => o.value 
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   padding: 2px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--fill-2) 84%, transparent);
+  background: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--fill-2));
   -webkit-backdrop-filter: blur(20px) saturate(170%);
   backdrop-filter: blur(20px) saturate(170%);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, white 36%, var(--border)), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rome-primary-solid) 28%, var(--border)), inset 0 1px 0 rgb(255 255 255 / 34%);
   flex-shrink: 0;
 }
 .thumb {
   position: absolute;
-  top: 2px;
-  bottom: 2px;
+  top: 3px;
+  bottom: 3px;
   left: 2px;
   width: calc((100% - 4px) / var(--n));
   transform: translateX(calc(var(--i) * 100%));
   border-radius: 999px;
-  background: linear-gradient(180deg, #fff 0%, var(--surface-raised) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 3px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--rome-primary-solid) 10%, var(--surface-raised)) 100%);
+  border: 0.5px solid color-mix(in srgb, var(--rome-primary-solid) 26%, var(--border));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 88%), 0 2px 5px rgb(74 60 110 / 18%), 0 0 0 0.5px rgb(238 68 128 / 10%);
   transition: transform 0.34s var(--ease-spring), box-shadow 0.2s var(--ease-out);
 }
 :root[data-theme='dark'] .thumb {
-  background: linear-gradient(180deg, #707075 0%, #5c5c61 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 4px rgba(0, 0, 0, 0.38), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rome-primary-solid) 24%, var(--surface-raised)) 0%, var(--surface-raised) 100%);
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 38%, var(--border-strong));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 2px 6px rgb(10 4 18 / 45%), 0 0 0 0.5px rgb(255 143 180 / 16%);
 }
 /* One line while there is room; a squeezed control (a phone-width dialog) wraps instead of
    letting the label run out of its segment. */

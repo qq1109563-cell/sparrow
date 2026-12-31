@@ -274,10 +274,14 @@ async function submitPaste(): Promise<void> {
 .rows {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 65%, var(--hairline));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--glass-bg) 72%, var(--fill-3));
+  box-shadow: var(--glass-specular);
 }
 .rows li {
   display: flex;
@@ -367,11 +371,15 @@ async function submitPaste(): Promise<void> {
 }
 .mode {
   margin-bottom: 14px;
+  display: flex;
+  justify-content: center;
+  padding: 2px 0 4px;
 }
 .form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 14px;
+  padding: 2px;
 }
 .form .full {
   grid-column: 1 / -1;

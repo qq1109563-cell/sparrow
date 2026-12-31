@@ -128,4 +128,8 @@ async function confirm(): Promise<void> {
   font-size: 12px;
   line-height: 1.5;
 }
+.warn {
+  border: 1px solid color-mix(in srgb, var(--orange) 30%, transparent);
+  background: color-mix(in srgb, var(--orange) 13%, var(--surface));
+}
 </style>

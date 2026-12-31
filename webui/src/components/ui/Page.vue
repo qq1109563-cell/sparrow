@@ -40,15 +40,21 @@ withDefaults(defineProps<{ title?: string; subtitle?: string; width?: 'narrow' |
   gap: 16px 24px;
 }
 .titles {
+  flex: 1 1 420px;
   min-width: 0;
 }
 h2 {
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 750;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
-  color: var(--text);
+  font-family: var(--font-rome);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.24;
+  letter-spacing: 0;
+  color: var(--rome-title);
+  -webkit-text-stroke: clamp(2px, 0.35vw, 6px) var(--rome-title-edge);
+  paint-order: stroke fill;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 .sub {
   margin-top: 7px;
@@ -62,6 +68,8 @@ h2 {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 .toolbar {
   display: flex;
@@ -82,6 +90,7 @@ h2 {
   }
   h2 {
     font-size: 24px;
+    -webkit-text-stroke-width: 3px;
   }
   .sub {
     margin-top: 5px;

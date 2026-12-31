@@ -151,7 +151,7 @@ function boundaryList(hours: number | null | undefined): string {
   gap: 6px;
 }
 .step {
-  --t: var(--blue);
+  --t: var(--accent);
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) auto;
   gap: 10px;
@@ -261,7 +261,7 @@ function boundaryList(hours: number | null | undefined): string {
   height: 12px;
 }
 .add {
-  --t: var(--blue);
+  --t: var(--accent);
   display: inline-flex;
   align-items: center;
   gap: 4px;

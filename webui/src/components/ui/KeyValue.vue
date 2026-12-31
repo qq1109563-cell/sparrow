@@ -22,6 +22,13 @@ defineProps<{
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   gap: 0 18px;
   margin: 0;
+  padding: 4px 14px;
+  border: 1px solid var(--rome-glass-border);
+  border-radius: var(--radius-lg, 20px);
+  background: var(--rome-glass);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
 }
 .item {
   display: grid;
@@ -31,7 +38,7 @@ defineProps<{
   min-width: 0;
   min-height: 40px;
   padding: 10px 0;
-  border-bottom: 0.5px solid var(--hairline);
+  border-bottom: 1px solid var(--rome-glass-border);
 }
 .item.full {
   grid-column: 1 / -1;
@@ -42,7 +49,7 @@ dt {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 dd {
   min-width: 0;
@@ -51,6 +58,7 @@ dd {
   line-height: 1.4;
   text-align: right;
   word-break: break-word;
+  color: var(--text);
 }
 dd.mono {
   font-family: var(--font-mono);

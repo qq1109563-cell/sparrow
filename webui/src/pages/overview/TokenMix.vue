@@ -26,7 +26,13 @@ const parts = computed(() => {
         <span>总 Token</span>
         <b class="num">{{ ready ? compact(parts.total) : '—' }}</b>
       </div>
-      <div v-for="r in parts.rows" :key="r.key" class="row">
+      <div
+        v-for="r in parts.rows"
+        :key="r.key"
+        class="row"
+        :title="`${r.label} · ${compact(r.value)} · ${pct(r.share)}`"
+        :aria-label="`${r.label}，${compact(r.value)}，占比 ${pct(r.share)}`"
+      >
         <div class="line">
           <span class="lab"><i :style="{ background: r.color }" />{{ r.label }}</span>
           <span class="val num">{{ compact(r.value) }}</span>
@@ -64,6 +70,12 @@ const parts = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  border-radius: 10px;
+  transition: background 160ms ease, transform 160ms ease;
+}
+.row:hover {
+  background: color-mix(in srgb, var(--rome-glass-highlight) 44%, transparent);
+  transform: translateX(2px);
 }
 .line {
   display: flex;
@@ -102,5 +114,15 @@ const parts = computed(() => {
   display: block;
   height: 100%;
   border-radius: 3px;
+  transition: width 240ms ease, filter 160ms ease;
+}
+.row:hover .bar span {
+  filter: saturate(1.15) brightness(1.04);
+}
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .bar span {
+    transition: none;
+  }
 }
 </style>

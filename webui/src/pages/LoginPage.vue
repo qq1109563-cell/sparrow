@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { TriangleAlert } from '@lucide/vue'
+import { Moon, Sun, TriangleAlert } from '@lucide/vue'
 import { api, ApiError, type Schemas } from '@/api/client'
 import type { LoginOptions } from '@/api/types'
 import { deviceSummary, loadSession } from '@/stores/session'
+import { setTheme, ui } from '@/stores/ui'
+import trioImg from '@/assets/rome/trio.webp'
 import BrandMark from '@/components/shell/BrandMark.vue'
 import Btn from '@/components/ui/Btn.vue'
 
@@ -21,6 +23,11 @@ const keyBusy = ref(false)
 const keyError = ref('')
 
 const expiredBanner = computed(() => route.query.expired === '1')
+const isDark = computed(() => ui.dark)
+
+function toggleTheme(): void {
+  setTheme(isDark.value ? 'light' : 'dark')
+}
 
 onMounted(async () => {
   try {
@@ -73,55 +80,69 @@ async function submitKey(): Promise<void> {
 
 <template>
   <div class="login">
-    <div class="aurora" aria-hidden="true">
-      <span class="blob b1" />
-      <span class="blob b2" />
-      <span class="blob b3" />
+    <div class="scenery" aria-hidden="true" />
+
+    <button
+      type="button"
+      class="theme-toggle rome-glass"
+      :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'"
+      :title="isDark ? '切换到浅色模式' : '切换到深色模式'"
+      @click="toggleTheme"
+    >
+      <Sun v-if="isDark" />
+      <Moon v-else />
+      <span>{{ isDark ? '日间' : '夜间' }}</span>
+    </button>
+
+    <div class="layout">
+      <section class="rome-hero" aria-hidden="true">
+        <p class="rome-title hero-title">条条大路通模型</p>
+        <img :src="trioImg" alt="" class="hero-art rome-bob" />
+      </section>
+
+      <main class="panel rome-glass">
+        <header class="brand">
+          <div class="mark-wrap">
+            <BrandMark :size="68" />
+          </div>
+          <p class="eyebrow">SPARROW GATEWAY</p>
+          <h1 class="rome-title brand-title">Sparrow</h1>
+          <p class="subtitle">模型聚合与智能调度控制台</p>
+        </header>
+
+        <p v-if="expiredBanner && phase === 'idle'" class="banner"><TriangleAlert /> 登录已过期，请重新登录。</p>
+
+        <Transition name="swap" mode="out-in">
+          <section v-if="phase === 'approved'" key="ok" class="stage">
+            <span class="success-mark" aria-hidden="true">✓</span>
+            <p class="lead">登录成功，正在进入…</p>
+          </section>
+          <section v-else key="idle" class="stage">
+            <p class="lead">使用管理密钥登录</p>
+            <p class="supporting">输入密钥以继续访问 Sparrow 控制台</p>
+          </section>
+        </Transition>
+
+        <Transition name="swap">
+          <section v-if="options?.managementKey.available !== false && phase !== 'approved'" class="key">
+            <form class="key-form" @submit.prevent="submitKey">
+              <label for="mk">管理密钥</label>
+              <div class="key-row">
+                <input
+                  id="mk"
+                  v-model="keyValue"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="请输入管理密钥"
+                />
+                <Btn type="submit" variant="primary" size="lg" :loading="keyBusy" :disabled="!keyValue.trim()">登录</Btn>
+              </div>
+              <p v-if="keyError" class="key-error">{{ keyError }}</p>
+            </form>
+          </section>
+        </Transition>
+      </main>
     </div>
-    <div class="grain" aria-hidden="true" />
-
-    <main class="panel glass">
-      <header class="brand">
-        <div class="mark-wrap">
-          <BrandMark :size="72" />
-        </div>
-        <p class="eyebrow">SPARROW ADMIN</p>
-        <h1>Sparrow</h1>
-        <p class="subtitle">轻盈、安全的管理控制台</p>
-      </header>
-
-      <p v-if="expiredBanner && phase === 'idle'" class="banner"><TriangleAlert /> 登录已过期，请重新登录。</p>
-
-      <Transition name="swap" mode="out-in">
-        <section v-if="phase === 'approved'" key="ok" class="stage">
-          <span class="success-mark" aria-hidden="true">✓</span>
-          <p class="lead">登录成功，正在进入…</p>
-        </section>
-        <section v-else key="idle" class="stage">
-          <p class="lead">使用管理密钥登录</p>
-          <p class="supporting">输入密钥以继续访问 Sparrow 控制台</p>
-        </section>
-      </Transition>
-
-      <Transition name="swap">
-        <section v-if="options?.managementKey.available !== false && phase !== 'approved'" class="key">
-          <form class="key-form" @submit.prevent="submitKey">
-            <label for="mk">管理密钥</label>
-            <div class="key-row">
-              <input
-                id="mk"
-                v-model="keyValue"
-                type="password"
-                autocomplete="current-password"
-                placeholder="请输入管理密钥"
-              />
-              <Btn type="submit" variant="primary" size="lg" :loading="keyBusy" :disabled="!keyValue.trim()">登录</Btn>
-            </div>
-            <p v-if="keyError" class="key-error">{{ keyError }}</p>
-          </form>
-        </section>
-      </Transition>
-    </main>
   </div>
 </template>
 
@@ -132,136 +153,117 @@ async function submitKey(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 32px 16px;
-  overflow: hidden;
+  padding: clamp(24px, 5vh, 52px) clamp(16px, 4vw, 64px);
+  overflow-x: hidden;
+  overflow-y: auto;
   isolation: isolate;
-  background:
-    radial-gradient(circle at 12% 18%, rgba(100, 210, 255, 0.22), transparent 34%),
-    radial-gradient(circle at 86% 72%, rgba(10, 132, 255, 0.18), transparent 36%),
-    linear-gradient(145deg, #eaf5ff 0%, #f7fbff 48%, #e9f0fb 100%);
 }
-:global(:root[data-theme='dark']) .login {
-  background:
-    radial-gradient(circle at 12% 18%, rgba(64, 200, 224, 0.18), transparent 34%),
-    radial-gradient(circle at 86% 72%, rgba(10, 132, 255, 0.2), transparent 36%),
-    linear-gradient(145deg, #081526 0%, #101e32 48%, #070e1c 100%);
-}
-.aurora {
-  position: absolute;
-  inset: -25%;
-  filter: blur(74px) saturate(145%);
-  opacity: 0.86;
-  z-index: -1;
-}
-.blob {
-  position: absolute;
-  border-radius: 50%;
-  animation: drift 22s ease-in-out infinite alternate;
-}
-.b1 {
-  width: 46vmax;
-  height: 46vmax;
-  left: 8%;
-  top: 6%;
-  background: radial-gradient(circle, rgba(92, 201, 255, 0.5), transparent 65%);
-}
-.b2 {
-  width: 52vmax;
-  height: 52vmax;
-  right: 2%;
-  top: 18%;
-  background: radial-gradient(circle, rgba(76, 139, 255, 0.46), transparent 65%);
-  animation-duration: 28s;
-  animation-delay: -6s;
-}
-.b3 {
-  width: 40vmax;
-  height: 40vmax;
-  left: 32%;
-  bottom: 0;
-  background: radial-gradient(circle, rgba(206, 226, 255, 0.56), transparent 65%);
-  animation-duration: 25s;
-  animation-delay: -12s;
-}
-:global(:root[data-theme='light']) .aurora {
-  opacity: 0.55;
-}
-@keyframes drift {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  100% {
-    transform: translate(6vmax, -4vmax) scale(1.12);
-  }
-}
-.grain {
-  position: absolute;
+.scenery {
+  position: fixed;
   inset: 0;
-  opacity: 0.035;
+  z-index: -1;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-color: var(--bg);
+  background-image: var(--rome-scene);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.theme-toggle {
+  position: fixed;
+  top: clamp(16px, 3vw, 28px);
+  right: clamp(16px, 3vw, 32px);
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 13px 0 11px;
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  border-color: color-mix(in srgb, var(--rome-glass-border) 86%, var(--accent));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 8px 20px -16px rgb(74 60 110 / 52%);
+  transition: transform 0.2s var(--ease-spring), background 0.2s ease, box-shadow 0.2s ease;
+}
+.theme-toggle:hover {
+  transform: translateY(-1px);
+  background: var(--surface-raised);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 24px -15px rgb(196 38 99 / 42%);
+}
+.theme-toggle svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+.layout {
+  width: min(1180px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(340px, 420px);
+  align-items: center;
+  gap: clamp(28px, 5vw, 72px);
+}
+.rome-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 2.4vw, 28px);
+  padding: 12px;
+  text-align: center;
+}
+.hero-title {
+  font-size: clamp(38px, 4.6vw, 68px);
+  line-height: 1.18;
+  -webkit-text-stroke: clamp(5px, 0.55vw, 9px) var(--rome-title-edge);
+  text-shadow: 0 2px 0 color-mix(in srgb, var(--rome-title-edge) 75%, transparent), 0 12px 28px rgb(74 60 110 / 18%);
+}
+.hero-art {
+  width: min(100%, 620px);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 20px 30px rgb(74 60 110 / 24%));
 }
 .panel {
   position: relative;
-  width: min(430px, 100%);
-  padding: 42px 38px 34px;
+  width: 100%;
+  padding: clamp(32px, 4vw, 44px) clamp(24px, 3.2vw, 38px) clamp(28px, 3vw, 36px);
   border-radius: 28px;
-  border: 1px solid color-mix(in srgb, white 62%, transparent);
-  background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
-  box-shadow:
-    0 34px 90px -28px rgba(25, 72, 132, 0.42),
-    0 14px 34px -22px rgba(16, 44, 84, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.94),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(36px) saturate(200%);
-  -webkit-backdrop-filter: blur(36px) saturate(200%);
-  animation: fade-up 0.6s var(--ease-out) both;
-}
-:global(:root[data-theme='dark']) .panel {
-  border-color: rgba(255, 255, 255, 0.2);
-  background: color-mix(in srgb, #17273d 64%, transparent);
-  box-shadow:
-    0 34px 90px -28px rgba(0, 0, 0, 0.78),
-    0 14px 34px -22px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  animation: fade-up 0.55s var(--ease-out) both;
 }
 .brand {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  margin-bottom: 32px;
+  gap: 4px;
+  margin-bottom: 26px;
 }
 .mark-wrap {
   display: grid;
   place-items: center;
-  width: 94px;
-  height: 94px;
+  width: 86px;
+  height: 86px;
   margin-bottom: 8px;
-  border-radius: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.76);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.18));
-  box-shadow: 0 18px 34px -16px rgba(33, 93, 173, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border-radius: 26px;
+  border: 1px solid var(--rome-glass-border);
+  background: var(--fill-2);
+  box-shadow: 0 14px 28px -16px rgb(238 68 128 / 42%), inset 0 1px 0 var(--rome-glass-highlight);
 }
 .mark-wrap :deep(.mark) {
-  border-radius: 26%;
-  box-shadow: 0 10px 22px -10px rgba(21, 87, 164, 0.66);
+  border-radius: 24%;
 }
-.brand h1 {
-  margin-top: 0;
-  font-family: var(--font-display);
-  font-size: 32px;
-  font-weight: 750;
-  letter-spacing: -0.04em;
+.brand-title {
+  font-size: clamp(32px, 3vw, 38px);
+  line-height: 1.15;
 }
 .eyebrow {
   order: 2;
-  margin-top: 4px;
+  margin-top: 2px;
   color: var(--accent);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.18em;
 }
 .subtitle {
   order: 3;
@@ -277,8 +279,8 @@ async function submitKey(): Promise<void> {
   padding: 9px 12px;
   border-radius: var(--radius-md);
   font-size: 12.5px;
-  color: var(--orange);
-  background: color-mix(in srgb, var(--orange) 12%, transparent);
+  color: var(--text-orange);
+  background: color-mix(in srgb, var(--orange) 16%, transparent);
 }
 .banner svg {
   width: 15px;
@@ -288,7 +290,7 @@ async function submitKey(): Promise<void> {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   text-align: center;
 }
 .supporting {
@@ -300,6 +302,7 @@ async function submitKey(): Promise<void> {
 .lead {
   font-size: 16px;
   font-weight: 650;
+  color: var(--text);
 }
 .success-mark {
   display: grid;
@@ -308,53 +311,72 @@ async function submitKey(): Promise<void> {
   height: 42px;
   margin-bottom: 4px;
   border-radius: 50%;
-  color: white;
+  color: #fff;
   background: var(--green);
-  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--green) 80%, transparent);
+  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--green) 75%, transparent);
 }
 .key {
-  margin-top: 25px;
+  margin-top: 22px;
 }
 .key-form label {
   display: block;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--text-2);
 }
 .key-row {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
 }
 .key-row input {
   width: 100%;
   height: 46px;
-  padding: 0 15px;
-  border-radius: 15px;
-  border: 1px solid color-mix(in srgb, var(--border-strong) 76%, transparent);
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border-strong);
   outline: 0;
-  background: color-mix(in srgb, var(--surface-sunken) 72%, white 28%);
-  box-shadow: inset 0 1px 2px rgba(20, 47, 81, 0.05);
+  background: var(--surface-solid);
+  color: var(--text);
   font-size: 14px;
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 .key-row input:focus {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--surface) 82%, white 18%);
-  box-shadow: 0 0 0 4px var(--accent-soft), 0 6px 16px -12px var(--accent);
+  background: color-mix(in srgb, var(--surface-solid) 88%, var(--accent-soft));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-soft) 72%, transparent), 0 0 22px -6px color-mix(in srgb, var(--accent) 72%, transparent);
+}
+.key-row :deep(.btn.v-primary) {
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-solid);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 48%), 0 8px 18px -8px rgb(196 38 99 / 58%);
+}
+.key-row :deep(.btn.v-primary:hover:not(:disabled)) {
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-hover);
+}
+.key-row :deep(.btn.v-primary:disabled) {
+  opacity: 1;
+  color: color-mix(in srgb, var(--text) 76%, var(--text-2));
+  background: color-mix(in srgb, var(--rome-primary-solid) 42%, var(--surface-raised));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 32%, transparent), 0 4px 12px -10px rgb(74 60 110 / 45%);
+}
+:root[data-theme='dark'] .key-row :deep(.btn.v-primary:disabled) {
+  color: #f2dbe6;
+  background: color-mix(in srgb, #ff8fb4 28%, #3a2846);
 }
 .key-row :deep(.btn) {
   width: 100%;
   height: 46px;
-  border-radius: 15px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 700;
 }
 .key-error {
   margin-top: 8px;
-  font-size: 12px;
-  color: var(--red);
+  font-size: 12.5px;
+  color: var(--text-red);
 }
 .swap-enter-active,
 .swap-leave-active {
@@ -368,9 +390,51 @@ async function submitKey(): Promise<void> {
   opacity: 0;
   transform: translateY(-4px);
 }
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+    gap: 18px;
+  }
+  .hero-title {
+    font-size: clamp(28px, 7vw, 40px);
+    -webkit-text-stroke-width: 6px;
+  }
+  .hero-art {
+    max-width: 340px;
+  }
+  .login {
+    align-items: flex-start;
+    padding-top: clamp(76px, 11vh, 112px);
+  }
+}
 @media (max-width: 480px) {
+  .login {
+    padding: 70px 14px 24px;
+  }
+  .theme-toggle {
+    top: 14px;
+    right: 14px;
+    min-height: 34px;
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .theme-toggle span {
+    display: none;
+  }
+  .rome-hero {
+    gap: 12px;
+  }
+  .hero-art {
+    max-width: min(82vw, 320px);
+  }
   .panel {
-    padding: 34px 22px 26px;
+    padding: 30px 22px 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
   }
 }
 </style>

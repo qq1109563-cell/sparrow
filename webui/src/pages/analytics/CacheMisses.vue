@@ -152,4 +152,13 @@ li.sel {
 .key {
   color: var(--text-3);
 }
+
+.list {
+  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 12%, var(--glass-border));
+  background: color-mix(in srgb, var(--rome-glass) 54%, var(--surface-sunken));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
+}
+li { padding: 13px 16px; transition: background 0.16s, transform 0.16s; }
+li:hover { background: color-mix(in srgb, var(--rome-primary-solid) 10%, var(--fill-3)); }
+li.sel { background: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--accent-soft)); }
 </style>

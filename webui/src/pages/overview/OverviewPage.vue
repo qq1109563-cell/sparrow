@@ -11,6 +11,7 @@ import { goPage } from '@/links'
 import { clock, compact, integer, ms, usd } from '@/utils/format'
 import StatTile from '@/components/ui/StatTile.vue'
 import Btn from '@/components/ui/Btn.vue'
+import RomeBanner from '@/components/rome/RomeBanner.vue'
 import TrafficTrend from './TrafficTrend.vue'
 import HealthTimeline from './HealthTimeline.vue'
 import TokenMix from './TokenMix.vue'
@@ -119,6 +120,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
 
 <template>
   <div class="ov">
+    <RomeBanner />
     <div class="sec-row">
       <h3 class="sec">今日概览</h3>
       <span class="clock num">{{ clock(now) }}</span>
@@ -173,11 +175,11 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
 .ov :deep(.card),
 .ov :deep(.tile) {
   border-radius: var(--overview-radius);
-  border-color: color-mix(in srgb, var(--glass-border) 72%, var(--border));
-  background: color-mix(in srgb, var(--glass-bg) 76%, var(--surface));
+  border-color: var(--rome-glass-border);
+  background: var(--rome-glass);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
 }
 .ov :deep(.card-head) {
   padding: 20px 22px 0;
@@ -206,7 +208,15 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   display: flex;
   align-items: center;
   gap: 14px;
+  min-height: 48px;
   margin-top: 2px;
+  padding: 7px 10px 7px 14px;
+  border: 1px solid var(--rome-glass-border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--rome-glass) 88%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 28px -24px rgb(74 60 110 / 52%);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 .sec-row .sec {
   flex: 1;
@@ -215,6 +225,13 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
 .clock {
   font-size: 15px;
   font-weight: 600;
+  color: var(--text-2);
+}
+.sec-row :deep(.btn) {
+  min-height: 34px;
+  border-radius: 999px;
+  padding-inline: 12px;
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
 }
 .sec {
   display: flex;
@@ -238,21 +255,8 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   gap: var(--overview-gap);
   align-items: stretch;
 }
-.kpis > :nth-child(1),
-.kpis > :nth-child(2) {
-  min-height: 146px;
-}
-.kpis > :nth-child(1) {
-  grid-column: span 2;
-}
-.kpis > :nth-child(2) {
-  grid-column: span 2;
-}
-.kpis > :nth-child(5),
-.kpis > :nth-child(6),
-.kpis > :nth-child(7),
-.kpis > :nth-child(8) {
-  min-height: 128px;
+.kpis > * {
+  min-height: 136px;
 }
 .kpis :deep(.tile) {
   min-height: 100%;
@@ -282,6 +286,9 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   grid-auto-rows: 468px;
 }
 @media (max-width: 1279px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .row.a,
   .row.b {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -313,9 +320,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--overview-gap);
   }
-  .kpis > :nth-child(1),
-  .kpis > :nth-child(2) {
-    grid-column: span 1;
+  .kpis > * {
     min-height: 128px;
   }
   .kpis :deep(.tile) {

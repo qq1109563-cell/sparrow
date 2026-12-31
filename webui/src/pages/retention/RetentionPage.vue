@@ -277,14 +277,14 @@ const storageSegments = computed(() => {
   gap: 1px;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background: var(--hairline);
+  background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--hairline));
   box-shadow: inset 0 0 0 0.5px var(--border);
 }
 .storage-card {
   padding: 18px;
   border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border));
   border-radius: var(--radius-xl);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), var(--surface));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-primary-solid) 15%, var(--rome-glass)), color-mix(in srgb, var(--surface) 90%, transparent));
   box-shadow: var(--glass-specular), var(--shadow-sm);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -333,9 +333,9 @@ const storageSegments = computed(() => {
 .storage-segment:last-child {
   border-radius: 4px 999px 999px 4px;
 }
-.storage-segment.is-blue { background: #2f8cff; }
-.storage-segment.is-purple { background: #af7bf3; }
-.storage-segment.is-mint { background: #53c8a0; }
+.storage-segment.is-blue { background: var(--blue); }
+.storage-segment.is-purple { background: var(--purple); }
+.storage-segment.is-mint { background: var(--green); }
 .storage-legend {
   display: flex;
   flex-wrap: wrap;
@@ -353,15 +353,15 @@ const storageSegments = computed(() => {
   height: 7px;
   border-radius: 50%;
 }
-.dot-blue { background: #2f8cff; }
-.dot-purple { background: #af7bf3; }
-.dot-mint { background: #53c8a0; }
+.dot-blue { background: var(--blue); }
+.dot-purple { background: var(--purple); }
+.dot-mint { background: var(--green); }
 .kv {
   display: flex;
   flex-direction: column;
   gap: 3px;
   padding: 12px 16px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--rome-glass) 78%, var(--surface));
   min-width: 0;
 }
 .kv span {
@@ -398,11 +398,14 @@ const storageSegments = computed(() => {
   gap: 2px;
 }
 .policy-group {
-  padding: 4px 0 8px;
+  padding: 13px 14px 14px;
+  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 12%, var(--border));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--rome-glass) 58%, var(--surface));
 }
 .policy-group + .policy-group {
-  padding-top: 14px;
-  border-top: 0.5px solid var(--hairline);
+  padding-top: 13px;
+  border-top: 1px solid color-mix(in srgb, var(--rome-primary-solid) 12%, var(--border));
 }
 .policy-group-head {
   display: flex;
@@ -426,12 +429,12 @@ const storageSegments = computed(() => {
   line-height: 1;
 }
 .policy-icon.requests {
-  color: #2f8cff;
-  background: color-mix(in srgb, #2f8cff 14%, transparent);
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
 }
 .policy-icon.bodies {
-  color: #af7bf3;
-  background: color-mix(in srgb, #af7bf3 14%, transparent);
+  color: var(--purple);
+  background: color-mix(in srgb, var(--purple) 14%, transparent);
 }
 .policy-summary {
   color: var(--text-3);
@@ -447,7 +450,7 @@ const storageSegments = computed(() => {
   font-size: 12px;
   line-height: 1.5;
   color: var(--accent);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--accent-soft));
 }
 .notice.warn {
   color: var(--orange);

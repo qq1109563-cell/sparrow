@@ -84,4 +84,11 @@ async function save(): Promise<void> {
   border-radius: 12px;
   background: var(--fill-3);
 }
+.lead[role='alert'] {
+  border: 1px solid color-mix(in srgb, var(--orange) 30%, transparent);
+}
+.lead[role='status'] {
+  border: 1px solid color-mix(in srgb, var(--accent-line) 42%, var(--hairline));
+  background: color-mix(in srgb, var(--accent-soft) 58%, var(--surface));
+}
 </style>

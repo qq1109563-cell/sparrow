@@ -72,7 +72,7 @@ async function write(change: (rules: Rule[], dismissed: string[]) => void, done:
   } catch (err) {
     if (err instanceof ApiError && err.code === 'REVISION_CONFLICT') {
       toast('命名规则已在别处被修改', 'warning', '已载入最新规则，请重新操作。', 7000)
-      await load()
+      await Promise.all([load(), loadModels(true)])
     } else toast(errorTitle(err), 'error', errorDetail(err), 7000)
     return false
   } finally {
@@ -281,7 +281,7 @@ async function addRule(rule: Rule): Promise<void> {
   border: 0.5px solid var(--hairline);
   border-radius: 18px;
   background: color-mix(in srgb, var(--glass-bg) 84%, transparent);
-  box-shadow: var(--glass-specular), 0 4px 16px rgba(15, 23, 42, 0.035);
+  box-shadow: var(--glass-specular), 0 4px 16px color-mix(in srgb, var(--purple) 10%, transparent);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   font-size: 12.5px;
@@ -298,7 +298,7 @@ async function addRule(rule: Rule): Promise<void> {
 .reg :deep(.card) {
   border-color: var(--hairline);
   background: color-mix(in srgb, var(--glass-bg) 86%, transparent);
-  box-shadow: var(--glass-specular), 0 6px 22px rgba(15, 23, 42, 0.045);
+  box-shadow: var(--glass-specular), 0 6px 22px color-mix(in srgb, var(--purple) 12%, transparent);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
@@ -362,6 +362,7 @@ async function addRule(rule: Rule): Promise<void> {
   font-size: 12px;
   color: var(--text-2);
   border-bottom: 0.5px solid var(--border);
+  background: color-mix(in srgb, var(--purple) 10%, transparent);
 }
 .legend span {
   display: inline-flex;
@@ -376,9 +377,11 @@ async function addRule(rule: Rule): Promise<void> {
   padding: 7px 10px 7px 16px;
   border-bottom: 0.5px solid var(--hairline);
   transition: background 0.18s var(--ease-out);
+  border-radius: 10px;
+  margin: 2px 6px;
 }
 .rule:hover {
-  background: color-mix(in srgb, var(--fill-3) 78%, transparent);
+  background: color-mix(in srgb, var(--pink) 10%, var(--fill-3));
 }
 .rule:last-child {
   border-bottom: 0;

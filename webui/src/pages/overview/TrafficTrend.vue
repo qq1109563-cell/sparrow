@@ -22,6 +22,11 @@ const option = computed(() => {
     tooltip: {
       ...tooltipBase(c),
       trigger: 'axis',
+      confine: true,
+      axisPointer: {
+        type: 'line',
+        lineStyle: { color: c.pink, width: 1, type: 'dashed', opacity: 0.7 },
+      },
       formatter: (items: { dataIndex: number }[]) => {
         const p = pts[items[0]?.dataIndex ?? 0]
         if (!p) return ''
@@ -38,7 +43,7 @@ const option = computed(() => {
       data: labels,
       axisLine: { lineStyle: { color: c.grid } },
       axisTick: { show: false },
-      axisLabel: { color: c.axis, fontSize: 11, interval: 3 },
+      axisLabel: { color: c.axis, fontSize: 11, interval: 'auto', hideOverlap: true },
     },
     yAxis: [
       // Requests and tokens are whole numbers: no 0.2 ticks rounding to repeated labels on a quiet day.
@@ -61,7 +66,8 @@ const option = computed(() => {
         type: 'bar',
         data: tokens,
         barMaxWidth: 16,
-        itemStyle: { color: '#10b981', borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: c.green, borderRadius: [5, 5, 0, 0] },
+        emphasis: { itemStyle: { color: c.purple } },
       },
       {
         name: '请求',
@@ -71,9 +77,10 @@ const option = computed(() => {
         smooth: true,
         symbol: 'circle',
         symbolSize: 5,
-        lineStyle: { width: 2, color: c.blue },
-        itemStyle: { color: c.blue },
-        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: `${c.blue}33` }, { offset: 1, color: `${c.blue}00` }] } },
+        lineStyle: { width: 2.5, color: c.pink },
+        itemStyle: { color: c.pink },
+        emphasis: { itemStyle: { color: c.orange, borderColor: c.pink, borderWidth: 2 } },
+        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: `${c.pink}42` }, { offset: 1, color: `${c.pink}00` }] } },
       },
     ],
   }
@@ -102,6 +109,7 @@ const option = computed(() => {
   gap: 5px;
   font-size: 12px;
   color: var(--text-2);
+  white-space: nowrap;
 }
 .legend i {
   width: 8px;
@@ -109,9 +117,9 @@ const option = computed(() => {
   border-radius: 50%;
 }
 .lb {
-  background: var(--blue);
+  background: var(--pink);
 }
 .lg {
-  background: #10b981;
+  background: var(--green);
 }
 </style>

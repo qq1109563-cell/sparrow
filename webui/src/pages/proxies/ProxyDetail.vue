@@ -305,6 +305,7 @@ async function remove(): Promise<void> {
           <Btn v-if="!isGroup" @click="editOpen = true"><Pencil /> 编辑</Btn>
           <Btn variant="danger" :loading="busy === 'delete'" @click="remove"><Trash2 /> 删除</Btn>
         </div>
+        <div class="hero-meta"><span class="hero-signal"><span class="health-dot" />{{ isGroup ? '故障转移链路' : '出口代理' }}</span><span class="hero-note">实时状态与使用统计</span></div>
       </section>
 
       <DetailSection v-if="testResult || testError" title="测试结果" :note="testSummary">
@@ -413,6 +414,34 @@ async function remove(): Promise<void> {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.hero-meta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-3);
+  font-size: 11px;
+}
+.hero-signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  color: var(--text-green);
+  background: color-mix(in srgb, var(--green) 10%, transparent);
+}
+.health-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 13%, transparent);
+}
+.hero-note {
+  color: var(--text-3);
 }
 .members {
   list-style: none;

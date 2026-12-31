@@ -229,7 +229,7 @@ function onProjectSaved(): void {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--glass-bg);
-  box-shadow: inset 0 1px 0 var(--card-highlight);
+  box-shadow: var(--card-highlight);
 }
 :deep(.sb) {
   background: var(--glass-bg);
@@ -243,7 +243,7 @@ function onProjectSaved(): void {
   border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 var(--card-highlight);
+  box-shadow: var(--card-highlight);
 }
 .k {
   font-size: 11px;
@@ -279,4 +279,17 @@ function onProjectSaved(): void {
 .small {
   font-size: 11.5px;
 }
+
+
+/* Rome glass alignment: pink edge and readable quota summaries. */
+:deep(.faint),
+.faint { color: var(--text-2); }
+.cards,
+.hist {
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--border));
+  background: color-mix(in srgb, var(--glass-bg) 88%, var(--accent-soft));
+}
+.card { border-color: color-mix(in srgb, var(--accent) 16%, var(--border)); }
+.k { color: var(--text-2); }
+.hist li { border-bottom-color: color-mix(in srgb, var(--accent) 14%, var(--hairline)); }
 </style>

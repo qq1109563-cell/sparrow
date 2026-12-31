@@ -241,4 +241,29 @@ function localLine(it: UsageItem): string {
 .uv:not(.compact) .k {
   word-break: break-word;
 }
+
+/* Quota windows are the focal point of OAuth cards, so keep the meter readable on both skies. */
+.win {
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 72%, transparent), color-mix(in srgb, var(--accent-soft) 46%, var(--fill-3)));
+  box-shadow: var(--glass-specular), 0 8px 20px color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.win :deep(.meter) {
+  height: 10px;
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--border));
+  background: color-mix(in srgb, var(--track) 78%, var(--rome-glass));
+}
+.vrow {
+  border: 1px solid color-mix(in srgb, var(--accent) 10%, transparent);
+  background: color-mix(in srgb, var(--rome-glass) 64%, var(--accent-soft));
+}
+.sec {
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--rome-glass) 76%, var(--accent-soft));
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+}
+.st {
+  color: var(--accent);
+  letter-spacing: .02em;
+}
 </style>

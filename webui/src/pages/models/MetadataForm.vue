@@ -288,7 +288,7 @@ function close(): void {
           <p class="v">
             <span v-if="matchTarget(record.target)" class="mono">{{ record.target }}</span>
             <span v-else class="faint">未匹配</span>
-            <Badge :tone="isManualSource(record.source) ? 'blue' : record.source === 'none' ? 'neutral' : 'green'">{{ metaSourceLabel(record) }}</Badge>
+            <Badge :tone="isManualSource(record.source) ? 'pink' : record.source === 'none' ? 'neutral' : 'green'">{{ metaSourceLabel(record) }}</Badge>
           </p>
           <p class="faint small">仅在自动匹配到错误型号时校正；不会修改真实模型名称。</p>
         </div>
@@ -364,8 +364,9 @@ function close(): void {
   gap: 12px;
   padding: 12px 12px 0;
   border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--glass-bg) 78%, var(--fill-3));
+  border: 0.5px solid color-mix(in srgb, var(--pink) 24%, var(--hairline));
+  box-shadow: var(--glass-specular), 0 8px 24px color-mix(in srgb, var(--purple) 11%, transparent);
 }
 .mf-head {
   display: flex;
@@ -459,6 +460,12 @@ function close(): void {
   gap: 4px 12px;
   padding: 8px 0;
   border-bottom: 0.5px solid var(--hairline);
+  border-radius: 10px;
+  padding-inline: 8px;
+  transition: background 0.18s var(--ease-out);
+}
+.row:hover {
+  background: color-mix(in srgb, var(--pink) 8%, transparent);
 }
 .row:last-child {
   border-bottom: 0;

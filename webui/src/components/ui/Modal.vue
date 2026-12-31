@@ -81,7 +81,7 @@ onBeforeUnmount(() => popDialog(dialogId))
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: color-mix(in srgb, var(--overlay) 84%, transparent);
+  background: color-mix(in srgb, #6f4b70 32%, var(--overlay));
   -webkit-backdrop-filter: blur(18px) saturate(120%);
   backdrop-filter: blur(18px) saturate(120%);
 }
@@ -93,10 +93,10 @@ onBeforeUnmount(() => popDialog(dialogId))
   max-height: min(86dvh, 860px);
   border: 0.5px solid color-mix(in srgb, var(--text-1) 12%, transparent);
   border-radius: 24px;
-  background: color-mix(in srgb, var(--popover) 82%, transparent);
+  background: color-mix(in srgb, var(--popover) 88%, transparent);
   -webkit-backdrop-filter: blur(30px) saturate(145%);
   backdrop-filter: blur(30px) saturate(145%);
-  box-shadow: 0 26px 80px color-mix(in srgb, #000 24%, transparent), 0 8px 24px color-mix(in srgb, #000 13%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 58%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--text-1) 8%, transparent);
+  box-shadow: 0 26px 80px color-mix(in srgb, #4b2d52 30%, transparent), 0 8px 24px color-mix(in srgb, #4b2d52 16%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 68%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--text-1) 8%, transparent);
   overflow: hidden;
 }
 .modal::before {
@@ -202,6 +202,9 @@ onBeforeUnmount(() => popDialog(dialogId))
     max-height: 90dvh;
     border-radius: 24px 24px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
+    background: var(--surface-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .sheet-grabber {
     display: block;

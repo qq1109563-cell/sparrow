@@ -1,10 +1,28 @@
-// Provider icons are exported to static images.
+// Provider avatars: Rome character head portraits for the 10 core model families,
+// with brand icons for every remaining API channel and OAuth provider.
 import manifest from '@/assets/provider-icons/manifest.json'
+import claudeHead from '@/assets/rome/s_claude_h.webp'
+import gptHead from '@/assets/rome/s_gpt_h.webp'
+import dsHead from '@/assets/rome/s_ds_h.webp'
+import qwenHead from '@/assets/rome/s_qwen_h.webp'
+import kimiHead from '@/assets/rome/s_kimi_h.webp'
+import minimaxHead from '@/assets/rome/s_minimax_h.webp'
+import geminiHead from '@/assets/rome/s_gemini_h.webp'
+import grokHead from '@/assets/rome/s_grok_h.webp'
+import glmHead from '@/assets/rome/s_glm_h.webp'
+import doubaoHead from '@/assets/rome/s_doubao_h.webp'
 
 interface Tile {
   label: string
   color: string
   glyph: string
+}
+
+export type AvatarKind = 'rome' | 'brand' | 'glyph'
+
+export interface ProviderAvatar {
+  url: string
+  kind: AvatarKind
 }
 
 const TILES: Record<string, Tile> = {
@@ -20,9 +38,56 @@ const TILES: Record<string, Tile> = {
   kimi: { label: 'Kimi', color: '#111827', glyph: 'K' },
   deepseek: { label: 'DeepSeek', color: '#4d6bfe', glyph: 'D' },
   minimax: { label: 'MiniMax', color: '#e5484d', glyph: 'M' },
+  'alibaba-bailian': { label: '阿里云百炼', color: '#ff6a00', glyph: '百' },
+  'volcengine-ark': { label: '火山引擎方舟', color: '#3370ff', glyph: '豆' },
+  'tencent-cloud': { label: '腾讯云', color: '#006eff', glyph: '腾' },
+  'jd-cloud': { label: '京东云', color: '#e1251b', glyph: '京' },
+  'baidu-qianfan': { label: '百度智能云千帆', color: '#2932e1', glyph: '千' },
+  'xiaomi-mimo': { label: 'Xiaomi MiMo', color: '#ff6900', glyph: 'M' },
+  'ctyun-xirang': { label: '天翼云息壤', color: '#2b7cff', glyph: '翼' },
+  'ollama-cloud': { label: 'Ollama Cloud', color: '#52243a', glyph: 'O' },
+  openrouter: { label: 'OpenRouter', color: '#6466f1', glyph: 'R' },
+  iflytek: { label: '科大讯飞星火', color: '#2667ff', glyph: '讯' },
+  'opencode-go': { label: 'OpenCode Go', color: '#19c3b8', glyph: 'G' },
+  siliconflow: { label: '硅基流动', color: '#6c5ce7', glyph: '硅' },
 }
 
-const ALIASES: Record<string, string> = { anthropic: 'claude', grok: 'xai', gemini: 'google-ai-studio', moonshot: 'kimi', moonshotai: 'kimi', 'z.ai': 'zhipu', zai: 'zhipu' }
+const ALIASES: Record<string, string> = {
+  anthropic: 'claude',
+  codex: 'openai',
+  gpt: 'openai',
+  grok: 'xai',
+  gemini: 'google-ai-studio',
+  gemma: 'google-ai-studio',
+  aistudio: 'google-ai-studio',
+  vertex: 'google-ai-studio',
+  moonshot: 'kimi',
+  moonshotai: 'kimi',
+  'z.ai': 'zhipu',
+  zai: 'zhipu',
+  glm: 'zhipu',
+  ds: 'deepseek',
+  qwen: 'alibaba-bailian',
+  bailian: 'alibaba-bailian',
+  doubao: 'volcengine-ark',
+  volc: 'volcengine-ark',
+  volcengine: 'volcengine-ark',
+  seed: 'volcengine-ark',
+}
+
+const ROME_FACES: Record<string, string> = {
+  claude: claudeHead,
+  openai: gptHead,
+  deepseek: dsHead,
+  'alibaba-bailian': qwenHead,
+  kimi: kimiHead,
+  minimax: minimaxHead,
+  'google-ai-studio': geminiHead,
+  antigravity: geminiHead,
+  xai: grokHead,
+  zhipu: glmHead,
+  'volcengine-ark': doubaoHead,
+}
 
 const files = manifest as Record<string, string>
 const urls = import.meta.glob('@/assets/provider-icons/*.{png,webp,svg}', { eager: true, import: 'default' }) as Record<string, string>
@@ -34,16 +99,32 @@ export function providerKey(provider: string | null | undefined): string {
   return ALIASES[p] || p
 }
 
-export function providerIconUrl(provider: string | null | undefined): string {
+export function romeFaceUrl(provider: string | null | undefined): string {
+  return ROME_FACES[providerKey(provider)] || ''
+}
+
+export function providerBrandIconUrl(provider: string | null | undefined): string {
   const file = files[providerKey(provider)]
   return (file && byFile[file]) || ''
+}
+
+export function providerAvatar(provider: string | null | undefined): ProviderAvatar {
+  const face = romeFaceUrl(provider)
+  if (face) return { url: face, kind: 'rome' }
+  const brand = providerBrandIconUrl(provider)
+  if (brand) return { url: brand, kind: 'brand' }
+  return { url: '', kind: 'glyph' }
+}
+
+export function providerIconUrl(provider: string | null | undefined): string {
+  return providerAvatar(provider).url
 }
 
 export function providerTile(provider: string | null | undefined): Tile {
   const key = providerKey(provider)
   if (TILES[key]) return TILES[key]
   const raw = String(provider || '?')
-  return { label: raw, color: 'var(--text-3)', glyph: raw.slice(0, 1).toUpperCase() }
+  return { label: raw, color: '#6e4258', glyph: raw.slice(0, 1).toUpperCase() }
 }
 
 /** Provider of a routing channel key: `oauth:<provider>:…` or an API channel's catalog provider. */

@@ -6,7 +6,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 <template>
   <textarea
     class="ctl area"
-    :class="{ mono, invalid }"
+    :class="{ mono, disabled, invalid }"
     :value="modelValue ?? ''"
     :rows="rows || 4"
     :placeholder="placeholder"
@@ -23,5 +23,10 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
   padding: 10px 12px;
   line-height: 1.5;
   resize: vertical;
+}
+@media (max-width: 767px) {
+  .area {
+    font-size: 16px;
+  }
 }
 </style>

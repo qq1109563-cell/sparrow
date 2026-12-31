@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Component } from 'vue'
+import { computed, getCurrentInstance, type Component } from 'vue'
 import Spark from './Spark.vue'
 
 export type Tone = 'blue' | 'green' | 'orange' | 'red' | 'purple' | 'teal' | 'cyan' | 'indigo' | 'pink'
@@ -21,11 +21,24 @@ withDefaults(
   }>(),
   { value: null, unit: '', sub: '', icon: undefined, tone: 'blue', valueTone: '', spark: undefined, delta: null, loading: false, dense: false },
 )
-defineEmits<{ click: [] }>()
+const emit = defineEmits<{ click: [] }>()
+const instance = getCurrentInstance()
+const interactive = computed(() => Boolean(instance?.vnode.props?.onClick))
+function onKeyActivate(): void {
+  if (interactive.value) emit('click')
+}
 </script>
 
 <template>
-  <div class="tile" :class="[`t-${tone}`, { dense }]" @click="$emit('click')">
+  <div
+    class="tile"
+    :class="[`t-${tone}`, { dense, interactive }]"
+    :role="interactive ? 'button' : undefined"
+    :tabindex="interactive ? 0 : undefined"
+    @click="emit('click')"
+    @keydown.enter.prevent="onKeyActivate"
+    @keydown.space.prevent="onKeyActivate"
+  >
     <div class="head">
       <span v-if="icon" class="ic"><component :is="icon" /></span>
       <span class="label">{{ label }}</span>
@@ -43,7 +56,7 @@ defineEmits<{ click: [] }>()
 
 <style scoped>
 .tile {
-  --c: var(--blue);
+  --c: var(--accent);
   position: relative;
   min-width: 0;
   min-height: 120px;
@@ -52,20 +65,27 @@ defineEmits<{ click: [] }>()
   gap: 9px;
   padding: 18px 20px 16px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
-  border: 0.5px solid color-mix(in srgb, var(--border) 84%, transparent);
+  background: var(--rome-glass);
+  border: 1px solid var(--rome-glass-border);
   border-radius: var(--radius-lg, 20px);
-  box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.04), 0 10px 26px -18px rgba(0, 0, 0, 0.28),
-    var(--glass-specular);
-  -webkit-backdrop-filter: blur(16px) saturate(1.08);
-  backdrop-filter: blur(16px) saturate(1.08);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
 }
+.tile.interactive {
+  cursor: pointer;
+}
+.tile.interactive:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.t-blue, .t-cyan { --c: var(--rome-primary-solid); }
 .t-green { --c: var(--green); }
 .t-orange { --c: var(--orange); }
 .t-red { --c: var(--red); }
 .t-purple { --c: var(--purple); }
 .t-teal { --c: var(--teal); }
-.t-cyan { --c: var(--cyan); }
+.t-cyan { --c: var(--rome-primary-solid); }
 .t-indigo { --c: var(--indigo); }
 .t-pink { --c: var(--pink); }
 /* The label is never squeezed by the change: on a narrow tile the change wraps to its own line. */

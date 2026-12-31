@@ -197,7 +197,20 @@ onMounted(() => {
 .network-content {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
+}
+.network-content :deep(.card-head) {
+  padding-top: 20px;
+}
+.network-content :deep(.card-title) {
+  font-size: 15px;
+}
+.network-content :deep(.card-title svg) {
+  color: var(--accent);
+}
+.network-content :deep(.card-sub) {
+  max-width: 680px;
+  line-height: 1.55;
 }
 .network-content :deep(.card),
 .network-content :deep(.settings-section) {
@@ -205,6 +218,9 @@ onMounted(() => {
   background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent), 0 16px 36px color-mix(in srgb, #000 5%, transparent);
   backdrop-filter: blur(18px);
+}
+.network-content :deep(.settings-section .body) {
+  background: color-mix(in srgb, var(--rome-glass) 86%, transparent);
 }
 @media (max-width: 640px) {
   .summary {

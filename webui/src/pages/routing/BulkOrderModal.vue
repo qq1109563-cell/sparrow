@@ -81,10 +81,12 @@ const options = computed(() => props.models.map((m) => ({ value: m.value, label:
 <template>
   <Modal :open="open" :title="step === 1 ? '批量设置模型专属顺序 · 选择模型' : `批量设置 · 已选 ${selected.length} 个模型`" width="lg" @close="emit('close')">
     <div v-if="step === 1" class="body">
+      <div class="steps"><span class="step active"><b>01</b> 选择模型</span><span class="step-line" /><span class="step"><b>02</b> 调整顺序</span></div>
       <p class="explain">选好模型后，会把这些模型可用的渠道合在一起排序，一次保存到所有所选模型。保存时每个模型只保留它真正支持的渠道。</p>
       <CheckList v-model="selected" :options="options" max-height="380px" empty-text="没有可选的模型" />
     </div>
     <div v-else class="body">
+      <div class="steps"><span class="step done"><b>01</b> 已选模型</span><span class="step-line active" /><span class="step active"><b>02</b> 调整顺序</span></div>
       <p class="explain">拖动或用箭头调整顺序。越靠前越优先使用。</p>
       <div v-if="loading" class="sk"><Skeleton v-for="i in 5" :key="i" h="36px" r="8px" /></div>
       <OrderEditor v-else :order="union" hide-footer empty-text="所选模型没有可用的渠道。" @change="(o: string[]) => (draft = o)" />
@@ -108,6 +110,48 @@ const options = computed(() => props.models.map((m) => ({ value: m.value, label:
   flex-direction: column;
   gap: 12px;
   container-type: inline-size;
+  padding: 2px;
+}
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0 4px;
+}
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.step b {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9px;
+  color: var(--text-2);
+  background: var(--fill-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+.step.active {
+  color: var(--accent);
+}
+.step.active b,
+.step.done b {
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-solid);
+}
+.step-line {
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
+}
+.step-line.active {
+  background: color-mix(in srgb, var(--accent) 45%, var(--hairline));
 }
 .explain {
   font-size: 12.5px;

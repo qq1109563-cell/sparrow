@@ -201,7 +201,7 @@ async function run(): Promise<void> {
   padding: 15px;
   border-radius: 18px;
   border: 0.5px solid var(--glass-border, var(--hairline));
-  background: linear-gradient(145deg, color-mix(in srgb, var(--blue) 4%, var(--glass-bg-strong, var(--surface-raised))), var(--glass-bg, var(--surface-raised)));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--teal) 5%, var(--glass-bg-strong, var(--surface-raised))), var(--glass-bg, var(--surface-raised)));
   box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), var(--shadow-sm);
   backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
 }
@@ -217,6 +217,10 @@ async function run(): Promise<void> {
   gap: 12px;
   font-size: 12.5px;
   color: var(--text-2);
+}
+.cta {
+  border-color: color-mix(in srgb, var(--teal) 34%, var(--border));
+  background: color-mix(in srgb, var(--teal) 10%, var(--fill-2));
 }
 @media (max-width: 860px) {
   .tester {

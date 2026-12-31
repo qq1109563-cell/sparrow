@@ -117,4 +117,12 @@ async function save(): Promise<void> {
   line-height: 1.5;
   background: var(--fill-3);
 }
+.form :deep(.field) {
+  border: 1px solid color-mix(in srgb, var(--accent-line) 42%, var(--hairline));
+  background: color-mix(in srgb, var(--rome-glass) 70%, var(--accent-soft));
+}
+.hint {
+  background: color-mix(in srgb, var(--accent-soft) 64%, var(--surface));
+  color: var(--text-2);
+}
 </style>

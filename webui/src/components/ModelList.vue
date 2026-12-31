@@ -13,7 +13,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  border: 0.5px solid color-mix(in srgb, var(--glass-border) 68%, var(--border));
+  border: 0.5px solid color-mix(in srgb, var(--glass-border) 68%, var(--accent-line));
   border-radius: 18px;
   background: var(--glass-bg);
   box-shadow: var(--glass-specular), var(--shadow-sm);

@@ -38,14 +38,14 @@ async function copy(): Promise<void> {
   max-width: 100%;
   min-width: 0;
   padding: 2px 3px 2px 8px;
-  border: 0.5px solid transparent;
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--fill-3);
+  background: color-mix(in srgb, var(--rome-glass) 76%, transparent);
   transition: background 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
 }
 .ct:hover {
-  border-color: var(--border);
-  background: var(--fill-2);
+  border-color: var(--rome-glass-border);
+  background: var(--rome-glass);
 }
 .t {
   overflow: hidden;
@@ -64,14 +64,14 @@ async function copy(): Promise<void> {
 }
 .b:hover {
   color: var(--accent);
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--rome-primary-solid) 20%, transparent);
 }
 .b:active {
   transform: scale(0.88);
 }
 .b.done {
-  color: var(--green);
-  background: rgba(52, 199, 89, 0.12);
+  color: var(--text-green);
+  background: color-mix(in srgb, var(--green) 18%, transparent);
 }
 .b svg {
   width: 12px;

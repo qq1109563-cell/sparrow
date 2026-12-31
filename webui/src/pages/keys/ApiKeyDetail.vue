@@ -700,4 +700,37 @@ const mcpText = computed(() => {
   align-items: center;
   gap: 5px;
 }
+
+/* Detail view uses the same warm Rome glass language as the list. */
+.hero {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 88%, var(--accent-soft)), color-mix(in srgb, var(--surface) 92%, var(--accent-soft)));
+  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 82%, var(--accent-line));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 16px 38px -26px rgb(117 48 93 / 48%);
+}
+.rows, .load, .models {
+  background: color-mix(in srgb, var(--rome-glass) 64%, var(--surface-sunken));
+  border: 1px solid color-mix(in srgb, var(--accent-line) 48%, var(--hairline));
+}
+.row { border-bottom-color: color-mix(in srgb, var(--accent-line) 28%, var(--hairline)); }
+.chip {
+  background: color-mix(in srgb, var(--rome-glass) 76%, var(--accent-soft));
+  border: 1px solid color-mix(in srgb, var(--accent-line) 48%, var(--border));
+}
+.chip.block-on {
+  color: var(--text-red);
+  background: color-mix(in srgb, var(--red) 12%, var(--surface));
+}
+.chip.block-off {
+  color: var(--text-orange);
+  background: color-mix(in srgb, var(--orange) 8%, var(--surface));
+}
+.edit {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.edit:hover:not(:disabled) { background: var(--accent-soft); }
+.load :deep(.meter) {
+  background: color-mix(in srgb, var(--purple) 18%, var(--surface-sunken));
+}
+.t-blue { color: var(--accent); }
 </style>

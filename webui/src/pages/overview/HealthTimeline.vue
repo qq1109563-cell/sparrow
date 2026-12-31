@@ -88,6 +88,7 @@ function open(c: Cell): void {
             class="cell"
             :class="ready ? [c.state, c.level ? `l${c.level}` : ''] : 'none'"
             :title="label(c)"
+            :aria-label="label(c)"
             :disabled="!c.total"
             @click="open(c)"
           >
@@ -121,16 +122,16 @@ function open(c: Cell): void {
   font-weight: 650;
 }
 .rate.g {
-  color: var(--text-green);
-  background: color-mix(in srgb, var(--green) 12%, transparent);
+  color: #3fa796;
+  background: color-mix(in srgb, #3fa796 14%, transparent);
 }
 .rate.o {
-  color: var(--text-orange);
-  background: color-mix(in srgb, var(--orange) 12%, transparent);
+  color: #f2ae45;
+  background: color-mix(in srgb, #f2ae45 14%, transparent);
 }
 .rate.r {
-  color: var(--text-red);
-  background: color-mix(in srgb, var(--red) 12%, transparent);
+  color: #ee4480;
+  background: color-mix(in srgb, #ee4480 14%, transparent);
 }
 .counts {
   display: flex;
@@ -187,30 +188,34 @@ function open(c: Cell): void {
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--border) 42%, transparent);
 }
 .cell:not(:disabled):hover {
-  outline: 2px solid var(--accent);
+  outline: 2px solid #ee4480;
   outline-offset: 1px;
+}
+.cell:not(:disabled):focus-visible {
+  outline: 2px solid #f2ae45;
+  outline-offset: 2px;
 }
 .none {
   background: var(--track);
 }
 .busy.l1 {
-  background: color-mix(in srgb, var(--green) 28%, var(--track));
+  background: color-mix(in srgb, #3fa796 28%, var(--track));
 }
 .busy.l2 {
-  background: color-mix(in srgb, var(--green) 50%, var(--track));
+  background: color-mix(in srgb, #3fa796 50%, var(--track));
 }
 .busy.l3 {
-  background: color-mix(in srgb, var(--green) 75%, var(--track));
+  background: color-mix(in srgb, #3fa796 75%, var(--track));
 }
 .busy.l4 {
-  background: var(--green);
+  background: #3fa796;
 }
 /* Failure tab folded into the cell's top-right corner, like a spreadsheet's comment marker. */
 .flag {
   position: absolute;
   top: 0;
   right: 0;
-  background: linear-gradient(to bottom left, var(--red) 50%, transparent 50%);
+  background: linear-gradient(to bottom left, #ee4480 50%, transparent 50%);
 }
 .flag.s {
   width: 6px;
@@ -236,7 +241,7 @@ function open(c: Cell): void {
 }
 .future {
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #a48be0 55%, var(--border-strong));
 }
 .legend {
   display: flex;

@@ -136,7 +136,8 @@ async function runNow(): Promise<void> {
   font-size: 12px;
   line-height: 1.5;
   color: var(--text-2);
-  background: var(--fill-3);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 48%, var(--surface));
 }
 .note svg {
   width: 14px;
@@ -149,12 +150,12 @@ async function runNow(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 20px 0 4px;
+  margin: 22px 0 6px;
   padding: 0 2px 8px;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-3);
-  border-bottom: 0.5px solid var(--hairline);
+  border-bottom: 0.5px solid color-mix(in srgb, var(--accent) 18%, var(--hairline));
 }
 .group small {
   font-size: 10.5px;
@@ -185,5 +186,11 @@ async function runNow(): Promise<void> {
   flex-direction: column;
   gap: 8px;
   margin-top: 14px;
+}
+.chs {
+  padding: 10px;
+  border: 0.5px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
 }
 </style>

@@ -65,7 +65,8 @@ function add(): void {
   min-height: 42px;
   padding: 3px 8px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--fill-3) 64%, transparent);
+  background: color-mix(in srgb, var(--surface-solid) 72%, var(--fill-3));
+  box-shadow: inset 0 0 0 0.75px color-mix(in srgb, #ecd2dd 48%, var(--border));
 }
 .lab {
   width: 68px;
@@ -86,11 +87,13 @@ function add(): void {
   height: 30px;
   margin-left: auto;
   border-radius: 999px;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--accent) 72%, var(--text-2));
+  transition: color 0.15s var(--ease-out), background 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
 }
 .rm:hover:not(:disabled) {
   color: var(--red);
-  background: var(--fill-2);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-soft) 68%, transparent);
 }
 .rm svg {
   width: 14px;
@@ -104,12 +107,14 @@ function add(): void {
   height: 32px;
   padding: 0 11px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 76%, transparent);
+  box-shadow: inset 0 0 0 0.75px color-mix(in srgb, var(--accent) 34%, var(--border-strong));
   font-size: 12px;
   color: var(--accent);
 }
 .add:hover {
   background: var(--accent-soft);
+  box-shadow: inset 0 0 0 0.9px var(--accent);
 }
 .add svg {
   width: 13px;

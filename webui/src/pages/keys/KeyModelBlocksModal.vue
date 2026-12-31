@@ -194,4 +194,16 @@ summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; b
 .load-error, .validation { color: var(--red); }
 .load-error p { margin-bottom: 6px; }
 .validation { margin-top: 10px; }
+.notice {
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface));
+  border-color: var(--accent);
+}
+.rule {
+  border-color: color-mix(in srgb, var(--accent-line) 48%, var(--border));
+  background: color-mix(in srgb, var(--rome-glass) 62%, var(--surface-sunken));
+}
+.rule.disabled {
+  border-color: color-mix(in srgb, var(--orange) 48%, var(--border));
+  background: color-mix(in srgb, var(--orange) 8%, var(--surface));
+}
 </style>

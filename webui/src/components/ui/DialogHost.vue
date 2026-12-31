@@ -59,7 +59,8 @@ function ok(): void {
   padding: 11px 12px;
   border: 0.5px solid color-mix(in srgb, var(--text-1) 8%, transparent);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--fill-2) 58%, transparent);
+  background: color-mix(in srgb, var(--rome-glass) 72%, var(--fill-2));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
   font-size: 13px;
   line-height: 1.6;
   color: var(--text-2);
@@ -76,9 +77,9 @@ function ok(): void {
   padding: 0 10px;
   border: 0.5px solid color-mix(in srgb, var(--text-1) 11%, transparent);
   outline: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--surface-sunken) 72%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 0 1px 2px color-mix(in srgb, #000 5%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 34%, transparent), 0 1px 2px color-mix(in srgb, #4b2d52 7%, transparent);
   font-size: 13px;
   transition: box-shadow 0.2s var(--ease-out), border-color 0.2s var(--ease-out), background 0.2s var(--ease-out);
 }

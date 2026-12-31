@@ -193,7 +193,7 @@ const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model
   flex-direction: column;
   gap: 5px;
   padding-bottom: 6px;
-  border-bottom: 0.5px solid var(--hairline);
+  border-bottom: 0.5px solid color-mix(in srgb, var(--accent) 16%, var(--hairline));
 }
 .row:last-child {
   padding-bottom: 0;
@@ -207,7 +207,7 @@ const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model
   min-width: 0;
 }
 .lbl {
-  color: var(--text-2);
+  color: color-mix(in srgb, var(--text-2) 88%, var(--accent) 12%);
   font-weight: 550;
   min-width: 0;
 }
@@ -219,7 +219,7 @@ const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model
 .sub {
   font-size: 11px;
   line-height: 1.45;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 .sec {
   margin-top: 4px;
@@ -238,7 +238,8 @@ const scopeMismatch = computed(() => (snap.value?.notices || []).includes('model
   border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
   font-size: 11px;
-  background: var(--fill-3);
+  background: color-mix(in srgb, var(--fill-3) 74%, var(--accent-soft));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 38%, transparent);
 }
 .empty {
   color: var(--text-3);

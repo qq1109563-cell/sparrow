@@ -200,7 +200,7 @@ function lastHandler(g: RecentGroup): string {
   color: var(--text-2);
 }
 .link {
-  color: var(--accent, var(--blue));
+  color: var(--accent);
   cursor: pointer;
 }
 .list {
@@ -362,7 +362,7 @@ function lastHandler(g: RecentGroup): string {
 .all {
   margin-top: 8px;
   font-size: 12.5px;
-  color: var(--accent, var(--blue));
+  color: var(--accent);
   cursor: pointer;
 }
 @media (max-width: 900px) {

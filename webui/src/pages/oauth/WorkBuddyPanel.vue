@@ -295,7 +295,7 @@ function goRecords(d: number): void {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--glass-bg);
-  box-shadow: inset 0 1px 0 var(--card-highlight);
+  box-shadow: var(--card-highlight);
 }
 .pkgs li,
 .records li {
@@ -345,5 +345,23 @@ function goRecords(d: number): void {
 }
 .small {
   font-size: 11.5px;
+}
+
+
+/* Rome glass alignment: preserve data flow while strengthening quota readability. */
+:deep(.faint),
+.faint { color: var(--text-2); }
+.pkgs,
+.records {
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--border));
+  background: color-mix(in srgb, var(--glass-bg) 88%, var(--accent-soft));
+}
+.pkgs li,
+.records li { border-bottom-color: color-mix(in srgb, var(--accent) 14%, var(--hairline)); }
+.more {
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 </style>

@@ -102,4 +102,8 @@ async function save(): Promise<void> {
 .form :deep(.label) {
   font-family: inherit;
 }
+.form :deep(.field), .form :deep(.cl) {
+  border: 1px solid color-mix(in srgb, var(--accent-line) 42%, var(--hairline));
+  background: color-mix(in srgb, var(--rome-glass) 70%, var(--accent-soft));
+}
 </style>

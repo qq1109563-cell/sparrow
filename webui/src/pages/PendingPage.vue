@@ -9,7 +9,7 @@ const item = computed(() => findNav(props.navKey))
 
 <template>
   <div v-if="item" class="page">
-    <div class="card glass">
+    <div class="card rome-glass">
       <span class="ic" :style="{ color: item.tint, background: `color-mix(in srgb, ${item.tint} 14%, transparent)` }">
         <component :is="item.icon" />
       </span>
@@ -32,8 +32,8 @@ const item = computed(() => findNav(props.navKey))
   justify-content: center;
   padding: 42px 16px;
   background:
-    radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--blue) 10%, transparent), transparent 36%),
-    radial-gradient(circle at 80% 78%, color-mix(in srgb, var(--cyan) 10%, transparent), transparent 34%);
+    radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 36%),
+    radial-gradient(circle at 82% 80%, color-mix(in srgb, var(--purple) 11%, transparent), transparent 34%);
 }
 .card {
   position: relative;
@@ -46,17 +46,12 @@ const item = computed(() => findNav(props.navKey))
   gap: 11px;
   padding: 48px 38px 38px;
   border-radius: 28px;
-  border: 1px solid color-mix(in srgb, white 58%, var(--border));
-  background: color-mix(in srgb, var(--surface) 66%, transparent);
-  box-shadow: 0 26px 68px -28px rgba(20, 57, 108, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  border: 1px solid var(--rome-glass-border);
+  background: color-mix(in srgb, var(--rome-glass) 90%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 26px 68px -28px rgb(74 60 110 / 46%);
   backdrop-filter: blur(30px) saturate(170%);
   -webkit-backdrop-filter: blur(30px) saturate(170%);
   animation: fade-up 0.5s var(--ease-out) both;
-}
-:global(:root[data-theme='dark']) .card {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: color-mix(in srgb, #17273d 64%, transparent);
-  box-shadow: 0 26px 68px -28px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 .ic {
   width: 64px;
@@ -83,6 +78,7 @@ h2 {
   font-size: 26px;
   font-weight: 750;
   letter-spacing: -0.03em;
+  color: var(--text);
 }
 .summary {
   color: var(--text-2);
@@ -99,9 +95,9 @@ h2 {
   width: 100%;
   margin-top: 14px;
   padding: 16px 18px;
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 92%, var(--accent));
   border-radius: 17px;
-  background: color-mix(in srgb, var(--surface-sunken) 72%, transparent);
+  background: color-mix(in srgb, var(--surface-sunken) 78%, transparent);
 }
 .features li {
   display: flex;

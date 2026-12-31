@@ -61,14 +61,17 @@ const rows = computed(() =>
 .tr-box {
   border-radius: 18px;
   padding: 14px 16px;
-  background: var(--fill-3);
+  border: 0.5px solid var(--hairline);
+  background: color-mix(in srgb, var(--surface-raised) 68%, transparent);
   box-shadow: inset 0 0 0 0.5px var(--border);
 }
 .tr-box.pass {
   background: color-mix(in srgb, var(--green) 7%, transparent);
+  border-color: color-mix(in srgb, var(--green) 24%, var(--hairline));
 }
 .tr-box.fail {
   background: color-mix(in srgb, var(--orange) 8%, transparent);
+  border-color: color-mix(in srgb, var(--orange) 26%, var(--hairline));
 }
 .head {
   display: flex;

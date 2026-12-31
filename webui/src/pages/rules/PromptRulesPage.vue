@@ -223,9 +223,9 @@ function actionLabel(t: ActionType): string {
   return ACTION_OPTIONS.find((o) => o.value === t)?.label || t
 }
 
-function actionTone(t: ActionType): 'purple' | 'blue' | 'teal' | 'orange' {
+function actionTone(t: ActionType): 'purple' | 'pink' | 'teal' | 'orange' {
   if (t === 'wrap') return 'purple'
-  if (t === 'replace') return 'blue'
+  if (t === 'replace') return 'pink'
   if (t === 'prepend_system') return 'teal'
   return 'orange'
 }
@@ -964,7 +964,7 @@ async function runTest(): Promise<void> {
   word-break: break-all;
 }
 .hl {
-  color: var(--accent, var(--blue));
+  color: var(--accent);
   font-weight: 500;
 }
 .test-grid,
@@ -1041,8 +1041,8 @@ async function runTest(): Promise<void> {
   cursor: pointer;
 }
 .pill.on {
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--text);
   font-weight: 500;
 }
@@ -1113,6 +1113,10 @@ async function runTest(): Promise<void> {
   color: var(--red);
   font-size: 13px;
 }
+.rule-preview { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--fill-2)), color-mix(in srgb, var(--purple) 7%, var(--fill-2))); box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 30%, var(--hairline)), inset 0 1px 0 color-mix(in srgb, white 38%, transparent); }
+.pill.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 14%, transparent); }
+.preview-line { border: 0.5px solid color-mix(in srgb, var(--purple) 28%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--purple) 12%, transparent), color-mix(in srgb, var(--accent) 7%, transparent)); }
+.chip { border: 0.5px solid color-mix(in srgb, var(--accent) 18%, var(--hairline)); background: color-mix(in srgb, var(--accent) 7%, var(--fill-2)); }
 @media (max-width: 720px) {
   .test-grid,
   .test-inputs,

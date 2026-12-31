@@ -75,10 +75,12 @@ function invertVisible(): void {
 
 <style scoped>
 .cl {
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--rome-glass-border);
   border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  background: var(--rome-glass);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
   overflow: hidden;
 }
 .bar {
@@ -86,8 +88,8 @@ function invertVisible(): void {
   align-items: center;
   gap: 6px;
   padding: 9px 10px;
-  background: var(--surface-sunken);
-  border-bottom: 0.5px solid var(--hairline);
+  background: color-mix(in srgb, var(--rome-glass) 72%, var(--surface-sunken));
+  border-bottom: 1px solid var(--rome-glass-border);
 }
 .search {
   flex: 1;
@@ -97,14 +99,14 @@ function invertVisible(): void {
   min-width: 100px;
   height: 30px;
   padding: 0 10px;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--rome-glass-border);
   border-radius: 999px;
-  background: var(--bg-elev);
+  background: var(--rome-glass);
   transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
 }
 .search:focus-within {
   border-color: var(--accent-line);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rome-primary-solid) 24%, transparent);
 }
 .search svg {
   width: 13px;
@@ -136,7 +138,7 @@ function invertVisible(): void {
   transition: background 0.18s var(--ease-out), transform 0.18s var(--ease-spring);
 }
 .bar button:hover {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--rome-primary-solid) 20%, transparent);
 }
 .bar button:active {
   transform: scale(0.94);
@@ -163,7 +165,7 @@ function invertVisible(): void {
   transform: scale(0.985);
 }
 .item.on {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--rome-primary-solid) 18%, transparent);
 }
 .item:disabled {
   opacity: 0.45;
@@ -171,19 +173,19 @@ function invertVisible(): void {
 .box {
   width: 19px;
   height: 19px;
-  border: 0.5px solid var(--border-strong);
+  border: 1px solid var(--rome-glass-border);
   border-radius: 6px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  background: var(--fill-2);
-  color: #fff;
+  background: color-mix(in srgb, var(--rome-glass-highlight) 52%, transparent);
+  color: var(--rome-primary-contrast);
   transition: background 0.2s var(--ease-out), border-color 0.2s var(--ease-out), transform 0.2s var(--ease-spring);
 }
 .on .box {
   border-color: transparent;
-  background: linear-gradient(145deg, var(--blue), var(--accent));
-  box-shadow: none;
+  background: linear-gradient(145deg, var(--rome-primary-hover), var(--rome-primary-solid));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 3px 10px color-mix(in srgb, var(--rome-primary-solid) 24%, transparent);
   transform: scale(1.04);
 }
 .box svg {

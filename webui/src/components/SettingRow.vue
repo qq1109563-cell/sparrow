@@ -26,16 +26,18 @@ defineProps<{ title: string; hint?: string }>()
   transition: background 0.18s var(--ease-out);
 }
 .sr:hover {
-  background: color-mix(in srgb, var(--fill-3) 72%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 48%, var(--glass-bg));
+  border-top-color: color-mix(in srgb, var(--accent-line) 68%, var(--hairline));
 }
 .sr-txt {
   min-width: 0;
   font-size: 13px;
+  color: var(--text);
 }
 .sr-hint {
   margin-top: 1px;
   font-size: 11.5px;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--text-2) 82%, var(--text-3));
 }
 .sr-ctl {
   display: flex;

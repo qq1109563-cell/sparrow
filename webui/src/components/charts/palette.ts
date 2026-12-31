@@ -26,6 +26,7 @@ export interface ChartColors {
 export function chartColors(): ChartColors {
   // Read after the theme attribute flips so both palettes stay in sync with CSS.
   void ui.dark
+  const dark = ui.dark
   const c = {
     blue: cssVar('--blue'),
     green: cssVar('--green'),
@@ -40,20 +41,33 @@ export function chartColors(): ChartColors {
     axis: cssVar('--chart-axis'),
     text: cssVar('--text'),
     text2: cssVar('--text-2'),
-    tooltipBg: ui.dark ? 'rgba(40,40,44,0.94)' : 'rgba(255,255,255,0.96)',
-    tooltipBorder: ui.dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)',
+    tooltipBg: dark ? 'rgb(42 29 56 / 94%)' : 'rgb(255 255 255 / 94%)',
+    tooltipBorder: dark ? 'rgb(255 122 168 / 42%)' : 'rgb(238 68 128 / 32%)',
   }
-  return { ...c, series: [c.blue, c.teal, c.purple, c.orange, c.green, c.pink, c.indigo, c.yellow] }
+  const series = [
+    c.pink || (dark ? '#ff7aa8' : '#ee4480'),
+    c.green || (dark ? '#4cc3ab' : '#3fa796'),
+    c.purple || (dark ? '#b9a3f0' : '#a48be0'),
+    c.orange || '#f2ae45',
+    c.blue || (dark ? '#74b8e6' : '#4f9fd6'),
+  ]
+  return { ...c, series: [...series, c.pink, c.indigo, c.yellow] }
 }
 
 export function tooltipBase(c: ChartColors) {
   return {
     backgroundColor: c.tooltipBg,
     borderColor: c.tooltipBorder,
-    borderWidth: 0.5,
+    borderWidth: 1,
     padding: [10, 12],
     textStyle: { color: c.text, fontSize: 12, fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif', fontWeight: 500 },
-    extraCssText: 'border-radius:16px;box-shadow:0 18px 42px -18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.32);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);font-variant-numeric:tabular-nums;',
+    extraCssText: [
+      'border-radius:16px',
+      'box-shadow:0 18px 42px -18px rgba(74,60,110,.42),inset 0 1px 0 rgba(255,255,255,.38)',
+      'backdrop-filter:blur(24px) saturate(180%)',
+      '-webkit-backdrop-filter:blur(24px) saturate(180%)',
+      'font-variant-numeric:tabular-nums',
+    ].join(';') + ';',
   }
 }
 

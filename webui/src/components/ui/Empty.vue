@@ -1,10 +1,18 @@
 <script setup lang="ts">
+import napImg from '@/assets/rome/s_clnap.webp'
+
 defineProps<{ title: string; detail?: string }>()
 </script>
 
 <template>
-  <div class="empty">
-    <div class="icon"><slot name="icon" /></div>
+  <div class="empty rome-glass">
+    <div class="icon">
+      <slot name="icon">
+        <div class="nap-wrap" aria-hidden="true">
+          <img :src="napImg" alt="" class="nap-img" />
+        </div>
+      </slot>
+    </div>
     <p class="title">{{ title }}</p>
     <p v-if="detail" class="detail">{{ detail }}</p>
     <div v-if="$slots.default" class="actions"><slot /></div>
@@ -18,42 +26,49 @@ defineProps<{ title: string; detail?: string }>()
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 180px;
+  gap: 9px;
+  min-height: 192px;
   margin: 8px 0;
-  padding: 30px 18px;
-  border: 0.5px solid color-mix(in srgb, var(--text-1) 8%, transparent);
+  padding: 28px 18px;
   border-radius: 22px;
-  background: color-mix(in srgb, var(--fill-2) 38%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 72%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
   text-align: center;
 }
-.empty::before {
-  position: absolute;
-  inset: 0 18% auto;
-  height: 1px;
-  content: '';
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 52%, transparent), transparent);
+.nap-wrap {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--rome-empty);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  margin-bottom: 8px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
 }
 .icon :deep(svg) {
   width: 28px;
   height: 28px;
-  padding: 10px;
-  box-sizing: content-box;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--fill-2) 80%, transparent);
-  color: var(--text-3);
-  margin-bottom: 8px;
+}
+:root[data-theme='dark'] .empty {
+  border-color: rgb(255 214 230 / 18%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 0 26px rgb(184 120 190 / 14%);
+}
+.nap-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
 }
 .title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--text);
 }
 .detail {
-  font-size: 12px;
-  color: var(--text-3);
-  max-width: 320px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  max-width: 340px;
 }
 .actions {
   margin-top: 10px;

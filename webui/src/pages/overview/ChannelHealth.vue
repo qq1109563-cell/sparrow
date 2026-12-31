@@ -206,14 +206,17 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--purple) 16%, var(--border));
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
+  background: color-mix(in srgb, var(--surface-raised) 70%, transparent);
+  box-shadow: 0 5px 14px -12px rgb(104 42 92 / 40%);
   text-align: left;
 }
 .item:hover {
-  background: color-mix(in srgb, var(--surface-hover) 82%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+  background: color-mix(in srgb, var(--surface-hover) 88%, var(--pink) 8%);
+  border-color: color-mix(in srgb, var(--pink) 40%, var(--border));
+  box-shadow: 0 10px 22px -16px rgb(180 63 120 / 42%);
+  transform: translateY(-1px);
 }
 .main {
   flex: 1;
@@ -252,15 +255,21 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   letter-spacing: -0.01em;
   font-weight: 650;
   color: var(--text-3);
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fill-2) 72%, transparent);
 }
 .rate.g {
   color: var(--text-green);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
 }
 .rate.o {
   color: var(--text-orange);
+  background: color-mix(in srgb, var(--orange) 16%, transparent);
 }
 .rate.r {
   color: var(--text-red);
+  background: color-mix(in srgb, var(--red) 14%, transparent);
 }
 .more {
   font-size: 12.5px;

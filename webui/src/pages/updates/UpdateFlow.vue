@@ -300,6 +300,10 @@ const stagedVersion = computed(() => props.state?.targetVersion || props.state?.
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 14%, var(--border));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--rome-glass) 62%, var(--surface));
 }
 .steps {
   display: flex;
@@ -314,8 +318,8 @@ const stagedVersion = computed(() => props.state?.targetVersion || props.state?.
   background: var(--fill-3);
 }
 .steps span.on {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--rome-primary-contrast);
+  background: color-mix(in srgb, var(--rome-primary-solid) 62%, var(--accent-soft));
   font-weight: 500;
 }
 .steps span.done {

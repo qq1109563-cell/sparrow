@@ -292,10 +292,7 @@ const phaseLabel = computed(() => PHASE_OPTIONS.find((p) => p.value === obs.valu
   border-radius: 6px;
   color: var(--text-3);
 }
-.rows li.matched {
-  background: color-mix(in srgb, var(--green) 10%, transparent);
-  color: var(--text);
-}
+.rows li.matched { border: 0.5px solid color-mix(in srgb, var(--teal) 30%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--teal) 15%, transparent), color-mix(in srgb, var(--accent) 5%, transparent)); color: var(--text); box-shadow: inset 3px 0 0 var(--teal), 0 5px 16px color-mix(in srgb, var(--teal) 10%, transparent); }
 .rows li.skipped {
   opacity: 0.7;
 }
@@ -328,13 +325,16 @@ const phaseLabel = computed(() => PHASE_OPTIONS.find((p) => p.value === obs.valu
 .r-reason.ok {
   color: var(--text-green, var(--green));
 }
+.rows li { transition: background .18s ease, color .18s ease, box-shadow .18s ease; }
+.rows li.matched .r-layer,
+.rows li.matched .r-reason.ok { color: var(--teal); }
 .more {
   margin-top: 4px;
   display: inline-flex;
   align-items: center;
   gap: 2px;
   font-size: 12px;
-  color: var(--accent, var(--blue));
+  color: var(--accent);
   cursor: pointer;
 }
 .m-ico {

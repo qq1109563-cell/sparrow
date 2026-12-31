@@ -28,6 +28,18 @@ const linkText = computed(
       eventLink.state
     ],
 )
+
+function openLive() {
+  goPage('/live')
+}
+
+function handleStatusKeydown(event: KeyboardEvent) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    openLive()
+  }
+}
+
 const pulse = computed(() => {
   void qps.version
   const n = qps.ok.length
@@ -74,7 +86,16 @@ const pulse = computed(() => {
       <div v-if="rail" class="rail-dot" :title="linkText">
         <StatusDot :tone="linkTone" :pulse="eventLink.state === 'open'" />
       </div>
-      <div v-else class="status-card" role="button" tabindex="0" title="打开实时请求" @click="goPage('/live')">
+      <div
+        v-else
+        class="status-card"
+        role="button"
+        tabindex="0"
+        aria-label="打开实时请求"
+        title="打开实时请求"
+        @click="openLive"
+        @keydown="handleStatusKeydown"
+      >
         <div class="sc-top">
           <StatusDot :tone="linkTone" :pulse="eventLink.state === 'open'" :size="6" />
           <span class="sc-state">{{ linkText }}</span>
@@ -82,7 +103,7 @@ const pulse = computed(() => {
         </div>
         <Spark class="sc-spark" :values="pulse.spark" :color="linkTone === 'green' ? 'var(--teal)' : 'var(--text-3)'" :height="22" />
         <div class="sc-bottom">
-          <button class="sc-ver mono" title="版本更新" @click.stop="goPage('/updates')">
+          <button class="sc-ver mono" type="button" title="版本更新" @click.stop="goPage('/updates')" @keydown.stop>
             v{{ system.overview?.version ?? '—' }}
             <i v-if="system.overview?.update?.available" class="sc-new" />
           </button>
@@ -102,14 +123,11 @@ const pulse = computed(() => {
   flex-shrink: 0;
   height: 100%;
   overflow: hidden;
-  background-color: var(--sidebar, rgba(236, 236, 238, 0.82));
-  background: var(--glass-bg, var(--sidebar, rgba(236, 236, 238, 0.82)));
-  border-right: 1px solid var(--glass-border, var(--border, rgba(0, 0, 0, 0.08)));
-  box-shadow:
-    var(--glass-specular, inset 0 1px 0 rgba(255, 255, 255, 0.18)),
-    10px 0 28px -24px rgba(0, 0, 0, 0.35);
-  backdrop-filter: var(--glass-blur, blur(30px) saturate(180%));
-  -webkit-backdrop-filter: var(--glass-blur, blur(30px) saturate(180%));
+  background: var(--rome-glass);
+  border-right: 1px solid var(--rome-glass-border);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
 }
 .sidebar::before {
   position: absolute;
@@ -117,7 +135,7 @@ const pulse = computed(() => {
   height: 34%;
   pointer-events: none;
   content: '';
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 72%);
+  background: linear-gradient(180deg, var(--rome-glass-highlight), transparent 72%);
   opacity: 0.7;
 }
 .sidebar > * {
@@ -203,29 +221,29 @@ const pulse = computed(() => {
   padding: 0;
 }
 .item:hover {
-  background: var(--fill-3, rgba(120, 120, 128, 0.08));
+  background: color-mix(in srgb, var(--rome-primary-solid) 22%, transparent);
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 24%, transparent);
   transform: translateX(2px);
 }
 .item.on {
-  background: linear-gradient(135deg, var(--selection, rgba(0, 122, 255, 0.16)), var(--accent-soft, rgba(0, 122, 255, 0.1)));
-  border-color: var(--accent-line, rgba(0, 122, 255, 0.3));
-  border-color: color-mix(in srgb, var(--accent, var(--blue, #007aff)) 34%, var(--glass-border, rgba(255, 255, 255, 0.88)));
-  font-weight: 600;
-  box-shadow:
-    var(--glass-specular, inset 0 1px 0 rgba(255, 255, 255, 0.22)),
-    0 8px 20px -16px var(--accent, var(--blue, #007aff));
+  background: var(--rome-primary-solid);
+  border-color: transparent;
+  color: var(--rome-primary-contrast);
+  font-weight: 650;
+  box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--rome-primary-solid) 55%, transparent);
+}
+.item.on .ic {
+  color: var(--rome-primary-contrast) !important;
+}
+.item.on .count {
+  background: rgb(255 255 255 / 55%);
+  color: var(--rome-primary-contrast);
 }
 .item.on::before {
-  position: absolute;
-  inset: 1px;
-  pointer-events: none;
-  content: '';
-  border-radius: inherit;
-  background: linear-gradient(105deg, rgba(255, 255, 255, 0.2), transparent 42%);
-  opacity: 0.7;
+  display: none;
 }
 .item:focus-visible {
-  outline: 2px solid var(--accent, var(--blue, #007aff));
+  outline: 2px solid var(--rome-title);
   outline-offset: 2px;
 }
 .ic {
@@ -259,23 +277,23 @@ const pulse = computed(() => {
 .foot {
   flex-shrink: 0;
   padding: 10px 10px 12px;
-  border-top: 1px solid var(--glass-border, var(--hairline, rgba(0, 0, 0, 0.06)));
+  border-top: 1px solid var(--rome-glass-border);
 }
 .rail .foot {
   padding: 12px 0;
   display: flex;
   justify-content: center;
-  border-top: 1px solid var(--glass-border, var(--hairline, rgba(0, 0, 0, 0.06)));
+  border-top: 1px solid var(--rome-glass-border);
 }
 .rail-dot {
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
-  border: 1px solid var(--glass-border, var(--border, rgba(0, 0, 0, 0.08)));
+  border: 1px solid var(--rome-glass-border);
   border-radius: var(--radius-pill, 999px);
-  background: var(--glass-bg, var(--fill-3, rgba(120, 120, 128, 0.08)));
-  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255, 255, 255, 0.16));
+  background: var(--rome-glass);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
 }
 .status-card {
   position: relative;
@@ -284,12 +302,12 @@ const pulse = computed(() => {
   gap: 6px;
   padding: 11px 12px 12px;
   cursor: pointer;
-  border: 1px solid var(--glass-border, var(--border, rgba(0, 0, 0, 0.08)));
+  border: 1px solid var(--rome-glass-border);
   border-radius: max(16px, var(--radius-xl, 14px));
-  background: var(--glass-bg, var(--fill-3, rgba(120, 120, 128, 0.08)));
+  background: var(--rome-glass);
   box-shadow:
-    var(--glass-specular, inset 0 1px 0 rgba(255, 255, 255, 0.2)),
-    0 10px 22px -18px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 var(--rome-glass-highlight),
+    var(--shadow-md);
   transition:
     background 0.24s ease,
     border-color 0.24s ease,
@@ -297,15 +315,15 @@ const pulse = computed(() => {
     transform 0.3s var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
 }
 .status-card:hover {
-  background: var(--glass-bg, var(--fill-2, rgba(120, 120, 128, 0.12)));
-  border-color: var(--glass-border, var(--border-strong, rgba(0, 0, 0, 0.14)));
+  background: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--rome-glass));
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 28%, var(--rome-glass-border));
   box-shadow:
-    var(--glass-specular, inset 0 1px 0 rgba(255, 255, 255, 0.24)),
-    0 14px 28px -18px rgba(0, 0, 0, 0.42);
+    inset 0 1px 0 var(--rome-glass-highlight),
+    var(--shadow-lg);
   transform: translateY(-1px);
 }
 .status-card:focus-visible {
-  outline: 2px solid var(--accent, var(--blue, #007aff));
+  outline: 2px solid var(--rome-title);
   outline-offset: 3px;
 }
 .sc-top {
@@ -342,11 +360,11 @@ const pulse = computed(() => {
   border-radius: var(--radius-md, 10px);
   font-size: 10.5px;
   color: var(--text-2);
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--rome-primary-solid) 8%, var(--rome-glass));
 }
 .sc-ver:hover {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--rome-primary-contrast);
+  background: color-mix(in srgb, var(--rome-primary-solid) 28%, transparent);
 }
 .sc-new {
   position: absolute;
@@ -361,5 +379,24 @@ const pulse = computed(() => {
   font-size: 11px;
   color: var(--text-3);
   white-space: nowrap;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sidebar {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .sidebar::before {
+    display: none;
+  }
+
+  .status-card,
+  .rail-dot {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 </style>

@@ -30,19 +30,24 @@ defineProps<{ items: ProbeItem[] }>()
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 2px;
 }
 li {
   display: flex;
   gap: 8px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 14px;
   font-size: 12.5px;
 }
 li.ok {
-  background: color-mix(in srgb, var(--green) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--green) 18%, var(--hairline));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--green) 12%, var(--glass-bg)), color-mix(in srgb, var(--green) 5%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
 }
 li.fail {
-  background: color-mix(in srgb, var(--red) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--red) 18%, var(--hairline));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--red) 12%, var(--glass-bg)), color-mix(in srgb, var(--red) 5%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent);
 }
 .ic {
   width: 15px;

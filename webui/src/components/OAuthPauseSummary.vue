@@ -15,12 +15,12 @@ defineProps<{ status: PauseLines; title?: string }>()
 .pause-compact {
   min-width: 0;
   padding: 7px 10px;
-  border: 0.5px solid var(--pause-border);
+  border: 0.5px solid color-mix(in srgb, var(--pause-border) 82%, var(--accent-line));
   border-inline-start: 2px solid var(--pause-accent);
   border-radius: 14px;
   background: color-mix(in srgb, var(--pause-bg) 78%, var(--glass-bg));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent);
-  --pause-accent: var(--text-3);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--glass-border) 62%, transparent), 0 3px 10px -8px color-mix(in srgb, var(--accent) 34%, transparent);
+  --pause-accent: var(--text-2);
   --pause-title: var(--text);
   --pause-bg: var(--fill-3);
   --pause-border: var(--border);
@@ -40,8 +40,9 @@ defineProps<{ status: PauseLines; title?: string }>()
 }
 .p-neutral {
   --pause-title: var(--text-2);
+  --pause-border: color-mix(in srgb, var(--border) 86%, var(--accent-line));
 }
 .pause-reason, .pause-time { margin: 0; line-height: 1.42; }
 .pause-reason { font-size: 11.5px; font-weight: 600; color: var(--pause-title); }
-.pause-time { font-size: 11px; color: color-mix(in srgb, var(--text) 78%, transparent); font-variant-numeric: tabular-nums; }
+.pause-time { font-size: 11px; color: color-mix(in srgb, var(--text-2) 86%, var(--text-3)); font-variant-numeric: tabular-nums; }
 </style>

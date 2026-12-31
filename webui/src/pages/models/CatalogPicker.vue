@@ -114,7 +114,7 @@ function go(d: number): void {
           <Skeleton v-for="i in 6" :key="i" h="48px" r="8px" />
         </template>
         <button v-for="c in items" :key="c.key" type="button" class="opt" :class="{ on: c.key === currentKey }" @click="emit('pick', c)">
-          <span class="name">{{ c.name }} <Badge v-if="c.key === currentKey" tone="blue">当前</Badge></span>
+          <span class="name">{{ c.name }} <Badge v-if="c.key === currentKey" tone="pink">当前</Badge></span>
           <span class="prov">{{ c.providerName }}</span>
           <span class="mono faint small truncate">{{ c.key }}</span>
           <span class="faint small r">
@@ -171,11 +171,15 @@ function go(d: number): void {
   flex-shrink: 0;
   width: 100%;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 12px;
   text-align: left;
+  border: 0.5px solid transparent;
+  transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.18s var(--ease-out);
 }
 .opt:hover {
-  background: var(--fill-3);
+  background: color-mix(in srgb, var(--pink) 11%, var(--fill-3));
+  border-color: color-mix(in srgb, var(--pink) 26%, var(--hairline));
+  transform: translateX(2px);
 }
 .opt.on {
   background: var(--accent-soft);

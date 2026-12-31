@@ -81,13 +81,12 @@ h3 {
 }
 .body {
   padding: 4px 18px 12px;
-  border: 0.5px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border: 1px solid var(--rome-glass-border);
   border-radius: var(--radius-lg, 20px);
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
-  box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.035), 0 10px 26px -20px rgba(0, 0, 0, 0.28),
-    var(--glass-specular);
-  -webkit-backdrop-filter: blur(18px) saturate(1.08);
-  backdrop-filter: blur(18px) saturate(1.08);
+  background: var(--rome-glass);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
 }
 .body :deep(.field.inline) {
   margin-inline: -6px;
@@ -107,14 +106,13 @@ h3 {
   justify-content: flex-end;
   gap: 8px;
   padding: 10px 14px;
-  border-top: 0.5px solid var(--hairline);
-  border: 0.5px solid color-mix(in srgb, var(--border) 82%, transparent);
-  border-top-color: var(--hairline);
+  border: 1px solid var(--rome-glass-border);
+  border-top-color: var(--rome-glass-highlight);
   border-radius: 0 0 var(--radius-lg, 20px) var(--radius-lg, 20px);
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
-  box-shadow: var(--glass-specular);
-  -webkit-backdrop-filter: blur(18px) saturate(1.08);
-  backdrop-filter: blur(18px) saturate(1.08);
+  background: var(--rome-glass);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
 }
 .note {
   margin-right: auto;
@@ -140,5 +138,19 @@ h3 {
 .bar-leave-to {
   opacity: 0;
   transform: translateY(6px);
+}
+@media (max-width: 767px) {
+  .foot {
+    bottom: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom));
+    z-index: 6;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .body,
+  .foot {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 </style>

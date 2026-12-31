@@ -768,4 +768,34 @@ dd {
     color: var(--text-3);
   }
 }
+
+/* Rome refinement: warm paper surfaces, plum code wells, and explicit controls. */
+.mcp-card {
+  border-color: color-mix(in srgb, #d8a5bb 42%, var(--border));
+  background: color-mix(in srgb, var(--rome-glass, var(--surface)) 88%, #fff3f7 12%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 52%), 0 18px 42px rgb(105 48 82 / 9%);
+}
+:root[data-theme='dark'] .mcp-card {
+  background: color-mix(in srgb, var(--rome-glass, var(--surface)) 88%, #432b4f 12%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 18px 42px rgb(8 2 16 / 32%);
+}
+.status-card .status { padding: 8px 10px; border-radius: 14px; background: color-mix(in srgb, var(--accent-soft) 58%, transparent); }
+.status-card .kv { padding: 12px; border: 1px solid color-mix(in srgb, var(--border) 72%, var(--accent)); border-radius: 14px; background: color-mix(in srgb, var(--surface-raised) 76%, transparent); }
+.status-card .keys { margin-top: 14px; padding: 14px; border: 1px solid color-mix(in srgb, var(--border) 72%, var(--accent)); border-radius: 14px; background: color-mix(in srgb, var(--surface-raised) 68%, var(--accent-soft) 32%); }
+.config-card { background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 88%, #fff0f5 12%), color-mix(in srgb, var(--surface-raised) 90%, #ead8f0 10%)); }
+:root[data-theme='dark'] .config-card { background: linear-gradient(145deg, #30203d, #422b4e); }
+.code { border-color: color-mix(in srgb, #be8cba 58%, var(--border)); background: #fff5f7; box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), 0 10px 24px rgb(102 40 77 / 8%); }
+:root[data-theme='dark'] .code { background: #241a30; border-color: #72527b; box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%); }
+.code-caption { color: color-mix(in srgb, var(--accent) 74%, var(--text-2)); font-weight: 650; letter-spacing: .03em; text-transform: uppercase; }
+.copy-pill { color: #bd356b; background: #ffe0eb; border: 1px solid #f2b7cb; transition: transform .18s ease, background .18s ease; }
+.copy-pill:hover { background: #ffd0e1; transform: translateY(-1px); }
+:root[data-theme='dark'] .copy-pill { color: #ffabc8; background: #5a304f; border-color: #814467; }
+.tools-card { margin-top: 2px; }
+.tool { position: relative; border-color: color-mix(in srgb, var(--border) 68%, var(--accent) 32%); background: color-mix(in srgb, var(--surface-raised) 82%, var(--accent-soft) 18%); }
+.tool:not(.off)::after { content: 'ON'; position: absolute; top: 9px; right: 12px; font: 700 9px/1 var(--font-mono); letter-spacing: .08em; color: var(--green); opacity: .82; }
+.tool.off { opacity: .7; background: color-mix(in srgb, var(--surface-sunken) 88%, transparent); }
+.tool-toggle { padding: 5px 7px 5px 9px; border: 1px solid color-mix(in srgb, var(--border) 75%, var(--accent)); border-radius: 999px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.tool:not(.off) .tool-toggle { border-color: color-mix(in srgb, var(--green) 42%, var(--border)); background: color-mix(in srgb, var(--green) 9%, var(--surface)); }
+.lrow { border-color: color-mix(in srgb, var(--border) 75%, var(--accent) 25%); background: color-mix(in srgb, var(--surface-raised) 78%, var(--accent-soft) 22%); }
+.lrow:hover, .lrow.sel { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface-raised)); }
 </style>

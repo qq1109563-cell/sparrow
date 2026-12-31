@@ -56,20 +56,18 @@ onBeforeUnmount(() => window.clearInterval(timer))
   min-width: 0;
   overflow: hidden;
   isolation: isolate;
-  background: var(--bg, #f5f5f7);
+  background: transparent;
 }
 .atmosphere {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--glass-bg, transparent) 20%, transparent), transparent 42%),
-    radial-gradient(760px 520px at 8% -6%, color-mix(in srgb, var(--blue, #0a84ff) 7%, transparent), transparent 62%),
-    radial-gradient(680px 480px at 100% 4%, color-mix(in srgb, var(--cyan, #32ade6) 5%, transparent), transparent 60%),
-    radial-gradient(820px 600px at 70% 112%, color-mix(in srgb, var(--indigo, #5856d6) 4%, transparent), transparent 62%),
-    var(--bg-gradient, var(--bg, #f5f5f7));
-  opacity: 0.92;
+  background-color: var(--bg);
+  background-image: var(--rome-scene);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
   transform: translateZ(0);
 }
 .main {

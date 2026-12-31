@@ -77,5 +77,6 @@ async function save(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  padding: 2px;
 }
 </style>

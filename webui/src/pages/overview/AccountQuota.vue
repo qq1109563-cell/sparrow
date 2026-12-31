@@ -118,17 +118,21 @@ const rows = computed(() => {
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--purple) 16%, var(--border));
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
+  background: color-mix(in srgb, var(--surface-raised) 70%, transparent);
+  box-shadow: 0 5px 14px -12px rgb(104 42 92 / 40%);
   text-align: left;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease;
 }
 .item + .item {
   border-top: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
 }
 .item:hover {
-  background: color-mix(in srgb, var(--surface-hover) 82%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+  background: color-mix(in srgb, var(--surface-hover) 88%, var(--pink) 8%);
+  border-color: color-mix(in srgb, var(--pink) 40%, var(--border));
+  box-shadow: 0 10px 22px -16px rgb(180 63 120 / 42%);
+  transform: translateY(-1px);
 }
 .head {
   display: flex;
@@ -214,7 +218,7 @@ const rows = computed(() => {
 .qbar {
   height: 6px;
   border-radius: 3px;
-  background: var(--track);
+  background: color-mix(in srgb, var(--purple) 18%, var(--track));
   overflow: hidden;
 }
 .qbar span {
@@ -224,12 +228,15 @@ const rows = computed(() => {
 }
 .qbar .g {
   background: var(--green);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--green) 32%, transparent);
 }
 .qbar .o {
   background: var(--orange);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--orange) 32%, transparent);
 }
 .qbar .r {
   background: var(--red);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--red) 32%, transparent);
 }
 .qv {
   font-weight: 650;

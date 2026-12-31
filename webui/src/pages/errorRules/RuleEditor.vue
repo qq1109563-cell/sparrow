@@ -581,8 +581,8 @@ function save(): void {
   place-items: center;
   font-size: 12px;
   font-weight: 700;
-  color: var(--text-inverse, #fff);
-  background: var(--accent, var(--blue));
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-solid);
 }
 .reset {
   margin-left: auto;
@@ -592,7 +592,7 @@ function save(): void {
   padding: 11px 12px;
   border-radius: 13px;
   border: 0.5px solid var(--hairline);
-  background: color-mix(in srgb, var(--blue) 4%, var(--fill-3));
+  background: color-mix(in srgb, var(--accent) 4%, var(--fill-3));
 }
 .picker-title {
   display: flex;
@@ -605,7 +605,7 @@ function save(): void {
 .p-ico {
   width: 13px;
   height: 13px;
-  color: var(--accent, var(--blue));
+  color: var(--accent);
 }
 .fields {
   display: flex;
@@ -626,11 +626,11 @@ function save(): void {
   font-size: 11.5px;
 }
 .fieldchip:hover {
-  border-color: var(--accent, var(--blue));
+  border-color: var(--accent);
 }
 .fp {
   font-family: var(--font-mono);
-  color: var(--accent, var(--blue));
+  color: var(--accent);
 }
 .fv {
   color: var(--text-2);
@@ -655,7 +655,7 @@ function save(): void {
   gap: 8px;
 }
 .cat {
-  --c: var(--blue);
+  --c: var(--accent);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -700,7 +700,7 @@ function save(): void {
   align-items: center;
   gap: 3px;
   font-size: 12px;
-  color: var(--accent, var(--blue));
+  color: var(--accent);
   cursor: pointer;
 }
 .l-ico {
@@ -869,7 +869,7 @@ function save(): void {
   color: var(--text-3);
 }
 .s-cat {
-  --c: var(--blue);
+  --c: var(--accent);
   display: flex;
   align-items: center;
   gap: 5px;

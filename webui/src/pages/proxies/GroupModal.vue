@@ -112,14 +112,17 @@ async function save(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  padding: 2px;
 }
 .members {
   list-style: none;
   margin: 0;
   padding: 4px;
-  border-radius: var(--radius-md);
-  background: var(--fill-3);
-  box-shadow: inset 0 0 0 0.5px var(--hairline);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 70%, var(--hairline));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--glass-bg) 82%, var(--fill-3));
+  box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--hairline);
+  overflow: hidden;
 }
 .members li {
   display: flex;
@@ -183,9 +186,12 @@ async function save(): Promise<void> {
   gap: 4px;
   height: 32px;
   padding: 0 10px;
-  border-radius: 8px;
+  min-height: 34px;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 65%, var(--hairline));
+  border-radius: 999px;
   font-size: 12px;
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--glass-bg) 78%, var(--fill-2));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
 }
 .add:hover {
   background: var(--accent-soft);

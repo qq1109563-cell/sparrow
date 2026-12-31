@@ -675,7 +675,7 @@ const juniperReasonText = computed(() => {
   border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 var(--card-highlight);
+  box-shadow: var(--card-highlight);
   transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
 .gcard.selectable {
@@ -711,9 +711,9 @@ const juniperReasonText = computed(() => {
   transition: border-color 0.15s, background 0.15s;
 }
 .radio.on {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #fff;
+  border-color: var(--rome-primary-solid);
+  background: var(--rome-primary-solid);
+  color: var(--rome-primary-contrast);
 }
 .radio.busy {
   opacity: 0.5;
@@ -916,4 +916,18 @@ const juniperReasonText = computed(() => {
     align-items: stretch;
   }
 }
+
+
+/* Rome glass alignment: quota cards stay clear across light and dark scenes. */
+:deep(.faint),
+.faint,
+.c-muted { color: var(--text-2); }
+:deep(.modal) { border-color: color-mix(in srgb, var(--accent) 24%, var(--glass-border)); }
+.sec,
+.gcard { border-color: color-mix(in srgb, var(--accent) 18%, var(--glass-border)); }
+.gcard.selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-line), 0 8px 22px -14px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.radio.on { color: var(--text-inverse); }
 </style>

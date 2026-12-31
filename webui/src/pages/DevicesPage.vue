@@ -95,12 +95,12 @@ async function revokeOthers(): Promise<void> {
     <div v-else-if="loading" class="list"><Skeleton v-for="i in 3" :key="i" h="76px" r="14px" /></div>
     <div v-else class="list stagger">
       <p class="section-label">已登录的设备</p>
-      <article v-for="s in sessions" :key="s.sessionId" class="item" :class="{ current: s.current }">
+      <article v-for="s in sessions" :key="s.sessionId" class="item rome-glass" :class="{ current: s.current }">
         <span class="dev"><component :is="isPhone(s) ? Smartphone : Laptop" /></span>
         <div class="info">
           <p class="title">
             {{ s.deviceSummary || s.clientName || '未知设备' }}
-            <Badge v-if="s.current" tone="blue" dot>此设备</Badge>
+            <Badge v-if="s.current" class="current-badge" tone="blue" dot>此设备</Badge>
           </p>
           <p class="meta">
             <span class="method">
@@ -122,7 +122,7 @@ async function revokeOthers(): Promise<void> {
 
 <style scoped>
 .page {
-  max-width: 820px;
+  max-width: 860px;
   margin: 0 auto;
   padding: 38px 28px 42px;
   display: flex;
@@ -141,6 +141,7 @@ async function revokeOthers(): Promise<void> {
   font-size: 30px;
   font-weight: 750;
   letter-spacing: -0.04em;
+  color: var(--text);
 }
 .eyebrow {
   margin-bottom: 6px;
@@ -156,8 +157,10 @@ async function revokeOthers(): Promise<void> {
 }
 .head-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
 }
 .confirm-text {
   font-size: 12.5px;
@@ -181,18 +184,15 @@ async function revokeOthers(): Promise<void> {
   gap: 14px;
   min-height: 92px;
   padding: 16px 18px;
-  border-radius: 20px;
-  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
-  background: color-mix(in srgb, var(--surface) 78%, transparent);
-  box-shadow: 0 12px 28px -22px rgba(14, 40, 78, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.62);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--rome-glass) 88%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 16px 34px -24px rgb(74 60 110 / 44%);
   transition: transform 0.2s var(--ease-out), box-shadow 0.2s, border-color 0.2s;
 }
 .item.current {
-  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
-  background: color-mix(in srgb, var(--accent-soft) 58%, var(--surface));
-  box-shadow: 0 16px 34px -24px color-mix(in srgb, var(--accent) 68%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.74);
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--rome-glass-border));
+  background: color-mix(in srgb, var(--accent-soft) 70%, var(--rome-glass));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 18px 36px -24px color-mix(in srgb, var(--accent) 72%, transparent);
 }
 .item:hover {
   transform: translateY(-1px);
@@ -219,10 +219,20 @@ async function revokeOthers(): Promise<void> {
 }
 .title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   font-weight: 650;
   letter-spacing: -0.01em;
+  color: var(--text);
+}
+.current-badge {
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-solid);
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 80%, white);
 }
 .meta {
   display: flex;

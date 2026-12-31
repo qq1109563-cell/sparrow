@@ -681,16 +681,20 @@ function scrollTo(id: string): void {
   height: 17px;
 }
 .st-ico.user {
-  background: var(--blue);
+  background: var(--rome-primary-solid);
+  color: var(--rome-primary-contrast);
 }
 .st-ico.preset {
-  background: var(--purple);
+  background: #7b5cd6;
+  color: #fff;
 }
 .st-ico.builtin {
-  background: var(--teal);
+  background: #17836e;
+  color: #fff;
 }
 .st-ico.fallback {
-  background: var(--text-3);
+  background: #6e4258;
+  color: #fff;
 }
 .st-name {
   font-size: 13.5px;
@@ -788,7 +792,7 @@ function scrollTo(id: string): void {
   padding-left: 18px;
 }
 .link {
-  color: var(--accent, var(--blue));
+  color: var(--accent);
   cursor: pointer;
 }
 .groups {
@@ -855,7 +859,7 @@ function scrollTo(id: string): void {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: var(--accent, var(--blue));
+  color: var(--accent);
   white-space: nowrap;
 }
 .b-link svg {

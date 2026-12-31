@@ -140,6 +140,14 @@ function onPick(id: string): void {
   flex-direction: column;
   gap: 14px;
 }
+.form :deep(.seg) {
+  border-radius: 999px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--purple) 12%, var(--fill-2));
+}
+.form :deep(.seg button) {
+  border-radius: 999px;
+}
 .explain {
   font-size: 12.5px;
   color: var(--text-2);
@@ -148,6 +156,10 @@ function onPick(id: string): void {
 .pick {
   display: flex;
   gap: 6px;
+  padding: 5px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--pink) 6%, var(--fill-3));
+  border: 0.5px solid var(--hairline);
 }
 .pick > :first-child {
   flex: 1;

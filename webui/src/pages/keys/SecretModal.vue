@@ -74,4 +74,14 @@ function copy(): void {
   height: 15px;
   flex-shrink: 0;
 }
+.box {
+  border: 1px solid color-mix(in srgb, var(--accent-line) 76%, var(--rome-glass-border));
+  background: color-mix(in srgb, var(--rome-glass) 68%, var(--accent-soft));
+}
+.warn {
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--orange) 11%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orange) 20%, transparent);
+}
 </style>

@@ -22,7 +22,10 @@ watch(
   () => props.modelValue,
   (v) => {
     const cur = text.value.trim() === '' ? null : Number(text.value)
-    if (cur !== v) text.value = v === null || v === undefined ? '' : String(v)
+    if (cur !== v) {
+      text.value = v === null || v === undefined ? '' : String(v)
+      invalid.value = false
+    }
   },
 )
 
@@ -86,7 +89,7 @@ input {
   flex: 0 0 auto;
   font-size: 11.5px;
   font-weight: 500;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--accent) 66%, var(--text-2));
   white-space: nowrap;
 }
 .err {
@@ -95,5 +98,10 @@ input {
   font-size: 11.5px;
   line-height: 1.45;
   color: color-mix(in srgb, var(--red) 78%, var(--text-2));
+}
+@media (max-width: 767px) {
+  input {
+    font-size: 16px;
+  }
 }
 </style>

@@ -66,7 +66,7 @@ input::placeholder {
   width: 24px;
   height: 24px;
   border-radius: 999px;
-  color: var(--text-3);
+  color: color-mix(in srgb, var(--accent) 72%, var(--text-2));
   transition: color 0.15s var(--ease-out), background 0.15s var(--ease-out);
 }
 .icon:hover {
@@ -76,5 +76,10 @@ input::placeholder {
 .icon svg {
   width: 13px;
   height: 13px;
+}
+@media (max-width: 767px) {
+  input {
+    font-size: 16px;
+  }
 }
 </style>

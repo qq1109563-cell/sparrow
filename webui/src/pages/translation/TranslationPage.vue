@@ -728,4 +728,41 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
 .original-pane { opacity: 0.84; }
 .code-surface { border: 0.5px solid color-mix(in srgb, var(--border) 76%, transparent); background: color-mix(in srgb, var(--surface-sunken) 90%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 0 12px 28px -26px rgba(0, 0, 0, 0.65); }
 @container (max-width: 560px) { .compare-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.translation-section,
+.translation-card {
+  border-color: color-mix(in srgb, var(--accent) 14%, var(--border));
+  box-shadow: var(--glass-specular), 0 20px 46px -40px rgb(82 36 58 / 48%);
+}
+.translation-section::before {
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--purple) 58%, transparent), transparent 72%);
+}
+.translation-test-card {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 10%, var(--surface-raised)), var(--surface));
+}
+.compare-grid {
+  gap: 10px;
+}
+.compare-pane {
+  min-height: 112px;
+  border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+  background: color-mix(in srgb, var(--surface-sunken) 90%, transparent);
+}
+.translated-pane {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 12%, var(--surface-sunken)), var(--surface-sunken));
+}
+.original-pane {
+  opacity: 1;
+  background: color-mix(in srgb, var(--fill-3) 84%, var(--surface-sunken));
+}
+.translated-pane .rv { color: var(--text); font-weight: 520; }
+.original-pane .rv { color: var(--text-2); }
+.code-surface,
+.translation-debug-card :deep(textarea),
+.translation-prompt-card :deep(textarea) {
+  border-color: color-mix(in srgb, var(--accent) 12%, var(--border));
+  background: color-mix(in srgb, var(--surface-sunken) 94%, var(--accent-soft));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 34%, transparent), 0 12px 28px -26px rgb(82 36 58 / 38%);
+}
 </style>

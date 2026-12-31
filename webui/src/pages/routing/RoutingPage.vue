@@ -462,6 +462,20 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 0 14px 30px color-mix(in srgb, #000 6%, transparent);
   backdrop-filter: blur(18px);
   transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.mode::after {
+  content: '';
+  position: absolute;
+  right: -34px;
+  bottom: -52px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pink) 11%, transparent);
+  filter: blur(14px);
+  pointer-events: none;
 }
 .mode:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 6%, var(--surface-raised));
@@ -636,6 +650,16 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent), 0 16px 36px color-mix(in srgb, #000 5%, transparent);
   backdrop-filter: blur(18px);
+  position: relative;
+  overflow: hidden;
+}
+.glass-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 18% auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pink) 34%, transparent), transparent);
+  pointer-events: none;
 }
 .aff-acts {
   display: flex;

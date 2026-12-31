@@ -33,17 +33,17 @@ const title = computed(() => {
   gap: var(--g);
   height: var(--h);
   padding: 3px 4px;
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--rome-glass-border);
   border-radius: 999px;
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0.5px 1px rgba(0, 0, 0, 0.04);
+  background: var(--rome-glass);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
   flex-shrink: 0;
 }
 i {
   width: var(--w);
   min-width: 2px;
   border-radius: 999px;
-  background: var(--track);
+  background: color-mix(in srgb, var(--rome-primary-solid) 16%, transparent);
   transition: background 0.25s var(--ease-out), transform 0.2s var(--ease-spring);
 }
 i:hover {

@@ -103,7 +103,7 @@ function setScope(t: Threshold, scope: Threshold['scope']): void {
   align-items: center;
   gap: 4px;
   font-size: 12.5px;
-  color: var(--accent, var(--blue));
+  color: var(--accent);
   cursor: pointer;
 }
 .add svg {

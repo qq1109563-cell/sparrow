@@ -33,20 +33,19 @@ defineProps<{
   flex-direction: column;
   min-width: 0;
   height: 100%;
-  background: color-mix(in srgb, var(--surface) 78%, transparent);
-  border: 0.5px solid color-mix(in srgb, var(--border) 84%, transparent);
+  background: var(--rome-glass);
+  border: 1px solid var(--rome-glass-border);
   border-radius: var(--radius-lg, 20px);
-  box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.04), 0 10px 28px -18px rgba(0, 0, 0, 0.32),
-    var(--glass-specular);
-  -webkit-backdrop-filter: blur(20px) saturate(1.12);
-  backdrop-filter: blur(20px) saturate(1.12);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
 }
 .card::before {
   position: absolute;
   z-index: 0;
   inset: 0 0 auto;
   height: 1px;
-  background: linear-gradient(90deg, transparent 6%, var(--glass-border) 50%, transparent 94%);
+  background: linear-gradient(90deg, transparent 6%, var(--rome-glass-highlight) 50%, transparent 94%);
   border-radius: inherit;
   content: '';
   pointer-events: none;

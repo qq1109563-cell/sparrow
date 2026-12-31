@@ -50,6 +50,7 @@ defineExpose({ reset, dirty, draft })
 
 <template>
   <div class="oe" :class="{ compact }">
+    <p v-if="draft.length" class="drag-hint"><GripVertical /> <span>按住左侧手柄拖动排序</span><span class="drag-hint-sep">·</span><span>保存后才会生效</span></p>
     <p v-if="!draft.length" class="empty faint">{{ emptyText }}</p>
     <ol v-else class="list" data-drag-grid>
       <li v-for="(key, i) in draft" :key="key" class="item" :class="{ dragging: drag.dragging.value === key, moved: moved.has(key) }" :data-drag-id="key">
@@ -84,6 +85,29 @@ defineExpose({ reset, dirty, draft })
   gap: 10px;
   min-width: 0;
 }
+.drag-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--pink) 24%, var(--hairline));
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--pink) 72%, var(--text-2));
+  background: color-mix(in srgb, var(--pink) 9%, var(--glass-bg));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent);
+  font-size: 11px;
+  line-height: 1.2;
+}
+.drag-hint svg {
+  width: 13px;
+  height: 13px;
+  color: var(--pink);
+}
+.drag-hint-sep {
+  color: color-mix(in srgb, var(--pink) 34%, var(--text-3));
+}
 .empty {
   font-size: 12.5px;
   padding: 8px 0;
@@ -103,7 +127,8 @@ defineExpose({ reset, dirty, draft })
   min-height: 48px;
   padding: 6px 8px 6px 6px;
   border-bottom: 0.5px solid var(--hairline);
-  border-radius: 12px;
+  border-radius: 14px;
+  transition: background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), transform 0.18s var(--ease-out);
 }
 .item:last-child {
   border-bottom-color: transparent;
@@ -112,7 +137,11 @@ defineExpose({ reset, dirty, draft })
   background: color-mix(in srgb, var(--accent) 5%, var(--fill-3));
 }
 .item.dragging {
-  opacity: 0.4;
+  opacity: 0.72;
+  background: color-mix(in srgb, var(--pink) 13%, var(--surface-raised));
+  box-shadow: 0 12px 28px -16px color-mix(in srgb, var(--pink) 55%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--pink) 35%, transparent);
+  transform: scale(1.01);
+  z-index: 1;
 }
 .item.moved .rank {
   color: var(--accent);

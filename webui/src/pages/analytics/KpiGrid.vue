@@ -45,7 +45,7 @@ const cells = computed<Cell[]>(() => {
       spark: t?.requests,
       label: '请求数',
       icon: Activity,
-      tint: 'var(--blue)',
+      tint: 'var(--rome-analytics-blue)',
       value: integer(total),
       focus: 'requests',
       lines: [
@@ -61,7 +61,7 @@ const cells = computed<Cell[]>(() => {
       spark: t?.success,
       label: '成功率',
       icon: CircleCheck,
-      tint: 'var(--green)',
+      tint: 'var(--rome-analytics-green)',
       value: pct(sr),
       tone: sr !== null && sr < 0.95 ? 'red' : '',
       lines: [
@@ -75,7 +75,7 @@ const cells = computed<Cell[]>(() => {
       spark: t?.tokens,
       label: 'Token',
       icon: Layers,
-      tint: 'var(--purple)',
+      tint: 'var(--rome-analytics-purple)',
       value: compact(tokenAll),
       lines: [
         { k: '读入 ↑', v: compact(promptOf(m)) },
@@ -90,7 +90,7 @@ const cells = computed<Cell[]>(() => {
       spark: t?.hit,
       label: '缓存命中率',
       icon: Database,
-      tint: 'var(--teal)',
+      tint: 'var(--rome-analytics-teal)',
       value: pct(cr),
       focus: 'cache',
       lines: [
@@ -105,7 +105,7 @@ const cells = computed<Cell[]>(() => {
       spark: t?.cost,
       label: '金额',
       icon: Coins,
-      tint: 'var(--orange)',
+      tint: 'var(--rome-analytics-orange)',
       value: usd(m.costTicks),
       focus: 'cost',
       lines: [
@@ -120,7 +120,7 @@ const cells = computed<Cell[]>(() => {
       spark: t?.firstToken,
       label: '首字耗时',
       icon: Timer,
-      tint: 'var(--pink)',
+      tint: 'var(--rome-analytics-pink)',
       value: ms(m.averageFirstTokenMilliseconds),
       focus: 'latency',
       lines: [
@@ -134,7 +134,7 @@ const cells = computed<Cell[]>(() => {
       spark: t?.tps,
       label: '输出速度',
       icon: Gauge,
-      tint: 'var(--indigo)',
+      tint: 'var(--rome-analytics-purple)',
       value: tps(m.averageTokensPerSecond),
       lines: [
         { k: '峰值', v: tps(m.maximumTokensPerSecond) },
@@ -147,7 +147,7 @@ const cells = computed<Cell[]>(() => {
       spark: t?.affinity,
       label: '会话亲和',
       icon: Repeat,
-      tint: 'var(--yellow)',
+      tint: 'var(--rome-analytics-orange)',
       value: pct(total ? m.affinityHits / total : null),
       lines: [{ k: '命中请求', v: `${integer(m.affinityHits)} / ${integer(total)}` }],
     },
@@ -194,6 +194,12 @@ function onClick(c: Cell): void {
 <style scoped>
 /* Eight cards: two even rows of four, like the overview and request log. */
 .grid {
+  --rome-analytics-pink: #ee4480;
+  --rome-analytics-green: #3fa796;
+  --rome-analytics-purple: #a48be0;
+  --rome-analytics-orange: #f2ae45;
+  --rome-analytics-blue: #4f9fd6;
+  --rome-analytics-teal: #3fa796;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
@@ -253,7 +259,7 @@ function onClick(c: Cell): void {
   color: var(--text-3);
 }
 .delta.good {
-  color: var(--green);
+  color: var(--rome-analytics-green);
 }
 .delta.bad {
   color: var(--red);
@@ -309,5 +315,13 @@ function onClick(c: Cell): void {
   .lines div {
     font-size: 11px;
   }
+}
+:root[data-theme='dark'] .grid {
+  --rome-analytics-pink: #ff7aa8;
+  --rome-analytics-green: #4cc3ab;
+  --rome-analytics-purple: #b9a3f0;
+  --rome-analytics-orange: #f2ae45;
+  --rome-analytics-blue: #74b8e6;
+  --rome-analytics-teal: #4cc3ab;
 }
 </style>

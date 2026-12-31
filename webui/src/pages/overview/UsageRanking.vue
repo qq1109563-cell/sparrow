@@ -87,14 +87,17 @@ function open(key: string): void {
   align-items: flex-start;
   gap: 12px;
   padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--purple) 16%, var(--border));
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
+  background: color-mix(in srgb, var(--surface-raised) 70%, transparent);
+  box-shadow: 0 5px 14px -12px rgb(104 42 92 / 42%);
   text-align: left;
 }
 .item:hover {
-  background: color-mix(in srgb, var(--surface-hover) 82%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+  background: color-mix(in srgb, var(--surface-hover) 88%, var(--pink) 8%);
+  border-color: color-mix(in srgb, var(--pink) 40%, var(--border));
+  box-shadow: 0 10px 22px -16px rgb(180 63 120 / 44%);
+  transform: translateY(-1px);
 }
 .rank {
   display: grid;
@@ -106,19 +109,20 @@ function open(key: string): void {
   font-size: 12px;
   font-weight: 700;
   color: var(--text-2);
-  background: var(--fill-2);
+  background: color-mix(in srgb, var(--purple) 18%, var(--fill-2));
+  border: 1px solid color-mix(in srgb, var(--purple) 28%, transparent);
 }
 .rank.r1 {
-  color: #fff;
-  background: #f59e0b;
+  color: #5b2b1e;
+  background: var(--orange);
 }
 .rank.r2 {
-  color: #fff;
-  background: #94a3b8;
+  color: #ffffff;
+  background: #7b5cd6;
 }
 .rank.r3 {
-  color: #fff;
-  background: #c2783f;
+  color: #ffffff;
+  background: #c4264a;
 }
 .main {
   flex: 1;
@@ -155,7 +159,8 @@ function open(key: string): void {
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--blue);
+  background: linear-gradient(90deg, var(--pink), var(--orange));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--pink) 34%, transparent);
 }
 .meta {
   display: flex;
@@ -164,6 +169,8 @@ function open(key: string): void {
   font-size: 11.5px;
   color: var(--text-3);
 }
+.meta span:nth-child(2) { color: var(--text-green); }
+.meta span:nth-child(3) { color: var(--text-orange); }
 .owner {
   display: inline-flex;
   align-items: center;

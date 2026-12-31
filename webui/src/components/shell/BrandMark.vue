@@ -14,15 +14,15 @@ withDefaults(defineProps<{ size?: number }>(), { size: 26 })
 .mark {
   display: block;
   flex-shrink: 0;
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.28));
+  border: 1px solid var(--rome-glass-border);
   border-radius: 31%;
   object-fit: cover;
-  background: var(--glass-bg, rgba(255, 255, 255, 0.12));
+  background: var(--rome-glass);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.12),
-    0 8px 16px -9px rgba(0, 0, 0, 0.5),
-    0 1px 2px rgba(0, 0, 0, 0.18);
+    inset 0 1px 0 var(--rome-glass-highlight),
+    inset 0 -1px 2px color-mix(in srgb, var(--rome-primary-contrast) 20%, transparent),
+    0 8px 18px -10px color-mix(in srgb, var(--rome-title) 52%, transparent),
+    0 2px 4px color-mix(in srgb, var(--rome-primary-contrast) 20%, transparent);
   user-select: none;
 }
 </style>
