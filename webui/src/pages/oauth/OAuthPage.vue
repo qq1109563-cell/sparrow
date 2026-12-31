@@ -9,6 +9,7 @@ import { confirmAction } from '@/stores/dialogs'
 import { inspector, toast, ui } from '@/stores/ui'
 import Page from '@/components/ui/Page.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
 import Empty from '@/components/ui/Empty.vue'
 import SearchField from '@/components/ui/SearchField.vue'
 import Segmented from '@/components/ui/Segmented.vue'
@@ -524,6 +525,19 @@ const kpis = computed(() => {
   return { total: accounts.value.length, ok: counts.available, attention: counts.invalid,
     quota: counts.quota, disabled: counts.disabled, models: summary.value.models }
 })
+const kpiSummary = computed(() => {
+  const parts = [`共 ${kpis.value.total} 个`, `可用 ${kpis.value.ok}`]
+  if (kpis.value.attention) parts.push(`需处理 ${kpis.value.attention}`)
+  if (kpis.value.quota) parts.push(`额度受限 ${kpis.value.quota}`)
+  if (kpis.value.disabled) parts.push(`已停用 ${kpis.value.disabled}`)
+  if (kpis.value.models) parts.push(`受限模型 ${kpis.value.models}`)
+  return parts.join(' · ')
+})
+const toolsSummary = computed(() =>
+  invalidCount.value
+    ? `有 ${invalidCount.value} 个失效账号待清理 · 批量导入 · 清除错误 · 全局设置`
+    : '批量导入 · 清除错误 · 失效清理 · 全局设置',
+)
 
 function showState(key: StateKey): void {
   clearFilters()
@@ -540,15 +554,7 @@ function onCreated(id: string | null): void {
   <Page title="OAuth 账户" subtitle="订阅类账号池：查看额度、管理模型、登录新账号。排在前面的账号优先被调度。" width="wide">
     <template #actions>
       <Btn class="add-account" variant="primary" size="lg" @click="addOpen = true"><Plus /> 新增账号</Btn>
-      <div class="action-tools" role="group" aria-label="账户维护">
-        <Btn class="tool-btn" title="导入账号文件" @click="importOpen = true"><FileUp /><span class="lbl">批量导入</span></Btn>
-        <Btn class="tool-btn" :loading="refreshingAll" title="刷新全部用量" @click="refreshAll"><RefreshCw /><span class="lbl">刷新用量</span></Btn>
-        <Btn class="tool-btn" :loading="clearingAll" title="清除全部错误" @click="clearAllErrors"><Eraser /><span class="lbl">清除错误</span></Btn>
-        <Btn class="tool-btn" title="失效账号清理" @click="invalidOpen = true">
-          <Trash2 /><span class="lbl">失效清理</span><span v-if="invalidCount" class="count">{{ invalidCount }}</span>
-        </Btn>
-        <Btn class="tool-btn" title="全局设置" @click="settingsOpen = true"><Settings2 /><span class="lbl">全局设置</span></Btn>
-      </div>
+      <Btn class="tool-btn" :loading="refreshingAll" title="刷新全部用量" @click="refreshAll"><RefreshCw /><span class="lbl">刷新用量</span></Btn>
     </template>
 
     <template #toolbar>
@@ -575,14 +581,28 @@ function onCreated(id: string | null): void {
 
     <p v-if="refreshNote" class="progress"><span class="spin" /> {{ refreshNote }}</p>
 
-    <section v-if="accounts.length || loading" class="kpis">
-      <StatTile dense label="账号总数" :icon="Users" tone="blue" :value="accounts.length ? kpis.total : null" :loading="!accounts.length" sub="已登录的订阅账号" />
-      <StatTile dense label="正常可用" :icon="ShieldCheck" tone="green" :value="accounts.length ? kpis.ok : null" :loading="!accounts.length" value-tone="green" sub="无已知暂停" @click="showState('available')" />
-      <StatTile dense label="需要处理" :icon="CircleAlert" tone="red" :value="accounts.length ? kpis.attention : null" :loading="!accounts.length" :value-tone="kpis.attention ? 'red' : ''" sub="认证失效、平台限制" @click="showState('invalid')" />
-      <StatTile dense label="额度受限" :icon="Gauge" tone="orange" :value="accounts.length ? kpis.quota : null" :loading="!accounts.length" :value-tone="kpis.quota ? 'orange' : ''" sub="账号或模型额度受限" @click="showState('quota')" />
-      <StatTile dense label="已停用" :icon="Ban" tone="indigo" :value="accounts.length ? kpis.disabled : null" :loading="!accounts.length" sub="账号配置或规则停用" @click="showState('disabled')" />
-      <StatTile dense label="受限来源模型" :icon="Snowflake" tone="cyan" :value="accounts.length ? kpis.models : null" :loading="!accounts.length" :sub="summary.permanent ? `永久冻结 ${summary.permanent}` : '按账号统计 · 冷却或额度暂停'" />
-    </section>
+    <div class="pool-extras">
+      <Disclosure v-if="accounts.length || loading" title="账号池状态概览" :summary="accounts.length ? kpiSummary : '正在加载…'" :count="kpis.attention + kpis.quota || undefined">
+        <section class="kpis">
+          <StatTile dense label="账号总数" :icon="Users" tone="blue" :value="accounts.length ? kpis.total : null" :loading="!accounts.length" sub="已登录的订阅账号" />
+          <StatTile dense label="正常可用" :icon="ShieldCheck" tone="green" :value="accounts.length ? kpis.ok : null" :loading="!accounts.length" value-tone="green" sub="无已知暂停" @click="showState('available')" />
+          <StatTile dense label="需要处理" :icon="CircleAlert" tone="red" :value="accounts.length ? kpis.attention : null" :loading="!accounts.length" :value-tone="kpis.attention ? 'red' : ''" sub="认证失效、平台限制" @click="showState('invalid')" />
+          <StatTile dense label="额度受限" :icon="Gauge" tone="orange" :value="accounts.length ? kpis.quota : null" :loading="!accounts.length" :value-tone="kpis.quota ? 'orange' : ''" sub="账号或模型额度受限" @click="showState('quota')" />
+          <StatTile dense label="已停用" :icon="Ban" tone="indigo" :value="accounts.length ? kpis.disabled : null" :loading="!accounts.length" sub="账号配置或规则停用" @click="showState('disabled')" />
+          <StatTile dense label="受限来源模型" :icon="Snowflake" tone="cyan" :value="accounts.length ? kpis.models : null" :loading="!accounts.length" :sub="summary.permanent ? `永久冻结 ${summary.permanent}` : '按账号统计 · 冷却或额度暂停'" />
+        </section>
+      </Disclosure>
+      <Disclosure title="账号池维护工具" :summary="toolsSummary" :count="invalidCount || undefined">
+        <div class="action-tools" role="group" aria-label="账户维护">
+          <Btn class="tool-btn" title="导入账号文件" @click="importOpen = true"><FileUp /><span class="lbl">批量导入</span></Btn>
+          <Btn class="tool-btn" :loading="clearingAll" title="清除全部错误" @click="clearAllErrors"><Eraser /><span class="lbl">清除错误</span></Btn>
+          <Btn class="tool-btn" title="失效账号清理" @click="invalidOpen = true">
+            <Trash2 /><span class="lbl">失效清理</span><span v-if="invalidCount" class="count">{{ invalidCount }}</span>
+          </Btn>
+          <Btn class="tool-btn" title="全局设置" @click="settingsOpen = true"><Settings2 /><span class="lbl">全局设置</span></Btn>
+        </div>
+      </Disclosure>
+    </div>
     <p v-if="accounts.length" class="hint">{{ savingOrder ? '正在保存顺序…' : '拖动行或卡片调整调度顺序，排在前面的优先使用' }}</p>
 
       <div v-if="error" class="err">
@@ -983,6 +1003,11 @@ function onCreated(id: string | null): void {
 .frow:focus-within {
   border-color: color-mix(in srgb, var(--accent) 42%, var(--glass-border));
   box-shadow: var(--glass-specular), 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.pool-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .kpis {
   padding: 4px;

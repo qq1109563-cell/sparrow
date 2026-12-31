@@ -184,7 +184,7 @@ async function loadModelOrder(id: string, preserveOnError = false): Promise<void
   }
 }
 
-async function selectModel(id: string, scroll = false): Promise<void> {
+async function selectModel(id: string, scroll = false, syncQuery = true): Promise<void> {
   if (id === selectedModel.value) return
   const editor = modelEditor.value
   if (editor?.dirty) {
@@ -194,7 +194,7 @@ async function selectModel(id: string, scroll = false): Promise<void> {
   }
   selectedModel.value = id
   modelOrder.value = null
-  if ((route.query.model || '') !== id) router.replace({ query: { ...route.query, model: id } })
+  if (syncQuery && (route.query.model || '') !== id) router.replace({ query: { ...route.query, model: id } })
   loadModelOrder(id)
   if (scroll) {
     await nextTick()
@@ -310,7 +310,7 @@ onMounted(async () => {
   refreshCatalog()
   await Promise.all([loadMode(), loadGlobal(), loadModels()])
   applyQuery()
-  if (!selectedModel.value && routingModels.value.length) selectModel(routingModels.value[0])
+  if (!selectedModel.value && routingModels.value.length) selectModel(routingModels.value[0], false, false)
   loadOrderSources()
 })
 watch(() => route.query.model, applyQuery)

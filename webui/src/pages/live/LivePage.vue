@@ -840,7 +840,7 @@ const scopeNote = computed(() => {
 .jump input:focus-visible {
   box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft);
 }
-@media (max-width: 1279px) {
+@media (max-width: 1380px) {
   .table {
     --cols: 70px minmax(110px, 1fr) minmax(150px, 1.3fr) 76px 120px 80px 124px;
     --areas: 'time channel model status tok cost lat' 'err err err err err err err';
