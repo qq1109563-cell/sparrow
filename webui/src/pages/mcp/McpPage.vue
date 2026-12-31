@@ -460,7 +460,7 @@ const keyOptions = computed(() => [{ value: '', label: '全部 Key' }, ...(keys.
   overflow: hidden;
   border-color: color-mix(in srgb, var(--border) 68%, var(--accent) 32%);
   background: color-mix(in srgb, var(--surface) 88%, var(--accent-soft) 12%);
-  box-shadow: 0 18px 44px color-mix(in srgb, var(--text) 7%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 38%, transparent);
+  box-shadow: 0 18px 44px color-mix(in srgb, var(--text) 7%, transparent), inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 38%, transparent);
 }
 .config-card {
   background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 88%, var(--accent-soft) 12%), color-mix(in srgb, var(--surface-raised) 92%, var(--blue) 8%));
@@ -610,7 +610,7 @@ dd {
   border: 0.5px solid color-mix(in srgb, var(--border) 72%, var(--accent) 28%);
   border-radius: 16px;
   background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft) 22%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 36%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 36%, transparent);
 }
 .code-head {
   display: flex;
@@ -667,7 +667,7 @@ dd {
   border: 0.5px solid color-mix(in srgb, var(--border) 76%, transparent);
   border-radius: 16px;
   background: color-mix(in srgb, var(--surface-raised) 86%, var(--accent-soft) 14%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 28%, transparent);
   transition: opacity 0.2s, border-color 0.2s, transform 0.2s;
 }
 .tool:hover { border-color: color-mix(in srgb, var(--accent) 36%, var(--border)); transform: translateY(-1px); }
@@ -858,13 +858,13 @@ dd {
 .mcp-card {
   border-color: color-mix(in srgb, var(--accent-line) 72%, var(--border));
   background: color-mix(in srgb, var(--rome-glass, var(--surface)) 88%, var(--accent-soft) 12%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 52%, transparent), 0 18px 42px -26px var(--accent-glow, color-mix(in srgb, var(--accent) 42%, transparent));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 52%, transparent), 0 18px 42px -26px var(--accent-glow, color-mix(in srgb, var(--accent) 42%, transparent));
 }
 .status-card .status { padding: 8px 10px; border-radius: 14px; background: color-mix(in srgb, var(--accent-soft) 58%, transparent); }
 .status-card .kv { padding: 12px; border: 1px solid color-mix(in srgb, var(--border) 72%, var(--accent)); border-radius: 14px; background: color-mix(in srgb, var(--surface-raised) 76%, transparent); }
 .status-card .keys { margin-top: 14px; padding: 14px; border: 1px solid color-mix(in srgb, var(--border) 72%, var(--accent)); border-radius: 14px; background: color-mix(in srgb, var(--surface-raised) 68%, var(--accent-soft) 32%); }
 .config-card { background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 88%, var(--accent-soft) 12%), color-mix(in srgb, var(--surface-raised) 90%, var(--accent-soft) 10%)); }
-.code { border-color: color-mix(in srgb, var(--accent-line) 72%, var(--border)); background: color-mix(in srgb, var(--surface-sunken) 86%, var(--accent-soft) 14%); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent), 0 10px 24px -18px var(--accent-glow, color-mix(in srgb, var(--accent) 32%, transparent)); }
+.code { border-color: color-mix(in srgb, var(--accent-line) 72%, var(--border)); background: color-mix(in srgb, var(--surface-sunken) 86%, var(--accent-soft) 14%); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 70%, transparent), 0 10px 24px -18px var(--accent-glow, color-mix(in srgb, var(--accent) 32%, transparent)); }
 .code-caption { color: color-mix(in srgb, var(--accent) 74%, var(--text-2)); font-weight: 650; letter-spacing: .03em; text-transform: uppercase; }
 .copy-pill { color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line); transition: transform .18s ease, background .18s ease; }
 .copy-pill:hover { background: color-mix(in srgb, var(--accent-soft) 78%, var(--surface)); transform: translateY(-1px); }
@@ -876,4 +876,11 @@ dd {
 .tool:not(.off) .tool-toggle { border-color: color-mix(in srgb, var(--green) 42%, var(--border)); background: color-mix(in srgb, var(--green) 9%, var(--surface)); }
 .lrow { border-color: color-mix(in srgb, var(--border) 75%, var(--accent) 25%); background: color-mix(in srgb, var(--surface-raised) 78%, var(--accent-soft) 22%); }
 .lrow:hover, .lrow.sel { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface-raised)); }
+.mcp-card { border-radius: 20px; }
+.mcp-steps, .mcp-card :deep(.disclosure), .status-card .status, .status-card .kv, .status-card .keys, .code, .tool, .lrow { border-radius: 14px; }
+.mcp-steps { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--border); background: color-mix(in srgb, var(--surface-solid) 62%, transparent); color: var(--text-2); }
+.mcp-steps ol { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mcp-steps li { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--surface-raised) 78%, transparent); font-size: 12px; line-height: 1.3; }
+.mcp-steps li::before { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); content: counter(list-item); font-size: 11px; font-weight: 700; }
+@media (max-width: 640px) { .mcp-steps { grid-template-columns: 1fr; align-items: stretch; } }
 </style>

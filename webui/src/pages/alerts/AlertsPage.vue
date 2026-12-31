@@ -316,7 +316,7 @@ const advancedSummary = computed(() => {
   border: 0.5px solid var(--hairline);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface-raised) 58%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 25%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 25%, transparent);
 }
 .target {
   height: 30px;
@@ -350,7 +350,7 @@ const advancedSummary = computed(() => {
   border: 0.5px solid var(--hairline);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface-raised) 60%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 22%, transparent);
 }
 .view-filter,
 .provider-filter {
@@ -403,7 +403,7 @@ const advancedSummary = computed(() => {
   border: 0.5px solid var(--glass-border);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--rome-glass) 78%, transparent);
-  box-shadow: var(--glass-specular), 0 4px 14px color-mix(in srgb, #000 5%, transparent);
+  box-shadow: var(--glass-specular), 0 4px 14px color-mix(in srgb, var(--text) 5%, transparent);
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), border-color 0.18s;
@@ -414,7 +414,7 @@ const advancedSummary = computed(() => {
   pointer-events: none;
   border-radius: inherit;
   content: '';
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 22%, transparent);
 }
 .inc:hover {
   transform: translateY(-1px);
@@ -604,5 +604,18 @@ const advancedSummary = computed(() => {
   .inc::after {
     display: none;
   }
+}
+.expert-notice {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-solid) 62%, transparent);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 </style>

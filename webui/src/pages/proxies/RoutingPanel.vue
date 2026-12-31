@@ -484,4 +484,6 @@ button.to:hover {
     width: 100% !important;
   }
 }
+.stack > :deep(.card), .cols.three > :deep(.card), .cols > :deep(.card) { border-radius: 20px; }
+.stack > :deep(.card-body), .cols.three > :deep(.card-body), .rows, .row, .add { border-radius: 14px; }
 </style>

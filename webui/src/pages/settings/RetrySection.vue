@@ -9,6 +9,7 @@ import NumberInput from '@/components/ui/NumberInput.vue'
 import Switch from '@/components/ui/Switch.vue'
 import NumberList from '@/components/ui/NumberList.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
+import Btn from '@/components/ui/Btn.vue'
 
 type Retry = Schemas['RetrySettingsData']
 type ErrKey = keyof Retry['transient']['errors']
@@ -60,6 +61,9 @@ function chooseStrategy(item: typeof strategies[number]): void {
     inputVersion.value++
   }
 }
+function restoreRecommended(): void {
+  chooseStrategy(strategies[0])
+}
 
 async function validate(): Promise<void> {
   await nextTick()
@@ -105,7 +109,11 @@ async function save(): Promise<void> {
       @reset="reset"
     >
       <template v-if="draft">
-        <div class="choices" role="group" aria-label="原渠道重试策略">
+        <div class="recommendation">
+          <span>大多数用户无需调整，建议保持推荐默认</span>
+          <Btn size="sm" variant="ghost" :disabled="saving" @click="restoreRecommended">恢复推荐默认</Btn>
+        </div>
+        <div class="choices retry-choices" role="group" aria-label="原渠道重试策略">
           <button v-for="item in strategies" :key="item.label" type="button" :aria-pressed="strategy === item" @click="chooseStrategy(item)">
             {{ item.label }}
           </button>
@@ -168,6 +176,31 @@ async function save(): Promise<void> {
   border-bottom: 0.5px solid var(--hairline);
   background: color-mix(in srgb, var(--fill-3) 68%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent);
+}
+.strategy-note {
+  margin: 8px 0 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--accent-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-soft) 72%, transparent);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.recommendation {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px 12px;
+  margin-block:6px 10px;
+  padding:9px 12px;
+  border:1px solid var(--accent-line);
+  border-radius:14px;
+  background:color-mix(in srgb,var(--accent-soft) 72%,transparent);
+  color:var(--text-2);
+  font-size:13px;
+  line-height:1.5;
 }
 @media (prefers-reduced-transparency: reduce) {
   .group { background: var(--surface-solid); box-shadow: none; }

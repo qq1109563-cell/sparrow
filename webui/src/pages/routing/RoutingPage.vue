@@ -510,12 +510,12 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   flex-direction: column;
   gap: 8px;
   height: 100%;
-  min-height: 128px;
+  min-height: 136px;
   padding: 18px 18px 20px;
-  border-radius: 22px;
+  border-radius: 20px;
   text-align: left;
   background: color-mix(in srgb, var(--surface-raised) 78%, transparent);
-  border: 0.5px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 0 14px 30px color-mix(in srgb, #000 6%, transparent);
   backdrop-filter: blur(18px);
   transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
@@ -545,8 +545,8 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent), 0 18px 36px color-mix(in srgb, #000 9%, transparent);
 }
 .mode.on {
-  border-color: transparent;
-  box-shadow: var(--card-highlight), inset 0 0 0 1.5px var(--accent), var(--shadow-sm);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 8px 20px color-mix(in srgb, var(--accent) 14%, transparent);
   background: color-mix(in srgb, var(--accent) 7%, var(--surface));
 }
 .mode-head {
@@ -587,9 +587,10 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   height: 13px;
 }
 .mode-what {
+  min-height: 42px;
   font-size: 13px;
   font-weight: 550;
-  line-height: 1.6;
+  line-height: 1.45;
 }
 .routing-page :deep(.summary),
 .routing-page :deep(.card-sub),

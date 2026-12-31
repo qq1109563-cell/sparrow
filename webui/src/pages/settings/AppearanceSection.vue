@@ -24,7 +24,7 @@ function resetAppearance(): void {
 </script>
 
 <template>
-  <Card title="界面外观" subtitle="只影响当前浏览器，选择后立即生效并保存在本地。">
+  <Card class="appearance-card" title="界面外观" subtitle="只影响当前浏览器，选择后立即生效并保存在本地。">
     <template #icon><Palette /></template>
     <template #actions>
       <Btn size="sm" variant="ghost" @click="resetAppearance"><RotateCcw /> 恢复默认外观</Btn>
@@ -60,6 +60,9 @@ function resetAppearance(): void {
   display: flex;
   flex-direction: column;
   gap: 0;
+}
+.appearance-card {
+  border-radius: 20px;
 }
 .appearance-row {
   display: flex;

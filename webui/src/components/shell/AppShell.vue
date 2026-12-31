@@ -115,8 +115,8 @@ onBeforeUnmount(() => window.clearInterval(timer))
   touch-action: pan-y;
 }
 .mobile .content {
-  padding-bottom: calc(var(--tabbar-h, 64px) + 28px + env(safe-area-inset-bottom));
-  scroll-padding-bottom: calc(var(--tabbar-h, 64px) + 28px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--tabbar-h, 64px) + 40px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(var(--tabbar-h, 64px) + 40px + env(safe-area-inset-bottom));
 }
 @media (max-width: 1279px) and (min-width: 768px) {
   .content {

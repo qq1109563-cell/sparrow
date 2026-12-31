@@ -199,17 +199,19 @@ async function applyPreset(preset: Preset): Promise<void> {
             </li>
           </ul>
         </details>
-        <p v-if="!checking && current === preset" class="applied">当前已应用</p>
-        <Btn
-          v-else
-          variant="primary"
-          block
-          :loading="saving === preset.id"
-          :disabled="saving !== null"
-          @click="applyPreset(preset)"
-        >
-          应用预设
-        </Btn>
+        <div class="preset-operation">
+          <p v-if="!checking && current === preset" class="applied">当前已应用</p>
+          <Btn
+            v-else
+            variant="primary"
+            block
+            :loading="saving === preset.id"
+            :disabled="saving !== null"
+            @click="applyPreset(preset)"
+          >
+            应用预设
+          </Btn>
+        </div>
       </article>
     </div>
   </section>
@@ -272,7 +274,8 @@ h2 {
   min-width: 0;
   padding: 16px;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 20px;
+  min-height: 250px;
   background: var(--glass-bg-strong);
   box-shadow: var(--glass-specular);
   transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
@@ -305,15 +308,14 @@ h3 {
   color: var(--text-2);
 }
 .preset-card.current { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
-.applied { margin-top:auto; text-align:center; padding:9px 0; font-size:13px; font-weight:650; color:var(--text); background:var(--accent-soft); border-radius:12px; }
+.preset-operation { display:flex; align-items:center; min-height:38px; margin-top:auto; }
+.applied { width:100%; margin:0; text-align:center; padding:9px 0; font-size:13px; font-weight:650; color:var(--text); background:var(--accent-soft); border-radius:12px; }
 details { margin:10px 0 14px; font-size:12px; color:var(--text-2); }
 summary { cursor:pointer; padding:6px 0; font-weight:600; color:var(--text); }
 ul { list-style:none; padding:0; }
 li { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px; padding:5px 0; border-top:1px solid var(--hairline); }
 li span { font-variant-numeric:tabular-nums; color:var(--text); }
-.preset-card :deep(.btn) {
-  margin-top: auto;
-}
+.preset-card :deep(.btn) { margin:0; }
 @container (max-width: 885px) {
   .preset-grid {
     grid-template-columns: 1fr;

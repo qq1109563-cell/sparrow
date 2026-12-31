@@ -20,7 +20,7 @@ watch(
 </script>
 
 <template>
-  <Modal :open="Boolean(secret)" :title="title || 'API Key 已创建'" :subtitle="name" width="md" :dismissible="false" @close="emit('close')">
+  <Modal :open="Boolean(secret)" :title="title || 'API Key 已创建'" :subtitle="name" width="lg" :dismissible="false" @close="emit('close')">
     <div class="body">
       <p v-if="note" class="note">{{ note }}</p>
       <div class="box" :class="{ copied }" role="group" aria-label="一次性 API Key 密钥">
@@ -52,6 +52,10 @@ watch(
   border-radius: 16px;
   background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft));
   box-shadow: inset 0 0 0 0.5px var(--border-strong), 0 6px 18px color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.body :deep(.snippet-box pre) {
+  max-height: none;
+  overflow: visible;
 }
 .box.copied {
   border-color: color-mix(in srgb, var(--green) 70%, var(--rome-glass-border));

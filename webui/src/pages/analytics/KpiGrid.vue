@@ -238,7 +238,7 @@ function onClick(c: Cell): void {
   flex-direction: column;
   gap: 3px;
   height: 100%;
-  padding: 12px 13px 12px;
+  padding: 16px 18px 14px;
   text-align: left;
   border: 1px solid color-mix(in srgb, var(--glass-border) 72%, var(--border));
   border-radius: 20px;
@@ -331,7 +331,7 @@ function onClick(c: Cell): void {
     gap: 8px;
   }
   .kpi {
-    padding: 10px 10px 11px;
+    padding: 14px 16px 13px;
   }
   .v {
     font-size: 22px;

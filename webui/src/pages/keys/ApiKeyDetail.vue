@@ -453,7 +453,7 @@ const metadataSummary = computed(() => {
       </Disclosure>
 
       <Disclosure title="密钥维护" summary="重新生成或替换一次性密钥"><div class="maint"><Btn @click="modal = 'regen'"><RefreshCcw /> 重新生成</Btn><Btn @click="modal = 'custom'"><KeySquare /> 替换为自定义密钥</Btn></div></Disclosure>
-      <Disclosure title="危险操作" summary="删除后不可恢复">
+      <Disclosure class="danger-zone" title="危险操作" summary="删除后不可恢复">
         <div class="maint">
           <Btn variant="danger" :loading="busy === 'delete'" @click="remove"><Trash2 /> 删除这个 Key</Btn>
         </div>
@@ -527,6 +527,9 @@ const metadataSummary = computed(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.danger-zone {
+  border-radius: 14px;
 }
 .hero-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .hero-stats > div { display:flex; flex-direction:column; gap:3px; min-width:0; padding:9px 11px; border-radius:11px; background:color-mix(in srgb,var(--surface-sunken) 82%,var(--accent-soft)); box-shadow:inset 0 0 0 .5px var(--hairline); }

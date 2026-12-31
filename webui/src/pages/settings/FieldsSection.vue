@@ -9,6 +9,7 @@ import Field from '@/components/ui/Field.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import Switch from '@/components/ui/Switch.vue'
 import Segmented from '@/components/ui/Segmented.vue'
+import Btn from '@/components/ui/Btn.vue'
 import { confirmAction } from '@/stores/dialogs'
 import { RECOMMENDED, type FieldDef } from './fields'
 
@@ -141,7 +142,7 @@ defineExpose({ reload: res.load })
       <template v-if="draft">
         <div v-if="recommended" class="recommendation">
           <span>大多数用户无需调整，建议保持推荐默认</span>
-          <button type="button" :disabled="saving || !res.data.value?.revision" @click="restoreRecommended">恢复推荐默认</button>
+          <Btn size="sm" variant="ghost" :disabled="saving || !res.data.value?.revision" @click="restoreRecommended">恢复推荐默认</Btn>
         </div>
         <Field v-for="f in showAllFields ? [...visibleRegularFields, ...visibleAdvancedFields] : visibleRegularFields" :key="f.key" :label="f.label" :hint="f.hint" inline>
           <div v-if="f.type === 'bool'" class="control-note">
@@ -216,8 +217,7 @@ defineExpose({ reload: res.load })
 </template>
 
 <style scoped>
-.recommendation { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; margin-block:6px 10px; font-size:12px; color:var(--text-2); }
-.recommendation button { min-height:34px; padding:6px 10px; background:var(--accent-soft); border-radius:10px; font-weight:600; color:var(--text); }
+.recommendation { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; margin-block:6px 10px; padding:9px 12px; border:1px solid var(--accent-line); border-radius:14px; background:color-mix(in srgb,var(--accent-soft) 72%,transparent); color:var(--text-2); font-size:13px; line-height:1.5; }
 .numwrap {
   display: flex;
   align-items: center;

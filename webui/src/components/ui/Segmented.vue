@@ -80,6 +80,7 @@ function onKeydown(event: KeyboardEvent, currentIndex: number): void {
   backdrop-filter: blur(20px) saturate(170%);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 28%, var(--border)), var(--glass-specular);
   flex-shrink: 0;
+  height: 34px;
 }
 .thumb {
   position: absolute;
@@ -100,7 +101,7 @@ button {
   position: relative;
   z-index: 1;
   min-width: 0;
-  min-height: 27px;
+  min-height: 30px;
   padding: 3px 13px;
   font-size: 12.5px;
   font-weight: 500;
@@ -129,10 +130,11 @@ button.on {
   font-weight: 600;
 }
 .s-sm button {
-  min-height: 23px;
+  min-height: 24px;
   padding: 2px 10px;
   font-size: 12px;
 }
+.s-sm { height: 28px; }
 @media (max-width: 480px) {
   button {
     padding: 3px 6px;

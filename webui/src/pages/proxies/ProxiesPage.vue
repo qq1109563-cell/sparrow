@@ -351,4 +351,6 @@ onMounted(() => {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.split :deep(.card), .split :deep(.settings-section) { border-radius: 20px; }
+.split :deep(.card-body), .split :deep(.settings-section .body), .proxy-row, .proxy-detail { border-radius: 14px; }
 </style>

@@ -485,7 +485,7 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 }
 .table {
   container-type: inline-size;
-  border-radius: 22px;
+  border-radius: 20px;
   background: color-mix(in srgb, var(--glass-bg) 84%, transparent);
   box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--hairline), 0 10px 32px var(--accent-glow, color-mix(in srgb, var(--accent) 12%, transparent));
   backdrop-filter: var(--glass-blur);

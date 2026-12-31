@@ -554,6 +554,7 @@ async function runTest(): Promise<void> {
     subtitle="在发往上游渠道前按模型、渠道或协议自动替换、包裹关键词，或在系统提示词首尾补充约束。仅改写文本字段，不影响工具 JSON 参数、媒体或加密签名。"
     width="wide"
   >
+    <p class="expert-notice" role="note">专家工具：内置默认规则已生效，非排障场景无需修改。修改后会立即影响新请求。</p>
     <template #actions>
       <Btn icon title="刷新" :loading="loading && !!data" @click="load"><RefreshCw /></Btn>
       <Btn variant="primary" @click="openCreate()"><Plus /> 新建规则</Btn>
@@ -1111,7 +1112,7 @@ async function runTest(): Promise<void> {
   line-height: 1;
   padding: 2px 4px;
   border-radius: 4px;
-  background: var(--fill-3, rgba(127, 127, 127, 0.16));
+  background: var(--fill-3);
   color: var(--text-3);
 }
 .chip button {
@@ -1147,5 +1148,18 @@ async function runTest(): Promise<void> {
   .rule-meta span { max-width: 100%; overflow-wrap: anywhere; }
   .test-actions { justify-content: stretch; }
   .test-actions :deep(button) { width: 100%; justify-content: center; }
+}
+.expert-notice {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-solid) 62%, transparent);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 </style>

@@ -9,6 +9,7 @@ import Field from '@/components/ui/Field.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import NumberList from '@/components/ui/NumberList.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
+import Btn from '@/components/ui/Btn.vue'
 
 type Cooldown = Schemas['ErrorCooldownSettingsData']
 const res = useResource<Cooldown>('/settings/error-cooldown')
@@ -26,6 +27,14 @@ function caption(v: number, i: number): string {
 }
 function setNum<K extends 'oauthGraceCount' | 'ladderMinIntervalSeconds' | 'permanentMinAgeSeconds'>(key: K, v: number | null): void {
   if (draft.value && v !== null) draft.value[key] = v
+}
+function restoreRecommended(): void {
+  if (!draft.value || saving.value) return
+  draft.value.errorWindows = [1, 3, 5, 10, 15, 0]
+  draft.value.oauthGraceCount = 3
+  draft.value.ladderMinIntervalSeconds = 30
+  draft.value.permanentMinAgeSeconds = 300
+  inputVersion.value += 1
 }
 async function validate(): Promise<void> {
   await nextTick()
@@ -71,6 +80,10 @@ async function save(): Promise<void> {
       @reset="reset"
     >
       <template v-if="draft">
+        <div class="recommendation">
+          <span>大多数用户无需调整，建议保持推荐默认</span>
+          <Btn size="sm" variant="ghost" :disabled="saving" @click="restoreRecommended">恢复推荐默认</Btn>
+        </div>
         <p v-if="draft.errorWindows.includes(0)" class="strategy-note">永久冷却需手动解除。其他渠道仍可正常使用。</p>
         <div ref="advancedWrap">
           <Disclosure v-model:open="advancedOpen" title="高级保护规则" :summary="advancedBad ? '保护规则有误，请修正后保存' : '设置暂停时长和允许连续失败的次数'" :default-open="false">
@@ -105,6 +118,31 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
+.strategy-note {
+  margin: 8px 0 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--accent-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-soft) 72%, transparent);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.recommendation {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px 12px;
+  margin-block:6px 10px;
+  padding:9px 12px;
+  border:1px solid var(--accent-line);
+  border-radius:14px;
+  background:color-mix(in srgb,var(--accent-soft) 72%,transparent);
+  color:var(--text-2);
+  font-size:13px;
+  line-height:1.5;
+}
 :deep(.field.inline) {
   min-height: 52px;
   padding-block: 11px;

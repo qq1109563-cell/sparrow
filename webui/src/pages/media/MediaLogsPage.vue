@@ -422,7 +422,7 @@ const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
   text-align: left;
   background: color-mix(in srgb, var(--surface-raised) 68%, var(--fill-3));
   border: 0.5px solid color-mix(in srgb, var(--border) 68%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 42%, transparent), 0 8px 24px -22px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 42%, transparent), 0 8px 24px -22px color-mix(in srgb, var(--text) 45%, transparent);
 }
 button.kind:hover {
   background: var(--fill-2);
@@ -533,7 +533,7 @@ button.chip:hover {
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--surface-raised) 78%, var(--surface));
   border: 0.5px solid color-mix(in srgb, var(--border) 78%, transparent);
-  box-shadow: var(--card-highlight), 0 18px 50px -44px rgba(0, 0, 0, 0.7);
+  box-shadow: var(--card-highlight), 0 18px 50px -44px color-mix(in srgb, var(--text) 70%, transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   overflow: hidden;
@@ -697,4 +697,6 @@ button.chip:hover {
   background: color-mix(in srgb, var(--accent) 9%, var(--surface-raised));
   box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 58%, transparent);
 }
+.media-summary-card, .media-top-card, .table { border-radius: 20px; }
+.media-summary-card :deep(.card-body), .media-top-card :deep(.card-body), .row, .kind, .chip { border-radius: 14px; }
 </style>

@@ -298,15 +298,9 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 48px;
-  margin-top: 2px;
-  padding: 7px 10px 7px 14px;
-  border: 1px solid var(--rome-glass-border);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--rome-glass) 88%, transparent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 28px -24px color-mix(in srgb, var(--accent) 42%, transparent);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  min-height: 42px;
+  margin-top: 0;
+  padding: 2px 0;
 }
 .sec-row .sec {
   flex: 1;
@@ -321,7 +315,6 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   min-height: 34px;
   border-radius: 999px;
   padding-inline: 12px;
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
 }
 .quick-links {
   display: flex;
@@ -465,7 +458,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   .sec-row {
     flex-wrap: wrap;
     gap: 8px 10px;
-    padding: 8px 10px;
+    padding-block: 2px;
   }
   .sec-row :deep(.btn) {
     padding-inline: 8px;

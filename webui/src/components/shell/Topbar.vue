@@ -185,11 +185,12 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 28px;
+  height: 34px;
   padding: 0 12px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--rome-glass) 72%, var(--fill-3));
-  box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--glass-border);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 88%, transparent);
+  box-shadow: var(--glass-specular);
   font-size: 12px;
   white-space: nowrap;
   flex-shrink: 1;
@@ -201,7 +202,7 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
 .connection-title { display:flex; align-items:center; gap:6px; padding-bottom:8px; border-bottom:1px solid var(--hairline); font-size:12px; font-weight:650; }
 .connection-title svg { width:14px; height:14px; color:var(--accent); }
 .connection-pop .seg { justify-content:space-between; padding:0; border:0; }
-.mode-pill { display:flex; align-items:center; gap:5px; height:30px; padding:0 9px; border:1px solid var(--border); border-radius:999px; color:var(--text-2); background:var(--fill-2); font-size:12px; white-space:nowrap; }
+.mode-pill { display:flex; align-items:center; gap:5px; height:34px; padding:0 9px; border:1px solid color-mix(in srgb, var(--glass-border) 88%, transparent); border-radius:999px; color:var(--text-2); background:color-mix(in srgb, var(--glass-bg) 72%, var(--fill-2)); box-shadow:var(--glass-specular); font-size:12px; white-space:nowrap; }
 .mode-pill:hover { color:var(--text); border-color:var(--accent-line); background:var(--accent-soft); }
 .mode-pill svg { width:14px; height:14px; }
 .seg.link {
@@ -244,23 +245,27 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
   flex: 0 0 auto;
 }
 .topbar-palette :deep(.palette-trigger) {
-  height: 30px;
-  min-height: 30px;
+  height: 34px;
+  min-height: 34px;
   padding: 0 9px 0 7px;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 88%, transparent);
+  background: color-mix(in srgb, var(--glass-bg) 72%, var(--fill-2));
+  box-shadow: var(--glass-specular);
 }
 .privacy {
   display: flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
+  height: 34px;
   padding: 0 9px;
   border-radius: 999px;
   color: var(--text-2);
   font-size: 12px;
   white-space: nowrap;
   flex-shrink: 0;
-  background: var(--fill-2);
-  box-shadow: inset 0 0 0 0.5px var(--border);
+  background: color-mix(in srgb, var(--glass-bg) 72%, var(--fill-2));
+  border: 1px solid color-mix(in srgb, var(--glass-border) 88%, transparent);
+  box-shadow: var(--glass-specular);
   transition: background 0.18s, color 0.18s, transform 0.18s var(--ease-out), box-shadow 0.18s;
 }
 .privacy:hover {
@@ -284,13 +289,14 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
   display: flex;
   align-items: center;
   gap: 7px;
-  height: 30px;
+  height: 34px;
   padding: 0 7px 0 11px;
   border-radius: 999px;
   white-space: nowrap;
   flex-shrink: 0;
   background: color-mix(in srgb, var(--glass-bg) 72%, var(--fill-2));
-  box-shadow: var(--glass-specular), inset 0 0 0 0.5px var(--glass-border);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 88%, transparent);
+  box-shadow: var(--glass-specular);
   color: var(--text-2);
   font-size: 12px;
   transition: background 0.18s, color 0.18s, transform 0.18s var(--ease-out), box-shadow 0.18s;
@@ -469,7 +475,7 @@ kbd {
     padding: 0;
     justify-content: center;
   }
-  .mode-pill { width:30px; padding:0; justify-content:center; font-size:0; }
+  .mode-pill { width:34px; padding:0; justify-content:center; font-size:0; }
 }
 @media (max-width: 767px) {
   .topbar {

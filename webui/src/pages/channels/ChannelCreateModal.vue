@@ -485,6 +485,9 @@ async function save(): Promise<void> {
   --orange: var(--text-orange);
 }
 .sec { gap: 8px; }
+.form > :deep(.disclosure) { margin-top: 2px; }
+.form :deep(.disclosure .trigger) { min-height: 48px; padding: 10px 12px; }
+.form :deep(.disclosure .content) { padding: 12px 14px 14px; }
 .form :deep(.c-green), .form :deep(.status-pill.ok), .form :deep(.note) { color: var(--text-green); }
 .form :deep(.status-pill.fail) { color: var(--text-red); }
 .form :deep(.cl .bar button), .form :deep(.section-count), .form :deep(.alias-pill) {
@@ -509,7 +512,9 @@ async function save(): Promise<void> {
   display: flex;
   align-items: baseline;
   gap: 8px;
+  margin: 0;
   font-size: 13px;
+  line-height: 1.3;
   font-weight: 650;
 }
 .hint,

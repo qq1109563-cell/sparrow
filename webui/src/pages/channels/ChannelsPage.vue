@@ -314,6 +314,15 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 .toolbar-main :deep(.seg button::after) { inset-inline: 0; }
 .toolbar-side :deep(.btn.icon) { width: 36px; height: 36px; }
+.toolbar-main :deep(.sf) { height: 34px; }
+.toolbar-main :deep(.seg),
+.toolbar-side :deep(.seg) { min-height: 34px; }
+.toolbar-main :deep(.seg button),
+.toolbar-side :deep(.seg button) { min-height: 30px; }
+.channels :deep(.empty) { border-radius: 20px; min-height: 208px; }
+.channels :deep(.empty .icon svg) { width: 38px; height: 38px; }
+.channels :deep(.empty .actions .btn),
+.channels :deep(.empty .actions .action-btn) { min-width: 160px; justify-content: center; }
 
 .ctable {
   --cols: 28px minmax(0, 2fr) minmax(80px, 1fr) minmax(100px, 1fr) 48px;

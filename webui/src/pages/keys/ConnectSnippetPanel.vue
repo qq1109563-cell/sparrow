@@ -8,9 +8,9 @@ const props = withDefaults(defineProps<{ secret?: string | null; allowMcp?: bool
 type Tab = 'claude' | 'codex' | 'openai' | 'mcp'
 const origin = ref('')
 const tab = ref<Tab>('claude')
-const copiedBase = ref(false)
 const copiedSnippet = ref(false)
 let disposed = false
+let snippetResetTimer: number | undefined
 
 const keyText = computed(() => props.secret || '<YOUR_API_KEY>')
 const baseOrigin = computed(() => origin.value || (typeof window === 'undefined' ? '' : window.location.origin))
@@ -39,7 +39,19 @@ async function loadOrigin(): Promise<void> {
 watch(() => props.allowMcp, (allowed) => { if (allowed === false && tab.value === 'mcp') tab.value = 'claude' })
 watch(tab, () => { copiedSnippet.value = false })
 onMounted(loadOrigin)
-onBeforeUnmount(() => { disposed = true })
+onBeforeUnmount(() => {
+  disposed = true
+  if (snippetResetTimer !== undefined) window.clearTimeout(snippetResetTimer)
+})
+
+function markSnippetCopied(): void {
+  copiedSnippet.value = true
+  if (snippetResetTimer !== undefined) window.clearTimeout(snippetResetTimer)
+  snippetResetTimer = window.setTimeout(() => {
+    copiedSnippet.value = false
+    snippetResetTimer = undefined
+  }, 1400)
+}
 
 const claude = computed(() => `export ANTHROPIC_BASE_URL="${baseOrigin.value}"\nexport ANTHROPIC_API_KEY="${keyText.value}"`)
 const codex = computed(() => `export OPENAI_BASE_URL="${v1Origin.value}"\nexport OPENAI_API_KEY="${keyText.value}"`)
@@ -53,25 +65,26 @@ const currentDescription = computed(() => ({ claude: '入口：/v1/messages，�
   <section class="connect" :class="{ compact }" aria-label="客户端接入配置">
     <div class="connect-head">
       <div><h3>接入代码</h3><p>复制下面的配置，快速连接 Sparrow。</p></div>
-      <div class="copy-control"><CopyText :text="baseOrigin" :display="baseOrigin || '读取服务地址…'" mono @copied="copiedBase = true" /><span class="copy-feedback" role="status">{{ copiedBase ? '已复制' : 'Base URL' }}</span></div>
+      <div class="copy-control base-control"><span class="field-label">Base URL</span><CopyText :text="baseOrigin" :display="baseOrigin || '读取服务地址…'" mono /></div>
     </div>
     <Segmented v-model="tab" size="sm" :options="options" aria-label="选择客户端接入方式" class="tabs" />
     <p class="description">{{ currentDescription }}</p>
-    <div class="snippet-box"><pre><code>{{ currentSnippet }}</code></pre><div class="copy-control snippet-copy"><CopyText :text="currentSnippet" display="复制此片段" mono @copied="copiedSnippet = true" /><span class="copy-feedback" role="status">{{ copiedSnippet ? '已复制' : '复制片段' }}</span></div></div>
+    <div class="snippet-box"><pre><code>{{ currentSnippet }}</code></pre><div class="copy-control snippet-copy"><CopyText :text="currentSnippet" :display="copiedSnippet ? '已复制' : '复制片段'" mono @copied="markSnippetCopied" /></div></div>
     <p v-if="!secret" class="placeholder-note">当前仅展示占位符，真实 API Key 只会在创建后的一次性弹窗中出现。</p>
   </section>
 </template>
 
 <style scoped>
-.connect { display:flex; flex-direction:column; gap:10px; min-width:0; padding:14px; border:1px solid color-mix(in srgb,var(--accent-line) 45%,var(--hairline)); border-radius:16px; background:color-mix(in srgb,var(--rome-glass) 72%,var(--surface-sunken)); }
+.connect { display:flex; flex-direction:column; gap:10px; min-width:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
 .connect-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; min-width:0; }
 h3 { margin:0; font-size:13px; font-weight:700; }
 .connect-head p,.description,.placeholder-note { margin:3px 0 0; color:var(--text-3); font-size:11.5px; line-height:1.45; }
 .copy-control { display:inline-flex; align-items:center; gap:5px; min-width:0; max-width:min(60%,320px); }
 .connect-head :deep(.ct) { max-width:100%; }
 .copy-feedback { flex:0 0 auto; color:var(--text-3); font-size:10.5px; white-space:nowrap; }
+.field-label { flex:0 0 auto; color:var(--text-3); font-size:11px; white-space:nowrap; }
 .tabs { align-self:flex-start; max-width:100%; }
-.snippet-box { display:flex; flex-direction:column; gap:8px; min-width:0; padding:11px; border-radius:12px; background:color-mix(in srgb,var(--surface-solid) 86%,var(--accent-soft)); box-shadow:inset 0 0 0 1px var(--hairline); }
+.snippet-box { display:flex; flex-direction:column; gap:8px; min-width:0; padding:11px; border-radius:12px; background:color-mix(in srgb,var(--surface-solid) 92%,var(--accent-soft)); }
 pre { margin:0; max-height:300px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
 code { font:11.5px/1.55 var(--font-mono); color:var(--text); }
 .snippet-copy { align-self:flex-end; max-width:100%; }

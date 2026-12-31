@@ -34,9 +34,9 @@ withDefaults(
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 28px;
+  height: 34px;
   padding: 0 11px;
-  border-radius: 999px;
+  border-radius: 12px;
   font-size: 12.5px;
   font-weight: 500;
   white-space: nowrap;
@@ -73,27 +73,27 @@ withDefaults(
   flex-shrink: 0;
 }
 .s-sm {
-  height: 24px;
+  height: 28px;
   padding: 0 8px;
   font-size: 12px;
-  border-radius: 999px;
+  border-radius: 12px;
 }
 .s-lg {
-  height: 40px;
+  height: 42px;
   padding: 0 18px;
   font-size: 14px;
-  border-radius: 999px;
+  border-radius: 12px;
 }
 .s-lg :deep(svg) {
   width: 17px;
   height: 17px;
 }
 .icon {
-  width: 28px;
+  width: 34px;
   padding: 0;
 }
 .icon.s-sm {
-  width: 24px;
+  width: 28px;
 }
 .block {
   display: flex;

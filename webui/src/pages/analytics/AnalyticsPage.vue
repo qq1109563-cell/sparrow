@@ -178,7 +178,7 @@ onBeforeUnmount(() => {
     <template v-if="summaryLoading && !summary">
       <KpiGrid :metrics="null" :compare="null" :period="period === 'lifetime' ? null : period" :focus="focus" :loading="true" />
     </template>
-    <Empty v-else-if="summary && !hasAnalyticsData" title="先完成一次 API 请求，统计数据会显示在这里。">
+    <Empty v-else-if="summary && !hasAnalyticsData" class="analytics-empty" title="先完成一次 API 请求，统计数据会显示在这里。">
       <template #icon><Radio /></template>
       <div class="empty-actions">
         <Segmented v-model="period" size="sm" :options="PERIODS" aria-label="快捷时间范围" />
@@ -214,7 +214,7 @@ onBeforeUnmount(() => {
   flex: 0 1 auto;
   gap: 7px;
   min-width: min(100%, 320px);
-  min-height: 36px;
+  min-height: 34px;
   padding: 4px 6px 4px 10px;
   border: 1px solid color-mix(in srgb, var(--glass-border) 72%, var(--border));
   border-radius: 14px;
@@ -223,6 +223,11 @@ onBeforeUnmount(() => {
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.toolbar-cluster :deep(.seg),
+.toolbar-cluster :deep(.ctl.trig) {
+  height: 34px;
+  min-height: 34px;
 }
 .toolbar-cluster:focus-within {
   border-color: color-mix(in srgb, var(--rome-primary-solid) 36%, var(--glass-border));
@@ -245,6 +250,15 @@ onBeforeUnmount(() => {
   font-size: 12.5px;
 }
 .empty-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.analytics-empty {
+  min-height: 220px;
+  margin: 2px 0 4px;
+  padding: 40px 24px;
+  border-radius: 20px;
+  border-color: color-mix(in srgb, var(--rome-glass-border) 78%, var(--border));
+  background: color-mix(in srgb, var(--rome-glass) 86%, var(--surface));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+}
 .side {
   display: flex;
   flex-direction: column;
@@ -335,7 +349,7 @@ onBeforeUnmount(() => {
 
 .toolbar-cluster {
   gap: 7px;
-  min-height: 36px;
+  min-height: 34px;
   padding: 4px 6px 4px 10px;
   border-color: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--glass-border));
   background: color-mix(in srgb, var(--rome-glass) 82%, transparent);

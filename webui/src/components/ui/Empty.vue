@@ -16,7 +16,7 @@ function handleAction() {
 </script>
 
 <template>
-  <div class="empty rome-glass">
+  <div class="empty">
     <div class="icon">
       <slot name="icon">
         <div class="nap-wrap" aria-hidden="true">
@@ -44,7 +44,8 @@ function handleAction() {
   min-height: 192px;
   margin: 8px 0;
   padding: clamp(28px, 5vw, 40px) 20px;
-  border-radius: 22px;
+  border-radius: 20px;
+  background: var(--rome-glass);
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 72%, transparent);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
   text-align: center;
@@ -104,12 +105,13 @@ function handleAction() {
   margin-top: 8px;
 }
 .action-btn {
+  height: 34px;
   min-height: 34px;
-  padding: 7px 14px;
+  padding: 0 14px;
   border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--rome-glass-border));
   border-radius: var(--radius-md, 12px);
   background: var(--accent);
-  color: var(--on-accent, #fff);
+  color: var(--rome-primary-contrast);
   font: inherit;
   font-size: 12px;
   font-weight: 650;

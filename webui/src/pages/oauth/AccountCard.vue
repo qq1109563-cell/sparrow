@@ -46,7 +46,6 @@ const blocked = computed(() => props.account.provider === 'antigravity' && props
       <ProviderIcon :provider="account.provider" :size="38" :state="state.key === 'disabled' ? 'disabled' : state.key === 'invalid' ? 'error' : 'idle'" />
       <div class="identity">
         <p class="name truncate" :title="account.displayName">{{ account.displayName }}</p>
-        <Badge v-if="state.key !== 'available'" :tone="state.tone" dot>{{ state.label }}</Badge>
       </div>
     </div>
     <div class="quota">
@@ -57,6 +56,7 @@ const blocked = computed(() => props.account.provider === 'antigravity' && props
       <Meter v-if="quota.left !== null" :value="quota.left" remaining :aria-label="quota.label + '剩余'" />
     </div>
     <div class="controls" @click.stop @pointerdown.stop @keydown.stop>
+      <Badge :tone="state.tone" dot>{{ state.label }}</Badge>
       <Switch :model-value="account.enabled" :disabled="blocked && !account.enabled" :loading="busy === 'toggle'"
         :label="'启用账号 ' + account.displayName" :title="blocked ? '需要先开启 Antigravity 授权' : account.enabled ? '停用账号' : '启用账号'"
         @update:model-value="emit('toggle', $event)" />
@@ -71,8 +71,8 @@ const blocked = computed(() => props.account.provider === 'antigravity' && props
   align-items: center;
   min-width: 0;
   gap: 12px;
-  padding: 14px 16px;
-  border-radius: 18px;
+  padding: 16px 18px;
+  border-radius: 20px;
   border: 1px solid var(--glass-border);
   background: var(--glass-bg);
   box-shadow: var(--glass-specular), var(--shadow-sm);

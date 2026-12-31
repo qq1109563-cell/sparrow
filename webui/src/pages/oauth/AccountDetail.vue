@@ -494,7 +494,7 @@ function onPanelChanged(): void {
     <template v-else-if="data && acc && state">
       <!-- 1. who / state -->
       <section class="hero">
-        <ProviderIcon :provider="acc.provider" :size="44" :state="state.key === 'disabled' ? 'disabled' : state.key === 'invalid' ? 'error' : 'idle'" />
+        <ProviderIcon :provider="acc.provider" :size="42" :state="state.key === 'disabled' ? 'disabled' : state.key === 'invalid' ? 'error' : 'idle'" />
         <div class="who">
           <form v-if="nameDraft !== null" class="name-edit" @submit.prevent="saveName" @keydown.esc.stop="nameDraft = null" @keydown.enter.stop="guardNameIme">
             <TextInput v-model="nameDraft" autofocus :invalid="Boolean(nameError)" />
@@ -507,7 +507,10 @@ function onPanelChanged(): void {
           </p>
           <p class="sub">{{ providerMeta(acc.provider).label }}<template v-if="plan"> · <b>{{ plan }}</b></template><template v-if="acc.identity !== acc.displayName"> · <span data-private>{{ acc.identity }}</span></template></p>
         </div>
-        <Badge :tone="state.tone" dot>{{ state.label }}</Badge>
+        <div class="hero-actions">
+          <Badge :tone="state.tone" dot>{{ state.label }}</Badge>
+          <Switch :model-value="acc.enabled" :disabled="agChannelDisabled && !acc.enabled" :loading="busy === 'enabled'" label="启用账号" @update:model-value="setEnabled" />
+        </div>
       </section>
 
       <!-- 2. what needs attention -->
@@ -546,7 +549,6 @@ function onPanelChanged(): void {
       </dl>
 
       <div class="quick" role="group" aria-label="快速操作">
-        <label>启用账号 <Switch :model-value="acc.enabled" :disabled="agChannelDisabled && !acc.enabled" :loading="busy === 'enabled'" label="启用账号" @update:model-value="setEnabled" /></label>
         <Btn size="sm" :disabled="agChannelDisabled" :loading="busy === 'usage'" @click="refreshUsage"><RefreshCw /> 刷新额度</Btn>
         <Btn v-if="needsLogin || provider === 'qoder'" size="sm" :variant="needsLogin ? 'primary' : 'secondary'" :disabled="agChannelDisabled" @click="startRelogin()"><LogIn /> 重新授权</Btn>
       </div>
@@ -747,6 +749,7 @@ function onPanelChanged(): void {
   flex: 0 0 auto;
   filter: drop-shadow(0 5px 12px color-mix(in srgb, var(--accent) 22%, transparent));
 }
+.hero-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; flex: 0 0 auto; }
 .who {
   flex: 1;
   min-width: 0;
@@ -1051,8 +1054,8 @@ function onPanelChanged(): void {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 12px;
-  border-radius: 18px;
+  padding: 12px 14px;
+  border-radius: 14px;
   font-size: 13px;
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--red) 35%, transparent);
   background: color-mix(in srgb, var(--red) 4%, transparent);
@@ -1178,7 +1181,9 @@ function onPanelChanged(): void {
 }
 .danger {
   background: color-mix(in srgb, var(--red) 8%, var(--rome-glass));
+  border-radius: 14px;
 }
+.danger .btn { min-width: 112px; min-height: 34px; justify-content: center; }
 .overview, .quick {
   margin: 0;
   display: flex;
@@ -1204,6 +1209,7 @@ function onPanelChanged(): void {
   .quick label { gap: 5px; font-size: 12px; }
   .mtable { display: block; overflow-x: auto; max-width: 100%; }
   .hero { flex-wrap: wrap; }
+  .hero-actions { margin-left: auto; }
   .hero:has(.name-edit) .who { flex-basis: 70%; }
 }
 </style>

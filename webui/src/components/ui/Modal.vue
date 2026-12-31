@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
   width: 100%;
   max-height: min(88dvh, 860px);
   border: 0.5px solid color-mix(in srgb, var(--text-1) 14%, transparent);
-  border-radius: 24px;
+  border-radius: 22px;
   background: color-mix(in srgb, var(--popover) 96%, var(--bg));
   box-shadow: var(--shadow-lg), var(--glass-specular), inset 0 0 0 0.5px color-mix(in srgb, var(--text-1) 8%, transparent);
   overflow: hidden;
@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 17px 16px 10px 20px;
+  padding: 20px 20px 12px;
   border-bottom: 0.5px solid color-mix(in srgb, var(--text-1) 9%, transparent);
   flex-shrink: 0;
 }
@@ -262,7 +262,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px 20px 14px;
+  padding: 20px;
   overscroll-behavior: contain;
 }
 .foot {
@@ -270,7 +270,7 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 10px 16px 14px;
+  padding: 12px 20px 20px;
   border-top: 0.5px solid color-mix(in srgb, var(--text-1) 9%, transparent);
   flex-shrink: 0;
 }
@@ -299,7 +299,7 @@ onBeforeUnmount(() => {
   .modal {
     max-width: none;
     max-height: 90dvh;
-    border-radius: 24px 24px 0 0;
+    border-radius: 22px 22px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--surface-solid);
     -webkit-backdrop-filter: none;

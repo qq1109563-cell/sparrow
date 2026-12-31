@@ -105,8 +105,8 @@ const usage = computed(() => toUsage(props.k.monthStats))
   gap: 11px;
   height: 100%;
   min-width: 0;
-  padding: 16px 16px 15px 18px;
-  border-radius: 18px;
+  padding: 16px 20px;
+  border-radius: 20px;
   background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 93%, var(--accent-soft)), var(--surface));
   box-shadow: var(--shadow-sm), inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 42%, transparent), inset 0 0 0 0.5px var(--border);
   cursor: pointer;
@@ -240,17 +240,17 @@ const usage = computed(() => toUsage(props.k.monthStats))
 
 /* Rome key-card treatment: warm glass, accent text, and unmistakable state chips. */
 .kc {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 88%, var(--accent-soft)), color-mix(in srgb, var(--surface) 92%, var(--accent-soft)));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 94%, var(--accent-soft)), color-mix(in srgb, var(--surface) 96%, var(--accent-soft)));
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 82%, var(--accent-line));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 14px 34px -24px color-mix(in srgb, var(--accent) 42%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 8px 22px -20px color-mix(in srgb, var(--accent) 26%, transparent);
 }
 .kc:hover {
   background: linear-gradient(145deg, color-mix(in srgb, var(--surface-hover) 82%, var(--accent-soft)), var(--surface-hover));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 18px 36px -22px color-mix(in srgb, var(--accent) 48%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 24px -20px color-mix(in srgb, var(--accent) 32%, transparent);
 }
 .kc.selected, .kc.dragging {
   border-color: var(--accent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 16px 34px -20px color-mix(in srgb, var(--accent) 54%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 26px -20px color-mix(in srgb, var(--accent) 38%, transparent);
 }
 .kc .t-blue { color: var(--accent); }
 .kc .t-orange { color: var(--text-orange); }

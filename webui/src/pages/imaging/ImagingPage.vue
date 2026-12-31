@@ -125,4 +125,7 @@ function refreshAll(): void {
 .pair-sources {
   position: relative;
 }
+.pair > :deep(.card), .pair > :deep(.settings-section) { border-radius: 20px; }
+.pair > :deep(.card-body), .pair > :deep(.settings-section .body) { border-radius: 14px; }
+.expert-notice { box-sizing: border-box; width: 100%; margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--surface-solid) 62%, transparent); color: var(--text-2); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 </style>

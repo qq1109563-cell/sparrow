@@ -47,7 +47,7 @@ withDefaults(defineProps<{ title?: string; subtitle?: string; width?: 'narrow' |
 }
 h2 {
   font-family: var(--font-rome);
-  font-size: 30px;
+  font-size: 24px;
   font-weight: 400;
   line-height: 1.24;
   letter-spacing: 0;
@@ -82,7 +82,7 @@ h2 {
 .body {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
   min-width: 0;
 }
 @media (max-width: 768px) {
@@ -93,7 +93,7 @@ h2 {
     box-sizing: border-box;
   }
   h2 {
-    font-size: 24px;
+    font-size: 20px;
     -webkit-text-stroke-width: 3px;
   }
   .sub {
@@ -101,7 +101,7 @@ h2 {
     font-size: 13px;
   }
   .body {
-    gap: 16px;
+    gap: 14px;
   }
 }
 </style>

@@ -50,16 +50,16 @@ function onKeydown(e: KeyboardEvent): void {
   display: flex;
   align-items: center;
   gap: 7px;
-  height: 36px;
+  height: 34px;
   padding: 0 7px 0 13px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--surface-solid) 88%, var(--surface-sunken));
   box-shadow: inset 0 0 0 0.75px color-mix(in srgb, var(--accent-line) 78%, var(--border-strong)),
-    inset 0 1px 0 color-mix(in srgb, white 30%, transparent), 0 1px 2px rgba(0, 0, 0, 0.04);
+    inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
 }
 .sf:focus-within {
   background: color-mix(in srgb, var(--surface-solid) 94%, var(--accent-soft));
-  box-shadow: inset 0 0 0 0.9px var(--accent), inset 0 1px 0 color-mix(in srgb, white 34%, transparent), 0 0 0 3px color-mix(in srgb, var(--accent-soft) 72%, transparent), 0 5px 18px color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 0.9px var(--accent), inset 0 1px 0 var(--rome-glass-highlight), 0 0 0 3px color-mix(in srgb, var(--accent-soft) 72%, transparent), 0 5px 18px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .ic {
   width: 13px;

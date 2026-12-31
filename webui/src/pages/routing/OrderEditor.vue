@@ -143,10 +143,10 @@ defineExpose({ reset, dirty, draft })
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 48px;
+  min-height: 50px;
   padding: 6px 8px 6px 6px;
   border-bottom: 0.5px solid var(--hairline);
-  border-radius: 14px;
+  border-radius: 20px;
   transition: background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), transform 0.18s var(--ease-out);
 }
 .item.dragging::after {

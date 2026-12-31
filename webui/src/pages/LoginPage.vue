@@ -394,7 +394,7 @@ async function submitKey(): Promise<void> {
   width: 100%;
   height: 46px;
   padding: 0 48px 0 16px;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid var(--border-strong);
   outline: 0;
   background: var(--surface-solid);
@@ -457,7 +457,7 @@ async function submitKey(): Promise<void> {
 .key-row :deep(.btn) {
   width: 100%;
   height: 46px;
-  border-radius: 999px;
+  border-radius: 14px;
   font-size: 14.5px;
   font-weight: 700;
 }
@@ -509,28 +509,51 @@ async function submitKey(): Promise<void> {
 }
 @media (max-width: 480px) {
   .login {
-    padding: 70px 14px 24px;
+    padding: 48px 14px 16px;
   }
   .theme-toggle {
+    height: 34px;
     min-height: 34px;
-    padding-inline: 10px;
+    padding-inline: 9px;
     font-size: 12px;
   }
   .appearance-controls {
     top: 14px;
     right: 14px;
+    min-height: 34px;
   }
-  .theme-toggle span {
-    display: none;
+  .appearance-controls :deep(.palette-trigger) {
+    height: 34px;
+    min-height: 34px;
+    padding-block: 4px;
+  }
+  .appearance-controls :deep(.current-name) {
+    display: inline;
+    max-width: 3em;
   }
   .rome-hero {
-    gap: 12px;
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .hero-title {
+    font-size: clamp(24px, 7vw, 32px);
   }
   .hero-art {
-    max-width: min(82vw, 320px);
+    max-width: min(66vw, 250px);
   }
   .panel {
-    padding: 30px 22px 24px;
+    padding: 22px 20px 20px;
+  }
+  .mark-wrap {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 4px;
+  }
+  .brand {
+    margin-bottom: 18px;
+  }
+  .key {
+    margin-top: 16px;
   }
 }
 @media (max-width: 360px) {

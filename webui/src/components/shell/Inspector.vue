@@ -122,10 +122,10 @@ onBeforeUnmount(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  background: color-mix(in srgb, var(--popover) 86%, transparent);
+  background: color-mix(in srgb, var(--popover) 82%, transparent);
   z-index: 50;
-  backdrop-filter: saturate(180%) blur(28px);
-  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
   overflow: hidden;
 }
 .inspector::before {
@@ -152,8 +152,8 @@ onBeforeUnmount(() => {
   right: 14px;
   bottom: 14px;
   width: min(var(--inspector-w), 92vw);
-  border: 1px solid color-mix(in srgb, var(--glass-border) 92%, transparent);
-  border-radius: 26px;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 88%, transparent);
+  border-radius: 24px;
   box-shadow: var(--shadow-lg), var(--glass-specular);
   transform: translateX(calc(100% + 28px));
   transition: transform 0.34s var(--ease-out);
@@ -167,8 +167,8 @@ onBeforeUnmount(() => {
   right: 0;
   bottom: 0;
   top: max(env(safe-area-inset-top), 7dvh);
-  border-radius: 26px 26px 0 0;
-  border: 1px solid color-mix(in srgb, var(--glass-border) 92%, transparent);
+  border-radius: 24px 24px 0 0;
+  border: 1px solid color-mix(in srgb, var(--glass-border) 88%, transparent);
   border-bottom: 0;
   box-shadow: var(--shadow-lg), var(--glass-specular);
   transform: translateY(calc(102% + var(--sheet-drag-offset, 0px)));

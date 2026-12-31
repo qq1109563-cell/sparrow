@@ -41,7 +41,7 @@ function onKeydown(event: KeyboardEvent): void {
     @keydown="onKeydown"
   >
     <div class="head">
-      <ProviderIcon :provider="provider" :size="36" :state="!channel.enabled ? 'disabled' : tone === 'red' ? 'error' : 'idle'" />
+      <ProviderIcon :provider="provider" :size="38" :state="!channel.enabled ? 'disabled' : tone === 'red' ? 'error' : 'idle'" />
       <div class="titles">
         <p class="name truncate">{{ channel.name }}</p>
         <p class="sub truncate">
@@ -65,10 +65,10 @@ function onKeydown(event: KeyboardEvent): void {
 
     <div class="facts">
       <span class="model-count">{{ channel.modelCount }} 个模型</span>
-      <span class="health" :class="tone">
-        <StatusDot :tone="dotTone(tone)" />{{ healthLabel(channel.health, channel.enabled) }}
-      </span>
       <div class="c-act" @click.stop @keydown.stop>
+        <span class="health" :class="tone">
+          <StatusDot :tone="dotTone(tone)" />{{ healthLabel(channel.health, channel.enabled) }}
+        </span>
         <Switch :model-value="channel.enabled" :loading="busy" :label="'启用渠道 ' + channel.name" @update:model-value="emit('toggle', $event)" />
       </div>
     </div>
@@ -84,9 +84,9 @@ function onKeydown(event: KeyboardEvent): void {
   min-width: 0;
   position: relative;
   isolation: isolate;
-  padding: 16px 16px 16px 18px;
+  padding: 16px 18px;
   text-align: left;
-  border-radius: var(--radius-lg);
+  border-radius: 20px;
   background: linear-gradient(145deg, var(--surface-raised), color-mix(in srgb, var(--glass-bg) 94%, var(--accent-soft)));
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
@@ -217,10 +217,7 @@ function onKeydown(event: KeyboardEvent): void {
   color: var(--text-red);
   background: color-mix(in srgb, var(--red) 8%, var(--surface-solid));
 }
-.c-act {
-  display: flex;
-  justify-content: flex-end;
-}
+.c-act { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .facts {
   display: flex;
   align-items: center;

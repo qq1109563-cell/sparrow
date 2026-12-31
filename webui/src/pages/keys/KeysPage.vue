@@ -294,6 +294,10 @@ onBeforeUnmount(() => {
   flex: 1 1 220px;
   min-width: 180px;
 }
+.tool-filter :deep(.seg button) {
+  min-height: 32px;
+  padding-block: 5px;
+}
 .view-toggle {
   flex-shrink: 0;
 }

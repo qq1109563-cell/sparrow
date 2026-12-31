@@ -368,16 +368,18 @@ function bodyPurgedText(at: string | null | undefined): string {
           <span class="summary-value mono truncate" :title="log.requestedModel || ''">{{ log.requestedModel || '—' }}</span>
           <span v-if="modelChanged(log)" class="summary-sub mono truncate" :title="log.finalModel || ''">→ {{ log.finalModel }}</span>
         </div>
-        <div class="summary-card">
+        <div class="summary-card summary-account">
           <span class="summary-label">实际使用账户 / 渠道</span>
           <span class="summary-value truncate" :title="channelText">{{ channelText }}</span>
           <span v-if="log.apiKeyName" class="summary-sub truncate">{{ log.apiKeyName }}</span>
         </div>
-        <div class="summary-card summary-failure" :class="{ quiet: !failureConclusion }">
+      </section>
+      <section v-if="failureConclusion" class="failure-conclusion" aria-label="失败结论">
+        <div class="failure-copy">
           <span class="summary-label">失败结论</span>
-          <span class="summary-value">{{ failureConclusion || '—' }}</span>
-          <Btn v-if="failureConclusion" size="sm" variant="primary" @click="runFailureAction">{{ failureAction.label }}</Btn>
+          <span class="summary-value">{{ failureConclusion }}</span>
         </div>
+        <Btn size="sm" variant="primary" @click="runFailureAction">{{ failureAction.label }}</Btn>
       </section>
 
       <Disclosure
@@ -675,7 +677,7 @@ function bodyPurgedText(at: string | null | undefined): string {
 }
 .quick-summary {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 .summary-card {
@@ -702,6 +704,12 @@ function bodyPurgedText(at: string | null | undefined): string {
   font-weight: 600;
   line-height: 1.35;
 }
+.summary-account .summary-value,
+.summary-account .summary-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .summary-sub {
   min-width: 0;
   color: var(--text-3);
@@ -711,9 +719,29 @@ function bodyPurgedText(at: string | null | undefined): string {
 .summary-status :deep(.badge) {
   align-self: flex-start;
 }
-.summary-failure { grid-column: span 2; align-items: flex-start; }
-.summary-failure.quiet { grid-column: span 1; }
-.summary-failure :deep(.btn) { margin-top: 4px; }
+.failure-conclusion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--red) 28%, var(--hairline));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--red) 8%, var(--rome-glass, var(--surface)));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight, rgb(255 255 255 / 18%)), var(--shadow-sm);
+}
+.failure-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.failure-conclusion .summary-value {
+  color: var(--red);
+  word-break: break-word;
+}
 .hero-top {
   display: flex;
   align-items: center;
@@ -964,6 +992,14 @@ dd.ch {
   }
   .summary-card:first-child {
     grid-column: span 2;
+  }
+  .summary-account {
+    grid-column: span 2;
+  }
+  .failure-conclusion {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
   }
 }
 .kv {

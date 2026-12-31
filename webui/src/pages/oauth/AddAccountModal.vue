@@ -874,6 +874,10 @@ const JSON_HINT: Record<string, string> = {
   gap: 14px;
   min-width: 0;
 }
+.form > :deep(.disclosure) { margin-top: 2px; }
+.form :deep(.disclosure .trigger) { min-height: 48px; padding: 10px 12px; }
+.form :deep(.disclosure .content) { padding: 12px 14px 14px; }
+.bt { margin: 0; font-size: 13px; line-height: 1.3; font-weight: 650; }
 .flow-steps,
 .sheet-steps {
   display: flex;

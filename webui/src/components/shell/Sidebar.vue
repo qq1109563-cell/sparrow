@@ -265,16 +265,16 @@ const pulse = computed(() => {
 .nav {
   flex: 1;
   overflow-y: auto;
-  padding: 6px 12px 12px;
+  padding: 8px 12px 14px;
 }
 .rail .nav {
-  padding: 4px 8px 12px;
+  padding: 6px 8px 14px;
 }
 .group + .group {
-  margin-top: 14px;
+  margin-top: 12px;
 }
 .group-label {
-  padding: 0 10px 7px;
+  padding: 0 10px 6px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -308,7 +308,7 @@ const pulse = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 0 8px 7px 0;
+  padding: 0 8px 6px 0;
 }
 .group-count {
   display: inline-grid;
@@ -377,7 +377,7 @@ const pulse = computed(() => {
   align-items: center;
   gap: 9px;
   height: 36px;
-  margin: 2px 0;
+  margin: 0;
   padding: 0 11px;
   overflow: hidden;
   border: 1px solid transparent;
@@ -390,6 +390,11 @@ const pulse = computed(() => {
     box-shadow 0.24s ease,
     transform 0.3s var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
 }
+.group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 .item > * {
   position: relative;
   z-index: 1;
@@ -401,7 +406,7 @@ const pulse = computed(() => {
   padding: 0;
 }
 .item:hover {
-  background: color-mix(in srgb, var(--accent-soft) 76%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 82%, var(--rome-glass));
   border-color: var(--accent-line);
   transform: translateX(2px);
 }

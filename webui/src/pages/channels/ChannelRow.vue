@@ -44,7 +44,7 @@ function onKeydown(event: KeyboardEvent): void {
     </button>
 
     <div class="c-who">
-      <ProviderIcon :provider="provider" :size="36" :state="!channel.enabled ? 'disabled' : tone === 'red' ? 'error' : 'idle'" />
+      <ProviderIcon :provider="provider" :size="38" :state="!channel.enabled ? 'disabled' : tone === 'red' ? 'error' : 'idle'" />
       <div class="who">
         <p class="name truncate">{{ channel.name }}</p>
         <p class="sub truncate">{{ providerName || '自定义地址' }}</p>
@@ -69,10 +69,10 @@ function onKeydown(event: KeyboardEvent): void {
   column-gap: 14px;
   position: relative;
   isolation: isolate;
-  padding: 13px 16px 13px 8px;
+  padding: 16px 18px 16px 12px;
   background: linear-gradient(145deg, var(--surface-raised), color-mix(in srgb, var(--glass-bg) 94%, var(--accent-soft)));
   border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
+  border-radius: 20px;
   box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);

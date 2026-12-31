@@ -559,7 +559,7 @@ const scopeNote = computed(() => {
             @click="openRequest(r.id)"
           />
         </TransitionGroup>
-        <Empty v-if="!seedLoading && !liveRows.length" title="还没有请求" :detail="quick || statusFilter ? '没有符合筛选条件的请求' : '完成渠道配置并发起一次请求后，实时请求会显示在这里。'">
+        <Empty v-if="!seedLoading && !liveRows.length" class="live-empty" title="还没有请求" :detail="quick || statusFilter ? '没有符合筛选条件的请求' : '完成渠道配置并发起一次请求后，实时请求会显示在这里。'">
           <template #icon><Inbox /></template>
           <Btn v-if="!quick && !statusFilter" variant="primary" @click="router.push('/channels')">去 API 渠道</Btn>
         </Empty>
@@ -584,7 +584,7 @@ const scopeNote = computed(() => {
             @click="openRequest(r.id)"
           />
         </div>
-        <Empty v-if="hist.loaded && !hist.loading && !hist.items.length" title="没有找到请求" :detail="hasHistFilter ? '换个筛选条件试试' : '这个时间段还没有请求'">
+        <Empty v-if="hist.loaded && !hist.loading && !hist.items.length" class="live-empty" title="没有找到请求" :detail="hasHistFilter ? '换个筛选条件试试' : '这个时间段还没有请求'">
           <template #icon><Inbox /></template>
         </Empty>
         <div v-if="hist.total" class="pager">
@@ -619,7 +619,7 @@ const scopeNote = computed(() => {
   padding: 12px 16px;
   background: color-mix(in srgb, var(--surface) 82%, var(--accent) 18%);
   border: 0.5px solid color-mix(in srgb, var(--border) 72%, var(--accent) 28%);
-  border-radius: var(--radius-xl);
+  border-radius: 14px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 26px rgba(15, 23, 42, 0.055);
   backdrop-filter: blur(18px);
 }
@@ -628,6 +628,11 @@ const scopeNote = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+.bar-row > :deep(.seg),
+.bar-row > :deep(.ctl.trig) {
+  height: 34px;
+  min-height: 34px;
 }
 .selects {
   display: grid;
@@ -736,6 +741,22 @@ const scopeNote = computed(() => {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+}
+.kpis :deep(.tile) {
+  min-height: 104px;
+  padding: 16px 18px 14px;
+  border-radius: 20px;
+}
+.kpis :deep(.tile .value) { font-size: 25px; }
+.kpis :deep(.tile.dense .label) { font-size: 12px; }
+.live-empty {
+  min-height: 220px;
+  margin: 2px 0 4px;
+  padding: 40px 24px;
+  border-radius: 20px;
+  border-color: color-mix(in srgb, var(--rome-glass-border) 78%, var(--border));
+  background: color-mix(in srgb, var(--rome-glass) 86%, var(--surface));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
 }
 .note {
   margin-top: -6px;
@@ -952,11 +973,12 @@ const scopeNote = computed(() => {
   .bar {
     padding: 10px;
     gap: 8px;
-    border-radius: var(--radius-lg);
+    border-radius: 14px;
   }
   .bar-row {
     gap: 8px;
   }
+  .kpis :deep(.tile) { padding: 14px 16px 13px; }
   .bar-row > .mode-switch {
     order: 0;
   }

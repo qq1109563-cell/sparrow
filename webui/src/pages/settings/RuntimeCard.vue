@@ -223,7 +223,10 @@ function jobName(id: string): string {
 </template>
 
 <style scoped>
-.runtime { container-type:inline-size; }
+.runtime { container-type:inline-size; border-radius:14px; }
+.runtime :deep(.trigger) { min-height:48px; padding:10px 14px; border-radius:14px; }
+.runtime :deep(.heading),.runtime :deep(.summary) { min-width:0; }
+.runtime :deep(.summary) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .attention { border-color:var(--orange); }
 .attention :deep(.trigger) { background:color-mix(in srgb,var(--orange) 12%,var(--surface-solid)); color:var(--text); }
 .attention :deep(.heading)::before { content:''; width:9px; height:9px; border-radius:50%; background:var(--orange); }

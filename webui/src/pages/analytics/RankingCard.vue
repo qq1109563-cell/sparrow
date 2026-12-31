@@ -256,6 +256,18 @@ function viewLogs(r: Row): void {
 </template>
 
 <style scoped>
+:deep(.card-actions) {
+  gap: 8px;
+  align-items: center;
+}
+:deep(.card-actions .seg),
+:deep(.card-actions .ctl) {
+  height: 34px;
+  min-height: 34px;
+}
+:deep(.card-actions .sf) {
+  border-radius: 14px;
+}
 .table {
   container-type: inline-size;
   --cols: minmax(190px, 2.2fr) repeat(12, minmax(58px, 0.75fr)) 128px;

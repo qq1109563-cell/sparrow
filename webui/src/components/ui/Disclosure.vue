@@ -66,7 +66,7 @@ function toggle() {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--rome-glass-border);
-  border-radius: var(--radius-md, 16px);
+  border-radius: 14px;
   background: var(--rome-glass);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
   -webkit-backdrop-filter: blur(12px) saturate(1.35);
@@ -136,7 +136,7 @@ function toggle() {
 }
 .disclosure.embedded {
   border: 0;
-  border-radius: 0;
+  border-radius: 14px;
   background: transparent;
   box-shadow: none;
   -webkit-backdrop-filter: none;

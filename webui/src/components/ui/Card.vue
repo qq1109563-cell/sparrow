@@ -35,7 +35,7 @@ defineProps<{
   height: 100%;
   background: var(--rome-glass);
   border: 1px solid var(--rome-glass-border);
-  border-radius: var(--radius-lg, 20px);
+  border-radius: 20px;
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   backdrop-filter: blur(10px) saturate(1.4);
@@ -63,8 +63,7 @@ defineProps<{
   transform: translateY(-2px);
   background: color-mix(in srgb, var(--surface-hover) 82%, transparent);
   border-color: color-mix(in srgb, var(--border-strong) 80%, transparent);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04), 0 18px 38px -18px rgba(0, 0, 0, 0.36),
-    var(--glass-specular);
+  box-shadow: var(--glass-specular), var(--shadow-md);
 }
 .card.interactive:active {
   transform: translateY(0) scale(0.995);
@@ -90,7 +89,7 @@ defineProps<{
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 14px 22px 0;
+  padding: 14px 20px 0;
 }
 /* The titles give way first, so the actions stay in the top-right corner; they only wrap below on narrow screens. */
 .card-titles {
@@ -123,7 +122,7 @@ defineProps<{
   flex-shrink: 0;
 }
 .card-body {
-  padding: 12px 22px 18px;
+  padding: 12px 20px 18px;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -137,10 +136,10 @@ defineProps<{
 }
 @media (max-width: 768px) {
   .card-head {
-    padding-inline: 18px;
+    padding-inline: 16px;
   }
   .card-body {
-    padding-inline: 18px;
+    padding-inline: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

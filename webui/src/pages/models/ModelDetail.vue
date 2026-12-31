@@ -703,7 +703,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   gap: 9px;
   padding: 15px 16px;
   border: 0.5px solid var(--hairline);
-  border-radius: 21px;
+  border-radius: 20px;
   background: color-mix(in srgb, var(--glass-bg) 86%, transparent);
   box-shadow: var(--glass-specular), 0 6px 20px var(--accent-glow, color-mix(in srgb, var(--accent) 12%, transparent));
   backdrop-filter: var(--glass-blur);

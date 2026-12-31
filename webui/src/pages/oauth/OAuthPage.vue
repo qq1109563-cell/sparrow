@@ -1018,4 +1018,13 @@ function onCreated(id: string | null): void {
     box-shadow: var(--shadow-sm);
   }
 }
+
+/* OAuth and API channel workspaces share the same compact control rhythm. */
+.frow :deep(.sf) { height: 34px; }
+.frow :deep(.seg) { min-height: 34px; }
+.frow :deep(.seg button) { min-height: 30px; }
+:deep(.empty) { border-radius: 20px; min-height: 208px; }
+:deep(.empty .icon svg) { width: 38px; height: 38px; }
+:deep(.empty .actions .btn),
+:deep(.empty .actions .action-btn) { min-width: 160px; justify-content: center; }
 </style>

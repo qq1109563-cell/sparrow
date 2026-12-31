@@ -60,6 +60,9 @@ const completed = computed(() => steps.value.filter(step => step.done).length)
 </template>
 
 <style scoped>
+.onboarding {
+  border-radius: 20px;
+}
 .onboarding :deep(.card-head) { align-items: center; }
 h3 { font-size: 16px; }
 .progress, .unknown, .status { color: var(--text-2); font-size: 12px; }
@@ -89,14 +92,18 @@ li + li { border-top: 1px solid var(--hairline); }
 .done .number { background: color-mix(in srgb, var(--green) 14%, transparent); }
 .done .number, .status { color: var(--text-green, var(--green)); }
 .number svg { width: 16px; height: 16px; stroke-width: 3; }
-.step-title { flex: 1; min-width: 0; }
-.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.step-title { flex: 1 1 280px; min-width: 220px; overflow-wrap: anywhere; }
+.actions { display: flex; align-items: center; justify-content: flex-end; flex: 0 0 292px; flex-wrap: wrap; gap: 8px; }
 .actions .btn { min-height: 34px; }
 .config p { margin: 6px 0 10px; color: var(--text-2); font-size: 13px; overflow-wrap: anywhere; }
 @media (max-width: 720px) {
-  li { flex-wrap: wrap; column-gap: 8px; padding-block: 10px; }
-  .actions { width: 100%; padding-left: 34px; }
-  .actions .btn { min-height: 44px; }
+  .onboarding :deep(.card-head) { padding-block: 12px 0; }
+  .onboarding :deep(.card-body) { padding-block: 8px 12px; }
+  li { flex-wrap: wrap; column-gap: 8px; min-height: 42px; padding-block: 6px; }
+  .step-title { flex: 1 1 calc(100% - 42px); min-width: 0; }
+  .actions { flex: 1 0 100%; width: 100%; justify-content: flex-start; padding-left: 34px; }
+  .actions .btn { min-height: 38px; }
+  .config p { margin-block: 4px 8px; }
   .config :deep(.tabs button) { padding-inline: 3px; }
 }
 </style>

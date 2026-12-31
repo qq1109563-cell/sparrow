@@ -255,13 +255,14 @@ watch(() => ui.isExpert, expert => {
 .settings-page :deep(.field.inline .control:has(> .switch)) { padding-inline-end:9px; }
 .settings-page :deep(.seg) { padding-inline:4px; }
 .settings-page :deep(.seg .thumb) { left:4px; width:calc((100% - 8px) / var(--n)); }
-.settings-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px 20px; width:100%; padding:11px 13px; border:.5px solid color-mix(in srgb,var(--border) 82%,transparent); border-radius:18px; background:linear-gradient(145deg,color-mix(in srgb,var(--rome-glass) 92%,transparent),color-mix(in srgb,var(--surface) 78%,transparent)); box-shadow:var(--card-highlight),0 12px 30px -28px var(--accent-glow,color-mix(in srgb,var(--accent) 35%,transparent)); backdrop-filter:blur(18px) saturate(1.08); -webkit-backdrop-filter:blur(18px) saturate(1.08); }
+.settings-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:14px 20px; width:100%; padding:11px 13px; border:.5px solid color-mix(in srgb,var(--border) 82%,transparent); border-radius:18px; background:linear-gradient(145deg,color-mix(in srgb,var(--rome-glass) 92%,transparent),color-mix(in srgb,var(--surface) 78%,transparent)); box-shadow:var(--card-highlight),0 12px 30px -28px var(--accent-glow,color-mix(in srgb,var(--accent) 35%,transparent)); backdrop-filter:blur(18px) saturate(1.08); -webkit-backdrop-filter:blur(18px) saturate(1.08); }
 .search-wrap { flex:1 1 420px; min-width:220px; max-width:580px; }
-.mode-switch { display:inline-flex; align-items:center; gap:3px; flex:0 0 auto; padding:3px; border-radius:999px; background:color-mix(in srgb,var(--fill-3) 78%,transparent); }
-.mode-switch button { min-height:30px; padding:0 12px; border-radius:999px; color:var(--text-2); font-size:12px; white-space:nowrap; transition:background .15s,color .15s,box-shadow .15s; }
+.search-wrap :deep(.sf) { height:34px; }
+.mode-switch { display:inline-grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; gap:3px; height:34px; min-width:250px; padding:3px; border-radius:999px; background:color-mix(in srgb,var(--fill-3) 78%,transparent); }
+.mode-switch button { min-height:28px; height:28px; padding:0 12px; border-radius:999px; color:var(--text-2); font-size:12px; white-space:nowrap; transition:background .15s,color .15s,box-shadow .15s; }
 .mode-switch button:hover { color:var(--text); }
 .mode-switch button.on { background:var(--rome-primary-solid); color:var(--rome-primary-contrast); box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--accent) 20%,transparent); font-weight:600; }
-.layout { display:grid; grid-template-columns:206px minmax(0,1fr); gap:24px; align-items:start; scroll-padding-top:calc(22px + env(safe-area-inset-top)); }
+.layout { display:grid; grid-template-columns:228px minmax(0,1fr); gap:24px; align-items:start; scroll-padding-top:calc(22px + env(safe-area-inset-top)); }
 .nav { position:sticky; top:max(12px,env(safe-area-inset-top)); display:flex; flex-direction:column; gap:8px; padding:12px 8px; border:.5px solid color-mix(in srgb,var(--border) 82%,transparent); border-radius:20px; background:linear-gradient(145deg,color-mix(in srgb,var(--rome-glass) 92%,transparent),color-mix(in srgb,var(--surface) 72%,transparent)); box-shadow:var(--card-highlight),0 14px 36px -28px var(--accent-glow,color-mix(in srgb,var(--accent) 35%,transparent)); backdrop-filter:blur(22px) saturate(1.1); -webkit-backdrop-filter:blur(22px) saturate(1.1); }
 .ng { display:flex; flex-direction:column; gap:2px; padding:4px 0; }
 .ng + .ng { border-top:.5px solid var(--hairline); padding-top:10px; }
@@ -295,13 +296,15 @@ watch(() => ui.isExpert, expert => {
 .mobile-nav { display:none; }
 .layout,.settings-toolbar { --text-3:var(--text-2); overflow-wrap:anywhere; }
 .secs :deep(.disclosure .summary) { white-space:normal; }
-.secs :deep(.choices) { display:flex; flex-wrap:wrap; gap:8px; margin-block:8px 12px; }
-.secs :deep(.choices button) { min-height:38px; padding:8px 14px; border-radius:12px; border:1px solid var(--border); color:var(--text); background:var(--fill-3); font-size:13px; }
+.secs :deep(.choices) { display:grid; gap:8px; margin-block:8px 12px; }
+.secs :deep(.retry-choices) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.secs :deep(.guard-choices) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.secs :deep(.choices button) { min-width:0; min-height:38px; padding:8px 14px; border-radius:12px; border:1px solid var(--border); color:var(--text); background:var(--fill-3); font-size:13px; }
 .secs :deep(.choices button[aria-pressed="true"]) { color:var(--rome-primary-contrast); background:var(--rome-primary-solid); font-weight:600; }
 .secs :deep(.choices button:hover) { border-color:var(--accent); }
-.secs :deep(.strategy-note) { color:var(--text-2); font-size:12px; line-height:1.6; margin-bottom:8px; }
+.secs :deep(.strategy-note) { margin:8px 0 12px; padding:9px 12px; border:1px solid var(--accent-line); border-radius:14px; background:color-mix(in srgb,var(--accent-soft) 72%,transparent); color:var(--text-2); font-size:13px; line-height:1.5; }
 @container (max-width:850px) {
-  .settings-toolbar { align-items:stretch; flex-direction:column; }
+  .settings-toolbar { grid-template-columns:minmax(0,1fr); align-items:stretch; }
   .search-wrap { flex:0 0 auto; min-width:0; max-width:none; }
   .mode-switch { align-self:flex-start; }
   .layout { grid-template-columns:minmax(0,1fr); gap:14px; }
@@ -312,10 +315,14 @@ watch(() => ui.isExpert, expert => {
 }
 @media (max-width:520px) {
   .settings-toolbar { padding:10px; }
-  .mode-switch { width:100%; }
-  .mode-switch button { flex:1 1 0; padding-inline:4px; min-height:36px; }
-  .secs :deep(.choices) { flex-direction:column; }
+  .mode-switch { width:100%; min-width:0; }
+  .mode-switch button { flex:1 1 0; padding-inline:4px; min-height:28px; height:28px; }
+  .secs :deep(.retry-choices) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .secs :deep(.guard-choices) { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .secs :deep(.head),.secs :deep(.body) { padding-inline:16px; }
+}
+@media (max-width: 480px) {
+  .secs :deep(.retry-choices),.secs :deep(.guard-choices) { grid-template-columns:1fr; }
 }
 @media (prefers-reduced-transparency:reduce) { .settings-toolbar,.nav { background:var(--surface-solid); backdrop-filter:none; -webkit-backdrop-filter:none; } .secs :deep(.sec),.secs :deep(.body),.secs :deep(.foot),.empty-state { background:var(--surface-solid); backdrop-filter:none; -webkit-backdrop-filter:none; } }
 </style>

@@ -140,7 +140,7 @@ onMounted(() => {
   border: 0.5px solid color-mix(in srgb, var(--border) 84%, transparent);
   border-radius: 20px;
   background: color-mix(in srgb, var(--surface-raised) 74%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 0 12px 30px color-mix(in srgb, #000 5%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 28%, transparent), 0 12px 30px color-mix(in srgb, var(--text) 5%, transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   text-align: left;
@@ -234,7 +234,7 @@ onMounted(() => {
 .network-content :deep(.settings-section) {
   border-color: color-mix(in srgb, var(--border) 80%, transparent);
   background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent), 0 16px 36px color-mix(in srgb, #000 5%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 24%, transparent), 0 16px 36px color-mix(in srgb, var(--text) 5%, transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -262,4 +262,6 @@ onMounted(() => {
     backdrop-filter: none;
   }
 }
+.network-content :deep(.card), .network-content :deep(.settings-section) { border-radius: 20px; }
+.network-content :deep(.settings-section .body), .kv, .summary { border-radius: 14px; }
 </style>

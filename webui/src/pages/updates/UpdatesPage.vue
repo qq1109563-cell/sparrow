@@ -770,4 +770,8 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
     display: none;
   }
 }
+.hero, .backup-card, :deep(.backup-card) { border-radius: 20px; }
+.update-stages { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.update-stages li { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--surface-raised) 78%, transparent); color: var(--text-2); font-size: 12px; line-height: 1.3; }
+.update-stages li::before { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); content: counter(list-item); font-size: 11px; font-weight: 700; }
 </style>

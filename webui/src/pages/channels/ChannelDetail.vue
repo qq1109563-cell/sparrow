@@ -15,7 +15,6 @@ import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
 import KeyValue from '@/components/ui/KeyValue.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
-import StatusDot from '@/components/ui/StatusDot.vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Select from '@/components/ui/Select.vue'
@@ -34,7 +33,7 @@ import ChannelModelsModal from './ChannelModelsModal.vue'
 import CompatModal from './CompatModal.vue'
 import { fetchAll, modelStore, type ModelData } from '@/pages/models/shared'
 import UsageBlock from './UsageBlock.vue'
-import { channelStatus, dotTone, loadCatalog, notifyChannelsChanged, protocolInfo, runOperation, toUsage, tps, type Catalog, type Channel, type ChannelDetailData, type ProbeResult, type Tone } from './meta'
+import { channelStatus, loadCatalog, notifyChannelsChanged, protocolInfo, runOperation, toUsage, tps, type Catalog, type Channel, type ChannelDetailData, type ProbeResult, type Tone } from './meta'
 
 const props = defineProps<{ id: string }>()
 
@@ -378,16 +377,17 @@ async function remove(): Promise<void> {
     <template v-else-if="c">
       <section class="hero">
         <div class="top">
-          <ProviderIcon :provider="provider" :size="40" :state="!c.enabled ? 'disabled' : status.tone === 'red' ? 'error' : 'idle'" />
+          <ProviderIcon :provider="provider" :size="42" :state="!c.enabled ? 'disabled' : status.tone === 'red' ? 'error' : 'idle'" />
           <div class="titles">
             <p class="name">{{ c.name }}</p>
             <p class="state" role="status" aria-live="polite">
-              <StatusDot :tone="dotTone(status.tone)" />
-              <span :class="`t-${status.tone}`">{{ status.text }}</span>
-              <span class="faint">· {{ providerInfo }}</span>
+              <span class="faint">{{ providerInfo }}</span>
             </p>
           </div>
-          <Switch :model-value="c.enabled" :loading="busy === 'enabled'" :disabled="!!busy" label="启用渠道" @update:model-value="patch({ enabled: $event }, $event ? '已启用' : '已停用')" />
+          <div class="hero-actions">
+            <Badge :tone="status.tone" dot>{{ status.text }}</Badge>
+            <Switch :model-value="c.enabled" :loading="busy === 'enabled'" :disabled="!!busy" label="启用渠道" @update:model-value="patch({ enabled: $event }, $event ? '已启用' : '已停用')" />
+          </div>
         </div>
         <div class="quick-actions" aria-label="常用操作">
           <Btn size="sm" @click="editOpen = true"><Pencil /> 编辑连接</Btn>
@@ -567,6 +567,7 @@ async function remove(): Promise<void> {
   gap: 12px;
   min-width: 0;
 }
+.hero-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; flex: 0 0 auto; }
 .quick-actions {
   display: flex;
   flex-wrap: wrap;
@@ -675,12 +676,13 @@ async function remove(): Promise<void> {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 12px;
-  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  border-radius: 14px;
   font-size: 13px;
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--red) 35%, transparent);
   background: color-mix(in srgb, var(--red) 4%, transparent);
 }
+.danger .btn { min-width: 112px; min-height: 34px; justify-content: center; }
 .probe {
   display: inline-flex;
   align-items: center;

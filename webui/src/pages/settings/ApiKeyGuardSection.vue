@@ -11,6 +11,8 @@ import SettingsSection from '@/components/ui/SettingsSection.vue'
 import Field from '@/components/ui/Field.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import NumberList from '@/components/ui/NumberList.vue'
+import Disclosure from '@/components/ui/Disclosure.vue'
+import Btn from '@/components/ui/Btn.vue'
 
 type Guard = Schemas['ApiKeyGuardSettingsData']
 type NumberKey = Exclude<keyof Guard, 'enabled' | 'stages' | 'revision'>
@@ -58,6 +60,9 @@ function choose(value: typeof choices[number]): void {
   }
   bad.value = false
   inputVersion.value++
+}
+function restoreRecommended(): void {
+  choose('标准保护（推荐）')
 }
 const warning = computed(() => draft.value && draft.value.warn >= draft.value.stop ? '提醒次数要少于暂停次数。' : '')
 const invalidStage = computed(() => draft.value?.stages.findIndex((v, i, a) => i > 0 && v < a[i - 1]) ?? -1)
@@ -149,7 +154,11 @@ async function save(): Promise<void> {
         <button type="button" class="jump" @click="goPage('/keys')">下游 API Key <ArrowUpRight /></button>
       </template>
       <template v-if="draft">
-        <div class="choices" role="group" aria-label="异常保护方式">
+        <div class="recommendation">
+          <span>大多数用户无需调整，建议保持推荐默认</span>
+          <Btn size="sm" variant="ghost" :disabled="saving" @click="restoreRecommended">恢复推荐默认</Btn>
+        </div>
+        <div class="choices guard-choices" role="group" aria-label="异常保护方式">
           <button v-for="item in choices" :key="item" type="button" :aria-pressed="choice === item"
             :aria-expanded="item === '自定义' ? advancedOpen : undefined" @click="choose(item)">{{ item }}</button>
         </div>
@@ -159,7 +168,7 @@ async function save(): Promise<void> {
           多次触发后会永久禁用，需管理员解除。
         </p>
         <p v-if="choice === '自定义' && !advancedOpen" class="strategy-note">当前使用自定义规则，点击「自定义」查看或修改。</p>
-        <div v-show="advancedOpen">
+        <Disclosure v-model:open="advancedOpen" title="高级保护规则" :summary="bad ? '保护规则有误，请修正后保存' : '设置提醒、暂停和恢复规则'" :default-open="false">
           <template v-for="group in groups" :key="group.name">
             <p class="group">{{ group.name }}</p>
             <Field v-for="f in group.rows" :key="f.key" inline :label="f.label" :hint="f.hint" :error="f.error" :data-rule="f.key">
@@ -184,7 +193,7 @@ async function save(): Promise<void> {
           <Field inline data-rule="reset" label="暂停次数清零间隔" :hint="`从上一次暂停开始，满 ${draft.reset} 小时没再触发，下次只停 ${duration(draft.stages[0])}。永久禁用除外。`" :error="resetError">
             <NumberInput :key="inputVersion" :model-value="draft.reset" integer :min="1" :max="8760" unit="小时" @update:model-value="setNumber('reset', $event)" />
           </Field>
-        </div>
+        </Disclosure>
       </template>
     </SettingsSection>
   </div>
@@ -201,6 +210,31 @@ async function save(): Promise<void> {
   border-bottom: 0.5px solid var(--hairline);
   background: color-mix(in srgb, var(--fill-3) 68%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent);
+}
+.strategy-note {
+  margin: 8px 0 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--accent-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-soft) 72%, transparent);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.recommendation {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px 12px;
+  margin-block:6px 10px;
+  padding:9px 12px;
+  border:1px solid var(--accent-line);
+  border-radius:14px;
+  background:color-mix(in srgb,var(--accent-soft) 72%,transparent);
+  color:var(--text-2);
+  font-size:13px;
+  line-height:1.5;
 }
 .jump {
   display: inline-flex;

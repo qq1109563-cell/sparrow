@@ -495,7 +495,7 @@ onMounted(() => {
   border: 0.5px solid color-mix(in srgb, var(--border) 64%, var(--accent) 36%);
   border-radius: 999px;
   background: color-mix(in srgb, var(--surface) 82%, var(--accent-soft) 18%);
-  box-shadow: 0 14px 36px color-mix(in srgb, var(--text) 9%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 42%, transparent);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--text) 9%, transparent), inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 42%, transparent);
   backdrop-filter: blur(18px);
 }
 .spotlight-search:focus-within {
@@ -541,7 +541,7 @@ onMounted(() => {
   border: 0.5px solid color-mix(in srgb, var(--border) 70%, transparent);
   border-radius: 16px;
   background: color-mix(in srgb, var(--surface-raised) 88%, var(--accent-soft) 12%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 28%, transparent);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, transform 0.15s;
 }
@@ -719,11 +719,12 @@ onMounted(() => {
   .quick-fields { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .quick-row { align-items: stretch; flex-direction: column; }
 }
-.spotlight-search { border-color: color-mix(in srgb, var(--accent-line) 78%, var(--border)); background: color-mix(in srgb, var(--surface-raised) 82%, var(--accent-soft) 18%); box-shadow: 0 16px 34px -24px var(--accent-glow, color-mix(in srgb, var(--accent) 42%, transparent)), inset 0 1px 0 color-mix(in srgb, #fff 68%, transparent); }
+.spotlight-search { border-color: color-mix(in srgb, var(--accent-line) 78%, var(--border)); background: color-mix(in srgb, var(--surface-raised) 82%, var(--accent-soft) 18%); box-shadow: 0 16px 34px -24px var(--accent-glow, color-mix(in srgb, var(--accent) 42%, transparent)), inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 68%, transparent); }
 .spotlight-icon { color: var(--accent); }
 .brow { border-color: color-mix(in srgb, var(--border) 66%, var(--accent) 34%); background: color-mix(in srgb, var(--surface-raised) 82%, var(--accent-soft) 18%); }
 .brow:hover, .brow.sel { border-color: color-mix(in srgb, var(--accent) 58%, var(--border)); background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface-raised)); }
 .pos { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 78%, transparent); font-weight: 700; }
 .ops { padding: 4px 6px; border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent)); border-radius: 999px; background: color-mix(in srgb, var(--surface) 72%, transparent); }
 .brow.off { opacity: .7; }
+.spotlight-search, .brow, .quick-result { border-radius: 14px; }
 </style>

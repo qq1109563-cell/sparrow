@@ -345,12 +345,17 @@ function toggle(key: string): void {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin: 0 0 10px;
   padding: 6px;
   border: 1px solid var(--hairline);
-  border-radius: 16px;
+  border-radius: 14px;
   background: color-mix(in srgb, var(--fill-3) 70%, transparent);
+}
+.controls :deep(.seg),
+.controls :deep(.ctl.trig) {
+  height: 34px;
+  min-height: 34px;
 }
 .spacer {
   flex: 1;
@@ -442,7 +447,7 @@ function toggle(key: string): void {
 }
 
 .controls {
-  gap: 7px;
+  gap: 8px;
   margin: 0 0 10px;
   padding: 6px;
   border-color: color-mix(in srgb, var(--rome-primary-solid) 14%, var(--glass-border));

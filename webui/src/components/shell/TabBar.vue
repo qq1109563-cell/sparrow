@@ -217,9 +217,9 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
   max-height: 82dvh;
   display: flex;
   flex-direction: column;
-  border-radius: 26px 26px 0 0;
+  border-radius: 24px 24px 0 0;
   background: var(--popover);
-  border: 1px solid color-mix(in srgb, var(--border-strong) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 88%, transparent);
   border-bottom: 0;
   box-shadow: var(--shadow-lg), var(--glass-specular);
   padding-bottom: env(safe-area-inset-bottom);
