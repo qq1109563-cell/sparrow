@@ -24,10 +24,15 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
 const characterTheme = computed(() => currentCharacterThemeOption())
 const characterArt = computed(() => CHARACTER_THEME_ART[ui.character] ?? CHARACTER_THEME_ART.rome)
 const isRomeCrew = computed(() => ui.character === 'rome')
+const isMinimal = computed(() => !characterArt.value.hero)
 </script>
 
 <template>
-  <section class="rome-banner rome-glass" :class="{ 'has-character': !isRomeCrew }" aria-labelledby="rome-banner-title">
+  <section
+    class="rome-banner rome-glass"
+    :class="{ 'has-character': !isRomeCrew && !isMinimal, 'is-minimal': isMinimal }"
+    aria-labelledby="rome-banner-title"
+  >
     <div class="rb-copy">
       <h2 id="rome-banner-title" class="rome-title rb-title">{{ characterTheme.slogan }}</h2>
       <p v-if="subtitle" class="rb-sub">{{ subtitle }}</p>
@@ -43,7 +48,7 @@ const isRomeCrew = computed(() => ui.character === 'rome')
         :style="{ animationDelay: `${-idx * 1.1}s` }"
       />
     </div>
-    <div v-else class="rb-character" aria-hidden="true">
+    <div v-else-if="characterArt.hero" class="rb-character" aria-hidden="true">
       <Transition name="char-fade" mode="out-in">
         <img
           :key="ui.character"
@@ -134,6 +139,15 @@ const isRomeCrew = computed(() => ui.character === 'rome')
   padding-right: 0;
   align-items: stretch;
 }
+.rome-banner.is-minimal {
+  min-height: 88px;
+  padding: 16px 24px;
+  align-items: center;
+}
+.rome-banner.is-minimal .rb-copy {
+  flex: 1 1 auto;
+  padding-bottom: 0;
+}
 .rb-character {
   position: relative;
   z-index: 1;
@@ -153,7 +167,7 @@ const isRomeCrew = computed(() => ui.character === 'rome')
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%);
   transition: filter 0.2s ease;
 }
-:global(:root[data-theme='dark']) .rb-character img {
+:global(:root[data-theme='dark']:not([data-character='cosmos'])) .rb-character img {
   filter: brightness(0.86) contrast(1.04) saturate(0.94);
 }
 .char-fade-enter-active,

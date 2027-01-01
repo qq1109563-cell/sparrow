@@ -29,6 +29,8 @@ const THEME_OPTIONS: { value: ThemePref; label: string }[] = [
 const charGroupRef = ref<HTMLElement | null>(null)
 const currentCharacter = computed(() => currentCharacterThemeOption())
 const hasRecommendedPalette = computed(() => currentCharacter.value.recommendedPalette !== ui.palette)
+const animeThemes = CHARACTER_THEMES.filter((item) => item.category === 'anime')
+const classicThemes = CHARACTER_THEMES.filter((item) => item.category === 'classic')
 
 function updateTheme(value: ThemePref): void {
   setTheme(value)
@@ -76,8 +78,8 @@ function resetAppearance(): void {
       </div>
       <div class="appearance-row character-row">
         <div class="appearance-copy">
-          <h4><Sparkles /> 二次元人物主题</h4>
-          <p>一键切换背景风景、登录页立绘与总览页横幅人物。</p>
+          <h4><Sparkles /> 界面主题与背景</h4>
+          <p>支持二次元人物与非二次元经典场景，一键切换背景、登录画幅与总览横幅。</p>
           <button
             v-if="hasRecommendedPalette"
             type="button"
@@ -87,26 +89,53 @@ function resetAppearance(): void {
             同步「{{ currentCharacter.name }}」推荐配色
           </button>
         </div>
-        <div ref="charGroupRef" class="character-grid" role="radiogroup" aria-label="选择二次元人物主题">
-          <button
-            v-for="(item, index) in CHARACTER_THEMES"
-            :key="item.id"
-            type="button"
-            class="character-card"
-            :class="{ selected: ui.character === item.id }"
-            :data-character-card="item.id"
-            role="radio"
-            :aria-checked="ui.character === item.id"
-            :tabindex="ui.character === item.id ? 0 : -1"
-            @click="setCharacterTheme(item.id)"
-            @keydown="moveCharacter($event, index)"
-          >
-            <img :src="CHARACTER_THEME_ART[item.id].thumb" alt="" width="42" height="42" class="character-thumb" decoding="async" />
-            <span class="character-meta">
-              <strong>{{ item.name }}</strong>
-              <small :title="item.desc">{{ item.desc }}</small>
-            </span>
-          </button>
+        <div ref="charGroupRef" class="character-groups" role="radiogroup" aria-label="选择界面主题">
+          <div class="character-group-title">二次元人物</div>
+          <div class="character-grid">
+            <button
+              v-for="item in animeThemes"
+              :key="item.id"
+              type="button"
+              class="character-card"
+              :class="{ selected: ui.character === item.id }"
+              :data-character-card="item.id"
+              role="radio"
+              :aria-checked="ui.character === item.id"
+              :tabindex="ui.character === item.id ? 0 : -1"
+              @click="setCharacterTheme(item.id)"
+              @keydown="moveCharacter($event, CHARACTER_THEMES.findIndex((c) => c.id === item.id))"
+            >
+              <img v-if="CHARACTER_THEME_ART[item.id].thumb" :src="CHARACTER_THEME_ART[item.id].thumb!" alt="" width="42" height="42" class="character-thumb" decoding="async" />
+              <span v-else class="character-thumb character-thumb-minimal" aria-hidden="true" />
+              <span class="character-meta">
+                <strong>{{ item.name }}</strong>
+                <small :title="item.desc">{{ item.desc }}</small>
+              </span>
+            </button>
+          </div>
+          <div class="character-group-title">经典场景</div>
+          <div class="character-grid">
+            <button
+              v-for="item in classicThemes"
+              :key="item.id"
+              type="button"
+              class="character-card"
+              :class="{ selected: ui.character === item.id }"
+              :data-character-card="item.id"
+              role="radio"
+              :aria-checked="ui.character === item.id"
+              :tabindex="ui.character === item.id ? 0 : -1"
+              @click="setCharacterTheme(item.id)"
+              @keydown="moveCharacter($event, CHARACTER_THEMES.findIndex((c) => c.id === item.id))"
+            >
+              <img v-if="CHARACTER_THEME_ART[item.id].thumb" :src="CHARACTER_THEME_ART[item.id].thumb!" alt="" width="42" height="42" class="character-thumb" decoding="async" />
+              <span v-else class="character-thumb character-thumb-minimal" aria-hidden="true" />
+              <span class="character-meta">
+                <strong>{{ item.name }}</strong>
+                <small :title="item.desc">{{ item.desc }}</small>
+              </span>
+            </button>
+          </div>
         </div>
       </div>
       <div class="appearance-row palette-row">
@@ -179,12 +208,27 @@ function resetAppearance(): void {
 .character-row {
   align-items: flex-start;
 }
+.character-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 1 520px;
+  min-width: 0;
+}
+.character-group-title {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--text-3);
+  margin-top: 2px;
+}
 .character-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  flex: 0 1 520px;
   min-width: 0;
+}
+.character-thumb-minimal {
+  background: linear-gradient(135deg, var(--surface-solid) 0%, var(--accent-soft) 55%, color-mix(in srgb, var(--accent) 28%, var(--surface-solid)) 100%);
 }
 .character-card {
   display: flex;
@@ -273,6 +317,7 @@ function resetAppearance(): void {
   }
   .appearance-row :deep(.seg),
   .palette-row :deep(.palette-picker),
+  .character-groups,
   .character-grid {
     flex: none;
     width: 100%;

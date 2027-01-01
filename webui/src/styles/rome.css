@@ -47,6 +47,34 @@
   --rome-scene: url('../assets/characters/sakura_night.webp');
 }
 
+:root[data-character='minimal'] {
+  --rome-scene: none;
+}
+
+:root[data-theme='light'][data-character='glass'] {
+  --rome-scene: url('../assets/characters/glass_day.webp');
+}
+
+:root[data-theme='dark'][data-character='glass'] {
+  --rome-scene: url('../assets/characters/glass_night.webp');
+}
+
+:root[data-theme='light'][data-character='nature'] {
+  --rome-scene: url('../assets/characters/nature_day.webp');
+}
+
+:root[data-theme='dark'][data-character='nature'] {
+  --rome-scene: url('../assets/characters/nature_night.webp');
+}
+
+:root[data-theme='light'][data-character='cosmos'] {
+  --rome-scene: url('../assets/characters/cosmos_day.webp');
+}
+
+:root[data-theme='dark'][data-character='cosmos'] {
+  --rome-scene: url('../assets/characters/cosmos_night.webp');
+}
+
 .rome-glass {
   background-color: var(--rome-glass);
   border: 1px solid var(--rome-glass-border);

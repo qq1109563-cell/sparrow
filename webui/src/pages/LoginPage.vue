@@ -118,8 +118,8 @@ async function submitKey(): Promise<void> {
       </button>
     </div>
 
-    <div class="layout">
-      <section class="rome-hero" aria-hidden="true">
+    <div class="layout" :class="{ 'minimal-layout': !characterArt.hero }">
+      <section v-if="characterArt.hero" class="rome-hero" aria-hidden="true">
         <p class="rome-title hero-title">{{ characterTheme.slogan }}</p>
         <Transition name="char-fade" mode="out-in">
           <img
@@ -233,6 +233,9 @@ async function submitKey(): Promise<void> {
 :global(:root[data-theme='dark']) .scenery::after {
   background: color-mix(in srgb, var(--bg) 28%, transparent);
 }
+:global(:root[data-theme='dark'][data-character='cosmos']) .scenery::after {
+  background: color-mix(in srgb, var(--bg) 10%, transparent);
+}
 .theme-toggle {
   display: inline-flex;
   align-items: center;
@@ -280,6 +283,10 @@ async function submitKey(): Promise<void> {
   align-items: center;
   gap: clamp(28px, 5vw, 72px);
 }
+.layout.minimal-layout {
+  grid-template-columns: minmax(320px, 420px);
+  justify-content: center;
+}
 .rome-hero {
   display: flex;
   flex-direction: column;
@@ -315,7 +322,7 @@ async function submitKey(): Promise<void> {
     0 24px 48px -22px var(--rome-glass-shadow, rgb(15 23 42 / 42%));
   transition: filter 0.2s ease;
 }
-:global(:root[data-theme='dark']) .hero-art.framed {
+:global(:root[data-theme='dark']:not([data-character='cosmos'])) .hero-art.framed {
   filter: brightness(0.86) contrast(1.04) saturate(0.94);
 }
 .char-fade-enter-active,

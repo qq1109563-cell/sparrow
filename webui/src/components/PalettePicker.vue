@@ -34,6 +34,8 @@ const activeIndex = ref(0)
 const current = computed(() => currentPaletteOption())
 const currentCharacter = computed(() => currentCharacterThemeOption())
 const hasRecommendedPalette = computed(() => currentCharacter.value.recommendedPalette !== ui.palette)
+const animeThemes = CHARACTER_THEMES.filter((item) => item.category === 'anime')
+const classicThemes = CHARACTER_THEMES.filter((item) => item.category === 'classic')
 const popover = computed(() => props.mode === 'popover')
 const activePalette = computed(() => PALETTES[activeIndex.value] ?? PALETTES[0])
 const modeHint = computed(() => ui.dark ? '夜间模式 · 玻璃质感已适配' : '日间模式 · 玻璃质感已适配')
@@ -165,7 +167,7 @@ onBeforeUnmount(() => {
       :class="{ active: open }"
       aria-haspopup="dialog"
       :aria-expanded="open"
-      aria-label="选择配色与二次元人物"
+      aria-label="选择界面主题与配色"
       @click.stop="toggleMenu"
     >
       <span class="swatches" aria-hidden="true" :style="optionStyle(current)"><i /><i /></span>
@@ -177,7 +179,7 @@ onBeforeUnmount(() => {
     <Transition name="palette-pop">
       <div v-if="popover && open" ref="menu" class="palette-menu glass" role="dialog" aria-label="选择外观主题" @click.stop>
         <div class="menu-heading">
-          <span class="eyebrow">二次元人物</span>
+          <span class="eyebrow">界面主题</span>
           <div class="heading-right">
             <button
               v-if="hasRecommendedPalette"
@@ -190,23 +192,47 @@ onBeforeUnmount(() => {
             <span class="menu-current">{{ currentCharacter.name }}</span>
           </div>
         </div>
-        <div class="char-grid" role="radiogroup" aria-label="选择二次元人物主题">
-          <button
-            v-for="(item, index) in CHARACTER_THEMES"
-            :key="item.id"
-            type="button"
-            class="char-chip"
-            :class="{ selected: ui.character === item.id }"
-            :data-character-option="item.id"
-            role="radio"
-            :aria-checked="ui.character === item.id"
-            :tabindex="ui.character === item.id ? 0 : -1"
-            @click="chooseCharacter(item)"
-            @keydown="moveCharacter($event, index)"
-          >
-            <img :src="CHARACTER_THEME_ART[item.id].thumb" alt="" width="30" height="30" class="char-thumb" decoding="async" />
-            <span class="char-name">{{ item.name }}</span>
-          </button>
+        <div role="radiogroup" aria-label="选择界面主题">
+          <div class="char-group-label">二次元人物</div>
+          <div class="char-grid">
+            <button
+              v-for="item in animeThemes"
+              :key="item.id"
+              type="button"
+              class="char-chip"
+              :class="{ selected: ui.character === item.id }"
+              :data-character-option="item.id"
+              role="radio"
+              :aria-checked="ui.character === item.id"
+              :tabindex="ui.character === item.id ? 0 : -1"
+              @click="chooseCharacter(item)"
+              @keydown="moveCharacter($event, CHARACTER_THEMES.findIndex((c) => c.id === item.id))"
+            >
+              <img v-if="CHARACTER_THEME_ART[item.id].thumb" :src="CHARACTER_THEME_ART[item.id].thumb!" alt="" width="30" height="30" class="char-thumb" decoding="async" />
+              <span v-else class="char-thumb char-thumb-minimal" aria-hidden="true" />
+              <span class="char-name">{{ item.name }}</span>
+            </button>
+          </div>
+          <div class="char-group-label">经典场景</div>
+          <div class="char-grid">
+            <button
+              v-for="item in classicThemes"
+              :key="item.id"
+              type="button"
+              class="char-chip"
+              :class="{ selected: ui.character === item.id }"
+              :data-character-option="item.id"
+              role="radio"
+              :aria-checked="ui.character === item.id"
+              :tabindex="ui.character === item.id ? 0 : -1"
+              @click="chooseCharacter(item)"
+              @keydown="moveCharacter($event, CHARACTER_THEMES.findIndex((c) => c.id === item.id))"
+            >
+              <img v-if="CHARACTER_THEME_ART[item.id].thumb" :src="CHARACTER_THEME_ART[item.id].thumb!" alt="" width="30" height="30" class="char-thumb" decoding="async" />
+              <span v-else class="char-thumb char-thumb-minimal" aria-hidden="true" />
+              <span class="char-name">{{ item.name }}</span>
+            </button>
+          </div>
         </div>
         <div class="menu-divider" aria-hidden="true" />
         <div class="menu-heading">
@@ -361,11 +387,20 @@ onBeforeUnmount(() => {
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
+.char-group-label {
+  padding: 2px 6px 5px;
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 650;
+}
 .char-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   padding: 0 2px 6px;
+}
+.char-thumb-minimal {
+  background: linear-gradient(135deg, var(--surface-solid) 0%, var(--accent-soft) 55%, color-mix(in srgb, var(--accent) 26%, var(--surface-solid)) 100%);
 }
 .char-chip {
   display: flex;

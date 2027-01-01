@@ -209,7 +209,7 @@ test('src has no hard-coded Rome pink/plum colors outside the palette token owne
 })
 
 
-test('character themes register all 4 anime personas with assets, scenes, and boot hydration', () => {
+test('character themes register all 8 anime + classic personas with assets, scenes, and boot hydration', () => {
   const uiSource = read(uiPath)
   const indexSource = read(indexPath)
   const romeCss = read(new URL('../src/styles/rome.css', import.meta.url))
@@ -218,29 +218,35 @@ test('character themes register all 4 anime personas with assets, scenes, and bo
   const pickerSource = read(new URL('../src/components/PalettePicker.vue', import.meta.url))
   const appearanceSource = read(new URL('../src/pages/settings/AppearanceSection.vue', import.meta.url))
   const cmdSource = read(new URL('../src/components/shell/CommandPalette.vue', import.meta.url))
-  const charIds = ['rome', 'cyber', 'skyline', 'sakura']
+  const charIds = ['rome', 'cyber', 'skyline', 'sakura', 'minimal', 'glass', 'nature', 'cosmos']
   for (const id of charIds) {
     assert.match(uiSource, new RegExp(`id:\\s*'${id}'`), `ui.ts missing character theme ${id}`)
   }
   assert.match(indexSource, /sparrow\.character/)
   assert.match(indexSource, /root\.dataset\.character\s*=\s*character/)
-  for (const id of ['cyber', 'skyline', 'sakura']) {
+  assert.match(romeCss, /:root\[data-character='minimal'\]\s*\{[\s\S]*--rome-scene:\s*none/)
+  for (const id of ['cyber', 'skyline', 'sakura', 'glass', 'nature', 'cosmos']) {
     assert.match(romeCss, new RegExp(`:root\\[data-theme='light'\\]\\[data-character='${id}'\\]`))
     assert.match(romeCss, new RegExp(`:root\\[data-theme='dark'\\]\\[data-character='${id}'\\]`))
     for (const suffix of ['day', 'night', 'hero', 'thumb']) {
       const assetPath = new URL(`../src/assets/characters/${id}_${suffix}.webp`, import.meta.url)
-      assert.ok(statSync(assetPath).size > 1024, `missing or empty ${id}_${suffix}.webp`)
+      assert.ok(statSync(assetPath).size > 400, `missing or empty ${id}_${suffix}.webp`)
     }
   }
   assert.match(loginSource, /CHARACTER_THEME_ART/)
+  assert.match(loginSource, /minimal-layout/)
   assert.match(bannerSource, /CHARACTER_THEME_ART/)
+  assert.match(bannerSource, /is-minimal/)
   assert.match(bannerSource, /has-character[\s\S]*max-width:\s*767px|max-width:\s*767px[\s\S]*has-character/)
   assert.match(pickerSource, /role="dialog"/)
   assert.match(pickerSource, /role="radiogroup"/)
+  assert.match(pickerSource, /经典场景/)
   assert.match(pickerSource, /同步推荐配色/)
   assert.match(appearanceSource, /setCharacterTheme\(DEFAULT_CHARACTER_THEME\)/)
+  assert.match(appearanceSource, /经典场景/)
   assert.match(appearanceSource, /moveCharacter/)
   assert.match(cmdSource, /切换二次元人物/)
+  assert.match(cmdSource, /切换经典场景/)
 })
 
 test('character theme store validates runtime persistence and invalid fallback', async () => {

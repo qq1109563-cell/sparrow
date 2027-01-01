@@ -4,7 +4,8 @@ export type ThemePref = 'auto' | 'light' | 'dark'
 export type UiMode = 'simple' | 'expert'
 
 export type PaletteId = 'sky' | 'lavender' | 'mint' | 'neutral' | 'rose'
-export type CharacterThemeId = 'rome' | 'cyber' | 'skyline' | 'sakura'
+export type CharacterThemeId = 'rome' | 'cyber' | 'skyline' | 'sakura' | 'minimal' | 'glass' | 'nature' | 'cosmos'
+export type CharacterThemeCategory = 'anime' | 'classic'
 
 export interface PaletteOption {
   id: PaletteId
@@ -18,6 +19,7 @@ export interface PaletteOption {
 
 export interface CharacterThemeOption {
   id: CharacterThemeId
+  category: CharacterThemeCategory
   name: string
   shortName: string
   desc: string
@@ -37,10 +39,14 @@ export const PALETTES: readonly PaletteOption[] = [
 ]
 
 export const CHARACTER_THEMES: readonly CharacterThemeOption[] = [
-  { id: 'rome', name: 'AI 群像', shortName: '群像', desc: '10 位 AI 拟人角色与晴空星夜', slogan: '条条大路通模型', recommendedPalette: 'sky' },
-  { id: 'cyber', name: '赛博机娘', shortName: '赛博', desc: '银发全息机娘与霓虹天桥', slogan: '霓虹算力 · 极速中枢', recommendedPalette: 'sky' },
-  { id: 'skyline', name: '晴空物语', shortName: '晴空', desc: '夏日天台水手服少女与流云星轨', slogan: '晴空之下 · 灵感直达', recommendedPalette: 'sky' },
-  { id: 'sakura', name: '绯樱和风', shortName: '绯樱', desc: '白毛狐耳神社少女与昼夜樱庭', slogan: '绯樱流光 · 万模同韵', recommendedPalette: 'rose' },
+  { id: 'rome', category: 'anime', name: 'AI 群像', shortName: '群像', desc: '10 位 AI 拟人角色与晴空星夜', slogan: '条条大路通模型', recommendedPalette: 'sky' },
+  { id: 'cyber', category: 'anime', name: '赛博机娘', shortName: '赛博', desc: '银发全息机娘与霓虹天桥', slogan: '霓虹算力 · 极速中枢', recommendedPalette: 'sky' },
+  { id: 'skyline', category: 'anime', name: '晴空物语', shortName: '晴空', desc: '夏日天台水手服少女与流云星轨', slogan: '晴空之下 · 灵感直达', recommendedPalette: 'sky' },
+  { id: 'sakura', category: 'anime', name: '绯樱和风', shortName: '绯樱', desc: '白毛狐耳神社少女与昼夜樱庭', slogan: '绯樱流光 · 万模同韵', recommendedPalette: 'rose' },
+  { id: 'minimal', category: 'classic', name: '极简纯境', shortName: '纯境', desc: '无图纯色柔光，商务演示最清爽', slogan: '极简调度 · 专注核心', recommendedPalette: 'neutral' },
+  { id: 'glass', category: 'classic', name: '液态玻璃', shortName: '玻璃', desc: '3D 流体玻璃丝带，现代旗舰质感', slogan: '通透流光 · 智能枢纽', recommendedPalette: 'sky' },
+  { id: 'nature', category: 'classic', name: '自然秘境', shortName: '自然', desc: '雪山晨曦与静谧夜湖，护眼耐看', slogan: '静谧远山 · 稳如磐石', recommendedPalette: 'mint' },
+  { id: 'cosmos', category: 'classic', name: '深空星轨', shortName: '深空', desc: '大气晨曦弧线与深空星轨光环', slogan: '跨越星轨 · 智联万模', recommendedPalette: 'lavender' },
 ]
 
 let media: MediaQueryList | null = null

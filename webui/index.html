@@ -43,7 +43,7 @@
           root.dataset.palette = 'sky'
         }
 
-        var characters = { rome: 1, cyber: 1, skyline: 1, sakura: 1 }
+        var characters = { rome: 1, cyber: 1, skyline: 1, sakura: 1, minimal: 1, glass: 1, nature: 1, cosmos: 1 }
         try {
           var character = localStorage.getItem('sparrow.character')
           if (!Object.prototype.hasOwnProperty.call(characters, character)) character = 'rome'
@@ -68,10 +68,12 @@
         root.dataset.theme = pref === 'dark' || (pref === 'auto' && prefersDark) ? 'dark' : 'light'
 
         syncThemeColor()
-        new MutationObserver(syncThemeColor).observe(root, {
-          attributes: true,
-          attributeFilter: ['data-theme', 'data-palette'],
-        })
+        if (typeof MutationObserver === 'function') {
+          new MutationObserver(syncThemeColor).observe(root, {
+            attributes: true,
+            attributeFilter: ['data-theme', 'data-palette'],
+          })
+        }
       })()
     </script>
   </head>
