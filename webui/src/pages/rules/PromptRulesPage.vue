@@ -1128,7 +1128,7 @@ async function runTest(): Promise<void> {
   color: var(--red);
   font-size: 13px;
 }
-.rule-preview { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--fill-2)), color-mix(in srgb, var(--accent-soft) 44%, var(--fill-2))); box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 30%, var(--hairline)), inset 0 1px 0 color-mix(in srgb, white 38%, transparent); }
+.rule-preview { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--fill-2)), color-mix(in srgb, var(--accent-soft) 44%, var(--fill-2))); box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 30%, var(--hairline)), inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 38%, transparent); }
 .pill.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 14%, transparent); }
 .preview-line { border: 0.5px solid var(--accent-line); background: linear-gradient(135deg, color-mix(in srgb, var(--accent-soft) 48%, transparent), color-mix(in srgb, var(--accent) 7%, transparent)); }
 .chip { border: 0.5px solid color-mix(in srgb, var(--accent) 18%, var(--hairline)); background: color-mix(in srgb, var(--accent) 7%, var(--fill-2)); }

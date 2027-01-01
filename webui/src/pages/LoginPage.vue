@@ -128,6 +128,8 @@ async function submitKey(): Promise<void> {
             alt=""
             width="1024"
             height="768"
+            decoding="async"
+            fetchpriority="high"
             class="hero-art"
             :class="characterArt.framed ? 'framed' : 'rome-bob'"
           />
@@ -268,7 +270,7 @@ async function submitKey(): Promise<void> {
 }
 :global(:root[data-theme='light'][data-palette='snow']) .appearance-controls {
   border: 1px solid var(--border);
-  box-shadow: 0 8px 20px -16px rgb(15 23 42 / 24%);
+  box-shadow: var(--shadow-md);
 }
 .theme-toggle:hover {
   transform: translateY(-1px);
@@ -323,7 +325,7 @@ async function submitKey(): Promise<void> {
   filter: none;
   box-shadow:
     inset 0 1px 0 var(--rome-glass-highlight),
-    0 24px 48px -22px var(--rome-glass-shadow, rgb(15 23 42 / 42%));
+    var(--shadow-md);
   transition: filter 0.2s ease;
 }
 :global(:root[data-theme='dark']:not([data-character='cosmos'])) .hero-art.framed {
@@ -384,35 +386,35 @@ async function submitKey(): Promise<void> {
   opacity: 0.8;
 }
 .mark-wrap[data-character='cyber'] {
-  box-shadow: 0 14px 28px -16px rgb(34 211 238 / 58%), var(--glass-specular);
+  box-shadow: 0 14px 28px -16px color-mix(in srgb, var(--accent) 58%, transparent), var(--glass-specular);
 }
 .mark-wrap[data-character='cyber']::before {
-  border-color: rgb(34 211 238 / 58%);
-  box-shadow: 0 0 22px -8px rgb(34 211 238 / 72%);
+  border-color: color-mix(in srgb, var(--accent) 58%, transparent);
+  box-shadow: 0 0 22px -8px color-mix(in srgb, var(--accent) 72%, transparent);
 }
 .mark-wrap[data-character='sakura'] {
-  box-shadow: 0 14px 28px -16px rgb(251 113 133 / 48%), var(--glass-specular);
+  box-shadow: 0 14px 28px -16px color-mix(in srgb, var(--accent) 48%, transparent), var(--glass-specular);
 }
 .mark-wrap[data-character='sakura']::before {
-  border-color: rgb(251 113 133 / 44%);
-  box-shadow: 0 0 20px -10px rgb(251 113 133 / 66%);
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
+  box-shadow: 0 0 20px -10px color-mix(in srgb, var(--accent) 66%, transparent);
 }
 .mark-wrap[data-character='cosmos'] {
-  box-shadow: 0 14px 28px -16px rgb(167 139 250 / 52%), var(--glass-specular);
+  box-shadow: 0 14px 28px -16px color-mix(in srgb, var(--accent) 52%, transparent), var(--glass-specular);
 }
 .mark-wrap[data-character='cosmos']::before {
   inset: -6px;
-  border-color: rgb(167 139 250 / 48%);
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
   border-radius: 50%;
-  box-shadow: 0 0 24px -9px rgb(167 139 250 / 70%);
+  box-shadow: 0 0 24px -9px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 :global(:root[data-theme='light'][data-palette='snow']) .panel {
   border: 1px solid var(--border);
-  box-shadow: 0 18px 42px -30px rgb(15 23 42 / 30%);
+  box-shadow: var(--shadow-md);
 }
 :global(:root[data-theme='light'][data-palette='snow']) .key-row input {
   border: 1px solid var(--border);
-  box-shadow: 0 4px 12px -10px rgb(15 23 42 / 20%);
+  box-shadow: var(--shadow-sm);
 }
 .mark-wrap :deep(.mark) {
   border-radius: 24%;

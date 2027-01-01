@@ -237,22 +237,43 @@ export function cycleTheme(): void {
   setTheme(ui.theme === 'auto' ? 'dark' : ui.theme === 'dark' ? 'light' : 'auto')
 }
 
+function handleMediaChange(): void {
+  applyTheme()
+}
+
+let resizeFrame: number | undefined
+function handleResize(): void {
+  if (resizeFrame !== undefined || typeof window === 'undefined') return
+  resizeFrame = window.setTimeout(() => {
+    resizeFrame = undefined
+    ui.width = window.innerWidth
+  }, 100)
+}
+
+export function disposeUiListeners(): void {
+  if (resizeFrame !== undefined) {
+    if (typeof window !== 'undefined') window.clearTimeout(resizeFrame)
+    resizeFrame = undefined
+  }
+  if (media && typeof media.removeEventListener === 'function') {
+    try {
+      media.removeEventListener('change', handleMediaChange)
+    } catch {
+      /* media query listeners are optional */
+    }
+  }
+  if (typeof window !== 'undefined') window.removeEventListener('resize', handleResize)
+}
+
 if (media && typeof media.addEventListener === 'function') {
   try {
-    media.addEventListener('change', applyTheme)
+    media.addEventListener('change', handleMediaChange)
   } catch {
     /* media query listeners are optional */
   }
 }
-let resizeFrame: number | undefined
 if (typeof window !== 'undefined') {
-  window.addEventListener('resize', () => {
-    if (resizeFrame !== undefined) return
-    resizeFrame = window.setTimeout(() => {
-      resizeFrame = undefined
-      ui.width = window.innerWidth
-    }, 100)
-  })
+  window.addEventListener('resize', handleResize)
 }
 
 export function isWide(): boolean {

@@ -52,6 +52,7 @@ const props = defineProps<{ id: string; priority?: number; outcome?: OutcomeItem
 const data = ref<AccountDetail | null>(null)
 const error = ref('')
 const notFound = ref(false)
+const loading = ref(false)
 const busy = ref('')
 const route = useProxyRoute('accounts', () => props.id)
 const usageNote = ref('')
@@ -64,17 +65,25 @@ const scope = `acct-${Math.random().toString(36).slice(2, 10)}`
 /** Bumped after 刷新额度 so the provider panels reload their own snapshots too. */
 const panelTick = ref(0)
 let ticker: number | undefined
+let loadSeq = 0
 
 async function load(): Promise<void> {
+  const seq = ++loadSeq
+  loading.value = true
   try {
-    data.value = (await api.get<AccountDetail>(accountPath(props.id))).data
+    const next = (await api.get<AccountDetail>(accountPath(props.id))).data
+    if (seq !== loadSeq) return
+    data.value = next
     error.value = ''
     loadCompareStats()
     notFound.value = false
     if (inspector.key === `account:${props.id}`) inspector.title = data.value.account.displayName
   } catch (err) {
+    if (seq !== loadSeq) return
     notFound.value = err instanceof ApiError && err.code === 'RESOURCE_NOT_FOUND'
     error.value = notFound.value ? '找不到这个账号，可能已被删除。' : errorTitle(err)
+  } finally {
+    if (seq === loadSeq) loading.value = false
   }
 }
 /** Per-model detail uses getStatsBreakdown with the oauth account channel filter. */
@@ -494,7 +503,7 @@ function onPanelChanged(): void {
   <div class="d">
     <div v-if="error" class="err">
       <TriangleAlert /> {{ error }}
-      <Btn v-if="!notFound" size="sm" @click="load">重试</Btn>
+      <Btn v-if="!notFound" size="sm" :loading="loading" :disabled="loading" @click="load">重试</Btn>
     </div>
     <template v-else-if="data && acc && state">
       <!-- 1. who / state -->

@@ -679,9 +679,9 @@ const metadataSummary = computed(() => {
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--red) 35%, var(--border));
 }
 .chip.block-off {
-  opacity: 0.62;
+  color: var(--text-3);
   border: 0.5px dashed var(--border);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 0.5px var(--border);
 }
 .off-tag {
   margin-left: 5px;
@@ -809,8 +809,9 @@ const metadataSummary = computed(() => {
   background: color-mix(in srgb, var(--red) 12%, var(--surface));
 }
 .chip.block-off {
-  color: var(--text-orange);
+  color: var(--text-3);
   background: color-mix(in srgb, var(--orange) 8%, var(--surface));
+  border-color: var(--border);
 }
 .edit {
   color: var(--accent);

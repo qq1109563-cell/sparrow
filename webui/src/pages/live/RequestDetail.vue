@@ -31,6 +31,7 @@ const props = defineProps<{ id: string }>()
 const detail = ref<RequestLogDetailData | null>(null)
 const error = ref('')
 const bodyTab = ref<'request' | 'response'>('request')
+const technicalOpen = ref(false)
 let pollTimer: number | undefined
 let currentSeq = 0
 let ruleLookupSeq = 0
@@ -67,6 +68,7 @@ watch(
   () => {
     ruleLookupSeq++
     currentRule.value = {}
+    technicalOpen.value = false
     detail.value = null
     load()
   },
@@ -396,12 +398,14 @@ function bodyPurgedText(at: string | null | undefined): string {
           <span class="summary-value">{{ failureConclusion }}</span>
         </div>
         <Btn size="sm" variant="primary" @click="runFailureAction">{{ failureAction.label }}</Btn>
+        <Btn size="sm" variant="secondary" @click="technicalOpen = true">查看技术详情</Btn>
       </section>
 
       <Disclosure
         title="技术详情"
         :summary="debugSummary"
         :count="debugCount || undefined"
+        v-model:open="technicalOpen"
       >
 
       <dl class="facts">

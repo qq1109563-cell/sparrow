@@ -509,7 +509,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   inset: 0 0 auto;
   height: 1px;
   content: '';
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rome-primary-solid) 68%, white), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rome-primary-solid) 68%, var(--rome-glass-highlight)), transparent);
   opacity: 0.7;
 }
 .hero-kicker {

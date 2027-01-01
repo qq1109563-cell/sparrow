@@ -29,7 +29,7 @@ function handleAction() {
     <div class="icon">
       <slot name="icon">
         <div class="nap-wrap" :class="{ 'nap-minimal': !emptyThumb }" aria-hidden="true">
-          <img v-if="emptyThumb" :src="emptyThumb" alt="" width="76" height="76" class="nap-img" />
+          <img v-if="emptyThumb" :src="emptyThumb" alt="" width="76" height="76" class="nap-img" loading="lazy" decoding="async" />
           <Inbox v-else class="nap-ic" />
         </div>
       </slot>
@@ -94,6 +94,9 @@ function handleAction() {
 :root[data-theme='dark'] .empty {
   border-color: var(--rome-glass-border);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 0 26px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+:root[data-theme='dark'] .nap-wrap {
+  border: 1px solid var(--rome-glass-border);
 }
 .nap-img {
   width: 100%;

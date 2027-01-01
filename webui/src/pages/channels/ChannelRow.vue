@@ -19,16 +19,10 @@ const emit = defineEmits<{ open: []; dragstart: [e: PointerEvent]; toggle: [on: 
 
 const tone = computed(() => healthTone(props.channel.health, props.channel.enabled))
 const provider = computed(() => channelProvider(props.channel.id, props.channel.providerId))
-function onKeydown(event: KeyboardEvent): void {
-  if (!props.draggable || !event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
-  event.preventDefault()
-  event.stopPropagation()
-  emit('reorder', event.key === 'ArrowUp' ? -1 : 1)
-}
 </script>
 
 <template>
-  <div class="crow" :class="{ selected, off: !channel.enabled, dragging }" role="button" tabindex="0" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" :data-drag-id="channel.id" @click="emit('open')" @keydown.enter.self="emit('open')" @keydown.space.self.prevent="emit('open')" @keydown="onKeydown">
+  <div class="crow" :class="{ selected, off: !channel.enabled, dragging }" :data-drag-id="channel.id" @click="emit('open')">
     <button
       type="button"
       class="grip"

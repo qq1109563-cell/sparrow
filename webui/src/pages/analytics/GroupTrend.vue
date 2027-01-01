@@ -504,4 +504,10 @@ function toggle(key: string): void {
     gap: 4px;
   }
 }
+
+:global(:root[data-theme='light'][data-palette='snow']) .controls,
+:global(:root[data-theme='light'][data-palette='snow']) .chart-box {
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--text) 7%, transparent);
+}
 </style>

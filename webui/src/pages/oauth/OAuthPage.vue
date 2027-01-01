@@ -619,7 +619,7 @@ function startRelogin(a: AccountSummary): void {
 
       <div v-if="error" class="err">
         <TriangleAlert /> 账号列表加载失败：{{ error }}
-        <Btn size="sm" @click="load">重试</Btn>
+        <Btn size="sm" :loading="loading" :disabled="loading" @click="load">重试</Btn>
       </div>
       <div v-else-if="loading" :class="effView === 'table' ? 'sk-rows' : 'grid'">
         <Skeleton v-for="i in 6" :key="i" :h="effView === 'table' ? '92px' : '168px'" r="14px" />

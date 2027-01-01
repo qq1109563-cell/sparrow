@@ -76,6 +76,15 @@ const ALIASES: Record<string, string> = {
   seed: 'volcengine-ark',
 }
 
+const DARK_MONO_BRANDS = new Set([
+  'cursor',
+  'kimi',
+  'openrouter',
+  'xiaomi-mimo',
+  'xai',
+  'ollama-cloud',
+])
+
 const ROME_FACES: Record<string, string> = {
   claude: claudeHead,
   openai: gptHead,
@@ -103,6 +112,10 @@ function normalizeProviderToken(provider: unknown): string {
 export function providerKey(provider: string | null | undefined): string {
   const p = normalizeProviderToken(provider)
   return ALIASES[p] || p
+}
+
+export function isDarkMonoBrand(provider?: string | null): boolean {
+  return DARK_MONO_BRANDS.has(providerKey(provider))
 }
 
 export function romeFaceUrl(provider: string | null | undefined): string {

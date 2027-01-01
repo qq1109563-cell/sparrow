@@ -21,7 +21,7 @@
   opacity: 1;
 }
 :root[data-theme='dark'] .ctl::placeholder {
-  color: color-mix(in srgb, var(--text-3) 92%, white);
+  color: color-mix(in srgb, var(--text-3) 92%, var(--rome-glass-highlight));
   opacity: 1;
 }
 .ctl:hover:not(:disabled):not(.disabled) {

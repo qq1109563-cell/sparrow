@@ -231,6 +231,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               class="row"
               :class="{ on: index === cursor }"
               role="option"
+              tabindex="-1"
               :aria-selected="index === cursor"
               @focus="cursor = index"
               @mousemove="cursor = index"

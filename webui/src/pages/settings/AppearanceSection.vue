@@ -79,7 +79,7 @@ function resetAppearance(): void {
       <div class="appearance-row character-row">
         <div class="appearance-copy">
           <h4><Sparkles /> 界面主题与背景</h4>
-          <p>支持二次元人物与非二次元经典场景，一键切换背景、登录画幅与总览横幅。</p>
+          <p>支持二次元人物与经典场景，一键切换背景、登录画幅与总览横幅。</p>
           <button
             v-if="hasRecommendedPalette"
             type="button"
@@ -90,8 +90,8 @@ function resetAppearance(): void {
           </button>
         </div>
         <div ref="charGroupRef" class="character-groups" role="radiogroup" aria-label="选择界面主题">
-          <div class="character-group-title">二次元人物</div>
-          <div class="character-grid">
+          <div id="anime-character-group-title" class="character-group-title">二次元人物</div>
+          <div class="character-grid" role="group" aria-labelledby="anime-character-group-title">
             <button
               v-for="item in animeThemes"
               :key="item.id"
@@ -113,8 +113,8 @@ function resetAppearance(): void {
               </span>
             </button>
           </div>
-          <div class="character-group-title">经典场景</div>
-          <div class="character-grid">
+          <div id="classic-character-group-title" class="character-group-title">经典场景</div>
+          <div class="character-grid" role="group" aria-labelledby="classic-character-group-title">
             <button
               v-for="item in classicThemes"
               :key="item.id"

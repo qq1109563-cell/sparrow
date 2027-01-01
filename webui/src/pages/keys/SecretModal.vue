@@ -23,11 +23,6 @@ watch(
   },
 )
 
-function markSnippetCopied(event: MouseEvent): void {
-  const target = event.target
-  if (target instanceof Element && target.closest('.snippet-copy-button')) copied.value = true
-}
-
 async function requestClose(): Promise<void> {
   if (closing.value) return
   if (!copied.value) {
@@ -53,7 +48,7 @@ async function requestClose(): Promise<void> {
       </div>
       <p class="warn" role="alert"><ShieldAlert /> 请立即复制并妥善保存。关闭后无法再次查看。</p>
       <p class="copy-status" role="status" aria-live="polite">{{ copied ? '已复制' : '点击密钥右侧的复制按钮' }}</p>
-      <div @click.capture="markSnippetCopied"><ConnectSnippetPanel :secret="secret" /></div>
+      <ConnectSnippetPanel :secret="secret" @copied="copied = true" />
     </div>
     <template #footer>
       <Btn :variant="copied ? 'primary' : 'secondary'" :disabled="closing" @click="requestClose">{{ copied ? '我已保存，关闭' : '关闭' }}</Btn>
@@ -79,8 +74,8 @@ async function requestClose(): Promise<void> {
   box-shadow: inset 0 0 0 0.5px var(--border-strong), 0 6px 18px color-mix(in srgb, var(--accent) 7%, transparent);
 }
 .body :deep(.snippet-box pre) {
-  max-height: none;
-  overflow: visible;
+  max-height: 300px;
+  overflow-y: auto;
 }
 .box.copied {
   border-color: color-mix(in srgb, var(--green) 70%, var(--rome-glass-border));

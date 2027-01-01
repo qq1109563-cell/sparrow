@@ -55,6 +55,7 @@ const emit = defineEmits<{ save: []; reset: []; retry: [] }>()
 }
 .sec.dirty {
   border-color: color-mix(in srgb, var(--accent) 34%, var(--rome-glass-border));
+  box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
 }
 .head {
   display: flex;
@@ -74,6 +75,16 @@ h3 {
   letter-spacing: 0.065em;
   text-transform: uppercase;
   color: var(--text-3);
+}
+.sec.dirty h3::before {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 7px 1px 0;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+  content: '';
 }
 .desc {
   margin-top: 3px;
@@ -205,6 +216,17 @@ h3 {
     background: var(--surface-solid);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+}
+@media (min-width: 768px) {
+  :global(:root[data-theme='light'][data-palette='snow']) .sec {
+    border-color: var(--border-strong);
+    background: var(--surface-solid);
+    box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 3px 12px rgb(15 23 42 / 6%);
+  }
+  :global(:root[data-theme='light'][data-palette='snow']) .sec.dirty {
+    border-color: color-mix(in srgb, var(--accent) 68%, var(--border-strong));
+    box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--rome-glass-highlight), 0 4px 14px color-mix(in srgb, var(--accent) 14%, transparent);
   }
 }
 </style>

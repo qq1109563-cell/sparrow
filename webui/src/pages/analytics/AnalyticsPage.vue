@@ -382,4 +382,13 @@ onBeforeUnmount(() => {
   :deep(.card-head) { padding: 14px 14px 0; }
   :deep(.card-body) { padding: 12px 14px 14px; }
 }
+
+:global(:root[data-theme='light'][data-palette='snow']) .toolbar-cluster {
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--text) 8%, transparent);
+}
+:global(:root[data-theme='light'][data-palette='snow']) :deep(.card) {
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--text) 9%, transparent);
+}
 </style>

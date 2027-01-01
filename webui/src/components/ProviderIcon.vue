@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { providerAvatar, providerBrandIconUrl, providerTile } from '@/utils/providers'
+import { isDarkMonoBrand, providerAvatar, providerBrandIconUrl, providerTile } from '@/utils/providers'
 import { currentCharacterThemeOption, ui } from '@/stores/ui'
 
 export type AvatarState = 'idle' | 'disabled' | 'error' | 'busy'
@@ -60,12 +60,13 @@ function foregroundFor(tileColor: string): string {
 }
 
 const foreground = computed(() => foregroundFor(tile.value.color))
+const darkMonoBrand = computed(() => avatar.value.kind === 'brand' && isDarkMonoBrand(props.provider))
 </script>
 
 <template>
   <span
     class="pi"
-    :class="[`k-${avatar.kind}`, { img: Boolean(avatar.url), failed }]"
+    :class="[`k-${avatar.kind}`, { img: Boolean(avatar.url), failed, 'brand-dark-icon': darkMonoBrand }]"
     :data-character="ui.character"
     :data-state="state"
     :style="{ '--s': size + 'px', '--c': tile.color, '--fg': foreground }"
@@ -125,6 +126,14 @@ const foreground = computed(() => foregroundFor(tile.value.color))
   border-color: color-mix(in srgb, var(--accent-line) 24%, var(--border-strong));
   background: color-mix(in srgb, var(--surface-solid) 92%, var(--accent-soft));
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+}
+:global(:root[data-theme='light'][data-palette='snow']) .pi.k-brand {
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+}
+:global(:root[data-theme='dark']) .pi.k-brand.brand-dark-icon {
+  background: color-mix(in srgb, var(--text) 90%, var(--surface-solid));
+  border-color: color-mix(in srgb, var(--text) 34%, var(--border-strong));
 }
 .pi[data-character='cyber'].k-rome { border-color: color-mix(in srgb, #59f3ff 72%, var(--rome-glass-border)); box-shadow: 0 0 0 2px color-mix(in srgb, #59f3ff 28%, transparent), 0 3px 12px color-mix(in srgb, #59f3ff 34%, transparent); }
 .pi[data-character='skyline'].k-rome { border-color: color-mix(in srgb, #7cc7ff 72%, var(--rome-glass-border)); box-shadow: 0 0 0 2px color-mix(in srgb, #7cc7ff 25%, transparent), 0 3px 12px color-mix(in srgb, #7cc7ff 30%, transparent); }

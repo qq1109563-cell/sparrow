@@ -24,6 +24,7 @@ const menuOpen = ref(false)
 const menuRef = ref<HTMLElement | null>(null)
 const menuTriggerRef = ref<HTMLButtonElement | null>(null)
 const connectionOpen = ref(false)
+const connectionTriggerRef = ref<HTMLButtonElement | null>(null)
 const retryingConnection = ref(false)
 
 const title = computed(() => routeTitle(route))
@@ -53,14 +54,24 @@ function closeMenuOnEscape(e: KeyboardEvent): void {
     menuTriggerRef.value?.focus()
   }
 }
+function closeConnectionOnEscape(e: KeyboardEvent): void {
+  if (connectionOpen.value && !e.defaultPrevented && !e.isComposing && e.keyCode !== 229 && e.key === 'Escape') {
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    connectionOpen.value = false
+    connectionTriggerRef.value?.focus()
+  }
+}
 watch(() => ui.paletteOpen, (open) => {
   if (open && menuOpen.value) menuOpen.value = false
 })
 onMounted(() => document.addEventListener('mousedown', onDoc))
 onMounted(() => document.addEventListener('keydown', closeMenuOnEscape))
+onMounted(() => document.addEventListener('keydown', closeConnectionOnEscape))
 onBeforeUnmount(() => {
   document.removeEventListener('mousedown', onDoc)
   document.removeEventListener('keydown', closeMenuOnEscape)
+  document.removeEventListener('keydown', closeConnectionOnEscape)
 })
 
 async function signOut(): Promise<void> {
@@ -94,14 +105,14 @@ async function retryConnection(): Promise<void> {
     </div>
 
     <div class="connection-wrap">
-    <button class="pill" :title="eventLink.state === 'open' ? '实时连接正常' : '实时连接中断'" @click="connectionOpen = !connectionOpen">
+    <button ref="connectionTriggerRef" class="pill" type="button" :title="eventLink.state === 'open' ? '实时连接正常' : '实时连接中断'" :aria-expanded="connectionOpen" aria-haspopup="dialog" :aria-controls="connectionOpen ? 'topbar-connection-pop' : undefined" @click="connectionOpen = !connectionOpen">
       <StatusDot :tone="linkTone" :pulse="eventLink.state === 'open'" :size="6" />
       <span class="seg"><span class="k">连接</span><span class="v">{{ eventLink.state === 'open' ? '正常' : '检查中' }}</span></span>
       <span v-if="system.overview?.update?.available" class="seg hide-md">
         <span class="v upd">有新版本 {{ system.overview.update.latestVersion }}</span>
       </span>
     </button>
-    <div v-if="connectionOpen" class="connection-pop glass">
+    <div v-if="connectionOpen" id="topbar-connection-pop" class="connection-pop glass" role="dialog" aria-label="连接状态">
       <p class="connection-title"><Info /> 连接状态</p>
       <span class="seg"><span class="k">端口</span><span class="v num">{{ system.overview?.listeners.port ?? '—' }}</span></span>
       <span class="seg"><span class="k">调度</span><LbModeMenu align="center" /></span>
@@ -554,6 +565,23 @@ kbd {
   }
   .title {
     max-width: min(42vw, 220px);
+  }
+  .privacy,
+  .search,
+  .avatar {
+    position: relative;
+  }
+  .privacy::after,
+  .search::after,
+  .avatar::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 40px;
+    height: 40px;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
   }
 }
 @media (prefers-reduced-transparency: reduce) {

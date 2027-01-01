@@ -11,7 +11,7 @@ const characterArt = computed(() => CHARACTER_THEME_ART[ui.character] ?? CHARACT
 const isMinimal = computed(() => characterTheme.value.id === 'minimal')
 const isAnime = computed(() => characterTheme.value.category === 'anime' && characterTheme.value.id !== 'rome')
 const isScene = computed(() => ['glass', 'nature', 'cosmos'].includes(characterTheme.value.id))
-const markSource = computed(() => isAnime.value && characterArt.value.thumb ? characterArt.value.thumb : props.size <= 40 ? head : full)
+const markSource = computed(() => (isAnime.value || isScene.value) && characterArt.value.thumb ? characterArt.value.thumb : props.size <= 40 ? head : full)
 </script>
 
 <template>
@@ -25,13 +25,13 @@ const markSource = computed(() => isAnime.value && characterArt.value.thumb ? ch
 .mark { --mark-border: color-mix(in srgb, var(--text) 28%, var(--surface-solid)); --mark-glow: color-mix(in srgb, var(--accent) 42%, transparent); position: relative; display: block; flex-shrink: 0; overflow: hidden; border: 1px solid var(--mark-border); border-radius: 31%; color: var(--text); background: var(--rome-glass, var(--surface)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 22%, transparent), 0 6px 16px -10px var(--mark-glow); user-select: none; isolation: isolate; transition: transform .35s var(--ease-spring, cubic-bezier(.34,1.56,.64,1)), box-shadow .25s ease; }
 .mark::before { position: absolute; z-index: -1; content: ''; inset: 0; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 20%, transparent), transparent 58%); }
 .mark img, .minimal-mark { display: block; width: 100%; height: 100%; object-fit: cover; }
-.mark.is-anime { --mark-border: color-mix(in srgb, var(--accent) 62%, var(--text)); border-radius: 36%; box-shadow: inset 0 0 0 1px color-mix(in srgb, white 35%, transparent), 0 0 14px -3px var(--mark-glow), 0 6px 16px -10px var(--mark-glow); }
-.mark.is-anime::before { background: radial-gradient(circle at 72% 18%, color-mix(in srgb, white 38%, transparent), transparent 28%), linear-gradient(145deg, color-mix(in srgb, var(--accent) 35%, transparent), transparent 65%); }
+.mark.is-anime { --mark-border: color-mix(in srgb, var(--accent) 62%, var(--text)); border-radius: 36%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rome-glass-highlight, var(--surface-solid)) 35%, transparent), 0 0 14px -3px var(--mark-glow), 0 6px 16px -10px var(--mark-glow); }
+.mark.is-anime::before { background: radial-gradient(circle at 72% 18%, color-mix(in srgb, var(--rome-glass-highlight, var(--surface-solid)) 38%, transparent), transparent 28%), linear-gradient(145deg, color-mix(in srgb, var(--accent) 35%, transparent), transparent 65%); }
 .mark.is-scene { border-radius: 42%; border-color: color-mix(in srgb, var(--accent) 48%, var(--text)); }
-.mark.theme-glass { border-radius: 34%; border-color: color-mix(in srgb, #b8e9ff 62%, var(--text)); box-shadow: inset 0 0 0 1px color-mix(in srgb, white 48%, transparent), 0 0 16px -4px #79d8ff; }
-.mark.theme-nature { border-radius: 50%; border-color: color-mix(in srgb, #63c9a0 58%, var(--text)); box-shadow: inset 0 0 0 1px color-mix(in srgb, #d8fff0 42%, transparent), 0 0 13px -4px #63c9a0; }
-.mark.theme-cosmos { border-radius: 50%; border-color: color-mix(in srgb, #b99bff 64%, var(--text)); box-shadow: inset 0 0 0 1px color-mix(in srgb, #e3d8ff 45%, transparent), 0 0 16px -3px #a98bff; }
-.mark.theme-cosmos::before { border-radius: inherit; background: radial-gradient(circle at 70% 25%, #fff 0 1px, transparent 1.5px), radial-gradient(circle at 25% 68%, #fff 0 1px, transparent 1.5px), linear-gradient(135deg, color-mix(in srgb, #6847d8 42%, transparent), transparent 65%); }
+.mark.theme-glass { border-radius: 34%; border-color: color-mix(in srgb, var(--accent) 62%, var(--text)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rome-glass-highlight, var(--surface-solid)) 48%, transparent), 0 0 16px -4px var(--mark-glow); }
+.mark.theme-nature { border-radius: 50%; border-color: color-mix(in srgb, var(--accent) 58%, var(--text)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rome-glass-highlight, var(--surface-solid)) 42%, transparent), 0 0 13px -4px var(--mark-glow); }
+.mark.theme-cosmos { border-radius: 50%; border-color: color-mix(in srgb, var(--accent) 64%, var(--text)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rome-glass-highlight, var(--surface-solid)) 45%, transparent), 0 0 16px -3px var(--mark-glow); }
+.mark.theme-cosmos::before { border-radius: inherit; background: radial-gradient(circle at 70% 25%, var(--rome-glass-highlight, var(--surface-solid)) 0 1px, transparent 1.5px), radial-gradient(circle at 25% 68%, var(--rome-glass-highlight, var(--surface-solid)) 0 1px, transparent 1.5px), linear-gradient(135deg, color-mix(in srgb, var(--accent) 42%, transparent), transparent 65%); }
 .mark.is-minimal { border-color: color-mix(in srgb, var(--text) 42%, var(--accent)); border-radius: 27%; background: color-mix(in srgb, var(--surface-solid) 88%, var(--accent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent), 0 5px 14px -8px color-mix(in srgb, var(--text) 50%, transparent); }
 .mark:hover { transform: translateY(-1px) rotate(-1deg); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 28%, transparent), 0 10px 22px -10px var(--mark-glow); }
 @media (prefers-reduced-motion: reduce) { .mark { transition: none; } .mark:hover { transform: none; } }

@@ -523,11 +523,11 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   padding: 0 20px;
   font-size: 11px;
   font-weight: 600;
-  border-bottom: 0.5px solid var(--hairline);
+  border-bottom: 1px solid var(--border);
   letter-spacing: 0.01em;
   background: color-mix(in srgb, var(--accent) 18%, var(--glass-bg));
   color: color-mix(in srgb, var(--text) 82%, var(--accent));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 30%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
 }
 .head .c-check { grid-area: check; display: flex; }
 .head .c-model { grid-area: model; }

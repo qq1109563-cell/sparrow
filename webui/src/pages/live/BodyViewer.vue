@@ -296,6 +296,10 @@ watch(query, (q) => {
   background: none;
   font-size: 12.5px;
 }
+.search input::placeholder {
+  color: var(--text-3);
+  opacity: 0.82;
+}
 .order {
   height: 28px;
   padding: 0 10px;
@@ -499,6 +503,20 @@ pre::selection {
   .pinfo {
     flex-basis: 100%;
     margin-right: 0;
+  }
+}
+@supports selector(:root[data-theme='light'][data-palette='snow']) {
+  :global(:root[data-theme='light'][data-palette='snow']) .viewer-toolbar,
+  :global(:root[data-theme='light'][data-palette='snow']) .search,
+  :global(:root[data-theme='light'][data-palette='snow']) .order,
+  :global(:root[data-theme='light'][data-palette='snow']) .chip,
+  :global(:root[data-theme='light'][data-palette='snow']) .item,
+  :global(:root[data-theme='light'][data-palette='snow']) pre {
+    border: 1px solid var(--border);
+  }
+  :global(:root[data-theme='light'][data-palette='snow']) .search input::placeholder {
+    color: var(--text-2);
+    opacity: 0.9;
   }
 }
 </style>

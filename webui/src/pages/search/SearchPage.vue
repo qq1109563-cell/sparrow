@@ -277,7 +277,7 @@ onMounted(() => {
       <button v-if="spotlightQuery" type="button" class="spotlight-clear" aria-label="清空搜索" title="清空搜索" @click="clearSpotlight"><X /></button>
     </div>
 
-    <p v-if="loadError" class="err">搜索设置加载失败：{{ loadError }}</p>
+    <p v-if="loadError" class="err" role="alert">搜索设置加载失败：{{ loadError }}</p>
 
     <Card title="搜索来源" :subtitle="`共 ${counts.total} 个 · 可用 ${counts.ready} · 停用 ${counts.off} · 拖动或用箭头调整顺序，失败时按顺序切换下一个`" flush>
       <template #icon><Waypoints /></template>
@@ -343,7 +343,7 @@ onMounted(() => {
             </div>
           </Field>
         </div>
-        <div v-if="quickResult" class="quick-result" :class="quickResult.ok ? 'ok' : 'bad'" role="status" aria-live="polite">
+        <div v-if="quickResult" class="quick-result" :class="quickResult.ok ? 'ok' : 'bad'" :role="quickResult.ok ? 'status' : 'alert'" aria-live="polite">
           <component :is="quickResult.ok ? Check : TriangleAlert" />
           <span>{{ quickResult.text }}</span>
         </div>
@@ -483,6 +483,7 @@ onMounted(() => {
   background: color-mix(in srgb, var(--red) 10%, transparent);
   font-size: 12.5px;
 }
+:global(:root[data-theme='light'][data-palette='snow']) .err { border: 1px solid var(--border); }
 .spotlight-search {
   position: relative;
   display: flex;
@@ -727,4 +728,5 @@ onMounted(() => {
 .ops { padding: 4px 6px; border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent)); border-radius: 999px; background: color-mix(in srgb, var(--surface) 72%, transparent); }
 .brow.off { opacity: .7; }
 .spotlight-search, .brow, .quick-result { border-radius: 14px; }
+:global(:root[data-theme='light'][data-palette='snow']) .brow { border: 1px solid var(--border); }
 </style>

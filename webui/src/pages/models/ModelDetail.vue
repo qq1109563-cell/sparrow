@@ -872,6 +872,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   border-radius: 6px;
   font-size: 12.5px;
   text-align: left;
+  transition: background-color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
 }
 .ch-name {
   display: flex;
@@ -881,6 +882,15 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
 }
 .ch-row:hover {
   background: var(--fill-3);
+}
+.ch-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  background: var(--fill-3);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.ch-row:active {
+  background: var(--fill-2);
 }
 .bar {
   height: 5px;

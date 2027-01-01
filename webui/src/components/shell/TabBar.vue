@@ -272,6 +272,7 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
 .sheet-appearance {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   min-width: 0;
   padding: 10px 4px 2px;
@@ -288,6 +289,12 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
 .sheet-appearance :deep(*) {
   min-width: 0;
   max-width: 100%;
+}
+.sheet-appearance :deep(.palette-picker) {
+  flex: 1 1 220px;
+}
+.sheet-appearance :deep(.inline-options) {
+  width: 100%;
 }
 .sheet-section {
   padding-top: 4px;
@@ -389,6 +396,10 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
 .sheet-enter-from .sheet,
 .sheet-leave-to .sheet {
   transform: translateY(100%);
+}
+:global(:root[data-theme='light'][data-palette='snow']) .tabbar,
+:global(:root[data-theme='light'][data-palette='snow']) .sheet {
+  border-color: color-mix(in srgb, var(--border-strong) 88%, var(--glass-border));
 }
 @media (prefers-reduced-motion: reduce) {
   .tab,

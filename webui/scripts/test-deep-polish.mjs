@@ -112,7 +112,7 @@ test('Provider icons expose an accessible label and retain image-failure fallbac
   const source = read('components/ProviderIcon.vue')
   assert.match(source, /:aria-label=\"title \?\? tile\.label\"/)
   assert.match(source, /@error=\"failed = true\"/)
-  assert.match(source, /failed\s*\}/)
+  assert.match(source, /failed[\s,}]/)
 })
 
 test('MCP snippets use one explicit YOUR_API_KEY placeholder everywhere', () => {

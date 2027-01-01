@@ -38,6 +38,7 @@ import { channelStatus, loadCatalog, notifyChannelsChanged, protocolInfo, runOpe
 const props = defineProps<{ id: string }>()
 
 const data = ref<ChannelDetailData | null>(null)
+const loading = ref(false)
 const error = ref('')
 const notFound = ref(false)
 const busy = ref('')
@@ -71,6 +72,7 @@ let loadSequence = 0
 async function load(): Promise<void> {
   const sequence = ++loadSequence
   const id = props.id
+  loading.value = true
   try {
     const next = (await api.get<ChannelDetailData>(`/channels/${enc(id)}`)).data
     if (sequence !== loadSequence) return
@@ -84,6 +86,8 @@ async function load(): Promise<void> {
     if (sequence !== loadSequence) return
     notFound.value = err instanceof ApiError && err.code === 'RESOURCE_NOT_FOUND'
     error.value = notFound.value ? '这个渠道不存在，可能已被删除或改名。' : errorTitle(err)
+  } finally {
+    if (sequence === loadSequence) loading.value = false
   }
 }
 onMounted(() => {
@@ -410,7 +414,7 @@ async function remove(): Promise<void> {
     <div v-if="error" class="err">
       <TriangleAlert />
       <span>{{ error }}</span>
-      <Btn v-if="!notFound" size="sm" @click="load">重试</Btn>
+      <Btn v-if="!notFound" size="sm" :loading="loading" :disabled="loading" @click="load">重试</Btn>
     </div>
     <template v-else-if="c">
       <section class="hero">

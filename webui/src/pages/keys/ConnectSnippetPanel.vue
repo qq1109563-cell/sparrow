@@ -7,6 +7,7 @@ import Segmented from '@/components/ui/Segmented.vue'
 import { toast } from '@/stores/ui'
 
 const props = withDefaults(defineProps<{ secret?: string | null; allowMcp?: boolean; compact?: boolean }>(), { secret: null, allowMcp: true, compact: false })
+const emit = defineEmits<{ copied: [] }>()
 type Tab = 'claude' | 'codex' | 'openai' | 'mcp'
 const origin = ref('')
 const tab = ref<Tab>('claude')
@@ -95,6 +96,7 @@ async function copySnippet(): Promise<void> {
     return
   }
   markSnippetCopied()
+  emit('copied')
 }
 
 const claude = computed(() => `export ANTHROPIC_BASE_URL="${baseOrigin.value}"\nexport ANTHROPIC_API_KEY="${keyText.value}"`)
@@ -130,7 +132,12 @@ h3 { margin:0; font-size:13px; font-weight:700; }
 .tabs { align-self:flex-start; max-width:100%; }
 .snippet-box { display:flex; flex-direction:column; gap:8px; min-width:0; padding:11px; border-radius:12px; background:color-mix(in srgb,var(--surface-solid) 92%,var(--accent-soft)); }
 pre { margin:0; max-height:300px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
-code { font:11.5px/1.55 var(--font-mono); color:var(--text); }
+code { font:12.5px/1.55 var(--font-mono); color:var(--text); }
+.snippet-box { border:1px solid transparent; }
+:global(:root[data-theme='light'][data-palette='snow']) .snippet-box {
+  border-color: color-mix(in srgb, var(--border-strong) 72%, var(--accent-line));
+  background: color-mix(in srgb, var(--surface-solid) 84%, var(--accent-soft));
+}
 .snippet-copy { align-self:flex-end; max-width:100%; }
 .snippet-copy-button { display:inline-flex; align-items:center; gap:5px; min-height:28px; padding:4px 9px; border:1px solid var(--rome-glass-border); border-radius:12px; color:var(--text-2); background:var(--rome-glass); font:inherit; font-size:11px; cursor:pointer; }
 .snippet-copy-button:hover:not(:disabled) { color:var(--accent); background:var(--accent-soft); }

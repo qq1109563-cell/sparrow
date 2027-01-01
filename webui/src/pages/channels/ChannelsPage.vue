@@ -121,6 +121,10 @@ const visible = computed(() => {
   })
 })
 const selectedId = computed(() => (inspector.open && inspector.key.startsWith('channel:') ? inspector.key.slice(8) : ''))
+function clearFilters(): void {
+  q.value = ''
+  filter.value = 'all'
+}
 
 async function persistOrder(next: string[], previous: string[]): Promise<void> {
   savingOrder.value = true
@@ -244,16 +248,18 @@ onBeforeUnmount(() => window.clearInterval(timer))
             { value: 'cards', label: '卡片' },
           ]"
         />
-        <Btn icon title="刷新" aria-label="刷新渠道" :loading="loading && !!channels.length" @click="load()"><RefreshCw /></Btn>
+        <Btn icon title="刷新" aria-label="刷新渠道" :loading="loading && !!channels.length" :disabled="loading" @click="load()"><RefreshCw /></Btn>
       </div>
     </template>
 
-    <p v-if="error" class="err"><TriangleAlert /> {{ error }} <Btn size="sm" @click="load()">重试</Btn></p>
+    <p v-if="error" class="err"><TriangleAlert /> {{ error }} <Btn size="sm" :loading="loading" :disabled="loading" @click="load()">重试</Btn></p>
     <div v-else-if="loading && !channels.length" class="grid">
       <Skeleton v-for="i in 6" :key="i" h="84px" r="14px" />
     </div>
     <div v-else-if="channels.length" class="channel-content">
-      <Empty v-if="!visible.length" title="没有符合条件的渠道" detail="换个关键词或筛选条件试试" />
+      <Empty v-if="!visible.length" title="没有符合条件的渠道" detail="换个关键词或筛选条件试试">
+        <Btn @click="clearFilters">清除筛选</Btn>
+      </Empty>
       <div v-else-if="view === 'table'" class="ctable">
         <div class="chead">
           <span />

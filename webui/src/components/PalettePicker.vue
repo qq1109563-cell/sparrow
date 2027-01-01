@@ -61,7 +61,7 @@ function openMenu(): void {
   if (!popover.value) return
   activeIndex.value = Math.max(0, PALETTES.findIndex((palette) => palette.id === ui.palette))
   open.value = true
-  nextTick(() => focusOption(activeIndex.value))
+  nextTick(() => menu.value?.querySelector<HTMLButtonElement>(`[data-character-option="${ui.character}"]`)?.focus())
 }
 
 function closeMenu(restoreFocus = false): void {
@@ -376,10 +376,11 @@ onBeforeUnmount(() => {
   top: calc(100% + 9px);
   z-index: 60;
   width: min(336px, calc(100vw - 24px));
-  max-height: min(78vh, 580px);
+  max-height: min(78dvh, calc(100dvh - 24px));
   padding: 8px;
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border: 0.5px solid var(--glass-border);
   border-radius: 21px;
   background: color-mix(in srgb, var(--glass-bg-strong) 90%, var(--popover));
@@ -573,12 +574,12 @@ button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px
 :global(:root[data-theme='light'][data-palette='snow']) .palette-menu,
 :global(:root[data-theme='light'][data-palette='snow']) .char-chip {
   border-width: 1px;
-  border-color: color-mix(in srgb, #1e293b 28%, #ffffff);
+  border-color: color-mix(in srgb, var(--text) 28%, var(--surface-solid));
 }
 
 :global(:root[data-theme='light'][data-palette='snow']) .swatches i {
-  border-color: color-mix(in srgb, #1e293b 46%, #ffffff);
-  box-shadow: 0 0 0 1px color-mix(in srgb, #1e293b 16%, transparent), 0 1px 3px rgb(15 23 42 / 18%);
+  border-color: color-mix(in srgb, var(--text) 46%, var(--surface-solid));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 16%, transparent), 0 1px 3px color-mix(in srgb, var(--text) 18%, transparent);
 }
 @media (prefers-reduced-transparency: reduce) {
   .palette-trigger,

@@ -43,7 +43,7 @@ export function chartColors(): ChartColors {
     indigo: cssVar('--indigo'),
     // Hairlines track the active theme and remain legible on the snow white surface.
     grid: cssVar('--hairline') || cssVar('--chart-grid') || cssVar('--border'),
-    axis: cssVar('--chart-axis'),
+    axis: cssVar('--chart-axis') || cssVar('--text-3') || cssVar('--text-2'),
     text: cssVar('--text'),
     text2: cssVar('--text-2'),
     tooltipBg: cssVar('--tooltip-bg') || cssVar('--surface-solid') || 'transparent',

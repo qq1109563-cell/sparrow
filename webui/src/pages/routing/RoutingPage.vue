@@ -674,6 +674,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   gap: 6px;
   min-height: 38px;
   padding: 0 10px;
+  border: 1px solid transparent;
   border-radius: 11px;
   font-size: 12.5px;
   text-align: left;
@@ -705,6 +706,8 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
 }
 .mitem.on {
   background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
   color: var(--text);
 }
 .mitem.off .mono {

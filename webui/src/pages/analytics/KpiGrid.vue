@@ -349,4 +349,9 @@ function onClick(c: Cell): void {
     padding-inline: 14px;
   }
 }
+
+:global(:root[data-theme='light'][data-palette='snow']) .kpi {
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--text) 8%, transparent);
+}
 </style>

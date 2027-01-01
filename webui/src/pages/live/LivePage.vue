@@ -623,7 +623,7 @@ const scopeNote = computed(() => {
   gap: 10px;
   padding: 12px 16px;
   background: color-mix(in srgb, var(--surface) 82%, var(--accent) 18%);
-  border: 0.5px solid color-mix(in srgb, var(--border) 72%, var(--accent) 28%);
+  border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 26px rgba(15, 23, 42, 0.055);
   backdrop-filter: blur(18px);
@@ -811,7 +811,7 @@ const scopeNote = computed(() => {
   height: 66px;
   border-radius: var(--radius-lg);
   background: var(--surface);
-  border: 0.5px solid var(--border);
+  border: 1px solid var(--border);
 }
 .more {
   display: flex;
@@ -973,6 +973,18 @@ const scopeNote = computed(() => {
 }
 .more:hover {
   background: color-mix(in srgb, var(--surface-hover) 72%, var(--accent) 28%);
+}
+@supports selector(:root[data-theme='light'][data-palette='snow']) {
+  :global(:root[data-theme='light'][data-palette='snow']) .bar,
+  :global(:root[data-theme='light'][data-palette='snow']) .kpis :deep(.stat-tile),
+  :global(:root[data-theme='light'][data-palette='snow']) .ph-row,
+  :global(:root[data-theme='light'][data-palette='snow']) .more {
+    border: 1px solid var(--border);
+  }
+  :global(:root[data-theme='light'][data-palette='snow']) .field,
+  :global(:root[data-theme='light'][data-palette='snow']) .conn {
+    border: 1px solid var(--border);
+  }
 }
 @media (max-width: 767px) {
   .bar {

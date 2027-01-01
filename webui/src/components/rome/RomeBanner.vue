@@ -21,6 +21,11 @@ withDefaults(
 )
 
 const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
+const visibleCrew = computed(() => {
+  if (ui.width <= 767) return crew.slice(0, 4)
+  if (ui.width <= 1100) return crew.slice(0, 8)
+  return crew
+})
 const characterTheme = computed(() => currentCharacterThemeOption())
 const characterArt = computed(() => CHARACTER_THEME_ART[ui.character] ?? CHARACTER_THEME_ART.rome)
 const isRomeCrew = computed(() => ui.character === 'rome')
@@ -39,7 +44,7 @@ const isMinimal = computed(() => !characterArt.value.hero)
     </div>
     <div v-if="isRomeCrew" class="rb-crew" aria-hidden="true">
       <img
-        v-for="(src, idx) in crew"
+        v-for="(src, idx) in visibleCrew"
         :key="idx"
         :src="src"
         alt=""
@@ -268,14 +273,6 @@ const isMinimal = computed(() => !characterArt.value.hero)
     width: clamp(36px, 13vw, 52px);
     max-width: none;
     flex: 0 0 clamp(36px, 13vw, 52px);
-  }
-  .rb-crew img:nth-child(n + 5) {
-    display: none;
-  }
-}
-@media (min-width: 768px) and (max-width: 1100px) {
-  .rb-crew img:nth-child(n + 9) {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
