@@ -249,12 +249,12 @@ a.ht:hover {
 .body.clip {
   max-height: 360px;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent);
-  mask-image: linear-gradient(180deg, #000 80%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, var(--overlay) 80%, transparent);
+  mask-image: linear-gradient(180deg, var(--overlay) 80%, transparent);
 }
 .small {
   font-size: 11.5px;
 }
-.body { border: 1px solid var(--accent-line); background: color-mix(in srgb, var(--surface-sunken) 86%, var(--accent-soft) 14%); color: var(--text); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent); }
+.body { border: 1px solid var(--accent-line); background: color-mix(in srgb, var(--surface-sunken) 86%, var(--accent-soft) 14%); color: var(--text); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 70%, transparent); }
 .hits li { padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent)); border-radius: 12px; background: color-mix(in srgb, var(--surface-raised) 76%, var(--accent-soft) 24%); }
 </style>

@@ -36,7 +36,9 @@ onBeforeUnmount(() => window.clearInterval(timer))
       <Topbar />
       <main id="main-content" class="content" tabindex="-1">
         <RouterView v-slot="{ Component, route }">
-          <component :is="Component" :key="route.path" />
+          <Transition name="page-fade" mode="out-in">
+            <component :is="Component" :key="route.path" />
+          </Transition>
         </RouterView>
       </main>
     </div>
@@ -128,9 +130,25 @@ onBeforeUnmount(() => window.clearInterval(timer))
     box-shadow: var(--shadow-md);
   }
 }
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition: opacity 0.14s var(--ease-out), transform 0.14s var(--ease-out);
+}
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-2px);
+}
 @media (prefers-reduced-motion: reduce) {
   .content {
     scroll-behavior: auto;
+  }
+  .page-fade-enter-active,
+  .page-fade-leave-active {
+    transition: none;
   }
 }
 </style>

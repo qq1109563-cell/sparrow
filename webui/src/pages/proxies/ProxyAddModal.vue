@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { CircleCheck, CircleX, LoaderCircle } from '@lucide/vue'
 import { api } from '@/api/client'
 import type { Operation } from '@/api/operations'
 import { toast } from '@/stores/ui'
+import { confirmAction } from '@/stores/dialogs'
 import { errorDetail, errorTitle } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
@@ -36,6 +37,7 @@ const f = ref({ type: 'ss' as 'ss' | 'socks5', name: '', server: '', port: null 
 const formTouched = ref(false)
 const formResult = ref<{ ok: boolean; text: string } | null>(null)
 const advancedOpen = ref(true)
+const pasteTouched = ref(false)
 
 // ---- paste ----
 interface Row {
@@ -62,6 +64,7 @@ watch(
     running.value = false
     added.value = []
     testAfter.value = true
+    pasteTouched.value = false
   },
 )
 
@@ -111,10 +114,44 @@ async function createOne(name: string, url: string): Promise<{ ok: boolean; text
   }
 }
 
+function focusFirstError(): void {
+  void nextTick(() => {
+    const target = document.querySelector<HTMLElement>('.modal .invalid')
+    const input = target?.matches('input, textarea, select') ? target : target?.querySelector<HTMLElement>('input, textarea, select')
+    if (!input) return
+    input.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    input.focus({ preventScroll: true })
+  })
+}
+
+async function requestClose(): Promise<void> {
+  if (running.value) return
+  const draft = Boolean(
+    text.value.trim() ||
+      pending.value.length ||
+      f.value.name.trim() ||
+      f.value.server.trim() ||
+      f.value.port ||
+      f.value.password ||
+      f.value.username.trim(),
+  )
+  if (draft) {
+    const ok = await confirmAction({
+      title: '放弃未提交的代理？',
+      detail: '当前内容还没有提交，关闭后会清空。',
+      confirmText: '放弃并关闭',
+      cancelText: '继续编辑',
+    })
+    if (!ok) return
+  }
+  emit('close')
+}
+
 async function submitForm(): Promise<void> {
   formTouched.value = true
   if (formInvalid.value) {
     if (formErrors.value.password || formErrors.value.username) advancedOpen.value = true
+    focusFirstError()
     return
   }
   running.value = true
@@ -133,6 +170,7 @@ async function submitForm(): Promise<void> {
 
 // Paste mode: parse as you type, keeping names the user already edited.
 watch(text, (t) => {
+  pasteTouched.value = true
   const prev = Object.fromEntries(rows.value.map((r) => [r.url, r]))
   const used = [...taken.value]
   rows.value = t
@@ -148,15 +186,79 @@ watch(text, (t) => {
     })
 })
 function rowError(r: Row, i: number): string {
-  if (r.parseError) return r.parseError
+  const detail = pasteUrlError(r.url)
+  if (detail) return `第 ${i + 1} 行：${detail}`
+  if (r.parseError) return `第 ${i + 1} 行：${r.parseError}`
   const others = [...props.taken, ...rows.value.filter((_, j) => j !== i).map((x) => x.name.trim())]
-  return nameError(r.name, others)
+  const name = nameError(r.name, others)
+  return name ? `第 ${i + 1} 行：${name}` : ''
 }
 const pending = computed(() => rows.value.filter((r) => r.status !== 'ok'))
 const pasteInvalid = computed(() => rows.value.some((r, i) => r.status !== 'ok' && rowError(r, i)))
 
+function decodeBase64(value: string): string | null {
+  try {
+    const normalized = value.replace(/-/g, '+').replace(/_/g, '/')
+    return atob(normalized + '='.repeat((4 - (normalized.length % 4)) % 4))
+  } catch {
+    return null
+  }
+}
+
+function hostPortError(hostPort: string): string {
+  const value = hostPort.trim()
+  if (!value) return '缺少主机和端口，请写成 host:port'
+  const match = value.match(/^\[([^\]]+)\]:(\d+)$/) || value.match(/^([^:?#/]+):(\d+)$/)
+  if (!match || !match[1]) return '缺少主机或端口，请写成 host:port（IPv6 请使用 [::1]:port）'
+  const port = Number(match[2])
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return '端口必须是 1～65535 的数字'
+  return ''
+}
+
+function pasteUrlError(value: string): string {
+  const raw = value.trim()
+  const scheme = raw.match(/^([^:]+):\/\//)?.[1]?.toLowerCase()
+  if (!scheme) return '缺少协议，请使用 ss://、socks5:// 或 socks5h:// 地址'
+  if (!['ss', 'socks5', 'socks5h'].includes(scheme)) return '协议不受支持，仅支持 ss://、socks5:// 和 socks5h://'
+  const withoutFragment = raw.split('#', 1)[0] || ''
+  if (scheme !== 'ss') {
+    try {
+      const parsed = new URL(withoutFragment)
+      return hostPortError(`${parsed.hostname}${parsed.port ? `:${parsed.port}` : ''}`)
+    } catch {
+      return 'SOCKS5 地址格式异常，请写成 [用户名:密码@]host:port'
+    }
+  }
+  let body = withoutFragment.slice(withoutFragment.indexOf('://') + 3)
+  if (body.includes('?')) body = body.split('?', 1)[0] || ''
+  let userinfo = ''
+  let hostPort = ''
+  const at = body.lastIndexOf('@')
+  if (at >= 0) {
+    userinfo = body.slice(0, at)
+    hostPort = body.slice(at + 1)
+  } else {
+    const decoded = decodeBase64(body)
+    if (!decoded || !decoded.includes('@')) return 'SS 认证/Base64 格式异常，请使用 method:密码@主机:端口或有效 Base64'
+    const split = decoded.lastIndexOf('@')
+    userinfo = decoded.slice(0, split)
+    hostPort = decoded.slice(split + 1)
+  }
+  let auth = ''
+  try { auth = decodeURIComponent(userinfo) } catch { return 'SS 认证/Base64 格式异常，认证信息无法解码' }
+  const decodedAuth = decodeBase64(userinfo)
+  const normalizedAuth = decodedAuth && decodedAuth.includes(':') ? decodedAuth : auth
+  if (!normalizedAuth.includes(':') || !normalizedAuth.split(':', 1)[0]) return 'SS 认证/Base64 格式异常，需要 method:密码'
+  return hostPortError(hostPort)
+}
+
 async function submitPaste(): Promise<void> {
-  if (pasteInvalid.value || !pending.value.length) return
+  if (running.value) return
+  if (pasteInvalid.value) {
+    focusFirstError()
+    return
+  }
+  if (!pending.value.length) return
   running.value = true
   let okCount = 0
   for (const r of rows.value) {
@@ -177,7 +279,7 @@ async function submitPaste(): Promise<void> {
 </script>
 
 <template>
-  <Modal :open="open" title="添加代理" width="lg" :dismissible="!running" @close="emit('close')">
+  <Modal :open="open" title="添加代理" width="lg" :dismissible="!running" @close="requestClose">
     <div class="mode">
       <Segmented
         v-model="mode"
@@ -194,7 +296,7 @@ async function submitPaste(): Promise<void> {
           <TextInput v-model="f.server" mono placeholder="1.2.3.4 或 proxy.example.com" :invalid="Boolean((formTouched || f.server) && formErrors.server)" />
         </Field>
         <Field label="端口" required :error="formTouched ? formErrors.port : ''">
-          <NumberInput v-model="f.port" :min="1" :max="65535" integer width="100%" placeholder="8388" />
+          <NumberInput v-model="f.port" :min="1" :max="65535" integer width="100%" placeholder="8388" :class="{ invalid: formTouched && formErrors.port }" />
         </Field>
         <Field label="协议">
           <Segmented
@@ -235,11 +337,11 @@ async function submitPaste(): Promise<void> {
     </template>
 
     <template v-else>
-      <TextArea v-model="text" :rows="6" mono placeholder="ss://method:password@host:port#名称&#10;ss://base64@host:port#名称&#10;socks5://user:pass@host:port#名称" />
+      <TextArea v-model="text" :rows="6" mono :invalid="pasteTouched && pasteInvalid" placeholder="ss://method:password@host:port#名称&#10;ss://base64@host:port#名称&#10;socks5://user:pass@host:port#名称" />
       <div class="help">
         <ul>
           <li><span class="mono">ss://method:password@host:port#名称</span> 或 <span class="mono">ss://&lt;base64&gt;@host:port#名称</span>（Shadowsocks 2022 或 AEAD，不支持 SIP003 插件）</li>
-          <li><span class="mono">socks5://[用户名:密码@]host:port#名称</span> 或 <span class="mono">http://[用户名:密码@]host:port#名称</span></li>
+          <li><span class="mono">socks5://[用户名:密码@]host:port#名称</span> 或 <span class="mono">socks5h://[用户名:密码@]host:port#名称</span></li>
         </ul>
         <p># 后面的名称可选，没有时会自动起名，下面可以直接修改。</p>
       </div>
@@ -271,9 +373,9 @@ async function submitPaste(): Promise<void> {
 
     <template #footer>
       <span class="grow" />
-      <Btn variant="ghost" :disabled="running" @click="emit('close')">{{ added.length ? '完成' : '取消' }}</Btn>
+      <Btn variant="ghost" :disabled="running" @click="requestClose">{{ added.length ? '完成' : '取消' }}</Btn>
       <Btn v-if="mode === 'form'" variant="primary" :loading="running" @click="submitForm">添加代理</Btn>
-      <Btn v-else variant="primary" :loading="running" :disabled="pasteInvalid || !pending.length" @click="submitPaste">添加 {{ pending.length }} 个</Btn>
+      <Btn v-else variant="primary" :loading="running" :disabled="running || !pending.length" @click="submitPaste">添加 {{ pending.length }} 个</Btn>
     </template>
   </Modal>
 </template>

@@ -8,6 +8,7 @@ import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
 import Card from '@/components/ui/Card.vue'
+import Callout from '@/components/ui/Callout.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
 import Select from '@/components/ui/Select.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -154,7 +155,10 @@ async function addRule(sec: Section): Promise<void> {
 </script>
 
 <template>
-  <p v-if="error" class="err" role="alert"><TriangleAlert /> {{ error }} <Btn size="sm" @click="load">重试</Btn></p>
+  <Callout v-if="error" tone="danger" role="alert">
+    <TriangleAlert class="callout-icon" /> {{ error }}
+    <template #actions><Btn size="sm" @click="load">重试</Btn></template>
+  </Callout>
   <div v-else-if="!routing" class="cols"><Skeleton h="220px" r="14px" /><Skeleton h="220px" r="14px" /></div>
   <template v-else>
     <p class="prio"><span class="prio-dot" />当前默认出口：<b>{{ targetLabel(routing.default) }}</b> · 例外 {{ exceptionCount }} 条</p>

@@ -277,7 +277,7 @@ const rows = computed(() => {
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface-raised) 72%, var(--fill-3));
   border: 0.5px solid color-mix(in srgb, var(--border) 68%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 46%, transparent), 0 12px 32px -28px rgba(0, 0, 0, 0.65);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 32px -28px rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -345,7 +345,7 @@ const rows = computed(() => {
   border-radius: calc(var(--radius-lg) + 2px);
   background: color-mix(in srgb, var(--surface-raised) 84%, var(--surface-sunken));
   border: 0.5px solid color-mix(in srgb, var(--border) 70%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 52%, transparent), 0 14px 28px -26px rgba(0, 0, 0, 0.7);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 14px 28px -26px rgba(0, 0, 0, 0.7);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -364,7 +364,7 @@ const rows = computed(() => {
 }
 .art:hover {
   transform: translateY(-2px) scale(1.012);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 58%, transparent), 0 20px 34px -26px rgba(0, 0, 0, 0.72);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 20px 34px -26px rgba(0, 0, 0, 0.72);
 }
 .art video {
   aspect-ratio: 16 / 10;
@@ -394,7 +394,7 @@ const rows = computed(() => {
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  color: #fff;
+  color: var(--text-inverse);
   background: rgba(0, 0, 0, 0.45);
   opacity: 0;
   transition: opacity 0.15s;
@@ -472,7 +472,7 @@ figcaption {
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--surface-raised) 70%, transparent);
   border: 0.5px solid color-mix(in srgb, var(--border) 62%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 44%, transparent);
+  box-shadow: var(--card-highlight);
 }
 @media (prefers-reduced-motion: reduce) {
   .art video,
@@ -560,7 +560,7 @@ figcaption {
 }
 .zoom {
   color: var(--text-inverse);
-  background: color-mix(in srgb, var(--accent) 82%, #fff);
+  background: color-mix(in srgb, var(--accent) 82%, var(--rome-glass-highlight));
 }
 @media (max-width: 560px) {
   .gallery {

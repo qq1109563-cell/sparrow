@@ -30,7 +30,6 @@ export function chartColors(): ChartColors {
   // Read after the theme attribute flips so both palettes stay in sync with CSS.
   void ui.dark
   void ui.palette
-  const dark = ui.dark
   const c = {
     primary: cssVar('--chart-primary') || cssVar('--accent'),
     blue: cssVar('--blue'),
@@ -46,9 +45,9 @@ export function chartColors(): ChartColors {
     axis: cssVar('--chart-axis'),
     text: cssVar('--text'),
     text2: cssVar('--text-2'),
-    tooltipBg: cssVar('--tooltip-bg') || (dark ? 'rgb(20 26 38 / 94%)' : 'rgb(255 255 255 / 94%)'),
+    tooltipBg: cssVar('--tooltip-bg') || cssVar('--surface-solid') || 'transparent',
     tooltipBorder: cssVar('--tooltip-border') || cssVar('--border-strong'),
-    tooltipShadow: cssVar('--tooltip-shadow') || '0 18px 42px -18px rgba(15,23,42,.35)',
+    tooltipShadow: cssVar('--tooltip-shadow') || cssVar('--shadow-sm') || 'none',
   }
   const series = [c.primary || c.pink || c.blue, c.green, c.purple, c.orange, c.blue, c.pink, c.indigo, c.yellow]
     .filter((color): color is string => Boolean(color))
@@ -66,7 +65,7 @@ export function tooltipBase(c: ChartColors) {
     textStyle: { color: c.text, fontSize: 12, fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif', fontWeight: 500 },
     extraCssText: [
       'border-radius:16px',
-      `box-shadow:${c.tooltipShadow || '0 18px 42px -18px rgba(15,23,42,.35)'},inset 0 1px 0 rgba(255,255,255,.38)`,
+      `box-shadow:${c.tooltipShadow || 'none'},${cssVar('--card-highlight') || 'none'}`,
       'backdrop-filter:blur(24px) saturate(180%)',
       '-webkit-backdrop-filter:blur(24px) saturate(180%)',
       'font-variant-numeric:tabular-nums',

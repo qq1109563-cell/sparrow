@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ChartBar, ChevronLeft, ChevronRight, KeyRound, Plug, Puzzle, RefreshCw, ScrollText, TriangleAlert } from '@lucide/vue'
 import { api, ApiError, type Schemas } from '@/api/client'
 import { inspector, openInspector, toast } from '@/stores/ui'
@@ -9,6 +9,7 @@ import { goPage, openApiKey } from '@/links'
 import Page from '@/components/ui/Page.vue'
 import Btn from '@/components/ui/Btn.vue'
 import Card from '@/components/ui/Card.vue'
+import Callout from '@/components/ui/Callout.vue'
 import CopyText from '@/components/ui/CopyText.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
 import Empty from '@/components/ui/Empty.vue'
@@ -61,9 +62,9 @@ const tools = computed(() => TOOLS.filter((t) => typeof data.value?.tools[t.name
 const enabledTools = computed(() => tools.value.filter((t) => data.value?.tools[t.name]).length)
 const endpoint = computed(() => `${window.location.origin}${data.value?.runtime.path || '/mcp'}`)
 const configJson = computed(() =>
-  JSON.stringify({ mcpServers: { sparrow: { type: 'http', url: endpoint.value, headers: { Authorization: 'Bearer <Sparrow API Key>' } } } }, null, 2),
+  JSON.stringify({ mcpServers: { sparrow: { type: 'http', url: endpoint.value, headers: { Authorization: 'Bearer <YOUR_API_KEY>' } } } }, null, 2),
 )
-const bridgeCmd = computed(() => `npx -y mcp-remote ${endpoint.value} --header "Authorization: Bearer <Key>"`)
+const bridgeCmd = computed(() => `npx -y mcp-remote ${endpoint.value} --header "Authorization: Bearer <YOUR_API_KEY>"`)
 const serviceSummary = computed(() => `${data.value?.runtime.path || '/mcp'} · ${data.value?.runtime.mediaPath || '媒体资源'}`)
 
 async function write(fn: (rev?: string) => Promise<{ data: Settings }>, ok: string): Promise<boolean> {
@@ -120,7 +121,27 @@ async function loadKeys(): Promise<void> {
 watch(() => keyBus.version, () => {
   if (keysOpen.value) loadKeys()
 })
+onMounted(() => {
+  keysRequested = true
+  loadKeys()
+})
 const mcpKeys = computed(() => keys.value?.filter((k) => k.allowMcp) ?? [])
+const serviceReady = computed(() => Boolean(data.value?.enabled && data.value.runtime.mounted))
+const toolsReady = computed(() => serviceReady.value && enabledTools.value > 0)
+const keyReady = computed(() => mcpKeys.value.some((k) => k.enabled))
+const onboardingSteps = computed(() => [
+  { label: '开启 MCP 服务', detail: serviceReady.value ? '服务已运行' : '打开服务总开关', done: serviceReady.value },
+  { label: '启用工具 / 搜索来源', detail: toolsReady.value ? `${enabledTools.value} 个工具可用` : '至少启用一个工具', done: toolsReady.value },
+  { label: '准备 MCP API Key', detail: keyReady.value ? '已有可用 Key' : '创建并启用 MCP 权限', done: keyReady.value },
+])
+const nextStep = computed(() => onboardingSteps.value.find((step) => !step.done) ?? null)
+async function continueOnboarding(): Promise<void> {
+  if (!data.value) return
+  if (!serviceReady.value) { await toggleService(true); return }
+  if (!toolsReady.value) { document.querySelector('.tools-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
+  if (!keyReady.value) { goPage('/keys'); return }
+  document.querySelector('.config-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 // ---- stats & logs ----
 const period = ref<'today' | 'month'>('today')
@@ -235,7 +256,7 @@ const keyOptions = computed(() => [{ value: '', label: '全部 Key' }, ...(keys.
       <Btn icon title="刷新" @click="refresh"><RefreshCw /></Btn>
     </template>
 
-    <p v-if="res.error.value" class="err">MCP 设置加载失败：{{ errorTitle(res.error.value) }}</p>
+    <Callout v-if="res.error.value" tone="danger" compact>MCP 设置加载失败：{{ errorTitle(res.error.value) }}</Callout>
 
     <div class="top">
       <Card class="mcp-card status-card" title="服务状态">
@@ -250,7 +271,7 @@ const keyOptions = computed(() => [{ value: '', label: '全部 Key' }, ...(keys.
             <span class="st">{{ state.label }}</span>
             <span class="faint">· 已启用 {{ enabledTools }}/{{ tools.length }} 个工具</span>
           </div>
-          <p v-if="data.runtime.reason" class="warn"><TriangleAlert /> {{ data.runtime.reason }}</p>
+          <Callout v-if="data.runtime.reason" tone="warning" compact><TriangleAlert /> {{ data.runtime.reason }}</Callout>
           <div class="endpoint">
             <div>
               <p class="endpoint-label">服务地址</p>
@@ -281,10 +302,10 @@ const keyOptions = computed(() => [{ value: '', label: '全部 Key' }, ...(keys.
 
       <div class="mcp-steps" role="note">
         <b>接入 MCP</b>
-        <ol><li>创建并启用 MCP 权限的 API Key</li><li>复制下方配置</li><li>替换 &lt;Sparrow API Key&gt;</li></ol>
-        <Btn size="sm" variant="ghost" @click="goPage('/keys')"><KeyRound /> 去下游 API Key</Btn>
+        <ol><li v-for="step in onboardingSteps" :key="step.label" :class="{ done: step.done, active: nextStep?.label === step.label }"><span class="step-copy"><strong>{{ step.label }}</strong><small>{{ step.detail }}</small></span></li></ol>
+        <Btn size="sm" variant="ghost" @click="continueOnboarding"><KeyRound /> {{ nextStep ? `继续：${nextStep.label}` : '查看接入配置' }}</Btn>
       </div>
-      <Card class="mcp-card config-card" title="接入方式" subtitle="在 MCP 客户端里填入以下配置，把 <Sparrow API Key> 换成开启了 MCP 的 Key">
+      <Card class="mcp-card config-card" title="接入方式" subtitle="在 MCP 客户端里填入以下配置，把 &lt;YOUR_API_KEY&gt; 换成开启了 MCP 的 Key">
         <template #icon><Puzzle /></template>
         <p class="lbl">HTTP 客户端（Claude Code / Cursor 等）</p>
         <div class="code">
@@ -321,8 +342,8 @@ const keyOptions = computed(() => [{ value: '', label: '全部 Key' }, ...(keys.
           </div>
         </div>
       </div>
-      <p v-if="data && !data.enabled" class="note">MCP 总开关已关闭，工具开关暂不生效。</p>
-      <p v-else-if="data && !data.runtime.mounted" class="note">MCP 装配失败，工具暂不可用。</p>
+      <Callout v-if="data && !data.enabled" tone="warning" compact>MCP 总开关已关闭，工具开关暂不生效。</Callout>
+      <Callout v-else-if="data && !data.runtime.mounted" tone="danger" compact>MCP 装配失败，工具暂不可用。</Callout>
     </Card>
 
     <Disclosure title="高级设置" summary="媒体链接有效期 · 请求体大小上限" :default-open="false">
@@ -882,5 +903,10 @@ dd {
 .mcp-steps ol { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .mcp-steps li { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--surface-raised) 78%, transparent); font-size: 12px; line-height: 1.3; }
 .mcp-steps li::before { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); content: counter(list-item); font-size: 11px; font-weight: 700; }
+.mcp-steps li.done { border-color: color-mix(in srgb, var(--green) 48%, var(--border)); background: color-mix(in srgb, var(--green) 10%, var(--surface-raised)); }
+.mcp-steps li.done::before { background: var(--green); color: var(--surface-solid); content: '✓'; }
+.mcp-steps li.active { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent); }
+.step-copy { display: inline-flex; flex-direction: column; gap: 1px; }
+.step-copy small { color: var(--text-3); font-size: 10.5px; }
 @media (max-width: 640px) { .mcp-steps { grid-template-columns: 1fr; align-items: stretch; } }
 </style>

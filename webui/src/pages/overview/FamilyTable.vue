@@ -104,7 +104,11 @@ const rows = computed(() => {
 
 <style scoped>
 .scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  overflow-y: hidden;
   position: relative;
   scrollbar-width: thin;
   overscroll-behavior-inline: contain;

@@ -8,6 +8,7 @@ import { confirmAction } from '@/stores/dialogs'
 import { toast } from '@/stores/ui'
 import { errorDetail, errorTitle } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
+import Callout from '@/components/ui/Callout.vue'
 import Card from '@/components/ui/Card.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
 import Empty from '@/components/ui/Empty.vue'
@@ -131,7 +132,7 @@ async function delChannel(channelId: string, t: string): Promise<void> {
 
 <template>
   <Page title="内容黑名单" subtitle="上游首包内容命中关键词后，会在输出前自动切换渠道。关键词区分大小写。" width="normal">
-    <p class="expert-notice" role="note">专家工具：内置默认规则已生效，非排障场景无需修改。修改后会立即影响新请求。</p>
+    <Callout class="expert-notice" compact role="note">专家工具：内置默认规则已生效，非排障场景无需修改。修改后会立即影响新请求。</Callout>
     <template #actions>
       <Btn icon title="刷新" :loading="loading && !!data" @click="load"><RefreshCw /></Btn>
     </template>
@@ -363,18 +364,5 @@ async function delChannel(channelId: string, t: string): Promise<void> {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
-}
-.expert-notice {
-  box-sizing: border-box;
-  width: 100%;
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface-solid) 62%, transparent);
-  color: var(--text-2);
-  font-size: 13px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
 }
 </style>

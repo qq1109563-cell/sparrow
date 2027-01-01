@@ -199,6 +199,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               :key="cmd.id"
               :id="'command-option-' + cmd.id"
               :data-command-index="index"
+              type="button"
               class="row"
               :class="{ on: index === cursor }"
               role="option"

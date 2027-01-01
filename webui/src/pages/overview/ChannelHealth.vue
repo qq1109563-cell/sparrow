@@ -333,17 +333,37 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   height: 14px;
 }
 @media (max-width: 767px) {
-  .list { overflow-x: auto; padding-bottom: 4px; }
-  .item { min-width: 440px; }
-  .list::after {
-    content: '左右滑动查看更多';
-    align-self: center;
-    padding: 3px 8px;
-    border-radius: 999px;
-    color: var(--text-3);
-    background: color-mix(in srgb, var(--surface-raised) 86%, transparent);
-    font-size: 11px;
-    pointer-events: none;
+  .list {
+    overflow-x: hidden;
+    padding-bottom: 4px;
+  }
+  .item {
+    min-width: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'icon main rate'
+      'strip strip strip';
+    align-items: center;
+    gap: 8px 10px;
+  }
+  .item > .ic,
+  .item > :deep(.pi) {
+    grid-area: icon;
+  }
+  .item > .main {
+    grid-area: main;
+  }
+  .item > :deep(.strip) {
+    grid-area: strip;
+    justify-self: stretch;
+    min-width: 0;
+  }
+  .item > .rate {
+    grid-area: rate;
+    width: auto;
+    white-space: nowrap;
   }
 }
 </style>

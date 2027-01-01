@@ -27,6 +27,31 @@ watch(
 
 const avatar = computed(() => (failed.value ? { url: '', kind: 'glyph' as const } : providerAvatar(props.provider)))
 const tile = computed(() => providerTile(props.provider))
+
+function relativeLuminance(hex: string): number | null {
+  const match = hex.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
+  if (!match) return null
+  const raw = match[1].length === 3 ? match[1].split('').map((part) => part + part).join('') : match[1]
+  const channels = [0, 2, 4].map((offset) => Number.parseInt(raw.slice(offset, offset + 2), 16) / 255)
+  const linear = channels.map((channel) => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+}
+
+function contrastRatio(foreground: number, background: number): number {
+  const lighter = Math.max(foreground, background)
+  const darker = Math.min(foreground, background)
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+function foregroundFor(tileColor: string): string {
+  const background = relativeLuminance(tileColor)
+  if (background === null) return '#fff'
+  const white = 1
+  const dark = 0
+  return contrastRatio(white, background) >= contrastRatio(dark, background) ? '#fff' : '#000'
+}
+
+const foreground = computed(() => foregroundFor(tile.value.color))
 </script>
 
 <template>
@@ -34,7 +59,7 @@ const tile = computed(() => providerTile(props.provider))
     class="pi"
     :class="[`k-${avatar.kind}`, { img: Boolean(avatar.url), failed }]"
     :data-state="state"
-    :style="{ '--s': `${size}px`, '--c': tile.color }"
+    :style="{ '--s': size + 'px', '--c': tile.color, '--fg': foreground }"
     :title="title ?? tile.label"
     role="img"
     :aria-label="title ?? tile.label"
@@ -56,7 +81,7 @@ const tile = computed(() => providerTile(props.provider))
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 55%, var(--c));
   border-radius: 50%;
   background: linear-gradient(145deg, color-mix(in srgb, var(--surface-solid) 16%, var(--c)), var(--c));
-  color: #fff;
+  color: var(--fg, #fff);
   font-size: calc(var(--s) * 0.44);
   font-weight: 650;
   line-height: 1;

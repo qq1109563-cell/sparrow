@@ -39,9 +39,9 @@ onMounted(async () => {
     options.value = { managementKey: { available: true } }
   }
   await nextTick()
-  const active = document.activeElement
-  const movedToControl = active instanceof HTMLElement && active !== keyInput.value && Boolean(active.closest('button, a, input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"], [role="button"], [role="option"], [role="menuitem"]'))
-  if (active === document.body || !movedToControl) keyInput.value?.focus()
+  if (document.activeElement === document.body && window.innerWidth >= 768) {
+    keyInput.value?.focus({ preventScroll: true })
+  }
 })
 
 function describe(err: unknown): string {
@@ -157,7 +157,6 @@ async function submitKey(): Promise<void> {
                     v-model="keyValue"
                     :type="keyVisible ? 'text' : 'password'"
                     autocomplete="current-password"
-                    autofocus
                     placeholder="请输入管理密钥"
                     :aria-invalid="keyError ? 'true' : 'false'"
                     :aria-describedby="keyError ? 'key-error' : undefined"
@@ -401,6 +400,11 @@ async function submitKey(): Promise<void> {
   color: var(--text);
   font-size: 14px;
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+@media (max-width: 768px) {
+  .key-row input {
+    font-size: 16px;
+  }
 }
 .key-row input[aria-invalid='true'] {
   border-color: var(--text-red);

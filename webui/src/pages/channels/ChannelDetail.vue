@@ -48,6 +48,21 @@ const compatOpen = ref(false)
 let timer: number | undefined
 const now = ref(Date.now())
 let ticker: number | undefined
+const refreshTimers = new Set<number>()
+
+function clearRefreshTimers(): void {
+  for (const id of refreshTimers) window.clearTimeout(id)
+  refreshTimers.clear()
+}
+
+function scheduleLoad(wait: number): void {
+  let id = 0
+  id = window.setTimeout(() => {
+    refreshTimers.delete(id)
+    load()
+  }, wait)
+  refreshTimers.add(id)
+}
 
 let loadSequence = 0
 async function load(): Promise<void> {
@@ -80,8 +95,10 @@ onBeforeUnmount(() => {
   resetProbes()
   window.clearInterval(timer)
   window.clearInterval(ticker)
+  clearRefreshTimers()
 })
 watch(() => props.id, () => {
+  clearRefreshTimers()
   data.value = null
   compare.value = null
   error.value = ''
@@ -322,7 +339,7 @@ async function refreshUsage(): Promise<void> {
     return
   }
   toast(out.result?.queued ? '已请求更新上游额度' : '暂时无需重复更新', 'success')
-  for (const wait of [1500, 4000, 8000]) window.setTimeout(load, wait)
+  for (const wait of [1500, 4000, 8000]) scheduleLoad(wait)
 }
 
 async function clearErrors(): Promise<void> {

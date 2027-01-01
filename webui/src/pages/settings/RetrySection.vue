@@ -63,6 +63,10 @@ function chooseStrategy(item: typeof strategies[number]): void {
 }
 function restoreRecommended(): void {
   chooseStrategy(strategies[0])
+  const value = draft.value
+  if (!value || saving.value) return
+  for (const { key } of RECOVERY) value.recovery[key] = true
+  inputVersion.value++
 }
 
 async function validate(): Promise<void> {

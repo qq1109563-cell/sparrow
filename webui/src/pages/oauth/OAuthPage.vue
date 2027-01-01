@@ -560,9 +560,9 @@ function onCreated(id: string | null): void {
 
     <template v-if="accounts.length" #toolbar>
       <div class="ptabs">
-        <button :class="{ on: !providerFilter }" :aria-pressed="!providerFilter" @click="providerFilter = ''">全部 <i v-if="accounts.length">{{ accounts.length }}</i></button>
+        <button :class="{ on: !providerFilter }" :aria-pressed="!providerFilter" @click="providerFilter = ''">全部 <i v-if="accounts.length" class="num">{{ accounts.length }}</i></button>
         <button v-for="p in providers" :key="p.value" :class="{ on: providerFilter === p.value }" :aria-pressed="providerFilter === p.value" @click="providerFilter = p.value">
-          <ProviderIcon :provider="p.value" :size="20" />{{ providerMeta(p.value).label }} <i>{{ p.count }}</i>
+          <ProviderIcon :provider="p.value" :size="20" />{{ providerMeta(p.value).label }} <i class="num">{{ p.count }}</i>
         </button>
       </div>
       <div class="frow">
@@ -598,7 +598,7 @@ function onCreated(id: string | null): void {
           <Btn class="tool-btn" title="导入账号文件" @click="importOpen = true"><FileUp /><span class="lbl">批量导入</span></Btn>
           <Btn class="tool-btn" :loading="clearingAll" title="清除全部错误" @click="clearAllErrors"><Eraser /><span class="lbl">清除错误</span></Btn>
           <Btn class="tool-btn" title="失效账号清理" @click="invalidOpen = true">
-            <Trash2 /><span class="lbl">失效清理</span><span v-if="invalidCount" class="count">{{ invalidCount }}</span>
+            <Trash2 /><span class="lbl">失效清理</span><span v-if="invalidCount" class="count num">{{ invalidCount }}</span>
           </Btn>
           <Btn class="tool-btn" title="全局设置" @click="settingsOpen = true"><Settings2 /><span class="lbl">全局设置</span></Btn>
         </div>
@@ -725,6 +725,10 @@ function onCreated(id: string | null): void {
   text-align: center;
   color: var(--text-2);
   background: var(--fill-2);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
 }
 .ptabs button.on i {
   color: var(--accent);
@@ -921,6 +925,16 @@ function onCreated(id: string | null): void {
     flex: 1 1 140px;
     width: auto !important;
   }
+  .ptabs button {
+    min-height: 40px;
+  }
+  .frow :deep(.seg) {
+    min-height: 40px;
+    height: auto;
+  }
+  .frow :deep(.seg button) {
+    min-height: 40px;
+  }
 }
 
 /* Rome OAuth workspace uses an accent-tinted control surface in both skies. */
@@ -1027,4 +1041,13 @@ function onCreated(id: string | null): void {
 :deep(.empty .icon svg) { width: 38px; height: 38px; }
 :deep(.empty .actions .btn),
 :deep(.empty .actions .action-btn) { min-width: 160px; justify-content: center; }
+@media (prefers-reduced-motion: reduce) {
+  .reorder-move,
+  .ptabs button {
+    transition: none;
+  }
+  .ptabs button:hover {
+    transform: none;
+  }
+}
 </style>

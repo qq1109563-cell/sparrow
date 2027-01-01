@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Check, Copy } from '@lucide/vue'
 import { api, type Schemas } from '@/api/client'
 import CopyText from '@/components/ui/CopyText.vue'
 import Segmented from '@/components/ui/Segmented.vue'
+import { toast } from '@/stores/ui'
 
 const props = withDefaults(defineProps<{ secret?: string | null; allowMcp?: boolean; compact?: boolean }>(), { secret: null, allowMcp: true, compact: false })
 type Tab = 'claude' | 'codex' | 'openai' | 'mcp'
 const origin = ref('')
 const tab = ref<Tab>('claude')
 const copiedSnippet = ref(false)
+const copyingSnippet = ref(false)
 let disposed = false
 let snippetResetTimer: number | undefined
 
@@ -53,9 +56,50 @@ function markSnippetCopied(): void {
   }, 1400)
 }
 
+async function copySnippet(): Promise<void> {
+  if (copyingSnippet.value) return
+  copyingSnippet.value = true
+  let copied = false
+  try {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(currentSnippet.value)
+        copied = true
+      }
+    } catch {
+      // Fall back below for insecure contexts and browsers without Clipboard API.
+    }
+    if (!copied) {
+      const textarea = document.createElement('textarea')
+      try {
+        textarea.value = currentSnippet.value
+        textarea.setAttribute('readonly', '')
+        textarea.style.position = 'fixed'
+        textarea.style.opacity = '0'
+        document.body.appendChild(textarea)
+        textarea.select()
+        copied = document.execCommand('copy')
+      } catch {
+        copied = false
+      } finally {
+        textarea.value = ''
+        textarea.remove()
+      }
+    }
+  } finally {
+    copyingSnippet.value = false
+  }
+  if (!copied) {
+    copiedSnippet.value = false
+    toast('复制失败，请手动选中复制', 'error')
+    return
+  }
+  markSnippetCopied()
+}
+
 const claude = computed(() => `export ANTHROPIC_BASE_URL="${baseOrigin.value}"\nexport ANTHROPIC_API_KEY="${keyText.value}"`)
 const codex = computed(() => `export OPENAI_BASE_URL="${v1Origin.value}"\nexport OPENAI_API_KEY="${keyText.value}"`)
-const openai = computed(() => `# Python\nfrom openai import OpenAI\nclient = OpenAI(base_url="${v1Origin.value}", api_key="${keyText.value}")\n\n# Node.js\nimport OpenAI from "openai"\nconst client = new OpenAI({ baseURL: "${v1Origin.value}", apiKey: "${keyText.value}" })\n\n# cURL\ncurl ${v1Origin.value}/chat/completions \\n  -H "Authorization: Bearer ${keyText.value}" \\n  -H "Content-Type: application/json" \\n  -d '{"model":"<MODEL>","messages":[{"role":"user","content":"Hello"}]}'`)
+const openai = computed(() => `# Python\nfrom openai import OpenAI\nclient = OpenAI(base_url="${v1Origin.value}", api_key="${keyText.value}")\n\n# Node.js\nimport OpenAI from "openai"\nconst client = new OpenAI({ baseURL: "${v1Origin.value}", apiKey: "${keyText.value}" })\n\n# cURL\ncurl ${v1Origin.value}/chat/completions \\\n  -H "Authorization: Bearer ${keyText.value}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"<MODEL>","messages":[{"role":"user","content":"Hello"}]}'`)
 const mcp = computed(() => `{\n  "mcpServers": {\n    "sparrow": {\n      "url": "${mcpUrl.value}",\n      "headers": {\n        "Authorization": "Bearer ${keyText.value}"\n      }\n    }\n  }\n}`)
 const currentSnippet = computed(() => ({ claude: claude.value, codex: codex.value, openai: openai.value, mcp: mcp.value }[tab.value]))
 const currentDescription = computed(() => ({ claude: '入口：/v1/messages，兼容 Claude Code 的 Anthropic API 环境变量。', codex: '入口：/v1/responses，配置后可直接用于 Codex。', openai: '入口：/v1/chat/completions，适用于 OpenAI SDK 与兼容客户端。', mcp: '标准 MCP 配置，客户端会通过 Bearer Header 访问 Sparrow。' }[tab.value]))
@@ -69,7 +113,7 @@ const currentDescription = computed(() => ({ claude: '入口：/v1/messages，�
     </div>
     <Segmented v-model="tab" size="sm" :options="options" aria-label="选择客户端接入方式" class="tabs" />
     <p class="description">{{ currentDescription }}</p>
-    <div class="snippet-box"><pre><code>{{ currentSnippet }}</code></pre><div class="copy-control snippet-copy"><CopyText :text="currentSnippet" :display="copiedSnippet ? '已复制' : '复制片段'" mono @copied="markSnippetCopied" /></div></div>
+    <div class="snippet-box"><pre><code>{{ currentSnippet }}</code></pre><div class="copy-control snippet-copy"><button type="button" class="snippet-copy-button" :disabled="copyingSnippet" :title="copiedSnippet ? '已复制' : '复制片段'" @click="copySnippet"><Check v-if="copiedSnippet" /><Copy v-else />{{ copiedSnippet ? '已复制' : '复制片段' }}</button></div></div>
     <p v-if="!secret" class="placeholder-note">当前仅展示占位符，真实 API Key 只会在创建后的一次性弹窗中出现。</p>
   </section>
 </template>
@@ -88,6 +132,9 @@ h3 { margin:0; font-size:13px; font-weight:700; }
 pre { margin:0; max-height:300px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
 code { font:11.5px/1.55 var(--font-mono); color:var(--text); }
 .snippet-copy { align-self:flex-end; max-width:100%; }
-.snippet-copy .copy-feedback { color:var(--accent); }
+.snippet-copy-button { display:inline-flex; align-items:center; gap:5px; min-height:28px; padding:4px 9px; border:1px solid var(--rome-glass-border); border-radius:12px; color:var(--text-2); background:var(--rome-glass); font:inherit; font-size:11px; cursor:pointer; }
+.snippet-copy-button:hover:not(:disabled) { color:var(--accent); background:var(--accent-soft); }
+.snippet-copy-button:disabled { cursor:wait; opacity:.65; }
+.snippet-copy-button svg { width:13px; height:13px; }
 @media (max-width:520px) { .connect-head { flex-direction:column; } .copy-control { max-width:100%; } .tabs { width:100%; overflow-x:auto; } .tabs :deep(button) { padding-inline:9px; } }
 </style>

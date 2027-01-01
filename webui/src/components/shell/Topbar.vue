@@ -439,6 +439,12 @@ kbd {
   opacity: 0;
   transform: scale(0.96) translateY(-4px);
 }
+@media (prefers-reduced-motion: reduce) {
+  .pop-enter-active,
+  .pop-leave-active {
+    transition: none;
+  }
+}
 @media (max-width: 1279px) {
   .hide-lg {
     display: none;

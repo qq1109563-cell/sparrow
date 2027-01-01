@@ -139,7 +139,7 @@ defineExpose({ reload: () => res.load() })
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--surface-raised) 72%, var(--fill-3));
   border: 0.5px solid color-mix(in srgb, var(--border) 72%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent), 0 8px 24px -22px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 8px 24px -22px rgba(0, 0, 0, 0.45);
 }
 header {
   display: flex;
@@ -216,6 +216,6 @@ li:hover {
 }
 li:hover {
   background: color-mix(in srgb, var(--accent) 9%, var(--surface-raised));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight);
 }
 </style>

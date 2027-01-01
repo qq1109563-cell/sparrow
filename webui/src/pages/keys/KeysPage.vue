@@ -376,6 +376,11 @@ onBeforeUnmount(() => {
 .reorder-move {
   transition: transform 0.22s var(--ease-out);
 }
+@media (prefers-reduced-motion: reduce) {
+  .reorder-move {
+    transition-duration: 0.01ms;
+  }
+}
 .grow {
   flex: 1;
 }

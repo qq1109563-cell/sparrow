@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { api, enc, type Schemas } from '@/api/client'
 import { useResource } from '@/composables/useResource'
 import { toast } from '@/stores/ui'
+import { confirmAction } from '@/stores/dialogs'
 import { errorDetail, errorTitle, fieldErrors } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
 import CheckList from '@/components/ui/CheckList.vue'
@@ -20,6 +21,7 @@ const props = defineProps<{ open: boolean; existing: string[] }>()
 const emit = defineEmits<{ close: []; created: [key: ApiKey, secret: string] }>()
 
 const name = ref('')
+const defaultName = ref('')
 const mode = ref<'generated' | 'custom'>('generated')
 const secret = ref('')
 const saving = ref(false)
@@ -37,6 +39,8 @@ const mcpListKey = ref(0)
 const mcp = useResource<Schemas['McpSettingsData']>('/mcp', { immediate: false })
 const advancedLoaded = ref(false)
 const advancedLoading = ref(false)
+const advancedOpen = ref(false)
+const formEl = ref<HTMLElement | null>(null)
 type Tri = 'inherit' | 'on' | 'off'
 type Num = 'inherit' | 'set'
 const limiterEnabled = ref<Tri>('inherit')
@@ -55,6 +59,7 @@ watch(
       return
     }
     name.value = nextDefaultName(props.existing)
+    defaultName.value = name.value
     mode.value = 'generated'
     secret.value = ''
     saving.value = false
@@ -78,6 +83,7 @@ watch(
     waitVal.value = 0
     advancedLoaded.value = false
     advancedLoading.value = false
+    advancedOpen.value = false
   },
 )
 
@@ -101,6 +107,7 @@ async function loadAdvanced(): Promise<void> {
 }
 
 function onAdvancedToggle(open: boolean): void {
+  advancedOpen.value = open
   if (open) loadAdvanced()
 }
 
@@ -132,6 +139,7 @@ const advancedCount = computed(() => [
   wait.value !== 'inherit',
   mode.value === 'custom',
 ].filter(Boolean).length)
+const hasDraftChanges = computed(() => name.value.trim() !== defaultName.value || secret.value !== '' || advancedCount.value > 0)
 const numOpts = [
   { value: 'inherit' as Num, label: '继承默认' },
   { value: 'set' as Num, label: '单独设置' },
@@ -161,8 +169,12 @@ function advancedBody(): Schemas['ApiKeyUpdateRequest'] {
 }
 
 async function save(): Promise<void> {
+  if (saving.value) return
   touched.value = true
-  if (nErr.value || sErr.value || limiterInvalid.value) return
+  if (nErr.value || sErr.value || limiterInvalid.value) {
+    void focusFirstError()
+    return
+  }
   saving.value = true
   server.value = {}
   try {
@@ -187,20 +199,61 @@ async function save(): Promise<void> {
     server.value = Object.fromEntries(Object.entries(fe).map(([k, v]) => [k.replace(/^body\./, ''), v]))
     if ((err as { code?: string }).code === 'RESOURCE_CONFLICT') server.value = { ...server.value, [mode.value === 'custom' ? 'customSecret' : 'name']: mode.value === 'custom' ? '名称或密钥已被其他 Key 使用' : '名称已存在' }
     toast(errorTitle(err), 'error', errorDetail(err), 7000)
+    await focusFirstError()
   } finally {
     saving.value = false
   }
 }
+
+async function focusFirstError(): Promise<void> {
+  const advancedSelector = sErr.value ? '#key-create-secret' : limiterInvalid.value
+    ? limiterInvalidMessage.value.startsWith('请输入并发')
+      ? '#key-create-concurrency'
+      : limiterInvalidMessage.value.startsWith('请输入队列')
+        ? '#key-create-queue'
+        : '#key-create-wait'
+    : ''
+  const selector = nErr.value ? '#key-create-name' : advancedSelector
+  if (!selector) return
+  if (selector !== '#key-create-name' && !advancedOpen.value) {
+    advancedOpen.value = true
+    await nextTick()
+  }
+  await nextTick()
+  const target = formEl.value?.querySelector<HTMLElement>(selector)
+  if (!target) return
+  target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  try {
+    target.focus({ preventScroll: true })
+  } catch {
+    target.focus()
+  }
+}
+
+async function requestClose(): Promise<void> {
+  if (saving.value) return
+  if (hasDraftChanges.value) {
+    const ok = await confirmAction({
+      title: '放弃未保存的修改？',
+      detail: '当前 API Key 草稿尚未创建，关闭后会丢失这些修改。',
+      confirmText: '放弃修改',
+      cancelText: '继续编辑',
+      danger: true,
+    })
+    if (!ok) return
+  }
+  emit('close')
+}
 </script>
 
 <template>
-  <Modal :open="open" title="新建下游 API Key" width="sm" :dismissible="!saving" @close="emit('close')">
-    <div class="form">
+  <Modal :open="open" title="新建下游 API Key" width="sm" :dismissible="!saving" @close="requestClose">
+    <div ref="formEl" class="form">
       <Field label="名称" required hint="用于在日志和统计里识别这个 Key。支持字母、数字和 _ - .，最长 64 个字符" :error="touched || name ? nErr : ''">
-        <TextInput v-model="name" mono placeholder="例如：team-a" :invalid="Boolean((touched || name) && nErr)" @enter="save" />
+        <TextInput id="key-create-name" v-model="name" mono placeholder="例如：team-a" :invalid="Boolean((touched || name) && nErr)" @enter="save" />
       </Field>
       <p class="hint">默认自动生成密钥、不限制模型，也不启用媒体和 MCP 权限。填写名称后即可创建。</p>
-      <Disclosure title="高级配置（可选）" summary="模型、限流、媒体/MCP、自定义密钥" :count="advancedCount" @update:open="onAdvancedToggle">
+      <Disclosure :open="advancedOpen" title="高级配置（可选）" summary="模型、限流、媒体/MCP、自定义密钥" :count="advancedCount" @update:open="onAdvancedToggle">
         <div class="advanced">
           <p v-if="advancedLoading" class="subhint" role="status">正在加载高级配置…</p>
           <section class="advanced-section">
@@ -221,7 +274,7 @@ async function save(): Promise<void> {
               hint="8～256 个字符，可用字母、数字和 - _ . ~ + / =，不能有空格或换行"
               :error="touched || secret ? sErr : ''"
             >
-              <TextInput v-model="secret" type="password" mono :invalid="Boolean((touched || secret) && sErr)" @enter="save" />
+              <TextInput id="key-create-secret" v-model="secret" type="password" mono :invalid="Boolean((touched || secret) && sErr)" @enter="save" />
             </Field>
             <p v-else class="subhint">将生成一个以 ccp- 开头的随机密钥，只会显示一次。</p>
           </section>
@@ -267,13 +320,13 @@ async function save(): Promise<void> {
               />
             </Field>
             <Field label="并发上限">
-              <div class="row"><Segmented v-model="conc" size="sm" :options="numOpts" /><NumberInput v-if="conc === 'set'" v-model="concVal" :min="0" integer unit="个" width="120px" /></div>
+              <div class="row"><Segmented v-model="conc" size="sm" :options="numOpts" /><NumberInput id="key-create-concurrency" v-if="conc === 'set'" v-model="concVal" :min="0" integer unit="个" width="120px" /></div>
             </Field>
             <Field label="队列上限">
-              <div class="row"><Segmented v-model="queue" size="sm" :options="numOpts" /><NumberInput v-if="queue === 'set'" v-model="queueVal" :min="0" integer unit="个" width="120px" /></div>
+              <div class="row"><Segmented v-model="queue" size="sm" :options="numOpts" /><NumberInput id="key-create-queue" v-if="queue === 'set'" v-model="queueVal" :min="0" integer unit="个" width="120px" /></div>
             </Field>
             <Field label="最长等待">
-              <div class="row"><Segmented v-model="wait" size="sm" :options="numOpts" /><NumberInput v-if="wait === 'set'" v-model="waitVal" :min="0" integer unit="秒" width="120px" /></div>
+              <div class="row"><Segmented v-model="wait" size="sm" :options="numOpts" /><NumberInput id="key-create-wait" v-if="wait === 'set'" v-model="waitVal" :min="0" integer unit="秒" width="120px" /></div>
             </Field>
             <p v-if="limiterInvalidMessage" class="validation" role="alert">{{ limiterInvalidMessage }}</p>
           </section>
@@ -281,7 +334,7 @@ async function save(): Promise<void> {
       </Disclosure>
     </div>
     <template #footer>
-      <Btn variant="ghost" :disabled="saving" @click="emit('close')">取消</Btn>
+      <Btn variant="ghost" :disabled="saving" @click="requestClose">取消</Btn>
       <Btn variant="primary" :loading="saving" @click="save">创建</Btn>
     </template>
   </Modal>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { Activity, CircleCheck, Coins, DatabaseZap, Inbox, Layers, RefreshCw, Settings2, Timer, TriangleAlert, UsersRound, Waypoints, Zap } from '@lucide/vue'
 import { onEvent } from '@/api/events'
 import type { RequestLogData, TimeSeriesData } from '@/api/types'
@@ -14,16 +14,17 @@ import Btn from '@/components/ui/Btn.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
 import RomeBanner from '@/components/rome/RomeBanner.vue'
 import TrafficTrend from './TrafficTrend.vue'
-import HealthTimeline from './HealthTimeline.vue'
-import TokenMix from './TokenMix.vue'
-import UsageRanking from './UsageRanking.vue'
-import ChannelHealth from './ChannelHealth.vue'
-import AccountQuota from './AccountQuota.vue'
-import FamilyTable from './FamilyTable.vue'
 import OnboardingCard from './OnboardingCard.vue'
 import { hasApiKey, hasRequests, hasSuccessRequest, hasUpstream, isZeroData, loadOverview, ov, partialError } from './data'
 import { cacheShare, outcomeLine, pctText, promptOf, successRateOf, tpsText, type Metrics } from './metrics'
 import { deltas, sparks as compareSparks } from '@/utils/compare'
+
+const HealthTimeline = defineAsyncComponent(() => import('./HealthTimeline.vue'))
+const TokenMix = defineAsyncComponent(() => import('./TokenMix.vue'))
+const UsageRanking = defineAsyncComponent(() => import('./UsageRanking.vue'))
+const ChannelHealth = defineAsyncComponent(() => import('./ChannelHealth.vue'))
+const AccountQuota = defineAsyncComponent(() => import('./AccountQuota.vue'))
+const FamilyTable = defineAsyncComponent(() => import('./FamilyTable.vue'))
 
 const detailsOpen = ref(ui.isExpert)
 watch(() => ui.isExpert, expert => { detailsOpen.value = expert })

@@ -4,6 +4,7 @@ import { Check, Link2, PenLine, TriangleAlert } from '@lucide/vue'
 import { api, type Schemas } from '@/api/client'
 import type { Operation } from '@/api/operations'
 import { toast } from '@/stores/ui'
+import { confirmAction } from '@/stores/dialogs'
 import { errorDetail, errorTitle, fieldErrors } from '@/utils/errors'
 import Btn from '@/components/ui/Btn.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
@@ -41,6 +42,7 @@ const advanced = ref(false)
 const picked = ref(false)
 const customName = ref(false)
 const advancedFields = ref<HTMLElement | null>(null)
+const formEl = ref<HTMLElement | null>(null)
 const providerId = ref('') // '' = custom address
 const presetId = ref('')
 const protocol = ref<Protocol>('openai-chat')
@@ -61,6 +63,35 @@ const pickerKey = ref(0)
 const saving = ref(false)
 const serverErrors = ref<Record<string, string>>({})
 const touched = ref(false)
+
+const hasUnsavedDraft = computed(() => {
+  if (apiKey.value.trim()) return true
+  if (!picked.value) return false
+  return Boolean(
+    customUrl.value ||
+    customName.value ||
+    protocolTouched.value ||
+    manualModels.value ||
+    maxConcurrent.value ||
+    ccTouched.value ||
+    omitTemperature.value ||
+    omitThinking.value,
+  )
+})
+
+async function requestClose(): Promise<void> {
+  if (saving.value) return
+  if (hasUnsavedDraft.value) {
+    const ok = await confirmAction({
+      title: '放弃未保存的渠道草稿？',
+      detail: '已填写的 API Key 或自定义配置尚未保存，关闭后会清除这些内容。',
+      confirmText: '放弃并关闭',
+      cancelText: '继续填写',
+    })
+    if (!ok) return
+  }
+  emit('close')
+}
 
 function reset(): void {
   advanced.value = false
@@ -158,6 +189,25 @@ function setCc(value: boolean): void {
   ccTouched.value = true
 }
 
+async function focusFirstError(): Promise<void> {
+  if (!picked.value) {
+    await nextTick()
+    const target = formEl.value?.querySelector<HTMLElement>('.prov.on, .prov')
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    return
+  }
+  if (nameError.value || urlError.value || mismatch.value || modelsError.value) advanced.value = true
+  await nextTick()
+  const target = formEl.value?.querySelector<HTMLElement>('input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"]')
+    || formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"] input, [aria-invalid="true"] select, [aria-invalid="true"] textarea')
+    || (modelsError.value ? formEl.value?.querySelector<HTMLElement>('.manual input') : null)
+    || (mismatch.value ? formEl.value?.querySelector<HTMLElement>('input[type="url"]') : null)
+  if (!target) return
+  target.focus({ preventScroll: true })
+  target.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
+
 // ---- connection ----
 const parsed = computed(() => splitUrl(usePreset.value ? presetEndpoint.value : url.value))
 // A pasted full call path decides the protocol until the user picks one explicitly.
@@ -186,7 +236,7 @@ const modelsError = computed(() => {
   if (models.value.length > 2000) return '最多选择 2000 个模型'
   if (!models.value.length) return '请至少选择一个模型'
   if (new Set(models.value.map((m) => m.alias)).size !== models.value.length) return '别名不能重复'
-  return ''
+  return serverErrors.value.models || ''
 })
 const invalid = computed(() => Boolean(nameError.value || !connectionReady.value || modelsError.value))
 const effectiveCc = computed(() => (ccTouched.value ? cc.value : usePreset.value ? Boolean(preset.value?.ccMimicry) : protocol.value === 'anthropic'))
@@ -321,8 +371,7 @@ async function save(): Promise<void> {
   touched.value = true
   if (saving.value) return
   if (invalid.value) {
-    const needsModels = connectionReady.value && !discovering.value && !(discoveryFailed.value && recommended.value.length)
-    if (picked.value && (nameError.value || urlError.value || mismatch.value || needsModels)) void showAdvanced()
+    await focusFirstError()
     return
   }
   saving.value = true
@@ -360,6 +409,7 @@ async function save(): Promise<void> {
     serverErrors.value = Object.fromEntries(Object.entries(fe).map(([k, v]) => [k.replace(/^body\./, '').split('.')[0], v]))
     if (serverErrors.value.name || serverErrors.value.baseUrl || serverErrors.value.models) void showAdvanced()
     toast(errorTitle(err), 'error', errorDetail(err), 7000)
+    await focusFirstError()
   } finally {
     saving.value = false
   }
@@ -367,8 +417,8 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Modal :open="open" title="添加 API 渠道" width="lg" :dismissible="!saving" @close="emit('close')">
-    <div class="form" :inert="saving">
+  <Modal :open="open" title="添加 API 渠道" width="lg" :dismissible="!saving" @close="requestClose">
+    <div ref="formEl" class="form" :inert="saving">
       <section class="sec">
         <p class="st">选择服务商</p>
         <p v-if="catalogError" class="c-red small">{{ catalogError }}</p>
@@ -410,7 +460,7 @@ async function save(): Promise<void> {
         <Disclosure v-model:open="advanced" title="高级选项" :default-open="false">
           <div ref="advancedFields" class="advanced-fields">
             <Field label="渠道名称" required :error="touched || name ? nameError : ''">
-              <TextInput v-model="name" aria-label="渠道名称" @update:model-value="customName = true" />
+              <TextInput v-model="name" aria-label="渠道名称" :invalid="Boolean((touched || name) && nameError)" @update:model-value="customName = true" />
             </Field>
             <Field v-if="provider && provider.presets.length > 1" label="服务方案">
               <Select :model-value="presetId" :options="provider.presets.map(p => ({ value: p.id, label: p.name }))" width="100%" @update:model-value="pickPreset" />
@@ -467,7 +517,7 @@ async function save(): Promise<void> {
       </span>
       <span v-else-if="failedProbeCount" class="foot-warn">{{ failedProbeCount }} 个模型测试失败，保存后进入冷却</span>
       <span class="grow" />
-      <Btn variant="ghost" :disabled="saving" @click="emit('close')">取消</Btn>
+      <Btn variant="ghost" :disabled="saving" @click="requestClose">取消</Btn>
       <Btn variant="primary" :loading="saving" @click="save"><Check /> 添加</Btn>
     </template>
   </Modal>

@@ -706,7 +706,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
   overflow: hidden;
   background: color-mix(in srgb, var(--surface-raised) 78%, var(--surface));
   border: 0.5px solid color-mix(in srgb, var(--border) 76%, transparent);
-  box-shadow: var(--card-highlight), 0 18px 42px -38px rgba(0, 0, 0, 0.72);
+  box-shadow: var(--card-highlight), var(--shadow-md);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -741,7 +741,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
 .compare-pane { min-width: 0; min-height: 112px; padding: 12px 14px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface-sunken) 86%, transparent); box-shadow: inset 0 0 0 0.5px var(--border); }
 .translated-pane { background: color-mix(in srgb, var(--accent) 7%, var(--surface-sunken)); }
 .original-pane { opacity: 0.94; }
-.code-surface { border: 0.5px solid color-mix(in srgb, var(--border) 76%, transparent); background: color-mix(in srgb, var(--surface-sunken) 90%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 0 12px 28px -26px rgba(0, 0, 0, 0.65); }
+.code-surface { border: 0.5px solid color-mix(in srgb, var(--border) 76%, transparent); background: color-mix(in srgb, var(--surface-sunken) 90%, transparent); box-shadow: var(--card-highlight), var(--shadow-sm); }
 @container (max-width: 560px) {
   .compare-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -792,6 +792,6 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
 .translation-prompt-card :deep(textarea) {
   border-color: color-mix(in srgb, var(--accent) 12%, var(--border));
   background: color-mix(in srgb, var(--surface-sunken) 94%, var(--accent-soft));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 34%, transparent), 0 12px 28px -26px var(--accent-glow, color-mix(in srgb, var(--accent) 38%, transparent));
+  box-shadow: var(--card-highlight), var(--shadow-sm), 0 12px 28px -26px var(--accent-glow, color-mix(in srgb, var(--accent) 38%, transparent));
 }
 </style>

@@ -310,7 +310,7 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
             <span class="c-src">可用来源</span>
           </div>
           <template v-if="modelStore.loading && !modelStore.models.length">
-            <div v-for="i in 10" :key="i" class="sk-row"><Skeleton h="16px" /></div>
+            <div v-for="i in 10" :key="i" class="sk-row"><Skeleton h="52px" /></div>
           </template>
           <p v-else-if="modelStore.error && !modelStore.models.length" class="err">{{ errorTitle(modelStore.error) }}</p>
           <ModelRow
@@ -482,6 +482,12 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 .bar-leave-to {
   opacity: 0;
   transform: translateY(-4px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar-enter-active,
+  .bar-leave-active {
+    transition: none;
+  }
 }
 .table {
   container-type: inline-size;

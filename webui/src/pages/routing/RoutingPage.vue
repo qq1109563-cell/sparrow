@@ -516,7 +516,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   text-align: left;
   background: color-mix(in srgb, var(--surface-raised) 78%, transparent);
   border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 0 14px 30px color-mix(in srgb, #000 6%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
   backdrop-filter: blur(18px);
   transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
   position: relative;
@@ -542,7 +542,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   background: color-mix(in srgb, var(--accent) 6%, var(--surface-raised));
   border-color: var(--border-strong);
   transform: translateY(-2px);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent), 0 18px 36px color-mix(in srgb, #000 9%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
 }
 .mode.on {
   border-color: var(--accent);
@@ -714,7 +714,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
 .glass-card {
   border-color: color-mix(in srgb, var(--border) 80%, transparent);
   background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent), 0 16px 36px color-mix(in srgb, #000 5%, transparent);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
   backdrop-filter: blur(18px);
   position: relative;
   overflow: hidden;

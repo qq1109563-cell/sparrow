@@ -14,6 +14,7 @@ import Switch from '@/components/ui/Switch.vue'
 import Segmented from '@/components/ui/Segmented.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Callout from '@/components/ui/Callout.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
 import PlanModal, { type PlanRequest } from './PlanModal.vue'
@@ -173,7 +174,7 @@ const advancedSummary = computed(() => {
 
 <template>
   <Page title="日志保留" subtitle="请求日志和完整正文保存多久。缩短保留期前会先预览将删除的数据，确认后才执行。" width="normal">
-    <p class="expert-notice" role="note">专家工具：内置默认规则已生效，非排障场景无需修改。修改后会立即影响新请求。</p>
+    <Callout class="expert-notice" compact role="note">专家工具：内置默认规则已生效，非排障场景无需修改。修改后会立即影响新请求。</Callout>
     <template #actions>
       <Btn variant="ghost" @click="goLogs()">查看请求日志</Btn>
     </template>
@@ -229,7 +230,7 @@ const advancedSummary = computed(() => {
               </div>
             </Field>
           </div>
-        <p v-if="reqDanger" class="notice"><Info /> 请求日志将从{{ data?.mode === 'days' ? ` ${data?.days} 天缩短为` : '永久保留改为保留' }} {{ draft.days }} 天。点击保存会先扫描并预览要删除的数据，不会立即删除。</p>
+        <Callout v-if="reqDanger" tone="warning" compact><Info /> 请求日志将从{{ data?.mode === 'days' ? ` ${data?.days} 天缩短为` : '永久保留改为保留' }} {{ draft.days }} 天。点击保存会先扫描并预览要删除的数据，不会立即删除。</Callout>
 
           <div class="policy-group">
             <div class="policy-group-head">
@@ -246,8 +247,8 @@ const advancedSummary = computed(() => {
               </div>
             </Field>
           </div>
-        <p v-if="bodyDanger" class="notice"><Info /> 正文将从{{ data?.bodyMode === 'days' ? ` ${data?.bodyDays} 天缩短为` : '永久保留改为保留' }} {{ draft.bodyDays }} 天。点击保存会先预览要清理的正文，不会立即删除。</p>
-         <p v-if="cleanupRunning" class="notice warn"><TriangleAlert /> 有清理任务正在执行，完成前不能修改保留策略。</p>
+        <Callout v-if="bodyDanger" tone="warning" compact><Info /> 正文将从{{ data?.bodyMode === 'days' ? ` ${data?.bodyDays} 天缩短为` : '永久保留改为保留' }} {{ draft.bodyDays }} 天。点击保存会先预览要清理的正文，不会立即删除。</Callout>
+        <Callout v-if="cleanupRunning" tone="danger" compact><TriangleAlert /> 有清理任务正在执行，完成前不能修改保留策略。</Callout>
         </div>
       </template>
     </SettingsSection>
@@ -660,18 +661,5 @@ const advancedSummary = computed(() => {
   .pol {
     justify-content: flex-start;
   }
-}
-.expert-notice {
-  box-sizing: border-box;
-  width: 100%;
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface-solid) 62%, transparent);
-  color: var(--text-2);
-  font-size: 13px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
 }
 </style>

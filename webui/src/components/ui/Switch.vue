@@ -61,12 +61,6 @@ onMounted(() => {
   outline-offset: 3px;
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent-soft) 72%, transparent), inset 0 0 0 0.5px var(--border);
 }
-.switch::after {
-  content: '';
-  position: absolute;
-  inset: -9px;
-  pointer-events: auto;
-}
 .switch.on {
   background: var(--green);
   border-color: color-mix(in srgb, var(--green) 74%, black);
@@ -113,6 +107,14 @@ onMounted(() => {
   }
   .loading .knob {
     animation: none;
+  }
+}
+@media (pointer: coarse), (max-width: 768px) {
+  .switch::after {
+    content: '';
+    position: absolute;
+    inset: -9px;
+    pointer-events: auto;
   }
 }
 </style>

@@ -64,6 +64,7 @@ const offUpdated = onEvent('request.updated', (e) => {
 })
 
 onMounted(async () => {
+  if (mode.value !== 'live') return
   seedLoading.value = !live.feed.length
   try {
     // More than the 30 shown rows, so the "recent status" bars have history from the start.
@@ -80,7 +81,7 @@ onBeforeUnmount(() => {
   offStarted()
   offUpdated()
   offFinished()
-  if (live.paused) {
+  if (mode.value === 'live' && live.paused) {
     live.paused = false
     void syncFeed({ reconcilePending: true })
   }
@@ -168,6 +169,7 @@ const liveRecent = computed(() => recentByRow(feedRows.value))
 const pausedCount = ref(0)
 const missed = computed(() => (live.paused ? live.finished - pausedCount.value : 0))
 function togglePause(): void {
+  if (mode.value !== 'live') return
   live.paused = !live.paused
   if (live.paused) {
     pausedCount.value = live.finished
@@ -289,6 +291,9 @@ watch(mode, (m) => {
   loadScopeStats()
   if (m === 'live') {
     if (route.query.mode === 'history') router.replace({ path: '/live' })
+    void syncFeed({ reconcilePending: true }).then((total) => {
+      if (total !== null) seedTotal.value = total
+    })
     return
   }
   ensureFilterOptions()

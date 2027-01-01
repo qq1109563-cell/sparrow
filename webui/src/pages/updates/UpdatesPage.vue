@@ -14,6 +14,7 @@ import Field from '@/components/ui/Field.vue'
 import Switch from '@/components/ui/Switch.vue'
 import NumberInput from '@/components/ui/NumberInput.vue'
 import Badge from '@/components/ui/Badge.vue'
+import Callout from '@/components/ui/Callout.vue'
 import Btn from '@/components/ui/Btn.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -88,7 +89,60 @@ const state = computed<{ label: string; tone: 'green' | 'blue' | 'neutral' }>(()
   if (newer.value) return { label: '有新版本', tone: 'blue' }
   return { label: '已是最新', tone: 'green' }
 })
-const stageBadge = computed(() => (upd.value && upd.value.stage !== 'idle' ? STAGE_LABEL[upd.value.stage] || { label: '更新状态未知', tone: 'neutral' as const } : null))
+type UpdateStageKey = 'checking' | 'backing_up' | 'downloading' | 'restarting' | 'verifying'
+type UpdateStageStatus = 'pending' | 'active' | 'done' | 'failed' | 'rolled-back'
+const UPDATE_STAGE_STEPS: { key: UpdateStageKey; label: string }[] = [
+  { key: 'checking', label: '检查' },
+  { key: 'backing_up', label: '备份' },
+  { key: 'downloading', label: '下载' },
+  { key: 'restarting', label: '重启' },
+  { key: 'verifying', label: '健康检查 / 回滚' },
+]
+const UPDATE_STAGE_LABEL: Record<string, { label: string; tone: 'neutral' | 'blue' | 'green' | 'orange' | 'red' }> = {
+  checking: { label: '正在检查更新', tone: 'blue' },
+  backing_up: { label: '正在备份', tone: 'blue' },
+  downloading: { label: '正在下载新版本', tone: 'blue' },
+  pulling: { label: '正在下载新版本', tone: 'blue' },
+  restarting: { label: '正在重启', tone: 'blue' },
+  verifying: { label: '正在健康检查', tone: 'blue' },
+  success: { label: '上次更新成功', tone: 'green' },
+  failed: { label: '上次更新失败', tone: 'red' },
+  rolled_back: { label: '上次更新已回滚', tone: 'orange' },
+}
+const stageBadge = computed(() => {
+  if (checking.value) return UPDATE_STAGE_LABEL.checking
+  return upd.value && upd.value.stage !== 'idle' ? UPDATE_STAGE_LABEL[upd.value.stage] || STAGE_LABEL[upd.value.stage] || { label: '更新状态未知', tone: 'neutral' as const } : null
+})
+const serverStageKey = computed<UpdateStageKey | null>(() => {
+  if (checking.value) return 'checking'
+  const stage = upd.value?.stage
+  if (stage === 'checking') return 'checking'
+  if (stage === 'backing_up') return 'backing_up'
+  if (stage === 'pulling' || stage === 'downloading') return 'downloading'
+  if (stage === 'restarting') return 'restarting'
+  if (stage === 'verifying') return 'verifying'
+  return null
+})
+const stageProgress = computed(() => {
+  const stage = upd.value?.stage
+  const active = serverStageKey.value
+  const activeIndex = active ? UPDATE_STAGE_STEPS.findIndex((item) => item.key === active) : -1
+  const completedThrough = activeIndex >= 0 ? activeIndex - 1 : stage === 'staged' ? 2 : stage === 'success' ? UPDATE_STAGE_STEPS.length - 1 : -1
+  return UPDATE_STAGE_STEPS.map((item, index) => {
+    let status: UpdateStageStatus = 'pending'
+    if (stage === 'failed' && index === UPDATE_STAGE_STEPS.length - 1) status = 'failed'
+    else if (stage === 'rolled_back' && index === UPDATE_STAGE_STEPS.length - 1) status = 'rolled-back'
+    else if (active && index === activeIndex) status = 'active'
+    else if (index <= completedThrough) status = 'done'
+    return { ...item, status }
+  })
+})
+const stageNotice = computed(() => {
+  if (upd.value?.stage === 'failed') return { tone: 'danger' as const, text: upd.value.message || '更新失败，请查看失败日志。' }
+  if (upd.value?.stage === 'rolled_back') return { tone: 'warning' as const, text: upd.value.message || '更新未通过健康检查，已自动回滚。' }
+  if (upd.value?.busy) return { tone: 'info' as const, text: '更新锁已占用，正在执行更新流程，请稍候。' }
+  return null
+})
 const flowRef = ref<{ primaryAction: () => Promise<void> } | null>(null)
 const flowBusy = ref(false)
 const logOpen = ref(false)
@@ -322,8 +376,16 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
       <p v-else-if="checkLoaded" class="muted small tip">还没有检查过新版本，点击「检查更新」联网获取。</p>
 
       <div class="divider" />
-      <ol class="update-stages" aria-label="升级阶段"><li>检查</li><li>备份</li><li>下载</li><li>重启</li><li>健康检查 / 回滚</li></ol>
-      <p v-if="upd?.busy" class="update-lock" role="status">更新锁已占用，正在执行更新流程，请稍候。</p>
+      <ol class="update-stages" aria-label="升级阶段">
+        <li v-for="(step, index) in stageProgress" :key="step.key" :class="'stage-' + step.status" :aria-current="step.status === 'active' ? 'step' : undefined">
+          <span class="stage-mark" aria-hidden="true">{{ step.status === 'done' ? '✓' : step.status === 'failed' || step.status === 'rolled-back' ? '!' : index + 1 }}</span>
+          <span>{{ step.label }}</span>
+          <span v-if="step.status === 'active'" class="stage-state">进行中</span>
+          <span v-else-if="step.status === 'failed'" class="stage-state">失败</span>
+          <span v-else-if="step.status === 'rolled-back'" class="stage-state">已回滚</span>
+        </li>
+      </ol>
+      <Callout v-if="stageNotice" :tone="stageNotice.tone" compact role="status">{{ stageNotice.text }}</Callout>
       <UpdateFlow ref="flowRef" :state="upd" :candidate="latest" :can-update="newer && !ignored" @changed="onFlowChanged" @show-log="showLog" @busy="onFlowBusy" />
     </Card>
 
@@ -772,6 +834,15 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
 }
 .hero, .backup-card, :deep(.backup-card) { border-radius: 20px; }
 .update-stages { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.update-stages li { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--surface-raised) 78%, transparent); color: var(--text-2); font-size: 12px; line-height: 1.3; }
-.update-stages li::before { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); content: counter(list-item); font-size: 11px; font-weight: 700; }
+.update-stages li { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--surface-raised) 78%, transparent); color: var(--text-2); font-size: 12px; line-height: 1.3; transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; }
+.update-stages .stage-mark { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--fill-2); color: var(--text-3); font-size: 11px; font-weight: 700; }
+.update-stages .stage-active { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--surface-raised)); color: var(--text); }
+.update-stages .stage-active .stage-mark { background: var(--accent-soft); color: var(--accent); }
+.update-stages .stage-done .stage-mark { background: color-mix(in srgb, var(--green) 16%, var(--surface-raised)); color: var(--green); }
+.update-stages .stage-failed, .update-stages .stage-rolled-back { background: color-mix(in srgb, var(--red) 12%, var(--surface-raised)); color: var(--red); }
+.update-stages .stage-rolled-back { border-color: color-mix(in srgb, var(--orange) 55%, var(--border)); background: color-mix(in srgb, var(--orange) 12%, var(--surface-raised)); color: var(--orange); }
+.update-stages .stage-failed .stage-mark { background: color-mix(in srgb, var(--red) 18%, var(--surface-raised)); color: var(--red); }
+.update-stages .stage-rolled-back .stage-mark { background: color-mix(in srgb, var(--orange) 18%, var(--surface-raised)); color: var(--orange); }
+.stage-state { font-size: 11px; font-weight: 650; }
+@media (prefers-reduced-motion: reduce) { .update-stages li { transition: none; } }
 </style>

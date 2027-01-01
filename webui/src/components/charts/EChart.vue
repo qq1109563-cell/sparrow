@@ -230,7 +230,7 @@ watch(
   border: 0.5px solid color-mix(in srgb, var(--rome-primary-solid) 34%, var(--glass-border));
   border-radius: 18px;
   background: color-mix(in srgb, var(--surface-sunken) 68%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent), 0 10px 28px -24px var(--rome-primary-solid);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 24%, transparent), 0 10px 28px -24px var(--rome-primary-solid);
   isolation: isolate;
 }
 </style>

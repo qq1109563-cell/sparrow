@@ -109,7 +109,7 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
       <component :is="t.icon" />
       <span>{{ t.label }}</span>
     </RouterLink>
-    <button ref="moreTrigger" class="tab" :class="{ on: moreOpen }" @click="moreOpen = true">
+    <button ref="moreTrigger" type="button" class="tab" :class="{ on: moreOpen }" @click="moreOpen = true">
       <Ellipsis />
       <span>更多</span>
     </button>
@@ -121,7 +121,7 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
         <div class="sheet-head">
           <span class="grabber" />
           <p :id="sheetTitleId">全部功能</p>
-          <button ref="moreClose" class="close" aria-label="关闭" @click="closeMore"><X /></button>
+          <button ref="moreClose" type="button" class="close" aria-label="关闭" @click="closeMore"><X /></button>
         </div>
         <div class="sheet-body">
           <div class="sheet-appearance" aria-label="外观与配色">

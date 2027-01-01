@@ -79,8 +79,12 @@ function onPanelKeydown(e: KeyboardEvent): void {
   }
 }
 
+function hasOpenModal(): boolean {
+  return Boolean(document.querySelector('[role="dialog"].modal, .modal-wrap'))
+}
+
 function onKey(e: KeyboardEvent): void {
-  if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && !e.defaultPrevented && inspector.open && !ui.paletteOpen) {
+  if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && !e.defaultPrevented && inspector.open && !ui.paletteOpen && !hasOpenModal()) {
     e.preventDefault()
     e.stopImmediatePropagation()
     closeInspector()
@@ -100,14 +104,14 @@ onBeforeUnmount(() => {
   <aside ref="panel" class="inspector" :class="[mode, { open: inspector.open }]" :role="inspector.open ? 'dialog' : undefined" :aria-modal="inspector.open ? 'true' : undefined" :aria-hidden="!inspector.open" :inert="!inspector.open || undefined" tabindex="-1" aria-label="详情" @pointerdown.capture="markInspectorInteraction" @keydown="onPanelKeydown">
     <div class="inner">
       <header class="head">
-        <button v-if="inspectorHistory.length" class="back" :title="`返回 ${inspectorHistory[inspectorHistory.length - 1].title}`" @click="backInspector">
+        <button v-if="inspectorHistory.length" type="button" class="back" :title="`返回 ${inspectorHistory[inspectorHistory.length - 1].title}`" @click="backInspector">
           <ChevronLeft />
         </button>
         <div class="titles">
           <p class="title">{{ inspector.title }}</p>
           <p v-if="inspector.subtitle" class="sub mono" :data-private="inspector.key.startsWith('account:') ? '' : undefined">{{ inspector.subtitle }}</p>
         </div>
-        <button ref="closeButton" class="close" aria-label="关闭" @click="closeInspector"><X /></button>
+        <button ref="closeButton" type="button" class="close" aria-label="关闭" @click="closeInspector"><X /></button>
       </header>
       <button v-if="mode === 'sheet'" ref="grabber" class="grabber" type="button" aria-label="关闭详情面板" @pointerdown="onGrabberPointerDown" @pointermove="onGrabberPointerMove" @pointerup="onGrabberPointerUp" @pointercancel="onGrabberPointerUp" @click="onGrabberPointerUp" />
       <div class="body">

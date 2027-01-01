@@ -53,8 +53,24 @@ const ACTIVATE_STEPS: Record<string, string> = {
 }
 
 let alive = true
+const pendingDelays = new Map<number, () => void>()
+function delay(ms: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const id = window.setTimeout(() => {
+      pendingDelays.delete(id)
+      resolve(true)
+    }, ms)
+    pendingDelays.set(id, () => {
+      window.clearTimeout(id)
+      pendingDelays.delete(id)
+      resolve(false)
+    })
+  })
+}
 onBeforeUnmount(() => {
   alive = false
+  for (const cancel of pendingDelays.values()) cancel()
+  pendingDelays.clear()
 })
 
 async function startStage(): Promise<void> {
@@ -200,7 +216,7 @@ async function follow(operationId: string, bootBefore: number): Promise<void> {
         activateOp.value = op
         if (op.status === 'failed' || op.status === 'cancelled') {
           // A rejection before the restart means nothing changed.
-          await new Promise((r) => setTimeout(r, 3000))
+          if (!(await delay(3000)) || !alive) return
           try {
             const ov = (await api.get<{ uptimeSeconds: number }>('/overview')).data
             if (Date.now() - ov.uptimeSeconds * 1000 < bootBefore + 5000) {
@@ -241,7 +257,7 @@ async function follow(operationId: string, bootBefore: number): Promise<void> {
       sawDown = true
       local.value = 'reconnecting'
     }
-    await new Promise((r) => setTimeout(r, 2000))
+    if (!(await delay(2000))) return
   }
   if (alive) {
     local.value = 'failed'

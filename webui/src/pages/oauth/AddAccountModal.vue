@@ -55,6 +55,23 @@ const flowError = ref('')
 const result = ref<{ accountId: string; status: string } | null>(null)
 const now = ref(Date.now())
 
+const hasPendingChanges = computed(() => {
+  if (result.value) return false
+  if (busy.value || flow.value || step.value === 'flow') return true
+  if (step.value !== 'pick') return true
+  return Boolean(
+    json.value.trim() ||
+      refreshToken.value.trim() ||
+      emailHint.value.trim() ||
+      pat.value.trim() ||
+      pasted.value.trim() ||
+      manual.value.email.trim() ||
+      manual.value.accessToken.trim() ||
+      manual.value.refreshToken.trim() ||
+      manual.value.displayName.trim(),
+  )
+})
+
 // manual credential form
 const json = ref('')
 const refreshToken = ref('')
@@ -446,6 +463,19 @@ async function back(): Promise<void> {
 }
 
 async function close(): Promise<void> {
+  if (hasPendingChanges.value) {
+    // The lifecycle test harness does not mount the global dialog host. In the real app
+    // confirmAction is always available, while the fallback keeps cancellation safe there.
+    const confirmed = typeof confirmAction === 'function'
+      ? await confirmAction({
+          title: '确定关闭添加账号？',
+          detail: flow.value || busy.value ? '当前授权尚未完成，关闭后本次授权链接会失效。' : '已填写的内容尚未提交，关闭后这些内容会丢失。',
+          confirmText: '关闭',
+          cancelText: '继续填写',
+        })
+      : true
+    if (!confirmed) return
+  }
   const current = ++epoch
   abortPendingStartFlow()
   await cancelFlow()

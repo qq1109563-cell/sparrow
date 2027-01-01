@@ -547,7 +547,7 @@ function save(): void {
   border-radius: 16px;
   border: 0.5px solid var(--glass-border, var(--hairline));
   background: var(--glass-bg, var(--surface-raised));
-  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7));
+  box-shadow: var(--glass-specular);
 }
 .name-row .grow {
   flex: 1;
@@ -573,7 +573,7 @@ function save(): void {
   border-radius: 18px;
   border: 0.5px solid var(--glass-border, var(--hairline));
   background: linear-gradient(145deg, var(--glass-bg-strong, var(--surface-raised)), var(--glass-bg, var(--surface-raised)));
-  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), var(--shadow-sm);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
   backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
 }
 .step-head {
@@ -898,7 +898,7 @@ function save(): void {
   border-radius: 17px;
   border: 0.5px solid var(--glass-border, var(--hairline));
   background: linear-gradient(145deg, var(--glass-bg-strong, var(--surface-raised)), var(--glass-bg, var(--surface-raised)));
-  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), var(--shadow-sm);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
   backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
   font-size: 12.5px;
   line-height: 1.6;
@@ -980,7 +980,7 @@ function save(): void {
   border: 0.5px solid var(--glass-border, var(--hairline));
   border-radius: 17px;
   background: color-mix(in srgb, var(--accent-soft) 34%, var(--glass-bg, var(--surface-raised)));
-  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7));
+  box-shadow: var(--glass-specular);
 }
 .try-grid {
   display: grid;

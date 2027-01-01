@@ -99,6 +99,7 @@ function applyRouteSection(value: unknown): void {
 }
 function selectSection(id: SectionId): void {
   searchQuery.value = ''
+  active.value = id
   if (route.query.section !== id) void router.replace({ query: { ...route.query, section: id } })
 }
 function setAdvanced(expert: boolean): void {

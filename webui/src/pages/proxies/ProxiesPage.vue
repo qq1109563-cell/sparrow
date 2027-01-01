@@ -9,6 +9,7 @@ import { errorTitle } from '@/utils/errors'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
 import Card from '@/components/ui/Card.vue'
+import Callout from '@/components/ui/Callout.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Page from '@/components/ui/Page.vue'
 import SearchField from '@/components/ui/SearchField.vue'
@@ -98,7 +99,10 @@ onMounted(() => {
       <Btn icon title="刷新" :loading="loading && !!proxies.length" @click="load()"><RefreshCw /></Btn>
     </template>
 
-    <p v-if="error" class="err" role="alert"><TriangleAlert /> <span>{{ error }}</span> <Btn size="sm" @click="load()">重试</Btn></p>
+    <Callout v-if="error" tone="danger" role="alert">
+      <TriangleAlert class="callout-icon" /> <span>{{ error }}</span>
+      <template #actions><Btn size="sm" @click="load()">重试</Btn></template>
+    </Callout>
     <div v-else-if="loading && !proxies.length && !groups.length" class="split"><Skeleton h="320px" r="14px" /><Skeleton h="320px" r="14px" /></div>
 
     <div v-else-if="tab === 'list'" class="split">

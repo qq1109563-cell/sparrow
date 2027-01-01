@@ -27,6 +27,10 @@ function popDialog(id: symbol): void {
   handlers.delete(id)
   const i = openStack.indexOf(id)
   if (i >= 0) openStack.splice(i, 1)
+  if (!openStack.length && listening) {
+    window.removeEventListener('keydown', onKey)
+    listening = false
+  }
 }
 </script>
 
@@ -138,7 +142,7 @@ onBeforeUnmount(() => {
                 <p v-if="subtitle" class="sub">{{ subtitle }}</p>
               </div>
             </slot>
-            <button v-if="dismissible" class="close" aria-label="关闭" @click="emit('close')"><X /></button>
+            <button v-if="dismissible" type="button" class="close" aria-label="关闭" @click="emit('close')"><X /></button>
           </header>
           <div class="body"><slot /></div>
           <footer v-if="$slots.footer" class="foot"><slot name="footer" /></footer>

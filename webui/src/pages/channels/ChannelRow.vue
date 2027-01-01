@@ -51,7 +51,7 @@ function onKeydown(event: KeyboardEvent): void {
       </div>
     </div>
 
-    <span class="model-count">{{ channel.modelCount }} 个模型</span>
+    <span class="model-count"><span class="num">{{ channel.modelCount }}</span> 个模型</span>
     <span class="health" :class="tone">
       <StatusDot :tone="dotTone(tone)" />{{ healthLabel(channel.health, channel.enabled) }}
     </span>
@@ -137,6 +137,14 @@ function onKeydown(event: KeyboardEvent): void {
   width: 15px;
   height: 15px;
 }
+@media (pointer: coarse), (max-width: 768px) {
+  .grip {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+}
 .c-who {
   display: flex;
   align-items: center;
@@ -159,6 +167,7 @@ function onKeydown(event: KeyboardEvent): void {
   font-size: 12.5px;
   color: var(--text-2);
 }
+.num { font-variant-numeric: tabular-nums; }
 .health {
   display: inline-flex;
   align-items: center;
@@ -187,7 +196,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 @container (max-width: 560px) {
   .crow {
-    grid-template-columns: 24px auto minmax(0, 1fr) 44px;
+    grid-template-columns: 40px auto minmax(0, 1fr) 48px;
     gap: 6px 10px;
     padding: 12px 12px 12px 4px;
   }

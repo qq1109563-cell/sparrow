@@ -64,7 +64,7 @@ function onKeydown(event: KeyboardEvent): void {
     </div>
 
     <div class="facts">
-      <span class="model-count">{{ channel.modelCount }} 个模型</span>
+      <span class="model-count"><span class="num">{{ channel.modelCount }}</span> 个模型</span>
       <div class="c-act" @click.stop @keydown.stop>
         <span class="health" :class="tone">
           <StatusDot :tone="dotTone(tone)" />{{ healthLabel(channel.health, channel.enabled) }}
@@ -194,11 +194,20 @@ function onKeydown(event: KeyboardEvent): void {
   width: 16px;
   height: 16px;
 }
+@media (pointer: coarse), (max-width: 768px) {
+  .handle {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+}
 .model-count,
 .health {
   font-size: 12.5px;
   color: var(--text-2);
 }
+.num { font-variant-numeric: tabular-nums; }
 .health {
   display: inline-flex;
   align-items: center;

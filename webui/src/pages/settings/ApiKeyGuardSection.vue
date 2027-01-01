@@ -37,7 +37,6 @@ function matches(values: typeof defaults): boolean {
   return keys.every(k => JSON.stringify(draft.value?.[k]) === JSON.stringify(values[k]))
 }
 const choice = computed(() => {
-  if (advancedOpen.value) return '自定义'
   if (!draft.value?.enabled) return '关闭'
   if (matches(defaults)) return '标准保护（推荐）'
   if (matches(relaxed)) return '宽松模式'
@@ -51,8 +50,6 @@ function choose(value: typeof choices[number]): void {
     return
   }
   if (value === '关闭') {
-    // Keep the saved rules when turning protection off, including custom limits.
-    res.reset()
     draft.value.enabled = false
   } else {
     const values = value === '宽松模式' ? relaxed : defaults

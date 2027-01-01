@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ListFilter, RefreshCw, Radio } from '@lucide/vue'
 import { api, type Schemas } from '@/api/client'
@@ -13,12 +13,13 @@ import Empty from '@/components/ui/Empty.vue'
 import Segmented from '@/components/ui/Segmented.vue'
 import KpiGrid from './KpiGrid.vue'
 import { loadCompare, type Compare } from '@/utils/compare'
-import FamilyCards from './FamilyCards.vue'
 import GroupTrend from './GroupTrend.vue'
 import RankingCard from './RankingCard.vue'
-import CacheMisses from './CacheMisses.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
 import { FOCI, inView, parseFocus, parsePeriod, parseView, PERIODS, periodStart, viewDim, type Focus, type Period, type RankView } from './metrics'
+
+const FamilyCards = defineAsyncComponent(() => import('./FamilyCards.vue'))
+const CacheMisses = defineAsyncComponent(() => import('./CacheMisses.vue'))
 
 type Summary = Schemas['StatsSummaryData']
 type Row = Schemas['StatsBreakdownData']
@@ -62,6 +63,8 @@ const rankRows = computed(() => rows.value.filter((r) => inView(view.value, r.ke
 const overallTotal = computed(() => summary.value?.overall?.total ?? 0)
 const hasAnalyticsData = computed(() => overallTotal.value > 0)
 const detailSummary = computed(() => `${Object.keys(summary.value?.families || {}).length} 个协议家族 · 缓存样本按需加载`)
+const detailsOpen = ref(false)
+const detailsMounted = ref(false)
 const loadedAt = ref(0)
 /** This period against the one before it; null for 累计. */
 const compare = ref<Compare | null>(null)
@@ -131,6 +134,9 @@ watch(dim, (d, old) => {
   if (d !== old) rows.value = []
   loadRows()
 })
+watch(detailsOpen, (open) => {
+  if (open) detailsMounted.value = true
+})
 
 let timer: number | undefined
 let tick: number | undefined
@@ -189,8 +195,8 @@ onBeforeUnmount(() => {
       <KpiGrid :metrics="summary?.overall || null" :compare="compare" :period="period === 'lifetime' ? null : period" :focus="focus" :error="summaryError" :loading="summaryLoading" @focus="focus = $event" @retry="loadSummary" />
       <GroupTrend ref="trend" :dim="dim" :focus="focus" />
       <RankingCard v-model:view="view" :rows="rankRows" :dim="dim" :period="period" :focus="focus" :loading="rowsLoading" :truncated="rowsTruncated" :error="rowsError" />
-      <Disclosure title="详细分析" :summary="detailSummary">
-        <div class="two">
+      <Disclosure v-model:open="detailsOpen" title="详细分析" :summary="detailSummary">
+        <div v-if="detailsMounted" class="two">
           <FamilyCards :families="summary?.families || null" :overall="summary?.overall || null" :loading="summaryLoading" />
           <div class="side"><CacheMisses ref="misses" :period="period" /></div>
         </div>

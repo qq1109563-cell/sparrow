@@ -86,23 +86,39 @@ type SettingSnapshot = Record<string, unknown>
 const snapshot = ref<Partial<Record<SettingPath, SettingSnapshot>>>({})
 const checking = ref(true)
 const incomplete = computed(() => Object.keys(snapshot.value).length < Object.keys(groupNames).length)
-const current = computed(() => PRESETS.find(preset => writeEntries(preset).every(
+const current = computed(() => {
+  if (incomplete.value) return undefined
+  return PRESETS.find(preset => writeEntries(preset).every(
   ({ path, key, value }) => snapshot.value[path]?.[key] === value,
-)))
-// A preset owns only the keys listed in its writes. Recheck after partial writes and conflicts too.
-watch(saving, async (pending, _, onCleanup) => {
-  checking.value = true
-  if (pending) return
+  ))
+})
+type ConflictItem = { preset: Preset; path: SettingPath; patch: SettingPatch }
+const conflictItems = ref<ConflictItem[]>([])
+const conflictGroups = computed(() => [...new Set(conflictItems.value.map(item => groupNames[item.path]))])
+let snapshotController: AbortController | null = null
+
+async function refreshSnapshot(): Promise<void> {
+  snapshotController?.abort()
   const controller = new AbortController()
-  onCleanup(() => controller.abort())
+  snapshotController = controller
+  checking.value = true
   const values: typeof snapshot.value = {}
   await Promise.allSettled((Object.keys(groupNames) as SettingPath[]).map(async path => {
     const { data } = await api.get<SettingSnapshot>(path, undefined, controller.signal)
     if (data) values[path] = data
   }))
-  if (controller.signal.aborted) return
+  if (controller.signal.aborted || snapshotController !== controller) return
   snapshot.value = values
   checking.value = false
+}
+// A preset owns only the keys listed in its writes. Recheck after partial writes and conflicts too.
+watch(saving, pending => {
+  if (pending) {
+    checking.value = true
+    snapshotController?.abort()
+    return
+  }
+  void refreshSnapshot()
 }, { immediate: true })
 
 function valueText(path: SettingPath, key: string, value: boolean | number): string {
@@ -128,7 +144,7 @@ function confirmationDetail(preset: Preset): string {
 }
 
 function failureText(err: unknown): string {
-  if (err instanceof ApiError && err.code === 'REVISION_CONFLICT') return '设置已在别处修改，未覆盖。请核对后重试。'
+  if (err instanceof ApiError && err.code === 'REVISION_CONFLICT') return '设置已在别处修改，未覆盖。'
   const title = errorTitle(err)
   const detail = errorDetail(err)?.replace(/\s*\n\s*/g, '；')
   return detail ? title + '：' + detail : title
@@ -144,6 +160,7 @@ async function applyPreset(preset: Preset): Promise<void> {
   if (!confirmed || saving.value) return
 
   saving.value = preset.id
+  conflictItems.value = []
   const appliedPaths: string[] = []
   const failures: string[] = []
   const writes = Object.entries(preset.writes) as Array<[SettingPath, SettingPatch | undefined]>
@@ -157,6 +174,9 @@ async function applyPreset(preset: Preset): Promise<void> {
         await api.patch(path, patch, { ifMatch: revision })
         appliedPaths.push(path)
       } catch (err) {
+        if (err instanceof ApiError && err.code === 'REVISION_CONFLICT') {
+          conflictItems.value.push({ preset, path, patch })
+        }
         failures.push(groupNames[path] + '：' + failureText(err))
       }
     }
@@ -172,6 +192,40 @@ async function applyPreset(preset: Preset): Promise<void> {
     saving.value = null
   }
 }
+
+async function retryConflicts(): Promise<void> {
+  if (saving.value || !conflictItems.value.length) return
+  const pending = [...conflictItems.value]
+  const preset = pending[0].preset
+  const remaining: ConflictItem[] = []
+  const appliedPaths: string[] = []
+  const failures: string[] = []
+  saving.value = preset.id
+  try {
+    for (const item of pending) {
+      try {
+        const latest = await api.get<RevisionedSettings>(item.path)
+        const revision = latest.data?.revision
+        if (!revision) throw new Error('未读取到最新版本，已跳过本组')
+        await api.patch(item.path, item.patch, { ifMatch: revision })
+        appliedPaths.push(item.path)
+      } catch (err) {
+        if (err instanceof ApiError && err.code === 'REVISION_CONFLICT') remaining.push(item)
+        failures.push(groupNames[item.path] + '：' + failureText(err))
+      }
+    }
+    conflictItems.value = remaining
+    if (appliedPaths.length > 0) emit('applied', appliedPaths)
+    if (!failures.length) {
+      toast('冲突项已重试并应用', 'success', '已更新 ' + appliedPaths.length + ' 组设置。')
+    } else {
+      const detail = ['成功 ' + appliedPaths.length + ' 组，失败 ' + failures.length + ' 组。', ...failures].join('\n')
+      toast(appliedPaths.length ? '冲突项已部分应用' : '冲突项重试失败', appliedPaths.length ? 'warning' : 'error', detail, 9000)
+    }
+  } finally {
+    saving.value = null
+  }
+}
 </script>
 
 <template>
@@ -181,7 +235,14 @@ async function applyPreset(preset: Preset): Promise<void> {
       <div>
         <h2 id="presets-title">场景预设</h2>
         <p>选择适合的使用场景，确认后对所有用户生效。未列出的设置保持不变。</p>
-        <p role="status">{{ saving ? '正在应用预设…' : checking ? '正在核对当前设置…' : current ? '当前已应用 · ' + current.title : incomplete ? '部分设置读取失败，暂时无法判断当前预设' : '自定义参数' }}</p>
+        <p role="status">
+          <span>{{ saving ? '正在应用预设…' : checking ? '正在核对当前设置…' : current ? '当前已应用 · ' + current.title : incomplete ? '部分配置读取失败，暂时无法判断当前预设' : '自定义参数' }}</span>
+          <Btn v-if="incomplete && !saving" size="sm" variant="ghost" @click="refreshSnapshot">刷新</Btn>
+        </p>
+        <p v-if="conflictGroups.length" class="conflict-note" role="alert">
+          版本冲突分组：{{ conflictGroups.join('、') }}
+          <Btn size="sm" variant="primary" :loading="Boolean(saving)" :disabled="Boolean(saving)" @click="retryConflicts">刷新并重试冲突项</Btn>
+        </p>
       </div>
     </header>
 
@@ -262,6 +323,13 @@ h2 {
   font-size: 12px;
   line-height: 1.5;
   color: var(--text-3);
+}
+.conflict-note {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  color:var(--danger, var(--text));
 }
 .preset-grid {
   display: grid;

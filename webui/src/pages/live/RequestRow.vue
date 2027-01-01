@@ -109,8 +109,8 @@ const costKind = computed(() => {
       </span>
       <span class="sub meta">
         <span v-if="row.proxyName && row.proxyName !== 'direct'" class="truncate" :title="`出站代理 ${row.proxyName}`">代理 {{ row.proxyName }}</span>
-        <span v-if="row.retryCount" class="warn"><Repeat />重试 {{ row.retryCount }}</span>
-        <span v-if="row.affinityHit" class="aff"><Star />亲和</span>
+        <span v-if="row.retryCount" class="warn" :title="`已重试 ${row.retryCount} 次`"><Repeat />重试 {{ row.retryCount }}</span>
+        <span v-if="row.affinityHit" class="aff" title="命中渠道亲和性"><Star />亲和</span>
       </span>
     </span>
 
@@ -123,22 +123,22 @@ const costKind = computed(() => {
         </template>
       </span>
       <span class="sub tags">
-        <span v-if="ing" class="tag">{{ ing }}</span>
-        <span class="tag" :class="row.isStream ? 't-stream' : ''">{{ row.isStream ? '流式' : '同步' }}</span>
-        <span v-if="ws" class="tag t-stream">{{ ws }}</span>
+        <span v-if="ing" class="tag" :title="`入口协议 ${ing}`">{{ ing }}</span>
+        <span class="tag" :class="row.isStream ? 't-stream' : ''" :title="row.isStream ? '流式响应' : '同步响应'">{{ row.isStream ? '流式' : '同步' }}</span>
+        <span v-if="ws" class="tag t-stream" :title="`WebSocket ${ws}`">{{ ws }}</span>
         <span v-if="row.reasoningEffort" class="tag t-effort" :title="`思考强度 ${row.reasoningEffort}`"><Brain />{{ effortText(row.reasoningEffort) }}</span>
-        <span v-if="fast" class="tag t-fast"><Zap />{{ fast }}</span>
+        <span v-if="fast" class="tag t-fast" :title="`加速模式 ${fast}`"><Zap />{{ fast }}</span>
         <span v-if="row.localSearchCount" class="tag t-search" :title="`本地搜索 ${row.localSearchCount} 次`"><Globe />{{ row.localSearchCount }}</span>
         <span v-if="row.modelSignalConflict" class="tag t-warn" title="上游模型信号冲突"><TriangleAlert />模型信息不一致</span>
         <span v-else-if="row.upstreamActualModel" class="tag t-warn" :title="rerouteLabel(row.channelType)"><TriangleAlert />{{ row.upstreamActualModel }}</span>
-        <span v-if="row.safetyReview" class="tag t-warn"><ShieldAlert />安全审查</span>
+        <span v-if="row.safetyReview" class="tag t-warn" title="该请求经过安全审查"><ShieldAlert />安全审查</span>
       </span>
     </span>
 
     <span class="c-recent"><StatusBars :outcomes="recent" :slots="10" :width="4" :gap="2" :height="18" /></span>
 
     <span class="c-status">
-      <span class="pill" :class="`p-${tone}`"><i :style="blinkPhase" />{{ statusLabel(row.status) }}</span>
+      <span class="pill" :class="`p-${tone}`" :title="`${statusLabel(row.status)}${row.httpStatus ? ` · HTTP ${row.httpStatus}` : ''}`"><i :style="blinkPhase" />{{ statusLabel(row.status) }}</span>
       <span class="sub num">{{ row.httpStatus ? `HTTP ${row.httpStatus}` : pending ? '处理中' : '' }}</span>
     </span>
 
@@ -522,8 +522,8 @@ const costKind = computed(() => {
   .tags,
   .meta {
     flex-wrap: wrap;
-    max-height: 40px;
-    overflow: hidden;
+    max-height: none;
+    overflow: visible;
   }
   .c-err {
     min-width: 0;

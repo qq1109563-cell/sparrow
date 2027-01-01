@@ -116,12 +116,6 @@ button:focus-visible {
   outline-offset: -2px;
   z-index: 2;
 }
-button::after {
-  content: '';
-  position: absolute;
-  inset: -8px -4px;
-  pointer-events: auto;
-}
 button:hover {
   color: var(--text);
 }
@@ -139,6 +133,18 @@ button.on {
   button {
     padding: 3px 6px;
     font-size: 12px;
+  }
+}
+@media (pointer: coarse), (max-width: 768px) {
+  button::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
   }
 }
 </style>

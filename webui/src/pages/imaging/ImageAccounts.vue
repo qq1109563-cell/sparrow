@@ -198,6 +198,6 @@ li {
 }
 li:hover {
   background: color-mix(in srgb, var(--accent) 9%, var(--surface-raised));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent);
+  box-shadow: var(--card-highlight);
 }
 </style>

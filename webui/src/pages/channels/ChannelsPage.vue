@@ -319,6 +319,8 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .toolbar-side :deep(.seg) { min-height: 34px; }
 .toolbar-main :deep(.seg button),
 .toolbar-side :deep(.seg button) { min-height: 30px; }
+.toolbar-main :deep(.seg button) { font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
 .channels :deep(.empty) { border-radius: 20px; min-height: 208px; }
 .channels :deep(.empty .icon svg) { width: 38px; height: 38px; }
 .channels :deep(.empty .actions .btn),
@@ -460,6 +462,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
     border-right: 0;
     padding-right: 0;
   }
+  .toolbar-side :deep(.btn.icon) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
 }
 @container (max-width: 640px) {
   .grid {

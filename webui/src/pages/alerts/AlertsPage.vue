@@ -18,6 +18,7 @@ import Select from '@/components/ui/Select.vue'
 import Segmented from '@/components/ui/Segmented.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Btn from '@/components/ui/Btn.vue'
+import Callout from '@/components/ui/Callout.vue'
 import Empty from '@/components/ui/Empty.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Pager from '@/components/ui/Pager.vue'
@@ -149,7 +150,7 @@ const advancedSummary = computed(() => {
 
 <template>
   <Page title="状态告警" subtitle="订阅 Claude、OpenAI、Cloudflare 官方状态页，发生故障时发送通知。" width="normal">
-    <p class="expert-notice" role="note">专家工具：内置默认规则已生效，非排障场景无需修改。修改后会立即影响新请求。</p>
+    <Callout class="expert-notice" compact role="note">专家工具：内置默认规则已生效，非排障场景无需修改。修改后会立即影响新请求。</Callout>
     <div class="overview" aria-label="状态告警概览">
       <div class="overview-item">
         <span class="overview-label">监控状态</span>
@@ -604,18 +605,5 @@ const advancedSummary = computed(() => {
   .inc::after {
     display: none;
   }
-}
-.expert-notice {
-  box-sizing: border-box;
-  width: 100%;
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface-solid) 62%, transparent);
-  color: var(--text-2);
-  font-size: 13px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
 }
 </style>
