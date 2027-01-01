@@ -27,6 +27,9 @@ import { accountRestrictions } from '@/utils/oauthPause'
 import { accountState, PROVIDER_ORDER, providerMeta, STATE_FILTERS, STATE_KEYS, type AccountSummary, type StateKey } from './meta'
 import { errorTitle } from '@/utils/errors'
 import { loadOutcomeTimeline, type OutcomeTimeline } from '@/utils/outcomes'
+import type { Schemas } from '@/api/client'
+
+type OrderData = Schemas['OrderData']
 
 const route = useRoute()
 
@@ -53,6 +56,7 @@ const clearingAll = ref(false)
 let loadSeq = 0
 let loadInFlight = false
 let deferredLoad = false
+let unmounted = false
 let statsRetry: number | undefined
 /**
  * One request renders every card: each list item carries the server-built `card` (plan line, usage,
@@ -95,7 +99,8 @@ function preserveLoadingStats(prev: AccountSummary[], next: AccountSummary[]): A
 }
 
 async function load(): Promise<void> {
-  if (drag.id || savingOrder.value) {
+  if (unmounted) return
+  if (drag.id || savingOrder.value || priorityEditing.value) {
     deferredLoad = true
     return
   }
@@ -107,8 +112,8 @@ async function load(): Promise<void> {
       fetchAllPages<AccountSummary>('/oauth/accounts'),
       loadOutcomeTimeline('channel'),
     ])
-    if (seq !== loadSeq) return
-    if (drag.id || savingOrder.value) {
+    if (unmounted || seq !== loadSeq) return
+    if (drag.id || savingOrder.value || priorityEditing.value) {
       deferredLoad = true
       return
     }
@@ -118,13 +123,13 @@ async function load(): Promise<void> {
     error.value = ''
     // Cold start: stats are computed in the background, so ask again shortly.
     window.clearTimeout(statsRetry)
-    if (res.items.some((a) => a.card?.localPeriod.statsLoading || Object.values(a.card?.windowStats || {}).some((w) => w.statsLoading))) {
-      statsRetry = window.setTimeout(load, 2500)
+    if (!unmounted && res.items.some((a) => a.card?.localPeriod.statsLoading || Object.values(a.card?.windowStats || {}).some((w) => w.statsLoading))) {
+      statsRetry = window.setTimeout(() => { if (!unmounted) void load() }, 2500)
     }
   } catch (err) {
     if (seq === loadSeq) error.value = errorTitle(err)
   } finally {
-    if (seq === loadSeq) {
+    if (!unmounted && seq === loadSeq) {
       loading.value = false
       loadInFlight = false
     }
@@ -137,7 +142,7 @@ function deferPendingLoad(): void {
   deferredLoad = true
 }
 function flushDeferredLoad(): void {
-  if (!deferredLoad || drag.id || savingOrder.value) return
+  if (!deferredLoad || drag.id || savingOrder.value || priorityEditing.value) return
   deferredLoad = false
   void load()
 }
@@ -152,12 +157,17 @@ const pending = new Set<string>()
 let liveTimer: number | undefined
 const offFinished = onEvent('request.finished', ({ log }) => {
   const ch = log.channelId
-  if (!ch || !ch.startsWith('oauth:') || drag.active) return
+  if (!ch || !ch.startsWith('oauth:')) return
   pending.add(ch.slice(6))
   window.clearTimeout(liveTimer)
   liveTimer = window.setTimeout(() => {
     pending.clear()
-    if (!drag.active && !savingOrder.value) load()
+    if (unmounted) return
+    if (drag.active || savingOrder.value || priorityEditing.value) {
+      deferredLoad = true
+      return
+    }
+    void load()
   }, 4000)
 })
 let ticker: number | undefined
@@ -171,6 +181,8 @@ onMounted(() => {
   window.addEventListener('focus', onFocus)
 })
 onBeforeUnmount(() => {
+  unmounted = true
+  loadSeq++
   endDrag()
   offFinished()
   window.clearTimeout(liveTimer)
@@ -264,14 +276,58 @@ let suppressClick = false
 let dragList: HTMLElement | null = null
 let previousSelection: { userSelect: string; webkitUserSelect: string } | null = null
 const savingOrder = ref(false)
+let orderSaveChain: Promise<void> = Promise.resolve()
+const lbOrder = ref<OrderData | null>(null)
+const lbRevision = ref('')
+let lbSyncDisabled = false
+async function syncPriorityChannelOrder(accountIds: string[]): Promise<boolean> {
+  if (lbSyncDisabled) return false
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const current = lbOrder.value || (await api.get<OrderData>('/load-balancing/channel-order')).data
+      const currentOauth = current.order.filter((key) => key.startsWith('oauth:'))
+      const currentOauthSet = new Set(currentOauth)
+      const wantedOauth = accountIds.map((id) => `oauth:${id}`).filter((key) => currentOauthSet.has(key))
+      const wantedSet = new Set(wantedOauth)
+      const replacement = [...wantedOauth, ...currentOauth.filter((key) => !wantedSet.has(key))]
+      let cursor = 0
+      const order: string[] = []
+      for (const key of current.order) {
+        if (key.startsWith('oauth:')) {
+          if (cursor < replacement.length) order.push(replacement[cursor++])
+        } else {
+          order.push(key)
+        }
+      }
+      if (order.join('\n') === current.order.join('\n')) {
+        lbOrder.value = current
+        lbRevision.value = current.revision
+        return true
+      }
+      const res = await api.put<OrderData>('/load-balancing/channel-order', { order }, { ifMatch: lbRevision.value || current.revision })
+      lbOrder.value = res.data
+      lbRevision.value = res.data.revision
+      return true
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'REVISION_CONFLICT') {
+        lbOrder.value = null
+        lbRevision.value = ''
+        continue
+      }
+      lbSyncDisabled = true
+      return false
+    }
+  }
+  return false
+}
 
 function onListPointerDownCapture(): void {
-  if (drag.id) return
+  if (drag.id || priorityEditing.value) return
   suppressClick = false
   window.clearTimeout(clickTimer)
 }
 function onCardPointerDown(e: PointerEvent, id: string): void {
-  if (e.pointerType !== 'mouse' || e.button !== 0 || savingOrder.value || drag.id) return
+  if (e.pointerType !== 'mouse' || e.button !== 0 || savingOrder.value || priorityEditing.value || drag.id) return
   if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return
   dragList = (e.currentTarget as HTMLElement).parentElement
   if (!dragList) return
@@ -346,7 +402,7 @@ function onPointerUp(e: PointerEvent): void {
   const wasActive = drag.active
   const before = drag.before
   endDrag()
-  if (wasActive) void saveOrder(before)
+  if (wasActive) void queueOrderSave(before)
   else flushDeferredLoad()
 }
 function onPointerCancel(e: PointerEvent): void {
@@ -381,6 +437,7 @@ function orderBy(ids: string[]): AccountSummary[] {
 }
 /** Touch / keyboard: move one step relative to the neighbour that is visible under the current filter. */
 function moveStep(id: string, delta: number): void {
+  if (savingOrder.value || priorityEditing.value) return
   const list = visible.value
   const i = list.findIndex((a) => a.accountId === id)
   const neighbour = list[i + delta]
@@ -392,28 +449,34 @@ function moveStep(id: string, delta: number): void {
   const at = full.indexOf(neighbour.accountId) + (delta > 0 ? 1 : 0)
   full.splice(at, 0, id)
   accounts.value = orderBy(full)
-  saveOrder(before)
+  queueOrderSave(before)
 }
-async function saveOrder(before: string[]): Promise<void> {
+function queueOrderSave(before: string[]): void {
   const ids = accounts.value.map((a) => a.accountId)
   if (ids.join('\n') === before.join('\n')) {
     flushDeferredLoad()
     return
   }
-  deferPendingLoad()
   savingOrder.value = true
+  orderSaveChain = orderSaveChain.then(() => saveOrder(before)).catch(() => undefined)
+}
+async function saveOrder(before: string[]): Promise<void> {
+  const ids = accounts.value.map((a) => a.accountId)
+  if (ids.join('\n') === before.join('\n')) {
+    savingOrder.value = false
+    flushDeferredLoad()
+    return
+  }
+  deferPendingLoad()
   try {
     const res = await api.put<{ revision: string }>('/oauth/account-order', { accountIds: ids }, { ifMatch: listRevision.value })
     listRevision.value = res.data.revision
-    toast('已保存调度顺序', 'success')
+    const synced = await syncPriorityChannelOrder(ids)
+    toast('已保存调度顺序', synced ? 'success' : 'warning', synced ? undefined : '账户列表已保存，但优先级调度顺序同步失败，请到负载均衡页检查。')
   } catch (err) {
     accounts.value = orderBy(before)
-    if (err instanceof ApiError && (err.code === 'REVISION_CONFLICT' || err.code === 'RESOURCE_CONFLICT')) {
-      toast('顺序没有保存', 'warning', '账号顺序或账号列表刚在别处被改过，已恢复并载入最新顺序，请再拖一次。', 7000)
-      load()
-    } else {
-      toast('顺序没有保存，已恢复原顺序', 'error', errorTitle(err), 7000)
-    }
+    toast('顺序没有保存', err instanceof ApiError && (err.code === 'REVISION_CONFLICT' || err.code === 'RESOURCE_CONFLICT') ? 'warning' : 'error', errorTitle(err), 7000)
+    void load()
   } finally {
     savingOrder.value = false
     flushDeferredLoad()
@@ -507,6 +570,25 @@ async function toggleAccount(a: AccountSummary, on: boolean): Promise<void> {
   }
 }
 const priorityOf = computed(() => new Map(accounts.value.map((a, i) => [a.accountId, i + 1])))
+const priorityMap = computed(() => new Map(accounts.value.map((a, i) => [a.accountId, i + 1])))
+const priorityEditing = ref(false)
+function setPriorityEditing(editing: boolean): void {
+  priorityEditing.value = editing
+  if (editing) deferPendingLoad()
+  else flushDeferredLoad()
+}
+function setAccountPriority(id: string, targetRank: number): void {
+  if (savingOrder.value || accounts.value.length <= 1) return
+  const target = Math.min(accounts.value.length, Math.max(1, Math.trunc(targetRank)))
+  const from = accounts.value.findIndex((a) => a.accountId === id)
+  if (from < 0 || from === target - 1) return
+  const before = accounts.value.map((a) => a.accountId)
+  const list = [...accounts.value]
+  const [item] = list.splice(from, 1)
+  list.splice(target - 1, 0, item)
+  accounts.value = list
+  void queueOrderSave(before)
+}
 
 // Supply the shared inspector with facts that only the ordered list knows.
 watch([selectedId, priorityOf, outcomes], ([id, priorities, recent]) => {
@@ -615,7 +697,7 @@ function startRelogin(a: AccountSummary): void {
         </div>
       </Disclosure>
     </div>
-    <p v-if="accounts.length" class="hint">{{ savingOrder ? '正在保存顺序…' : '拖动行或卡片调整调度顺序，排在前面的优先使用' }}</p>
+    <p v-if="accounts.length" class="hint">{{ savingOrder ? '正在保存顺序…' : '点击 #序号 输入数字、或桌面端拖动调整优先级，数字越小越优先' }}</p>
 
       <div v-if="error" class="err">
         <TriangleAlert /> 账号列表加载失败：{{ error }}
@@ -646,11 +728,16 @@ function startRelogin(a: AccountSummary): void {
             :selected="a.accountId === selectedId"
             :dragging="drag.active && drag.id === a.accountId"
             :busy="rowBusy[a.accountId]"
+            :priority="priorityMap.get(a.accountId)"
+            :total="accounts.length"
+            :priority-busy="savingOrder"
             @pointerdown="onCardPointerDown($event, a.accountId)"
             @open="onCardClick(a)"
             @relogin="startRelogin(a)"
             @keydown="onCardKey($event, a)"
             @toggle="toggleAccount(a, $event)"
+            @set-priority="setAccountPriority(a.accountId, $event)"
+            @priority-editing="setPriorityEditing"
           />
         </TransitionGroup>
       </div>
@@ -663,11 +750,16 @@ function startRelogin(a: AccountSummary): void {
           :selected="a.accountId === selectedId"
           :dragging="drag.active && drag.id === a.accountId"
           :busy="rowBusy[a.accountId]"
+          :priority="priorityMap.get(a.accountId)"
+          :total="accounts.length"
+          :priority-busy="savingOrder"
           @toggle="toggleAccount(a, $event)"
           @pointerdown="onCardPointerDown($event, a.accountId)"
           @open="onCardClick(a)"
           @relogin="startRelogin(a)"
           @keydown="onCardKey($event, a)"
+          @set-priority="setAccountPriority(a.accountId, $event)"
+          @priority-editing="setPriorityEditing"
         />
       </TransitionGroup>
 

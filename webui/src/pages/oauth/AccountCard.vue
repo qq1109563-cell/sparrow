@@ -23,7 +23,7 @@ export function primaryQuota(sections: UsageSection[] = []) {
 </script>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { ChevronRight, LogIn } from '@lucide/vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -33,8 +33,39 @@ import { pctValue } from '@/utils/format'
 import { accountState, providerMeta, type AccountSummary } from './meta'
 import { accountRestrictions } from '@/utils/oauthPause'
 
-const props = defineProps<{ account: AccountSummary; selected?: boolean; dragging?: boolean; busy?: string; row?: boolean }>()
-const emit = defineEmits<{ toggle: [on: boolean]; open: []; relogin: [] }>()
+const props = defineProps<{ account: AccountSummary; selected?: boolean; dragging?: boolean; busy?: string; row?: boolean; priority?: number; total?: number; priorityBusy?: boolean }>()
+const emit = defineEmits<{ toggle: [on: boolean]; open: []; relogin: []; setPriority: [rank: number]; priorityEditing: [editing: boolean] }>()
+const editingPriority = ref(false)
+const priorityDraft = ref('')
+const priorityInput = ref<HTMLInputElement | null>(null)
+let prioritySubmitted = false
+function beginPriorityEdit(): void {
+  if (props.priorityBusy || (props.total ?? 0) <= 1 || props.priority === undefined) return
+  priorityDraft.value = String(props.priority)
+  prioritySubmitted = false
+  editingPriority.value = true
+  emit('priorityEditing', true)
+  void nextTick(() => { priorityInput.value?.focus(); priorityInput.value?.select() })
+}
+function finishPriority(commit: boolean): void {
+  if (!editingPriority.value || prioritySubmitted) return
+  prioritySubmitted = true
+  let next = props.priority ?? 1
+  if (commit) {
+    const total = Math.max(1, props.total ?? 1)
+    const raw = String(priorityDraft.value ?? '').trim()
+    const parsed = Number(raw)
+    const validInteger = /^[+-]?\d+$/.test(raw) && !Number.isNaN(parsed)
+    if (validInteger) next = Math.min(total, Math.max(1, parsed))
+  }
+  editingPriority.value = false
+  if (commit && next !== props.priority) emit('setPriority', next)
+  emit('priorityEditing', false)
+}
+function onPriorityKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Enter') { event.preventDefault(); finishPriority(true) }
+  else if (event.key === 'Escape') { event.preventDefault(); finishPriority(false) }
+}
 const state = computed(() => accountState(props.account))
 const quota = computed(() => primaryQuota(props.account.card?.usageSections))
 const blocked = computed(() => props.account.provider === 'antigravity' && props.account.disabledReason === '渠道开关已关闭')
@@ -50,6 +81,10 @@ const exhausted = computed(() => quota.value.left === 0 && !staleQuota.value)
     aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" tabindex="0" @click="emit('open')"
   >
     <div class="who">
+      <div class="priority-control" @click.stop @pointerdown.stop @keydown.stop>
+        <input v-if="editingPriority" ref="priorityInput" v-model="priorityDraft" type="number" inputmode="numeric" min="1" :max="total || undefined" class="prio-input num" :aria-label="account.displayName + '，优先级数字，当前 ' + priority" @keydown="onPriorityKeydown" @blur="finishPriority(true)" />
+        <button v-else-if="priority !== undefined" type="button" class="prio-badge num" :disabled="priorityBusy || (total ?? 0) <= 1" title="点击修改优先级（数字越小越优先）" :aria-label="account.displayName + '，当前优先级 ' + priority" @click="beginPriorityEdit">#{{ priority }}</button>
+      </div>
       <ProviderIcon :provider="account.provider" :size="38" :state="state.key === 'disabled' ? 'disabled' : state.key === 'invalid' ? 'error' : 'idle'" />
       <div class="identity">
         <p class="name truncate" :title="account.displayName">{{ account.displayName }}</p>
@@ -94,11 +129,23 @@ const exhausted = computed(() => quota.value.left === 0 && !staleQuota.value)
 }
 .ac { grid-template-columns: minmax(0, 1fr) auto; }
 .ac .quota { grid-area: 2 / 1 / 3 / -1; }
+@media (max-width: 420px) {
+  .ac { grid-template-columns: minmax(0, 1fr); }
+  .ac .controls { grid-column: 1; justify-content: flex-start; flex-wrap: wrap; }
+  .ac .quota { grid-area: 3 / 1; }
+}
 .arow { grid-template-columns: var(--cols); }
 article:hover, article.selected { border-color: var(--accent); box-shadow: var(--shadow-md); }
 article.dragging { opacity: .6; border-style: dashed; }
 article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .who, .controls, .act, .caption { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.priority-control { display: inline-flex; flex: 0 0 auto; align-items: center; min-width: 34px; }
+.prio-badge, .prio-input { min-height: 28px; border: 1px solid var(--glass-border); border-radius: 999px; color: var(--text-2); background: var(--fill-2); font-size: 11px; font-weight: 700; }
+.prio-badge { min-width: 44px; min-height: 40px; padding: 0 10px; cursor: text; }
+.prio-badge:hover:not(:disabled), .prio-badge:focus-visible { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+.prio-badge:disabled { cursor: default; opacity: .6; }
+.prio-input { width: 64px; min-height: 40px; padding: 0 8px; text-align: center; outline: none; }
+.prio-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .identity, .quota { min-width: 0; }
 .name { font-size: 14px; font-weight: 600; }
 .caption { justify-content: space-between; color: var(--text-2); font-size: 12px; }
@@ -114,6 +161,7 @@ article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); ou
 .relogin:hover { background: var(--accent-soft); }
 .relogin svg { width: 14px; height: 14px; }
 .ac, .arow { touch-action: pan-y; }
+@media (max-width: 767px) { .prio-input { font-size: 16px; } }
 
 /* Keep white account cards distinct from Snow's white page surface. */
 :root[data-theme='light'][data-palette='snow'] .ac,
