@@ -100,6 +100,7 @@ const base = computed<Cmd[]>(() => [
       ...(palette.id === 'mint' ? ['cyan', 'green', '青'] : []),
       ...(palette.id === 'neutral' ? ['gray', 'grey', 'mono', '灰'] : []),
       ...(palette.id === 'rose' ? ['pink', '粉'] : []),
+      ...(palette.id === 'snow' ? ['white', 'snow', 'pure', '白', '纯白', '雪白'] : []),
     ],
     run: () => setPalette(palette.id as PaletteId),
   })),

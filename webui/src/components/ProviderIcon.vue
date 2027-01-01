@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { providerAvatar, providerTile } from '@/utils/providers'
+import { providerAvatar, providerBrandIconUrl, providerTile } from '@/utils/providers'
+import { currentCharacterThemeOption, ui } from '@/stores/ui'
 
 export type AvatarState = 'idle' | 'disabled' | 'error' | 'busy'
 
@@ -20,12 +21,19 @@ const props = withDefaults(
 )
 
 const failed = ref(false)
+const classicMode = computed(() => currentCharacterThemeOption().category === 'classic')
 watch(
-  () => props.provider,
+  () => [props.provider, classicMode.value],
   () => (failed.value = false),
 )
 
-const avatar = computed(() => (failed.value ? { url: '', kind: 'glyph' as const } : providerAvatar(props.provider)))
+const avatar = computed(() => {
+  if (failed.value) return { url: '', kind: 'glyph' as const }
+  const avatarWithPreference = (providerAvatar as (provider: string | null | undefined, options?: { preferOfficial?: boolean }) => { url: string; kind: 'rome' | 'brand' | 'glyph' })(props.provider, { preferOfficial: classicMode.value })
+  if (!classicMode.value || avatarWithPreference.kind !== 'rome') return avatarWithPreference
+  const officialUrl = providerBrandIconUrl(props.provider)
+  return officialUrl ? { url: officialUrl, kind: 'brand' as const } : { url: '', kind: 'glyph' as const }
+})
 const tile = computed(() => providerTile(props.provider))
 
 function relativeLuminance(hex: string): number | null {
@@ -58,6 +66,7 @@ const foreground = computed(() => foregroundFor(tile.value.color))
   <span
     class="pi"
     :class="[`k-${avatar.kind}`, { img: Boolean(avatar.url), failed }]"
+    :data-character="ui.character"
     :data-state="state"
     :style="{ '--s': size + 'px', '--c': tile.color, '--fg': foreground }"
     :title="title ?? tile.label"
@@ -112,10 +121,14 @@ const foreground = computed(() => foregroundFor(tile.value.color))
 }
 .pi.k-brand {
   padding: calc(var(--s) * 0.13);
+  border-radius: 28%;
   border-color: color-mix(in srgb, var(--accent-line) 24%, var(--border-strong));
   background: color-mix(in srgb, var(--surface-solid) 92%, var(--accent-soft));
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
 }
+.pi[data-character='cyber'].k-rome { border-color: color-mix(in srgb, #59f3ff 72%, var(--rome-glass-border)); box-shadow: 0 0 0 2px color-mix(in srgb, #59f3ff 28%, transparent), 0 3px 12px color-mix(in srgb, #59f3ff 34%, transparent); }
+.pi[data-character='skyline'].k-rome { border-color: color-mix(in srgb, #7cc7ff 72%, var(--rome-glass-border)); box-shadow: 0 0 0 2px color-mix(in srgb, #7cc7ff 25%, transparent), 0 3px 12px color-mix(in srgb, #7cc7ff 30%, transparent); }
+.pi[data-character='sakura'].k-rome { border-color: color-mix(in srgb, #ff86b7 72%, var(--rome-glass-border)); box-shadow: 0 0 0 2px color-mix(in srgb, #ff86b7 25%, transparent), 0 3px 12px color-mix(in srgb, #ff86b7 32%, transparent); }
 .pi img {
   width: 100%;
   height: 100%;

@@ -114,4 +114,17 @@ article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); ou
 .relogin:hover { background: var(--accent-soft); }
 .relogin svg { width: 14px; height: 14px; }
 .ac, .arow { touch-action: pan-y; }
+
+/* Keep white account cards distinct from Snow's white page surface. */
+:global(:root[data-theme='light'][data-palette='snow']) .ac,
+:global(:root[data-theme='light'][data-palette='snow']) .arow {
+  border-color: color-mix(in srgb, var(--text) 18%, var(--glass-border));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 96%), 0 1px 0 rgb(15 23 42 / 5%), var(--shadow-sm);
+}
+:global(:root[data-theme='light'][data-palette='snow']) article:hover,
+:global(:root[data-theme='light'][data-palette='snow']) article.selected,
+:global(:root[data-theme='light'][data-palette='snow']) article:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--text) 18%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 2px 0 rgb(15 23 42 / 6%), var(--shadow-md);
+}
 </style>

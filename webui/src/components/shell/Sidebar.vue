@@ -245,16 +245,51 @@ const pulse = computed(() => {
   width: var(--sidebar-rail-w);
 }
 .brand {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   height: var(--topbar-h);
   padding: 0 16px;
   flex-shrink: 0;
+  color: var(--text);
+  background: linear-gradient(112deg, color-mix(in srgb, var(--rome-glass-highlight) 78%, transparent), transparent 72%);
+  border-bottom: 1px solid color-mix(in srgb, var(--rome-glass-border) 72%, transparent);
+  transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+.brand::after {
+  position: absolute;
+  inset: auto 16px 0;
+  height: 1px;
+  pointer-events: none;
+  content: '';
+  background: linear-gradient(90deg, var(--accent-line), transparent 68%);
+  opacity: 0.42;
+  transition: opacity 0.3s ease, background 0.3s ease;
+}
+.brand :deep(.mark) {
+  border-color: color-mix(in srgb, var(--accent-line) 48%, var(--rome-glass-border));
+  box-shadow:
+    inset 0 1px 0 var(--rome-glass-highlight),
+    inset 0 -1px 2px color-mix(in srgb, var(--rome-primary-contrast) 20%, transparent),
+    0 8px 18px -10px color-mix(in srgb, var(--accent) 48%, transparent),
+    0 2px 4px color-mix(in srgb, var(--rome-primary-contrast) 20%, transparent);
+  transition: border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease, transform 0.35s var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+.brand:hover :deep(.mark) {
+  border-color: var(--accent-line);
+  box-shadow:
+    inset 0 1px 0 var(--rome-glass-highlight),
+    inset 0 -1px 2px color-mix(in srgb, var(--rome-primary-contrast) 20%, transparent),
+    0 10px 22px -10px color-mix(in srgb, var(--accent) 58%, transparent),
+    0 2px 4px color-mix(in srgb, var(--rome-primary-contrast) 20%, transparent);
 }
 .rail .brand {
   justify-content: center;
   padding: 0;
+}
+.rail .brand::after {
+  inset-inline: 10px;
 }
 .name {
   font-family: var(--font-display);
@@ -439,6 +474,26 @@ const pulse = computed(() => {
   content: '';
   border-radius: inherit;
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-primary-contrast) 42%, transparent);
+}
+
+:global(:root[data-theme='light'][data-palette='snow']) .sidebar {
+  border-right-color: color-mix(in srgb, var(--border-strong) 88%, var(--accent-line));
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--border-strong) 36%, transparent), inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
+}
+:global(:root[data-theme='light'][data-palette='snow']) .brand {
+  background: linear-gradient(112deg, color-mix(in srgb, var(--accent-soft) 42%, transparent), transparent 72%);
+  border-bottom-color: color-mix(in srgb, var(--border-strong) 72%, transparent);
+}
+:global(:root[data-theme='light'][data-palette='snow']) .brand::after {
+  opacity: 0.62;
+}
+:global(:root[data-theme='light'][data-palette='snow']) .item:hover {
+  background: color-mix(in srgb, var(--accent-soft) 94%, var(--surface-solid));
+  border-color: color-mix(in srgb, var(--accent-line) 78%, var(--border-strong));
+}
+:global(:root[data-theme='light'][data-palette='snow']) .item.on {
+  background: color-mix(in srgb, var(--rome-primary-solid) 92%, var(--accent));
+  box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--accent) 62%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--rome-primary-contrast) 22%, transparent);
 }
 .ic {
   width: 16px;

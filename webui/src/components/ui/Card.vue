@@ -76,6 +76,10 @@ defineProps<{
   border-color: color-mix(in srgb, var(--glass-border) 100%, transparent);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
 }
+:global(:root[data-theme='light'][data-palette='snow']) .card {
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm), 0 8px 24px color-mix(in srgb, var(--border) 28%, transparent);
+}
 @media (prefers-reduced-transparency: reduce) {
   .card {
     background: var(--surface-solid);

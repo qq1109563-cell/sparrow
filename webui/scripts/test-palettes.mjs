@@ -6,8 +6,13 @@ const srcRoot = new URL('../src/', import.meta.url)
 const tokensPath = new URL('../src/styles/tokens.css', import.meta.url)
 const uiPath = new URL('../src/stores/ui.ts', import.meta.url)
 const indexPath = new URL('../index.html', import.meta.url)
+const providersPath = new URL('../src/utils/providers.ts', import.meta.url)
+const providerIconPath = new URL('../src/components/ProviderIcon.vue', import.meta.url)
+const brandMarkPath = new URL('../src/components/shell/BrandMark.vue', import.meta.url)
+const topbarPath = new URL('../src/components/shell/Topbar.vue', import.meta.url)
+const commandPalettePath = new URL('../src/components/shell/CommandPalette.vue', import.meta.url)
 
-const palettes = ['sky', 'lavender', 'mint', 'neutral', 'rose']
+const palettes = ['sky', 'lavender', 'mint', 'neutral', 'rose', 'snow']
 const themes = ['light', 'dark']
 const requiredVariables = [
   '--bg', '--surface-solid', '--text', '--text-2', '--text-3', '--accent',
@@ -140,9 +145,9 @@ test('palette/theme foreground tokens meet WCAG AA contrast on their surfaces', 
   }
 })
 
-test('ui store declares the five palettes and preserves compatibility storage keys', () => {
+test('ui store declares the six palettes and preserves compatibility storage keys', () => {
   const source = read(uiPath)
-  assert.match(source, /export\s+type\s+PaletteId\s*=\s*'sky'\s*\|\s*'lavender'\s*\|\s*'mint'\s*\|\s*'neutral'\s*\|\s*'rose'/)
+  assert.match(source, /export\s+type\s+PaletteId\s*=\s*'sky'\s*\|\s*'lavender'\s*\|\s*'mint'\s*\|\s*'neutral'\s*\|\s*'rose'\s*\|\s*'snow'/)
   const palettesBlock = source.match(/export\s+const\s+PALETTES[\s\S]*?=\s*\[([\s\S]*?)\n\]/)
   assert.ok(palettesBlock, 'ui.ts must define PALETTES array')
   const declaredIds = [...palettesBlock[1].matchAll(/\bid\s*:\s*'([^']+)'/g)].map((m) => m[1])
@@ -277,4 +282,34 @@ test('character theme store validates runtime persistence and invalid fallback',
     globalThis.localStorage = prevStorage
     globalThis.document = prevDocument
   }
+})
+
+test('provider avatar contract exposes official branding preference', () => {
+  const source = read(providersPath)
+  assert.match(source, /export\s+function\s+brandLogoUrl\s*\(/)
+  assert.match(source, /export\s+function\s+providerAvatar\s*\([\s\S]*?preferOfficial\?\s*:\s*boolean/)
+})
+
+test('ProviderIcon uses the current character category for official avatars', () => {
+  const source = read(providerIconPath)
+  assert.match(source, /currentCharacterThemeOption\(\)\.category/)
+  assert.match(source, /providerAvatar[\s\S]*preferOfficial/)
+})
+
+test('brand mark and topbar respond to ui.character changes', () => {
+  const brandMark = read(brandMarkPath)
+  const topbar = read(topbarPath)
+  for (const source of [brandMark, topbar]) {
+    assert.match(source, /currentCharacterThemeOption\(\)/)
+    assert.match(source, /ui\.character/)
+    assert.match(source, /CHARACTER_THEME_ART/)
+  }
+  assert.match(brandMark, /characterArt/)
+  assert.match(topbar, /characterThemeArt/)
+})
+
+test('CommandPalette includes snow palette keywords', () => {
+  const source = read(commandPalettePath)
+  assert.match(source, /palette\.id\s*===\s*'snow'/)
+  assert.match(source, /snow/)
 })

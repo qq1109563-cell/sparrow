@@ -141,7 +141,7 @@ function resetAppearance(): void {
       <div class="appearance-row palette-row">
         <div class="appearance-copy">
           <h4><Palette /> 主题配色</h4>
-          <p>选择喜欢的配色，所有页面立即切换。</p>
+          <p>支持包含纯净白在内的 6 套配色，所有页面立即切换。</p>
         </div>
         <PalettePicker mode="inline" />
       </div>
@@ -251,6 +251,9 @@ function resetAppearance(): void {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent-soft) 80%, var(--surface-raised));
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+:global(:root[data-theme='light'][data-palette='snow']) .character-card {
+  border-color: var(--border);
 }
 .character-thumb {
   width: 42px;

@@ -354,7 +354,7 @@ onBeforeUnmount(() => {
   display: block;
   width: 14px;
   height: 14px;
-  border: 2px solid color-mix(in srgb, var(--surface-raised) 76%, transparent);
+  border: 2px solid color-mix(in srgb, var(--text) 32%, var(--surface-raised));
   border-radius: 50%;
   background: var(--swatch-a);
   box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 18%, transparent);
@@ -569,6 +569,17 @@ onBeforeUnmount(() => {
 .compact .swatches { width: 22px; height: 17px; }
 .compact .swatches i { width: 13px; height: 13px; }
 button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+:global(:root[data-theme='light'][data-palette='snow']) .palette-trigger,
+:global(:root[data-theme='light'][data-palette='snow']) .palette-menu,
+:global(:root[data-theme='light'][data-palette='snow']) .char-chip {
+  border-width: 1px;
+  border-color: color-mix(in srgb, #1e293b 28%, #ffffff);
+}
+
+:global(:root[data-theme='light'][data-palette='snow']) .swatches i {
+  border-color: color-mix(in srgb, #1e293b 46%, #ffffff);
+  box-shadow: 0 0 0 1px color-mix(in srgb, #1e293b 16%, transparent), 0 1px 3px rgb(15 23 42 / 18%);
+}
 @media (prefers-reduced-transparency: reduce) {
   .palette-trigger,
   .inline-option,

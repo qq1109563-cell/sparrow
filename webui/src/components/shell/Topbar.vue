@@ -6,7 +6,7 @@ import { connectEvents, eventLink } from '@/api/events'
 import { logout, session } from '@/stores/session'
 import { refreshSystem, system } from '@/stores/system'
 import { refreshCatalog } from '@/stores/catalog'
-import { setMode, setPrivacy, setTheme, ui, type ThemePref } from '@/stores/ui'
+import { currentCharacterThemeOption, setMode, setPrivacy, setTheme, ui, type ThemePref } from '@/stores/ui'
 import { dateTime } from '@/utils/format'
 import { routeTitle } from '@/router'
 import { goPage } from '@/links'
@@ -16,6 +16,7 @@ import NotificationBell from './NotificationBell.vue'
 import PalettePicker from '@/components/PalettePicker.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 import Segmented from '@/components/ui/Segmented.vue'
+import { CHARACTER_THEME_ART } from '@/assets/characters'
 
 const route = useRoute()
 const router = useRouter()
@@ -28,6 +29,8 @@ const retryingConnection = ref(false)
 const title = computed(() => routeTitle(route))
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const themeIcon = computed(() => (ui.theme === 'auto' ? SunMoon : ui.theme === 'dark' ? Moon : Sun))
+const characterTheme = computed(() => currentCharacterThemeOption())
+const characterThemeArt = computed(() => CHARACTER_THEME_ART[ui.character])
 const themeOptions: { value: ThemePref; label: string }[] = [
   { value: 'auto', label: '自动' },
   { value: 'light', label: '浅色' },
@@ -131,8 +134,9 @@ async function retryConnection(): Promise<void> {
       <PalettePicker class="topbar-palette" mode="popover" align="right" compact />
       <div ref="menuRef" class="menu-wrap">
         <button ref="menuTriggerRef" type="button" class="avatar" :class="{ on: menuOpen }" aria-label="账户菜单" aria-haspopup="dialog" :aria-controls="menuOpen ? 'topbar-account-menu' : undefined" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
-          <UserRound class="avatar-ic" />
-          <component :is="themeIcon" class="avatar-theme" />
+          <img v-if="characterThemeArt.thumb" class="avatar-character" :src="characterThemeArt.thumb" :alt="`${characterTheme.name} 头像`" />
+          <UserRound v-else class="avatar-ic" :class="{ 'classic-avatar-ic': characterTheme.category === 'classic' }" />
+          <component v-if="!characterThemeArt.thumb" :is="themeIcon" class="avatar-theme" aria-hidden="true" />
         </button>
         <Transition name="pop">
           <div v-if="menuOpen" id="topbar-account-menu" class="menu glass" role="dialog" aria-label="账户菜单">
@@ -170,7 +174,7 @@ async function retryConnection(): Promise<void> {
   padding: 0 14px 0 20px;
   flex-shrink: 0;
   background: color-mix(in srgb, var(--glass-bg) 86%, var(--topbar));
-  border-bottom: 0.5px solid var(--glass-border);
+  border-bottom: 1px solid color-mix(in srgb, var(--glass-border) 82%, var(--border-strong));
   box-shadow: var(--glass-specular), var(--shadow-sm);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
@@ -344,8 +348,8 @@ kbd {
 }
 .avatar {
   position: relative;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -355,8 +359,37 @@ kbd {
   transition: box-shadow 0.15s, background 0.15s;
 }
 .avatar-ic {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
+}
+.avatar-character {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 72%, var(--glass-border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-soft) 78%, transparent), 0 1px 5px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.classic-avatar-ic {
+  width: 19px;
+  height: 19px;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--accent-line) 78%, var(--glass-border));
+  border-radius: 50%;
+  color: var(--accent);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 28%, transparent));
+}
+[data-character="minimal"] .classic-avatar-ic {
+  filter: none;
+  box-shadow: none;
+}
+[data-palette="snow"] .topbar {
+  border-bottom-color: color-mix(in srgb, var(--border-strong) 88%, var(--glass-border));
+}
+[data-palette="snow"] .pill,
+[data-palette="snow"] .mode-pill,
+[data-palette="snow"] .topbar-palette :deep(.palette-trigger) {
+  border-color: color-mix(in srgb, var(--border-strong) 78%, var(--glass-border));
 }
 .avatar.on,
 .avatar:hover {

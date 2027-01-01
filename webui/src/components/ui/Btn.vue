@@ -67,6 +67,10 @@ withDefaults(
 .btn:disabled {
   opacity: 0.58;
 }
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .btn :deep(svg) {
   width: 14px;
   height: 14px;
@@ -142,6 +146,17 @@ withDefaults(
   color: color-mix(in srgb, var(--text-red, var(--red)) 76%, var(--text));
   border-color: color-mix(in srgb, var(--red) 58%, var(--border-strong));
   box-shadow: var(--glass-specular), 0 4px 10px -5px color-mix(in srgb, var(--red) 32%, transparent);
+}
+:root[data-theme='light'][data-palette='snow'] .v-secondary {
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+:root[data-theme='light'][data-palette='snow'] .v-primary {
+  color: var(--rome-primary-contrast);
+}
+:root[data-theme='light'][data-palette='snow'] .btn:focus-visible {
+  outline-color: var(--rome-primary-solid);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rome-primary-solid) 28%, transparent);
 }
 .loading {
   color: transparent !important;

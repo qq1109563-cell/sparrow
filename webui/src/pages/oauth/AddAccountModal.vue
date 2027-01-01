@@ -1158,4 +1158,15 @@ const JSON_HINT: Record<string, string> = {
 .help summary { cursor: pointer; color: var(--text); }
 .help p { margin-block: 8px; }
 .form > *, .alert > div { min-width: 0; overflow-wrap: anywhere; }
+
+/* Snow's white canvas needs a firmer edge around each platform choice. */
+:global(:root[data-theme='light'][data-palette='snow']) .providers .prov {
+  border-color: color-mix(in srgb, var(--text) 18%, var(--glass-border));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 96%), 0 1px 0 rgb(15 23 42 / 5%), var(--shadow-sm);
+}
+:global(:root[data-theme='light'][data-palette='snow']) .providers .prov:hover,
+:global(:root[data-theme='light'][data-palette='snow']) .providers .prov:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--text) 18%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 2px 0 rgb(15 23 42 / 6%), var(--shadow-sm);
+}
 </style>

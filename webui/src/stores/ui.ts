@@ -3,7 +3,7 @@ import { markRaw, reactive, type Component } from 'vue'
 export type ThemePref = 'auto' | 'light' | 'dark'
 export type UiMode = 'simple' | 'expert'
 
-export type PaletteId = 'sky' | 'lavender' | 'mint' | 'neutral' | 'rose'
+export type PaletteId = 'sky' | 'lavender' | 'mint' | 'neutral' | 'rose' | 'snow'
 export type CharacterThemeId = 'rome' | 'cyber' | 'skyline' | 'sakura' | 'minimal' | 'glass' | 'nature' | 'cosmos'
 export type CharacterThemeCategory = 'anime' | 'classic'
 
@@ -36,6 +36,7 @@ export const PALETTES: readonly PaletteOption[] = [
   { id: 'mint', name: '薄荷青', shortName: '薄荷', desc: '通透翡翠青绿，护眼工具感', lightSwatches: ['#0f7a68', '#d9f5ee'], darkSwatches: ['#4fd4b8', '#142a28'], themeColors: ['#f6fdfb', '#0d1e1d'] },
   { id: 'neutral', name: '极简灰', shortName: '极简', desc: '克制暖白与深石墨，突出头像与数据', lightSwatches: ['#334155', '#e2e8f0'], darkSwatches: ['#cbd5e1', '#22262e'], themeColors: ['#fafafa', '#121419'] },
   { id: 'rose', name: '樱花粉', shortName: '樱粉', desc: '经典罗马糖果粉与梅紫夜色', lightSwatches: ['#ee4480', '#ffe4ed'], darkSwatches: ['#ff7aa8', '#33233f'], themeColors: ['#fffdfe', '#1e1530'] },
+  { id: 'snow', name: '纯净白', shortName: '纯白', desc: '极净雪白画布与深墨高对比，清爽无干扰', lightSwatches: ['#ffffff', '#1e293b'], darkSwatches: ['#f8fafc', '#0b0f14'], themeColors: ['#ffffff', '#0b0f14'] },
 ]
 
 export const CHARACTER_THEMES: readonly CharacterThemeOption[] = [
@@ -43,7 +44,7 @@ export const CHARACTER_THEMES: readonly CharacterThemeOption[] = [
   { id: 'cyber', category: 'anime', name: '赛博机娘', shortName: '赛博', desc: '银发全息机娘与霓虹天桥', slogan: '霓虹算力 · 极速中枢', recommendedPalette: 'sky' },
   { id: 'skyline', category: 'anime', name: '晴空物语', shortName: '晴空', desc: '夏日天台水手服少女与流云星轨', slogan: '晴空之下 · 灵感直达', recommendedPalette: 'sky' },
   { id: 'sakura', category: 'anime', name: '绯樱和风', shortName: '绯樱', desc: '白毛狐耳神社少女与昼夜樱庭', slogan: '绯樱流光 · 万模同韵', recommendedPalette: 'rose' },
-  { id: 'minimal', category: 'classic', name: '极简纯境', shortName: '纯境', desc: '无图纯色柔光，商务演示最清爽', slogan: '极简调度 · 专注核心', recommendedPalette: 'neutral' },
+  { id: 'minimal', category: 'classic', name: '极简纯境', shortName: '纯境', desc: '无图纯色柔光，商务演示最清爽', slogan: '极简调度 · 专注核心', recommendedPalette: 'snow' },
   { id: 'glass', category: 'classic', name: '液态玻璃', shortName: '玻璃', desc: '3D 流体玻璃丝带，现代旗舰质感', slogan: '通透流光 · 智能枢纽', recommendedPalette: 'sky' },
   { id: 'nature', category: 'classic', name: '自然秘境', shortName: '自然', desc: '雪山晨曦与静谧夜湖，护眼耐看', slogan: '静谧远山 · 稳如磐石', recommendedPalette: 'mint' },
   { id: 'cosmos', category: 'classic', name: '深空星轨', shortName: '深空', desc: '大气晨曦弧线与深空星轨光环', slogan: '跨越星轨 · 智联万模', recommendedPalette: 'lavender' },
@@ -149,6 +150,10 @@ export function currentPaletteOption(): PaletteOption {
 
 export function currentCharacterThemeOption(): CharacterThemeOption {
   return CHARACTER_THEMES.find((item) => item.id === ui.character) ?? CHARACTER_THEMES[0]
+}
+
+export function isClassicTheme(): boolean {
+  return currentCharacterThemeOption().category === 'classic'
 }
 
 export function setMode(mode: UiMode): void {

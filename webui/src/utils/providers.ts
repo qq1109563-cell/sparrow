@@ -114,10 +114,22 @@ export function providerBrandIconUrl(provider: string | null | undefined): strin
   return (file && byFile[file]) || ''
 }
 
-export function providerAvatar(provider: string | null | undefined): ProviderAvatar {
+export function brandLogoUrl(provider: string | null | undefined): string {
+  return providerBrandIconUrl(provider)
+}
+
+export function providerAvatar(
+  provider: string | null | undefined,
+  options?: { preferOfficial?: boolean },
+): ProviderAvatar {
+  const brand = brandLogoUrl(provider)
+  if (options?.preferOfficial === true) {
+    if (brand) return { url: brand, kind: 'brand' }
+    return { url: '', kind: 'glyph' }
+  }
+
   const face = romeFaceUrl(provider)
   if (face) return { url: face, kind: 'rome' }
-  const brand = providerBrandIconUrl(provider)
   if (brand) return { url: brand, kind: 'brand' }
   return { url: '', kind: 'glyph' }
 }

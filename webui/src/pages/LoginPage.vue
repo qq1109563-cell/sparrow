@@ -136,7 +136,7 @@ async function submitKey(): Promise<void> {
 
       <main class="panel rome-glass">
         <header class="brand">
-          <div class="mark-wrap">
+          <div class="mark-wrap" :data-character="ui.character">
             <BrandMark :size="68" />
           </div>
           <p class="eyebrow">SPARROW GATEWAY</p>
@@ -266,6 +266,10 @@ async function submitKey(): Promise<void> {
   background: color-mix(in srgb, var(--glass-bg) 88%, transparent);
   box-shadow: var(--glass-specular), 0 8px 20px -16px var(--accent-shadow, var(--accent));
 }
+:global(:root[data-theme='light'][data-palette='snow']) .appearance-controls {
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 20px -16px rgb(15 23 42 / 24%);
+}
 .theme-toggle:hover {
   transform: translateY(-1px);
   background: var(--accent-soft);
@@ -349,6 +353,8 @@ async function submitKey(): Promise<void> {
   margin-bottom: 26px;
 }
 .mark-wrap {
+  position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
   width: 86px;
@@ -358,6 +364,55 @@ async function submitKey(): Promise<void> {
   border: 1px solid var(--border);
   background: var(--fill-2);
   box-shadow: 0 14px 28px -16px var(--accent-glow, var(--accent)), var(--glass-specular);
+}
+.mark-wrap::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  border-radius: 30px;
+  opacity: 0.72;
+  pointer-events: none;
+}
+.mark-wrap[data-character='minimal'] {
+  box-shadow: var(--glass-specular);
+}
+.mark-wrap[data-character='minimal']::before {
+  inset: -3px;
+  border-color: color-mix(in srgb, var(--border) 72%, transparent);
+  opacity: 0.8;
+}
+.mark-wrap[data-character='cyber'] {
+  box-shadow: 0 14px 28px -16px rgb(34 211 238 / 58%), var(--glass-specular);
+}
+.mark-wrap[data-character='cyber']::before {
+  border-color: rgb(34 211 238 / 58%);
+  box-shadow: 0 0 22px -8px rgb(34 211 238 / 72%);
+}
+.mark-wrap[data-character='sakura'] {
+  box-shadow: 0 14px 28px -16px rgb(251 113 133 / 48%), var(--glass-specular);
+}
+.mark-wrap[data-character='sakura']::before {
+  border-color: rgb(251 113 133 / 44%);
+  box-shadow: 0 0 20px -10px rgb(251 113 133 / 66%);
+}
+.mark-wrap[data-character='cosmos'] {
+  box-shadow: 0 14px 28px -16px rgb(167 139 250 / 52%), var(--glass-specular);
+}
+.mark-wrap[data-character='cosmos']::before {
+  inset: -6px;
+  border-color: rgb(167 139 250 / 48%);
+  border-radius: 50%;
+  box-shadow: 0 0 24px -9px rgb(167 139 250 / 70%);
+}
+:global(:root[data-theme='light'][data-palette='snow']) .panel {
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 42px -30px rgb(15 23 42 / 30%);
+}
+:global(:root[data-theme='light'][data-palette='snow']) .key-row input {
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 12px -10px rgb(15 23 42 / 20%);
 }
 .mark-wrap :deep(.mark) {
   border-radius: 24%;

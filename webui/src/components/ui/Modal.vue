@@ -189,6 +189,10 @@ onBeforeUnmount(() => {
   border-color: color-mix(in srgb, var(--glass-border) 100%, transparent);
   box-shadow: var(--shadow-lg), var(--glass-specular), inset 0 0 0 0.5px color-mix(in srgb, var(--glass-border) 68%, transparent);
 }
+:root[data-theme='light'][data-palette='snow'] .modal {
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg), 0 14px 36px rgb(28 42 58 / 16%), var(--glass-specular);
+}
 .modal::before {
   position: absolute;
   inset: 0 12% auto;
