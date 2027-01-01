@@ -135,7 +135,7 @@ async function retryConnection(): Promise<void> {
         <Eye v-else />
         <span class="privacy-text">隐私</span>
       </button>
-      <button class="mode-pill" type="button" :aria-pressed="ui.isExpert" @click="toggleMode"><SlidersHorizontal /> {{ ui.isExpert ? '专家' : '极简' }}</button>
+      <button class="mode-pill" type="button" :aria-pressed="ui.isExpert" :title="ui.isExpert ? '专家模式' : '极简模式'" @click="toggleMode"><SlidersHorizontal /><span class="mode-text">{{ ui.isExpert ? '专家' : '极简' }}</span></button>
       <button class="search" aria-label="打开搜索" @click="ui.paletteOpen = true">
         <Search />
         <span class="search-text">搜索</span>
@@ -533,16 +533,24 @@ kbd {
   }
   .search-text,
   .privacy-text,
+  .mode-text,
   .search kbd {
     display: none;
   }
   .search,
-  .privacy {
-    width: 28px;
+  .privacy,
+  .mode-pill {
+    width: 34px;
+    height: 34px;
     padding: 0;
+    gap: 0;
     justify-content: center;
+    border-radius: 999px;
   }
-  .mode-pill { width:34px; padding:0; justify-content:center; font-size:0; }
+  .avatar {
+    width: 34px;
+    height: 34px;
+  }
 }
 @media (max-width: 767px) {
   .topbar {
