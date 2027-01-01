@@ -37,6 +37,7 @@ function popDialog(id: symbol): void {
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { X } from '@lucide/vue'
+import { acquireScrollLock } from '@/utils/scrollLock'
 
 const props = withDefaults(
   defineProps<{ open: boolean; title?: string; subtitle?: string; width?: 'sm' | 'md' | 'lg' | 'xl'; dismissible?: boolean; layer?: number }>(),
@@ -47,6 +48,7 @@ const emit = defineEmits<{ close: [] }>()
 const dialogId = Symbol('modal')
 const dialogEl = ref<HTMLElement | null>(null)
 const previousFocus = ref<HTMLElement | null>(null)
+let releaseScrollLock: (() => void) | null = null
 const titleId = `modal-title-${Math.random().toString(36).slice(2)}`
 
 function focusableElements(): HTMLElement[] {
@@ -106,9 +108,12 @@ watch(
     if (open) {
       previousFocus.value = document.activeElement instanceof HTMLElement ? document.activeElement : null
       pushDialog(dialogId, () => props.dismissible && emit('close'))
+      releaseScrollLock = acquireScrollLock()
       void nextTick(() => focusInitialElement())
     } else {
       popDialog(dialogId)
+      releaseScrollLock?.()
+      releaseScrollLock = null
       restoreFocus()
     }
   },
@@ -116,6 +121,8 @@ watch(
 )
 onBeforeUnmount(() => {
   popDialog(dialogId)
+  releaseScrollLock?.()
+  releaseScrollLock = null
   if (props.open) restoreFocus()
 })
 </script>

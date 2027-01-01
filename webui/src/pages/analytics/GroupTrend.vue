@@ -120,6 +120,18 @@ function fmt(v: number | null | undefined): string {
   return integer(v)
 }
 
+function tooltipValue(v: number | null | undefined): string {
+  const formatted = fmt(v)
+  if (formatted === '—') return formatted
+  if (metric.value === 'requests' || metric.value === 'errors') return `${formatted} 次`
+  if (metric.value === 'tokens') return `${formatted} Token`
+  return formatted
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] || char)
+}
+
 function label(t: string): string {
   if (!data.value) return ''
   if (data.value.bucket === 'day') return dayLabel(t)
@@ -203,7 +215,19 @@ const option = computed(() => {
       trigger: 'axis',
       confine: true,
       order: 'valueDesc',
-      valueFormatter: (v: number | null) => fmt(v),
+      formatter: (raw: unknown) => {
+        const items = (Array.isArray(raw) ? raw : [raw]) as Array<{ dataIndex?: number; seriesName?: string; value?: number | null; marker?: string }>
+        const dataIndex = items.find((item) => item.dataIndex !== undefined)?.dataIndex ?? 0
+        const time = all.find((s) => s.points[dataIndex])?.points[dataIndex]?.t
+        if (!time) return ''
+        const lines = [`<b>${escapeHtml(label(time))}</b>`]
+        for (const item of items) {
+          const name = item.seriesName || '系列'
+          const value = Array.isArray(item.value) ? item.value[1] : item.value
+          lines.push(`${item.marker || ''}${escapeHtml(name)} <strong>${tooltipValue(typeof value === 'number' ? value : null)}</strong>`)
+        }
+        return lines.join('<br>')
+      },
     },
     xAxis: { type: 'category', data: x, boundaryGap: false, ...base, axisLabel: { ...base.axisLabel, hideOverlap: true } },
     yAxis: {

@@ -122,7 +122,8 @@ watch(
   async (open) => {
     if (!open) {
       await nextTick()
-      if (previousFocus?.isConnected) previousFocus.focus()
+      const focusTarget = previousFocus?.isConnected ? previousFocus : document.getElementById('main-content')
+      focusTarget?.focus({ preventScroll: true })
       previousFocus = null
       return
     }
@@ -133,7 +134,10 @@ watch(
     input.value?.focus()
   },
 )
-watch(query, () => (cursor.value = 0))
+watch(query, () => {
+  cursor.value = 0
+  if (listRef.value) listRef.value.scrollTop = 0
+})
 watch(results, (items) => {
   if (!items.length) cursor.value = 0
   else if (cursor.value >= items.length) cursor.value = items.length - 1
@@ -155,6 +159,9 @@ function move(delta: number): void {
 function onKey(e: KeyboardEvent): void {
   if (e.isComposing || e.keyCode === 229) return
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    const target = e.target instanceof HTMLElement ? e.target : null
+    const isContentEditable = Boolean(target?.isContentEditable || target?.closest('[contenteditable="true"]'))
+    if (!ui.paletteOpen && isContentEditable) return
     e.preventDefault()
     ui.paletteOpen = !ui.paletteOpen
     return

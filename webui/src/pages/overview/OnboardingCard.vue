@@ -37,7 +37,7 @@ const completed = computed(() => steps.value.filter(step => step.done).length)
         <span v-if="step.done" class="status">{{ index === 2 ? '已跑通' : '已完成' }}</span>
         <div v-if="index === 0 && !step.done" class="actions">
           <Btn variant="primary" @click="goPage('/oauth')"><UsersRound />登录订阅账号</Btn>
-          <Btn @click="goPage('/channels')"><Waypoints />添加 API 渠道</Btn>
+          <Btn variant="secondary" @click="goPage('/channels')"><Waypoints />添加 API 渠道</Btn>
         </div>
         <div v-else-if="index === 1 && !step.done" class="actions">
           <span v-if="ov.apiKeyCount === null" class="unknown">数量未知</span>
@@ -46,7 +46,7 @@ const completed = computed(() => steps.value.filter(step => step.done).length)
           </Btn>
         </div>
         <div v-else-if="index === 2" class="actions">
-          <Btn :aria-expanded="expanded" @click="$emit('update:expanded', !expanded)">
+          <Btn :variant="step.done ? 'ghost' : 'secondary'" size="sm" :aria-expanded="expanded" @click="$emit('update:expanded', !expanded)">
             {{ expanded ? '收起配置' : '查看配置' }}<ChevronUp v-if="expanded" /><ChevronDown v-else />
           </Btn>
         </div>

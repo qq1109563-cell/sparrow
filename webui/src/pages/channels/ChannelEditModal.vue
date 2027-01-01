@@ -131,7 +131,7 @@ async function save(): Promise<void> {
         <p class="sub truncate">{{ channel.name }} · {{ channel.providerId || '自定义地址' }}</p>
       </div>
     </template>
-    <div class="form">
+    <div class="form" :inert="saving || undefined">
       <section class="group">
         <p class="group-title">连接信息</p>
         <Field label="名称" required :error="nameError">

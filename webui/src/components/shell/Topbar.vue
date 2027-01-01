@@ -2,9 +2,10 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Eye, EyeOff, Info, LogOut, Monitor, MonitorSmartphone, Moon, Search, SlidersHorizontal, Sun, SunMoon, UserRound } from '@lucide/vue'
-import { eventLink } from '@/api/events'
+import { connectEvents, eventLink } from '@/api/events'
 import { logout, session } from '@/stores/session'
-import { system } from '@/stores/system'
+import { refreshSystem, system } from '@/stores/system'
+import { refreshCatalog } from '@/stores/catalog'
 import { setMode, setPrivacy, setTheme, ui, type ThemePref } from '@/stores/ui'
 import { dateTime } from '@/utils/format'
 import { routeTitle } from '@/router'
@@ -22,6 +23,7 @@ const menuOpen = ref(false)
 const menuRef = ref<HTMLElement | null>(null)
 const menuTriggerRef = ref<HTMLButtonElement | null>(null)
 const connectionOpen = ref(false)
+const retryingConnection = ref(false)
 
 const title = computed(() => routeTitle(route))
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
@@ -69,6 +71,16 @@ function goDevices(): void {
   router.push('/devices')
 }
 function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
+async function retryConnection(): Promise<void> {
+  if (retryingConnection.value) return
+  retryingConnection.value = true
+  if (eventLink.state !== 'open') connectEvents()
+  try {
+    await Promise.allSettled([refreshSystem(), refreshCatalog(true)])
+  } finally {
+    retryingConnection.value = false
+  }
+}
 </script>
 
 <template>
@@ -91,6 +103,7 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
       <span class="seg"><span class="k">端口</span><span class="v num">{{ system.overview?.listeners.port ?? '—' }}</span></span>
       <span class="seg"><span class="k">调度</span><LbModeMenu align="center" /></span>
       <button v-if="system.overview?.publicIp" class="seg link" title="网络设置" @click="goPage('/network')"><span class="k">出口 IP</span><span class="v num">{{ system.overview.publicIp }}</span></button>
+      <button v-if="eventLink.state !== 'open'" class="connection-retry" type="button" :disabled="retryingConnection" @click="retryConnection">{{ retryingConnection ? '正在重试…' : '立即重试' }}</button>
     </div>
     </div>
 
@@ -202,6 +215,9 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
 .connection-title { display:flex; align-items:center; gap:6px; padding-bottom:8px; border-bottom:1px solid var(--hairline); font-size:12px; font-weight:650; }
 .connection-title svg { width:14px; height:14px; color:var(--accent); }
 .connection-pop .seg { justify-content:space-between; padding:0; border:0; }
+.connection-retry { align-self: stretch; min-height: 32px; padding: 0 10px; border: 1px solid var(--accent-line); border-radius: 9px; color: var(--text-inverse); background: var(--accent); font-size: 12px; font-weight: 600; }
+.connection-retry:hover:not(:disabled) { filter: brightness(1.06); }
+.connection-retry:disabled { opacity: 0.65; cursor: wait; }
 .mode-pill { display:flex; align-items:center; gap:5px; height:34px; padding:0 9px; border:1px solid color-mix(in srgb, var(--glass-border) 88%, transparent); border-radius:999px; color:var(--text-2); background:color-mix(in srgb, var(--glass-bg) 72%, var(--fill-2)); box-shadow:var(--glass-specular); font-size:12px; white-space:nowrap; }
 .mode-pill:hover { color:var(--text); border-color:var(--accent-line); background:var(--accent-soft); }
 .mode-pill svg { width:14px; height:14px; }
@@ -371,6 +387,7 @@ kbd {
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   max-width: min(252px, calc(100vw - 24px));
+  z-index: 40;
 }
 .menu-head {
   padding: 8px 10px 10px;
@@ -485,6 +502,9 @@ kbd {
 }
 @media (max-width: 767px) {
   .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
     padding: 0 12px;
     padding-top: env(safe-area-inset-top);
     height: calc(var(--topbar-h) + env(safe-area-inset-top));

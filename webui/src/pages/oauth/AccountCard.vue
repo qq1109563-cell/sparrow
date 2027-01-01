@@ -4,6 +4,8 @@ import { num, quotaLabel, usageValue, type UsageSection } from './meta'
 /** Prefer the first metered window in provider order, then a balance. */
 export function primaryQuota(sections: UsageSection[] = []) {
   let balance = ''
+  let note = ''
+  let firstQuota: { label: string; left: number; note: string } | null = null
   for (const section of sections) {
     if (section.id === 'claudeReset') continue
     for (const item of section.items) {
@@ -11,29 +13,34 @@ export function primaryQuota(sections: UsageSection[] = []) {
       const label = quotaLabel(section, item)
       const used = num(item.usedPercent)
       const left = num(item.remainingPercent) ?? (used === null ? null : 100 - used)
-      if (left !== null) return { label, left: Math.max(0, Math.min(100, left)) }
+      if (left !== null && !firstQuota) firstQuota = { label, left: Math.max(0, Math.min(100, left)), note: item.note || '' }
+      if (!note && (item.note === 'failed' || item.note === 'timeout')) note = item.note
       if (!balance && usageValue(item)) balance = label + ' · ' + usageValue(item)
     }
   }
-  return { label: balance || '暂无额度数据', left: null }
+  return firstQuota ? { ...firstQuota, note: firstQuota.note || note } : { label: balance || '暂无额度数据', left: null, note }
 }
 </script>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronRight } from '@lucide/vue'
+import { ChevronRight, LogIn } from '@lucide/vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Meter from '@/components/ui/Meter.vue'
 import Switch from '@/components/ui/Switch.vue'
 import { pctValue } from '@/utils/format'
 import { accountState, providerMeta, type AccountSummary } from './meta'
+import { accountRestrictions } from '@/utils/oauthPause'
 
 const props = defineProps<{ account: AccountSummary; selected?: boolean; dragging?: boolean; busy?: string; row?: boolean }>()
-const emit = defineEmits<{ toggle: [on: boolean]; open: [] }>()
+const emit = defineEmits<{ toggle: [on: boolean]; open: []; relogin: [] }>()
 const state = computed(() => accountState(props.account))
 const quota = computed(() => primaryQuota(props.account.card?.usageSections))
 const blocked = computed(() => props.account.provider === 'antigravity' && props.account.disabledReason === '渠道开关已关闭')
+const needsRelogin = computed(() => accountRestrictions(props.account).some((fact) => fact.scope === 'account' && fact.kind === 'auth_error'))
+const staleQuota = computed(() => quota.value.note === 'failed' || quota.value.note === 'timeout')
+const exhausted = computed(() => quota.value.left === 0 && !staleQuota.value)
 </script>
 
 <template>
@@ -51,12 +58,15 @@ const blocked = computed(() => props.account.provider === 'antigravity' && props
     <div class="quota">
       <div class="caption">
         <span class="truncate" :title="quota.label">{{ quota.label }}</span>
-        <b v-if="quota.left !== null" class="num">剩余 {{ pctValue(quota.left) }}</b>
+        <b v-if="exhausted" class="num exhausted">已耗尽</b>
+        <b v-else-if="quota.left !== null" class="num">剩余 {{ pctValue(quota.left) }}</b>
+        <span v-if="staleQuota" class="stale">刷新失败（旧数据）</span>
       </div>
       <Meter v-if="quota.left !== null" :value="quota.left" remaining :aria-label="quota.label + '剩余'" />
     </div>
     <div class="controls" @click.stop @pointerdown.stop @keydown.stop>
       <Badge :tone="state.tone" dot>{{ state.label }}</Badge>
+      <button v-if="needsRelogin" type="button" class="relogin" :aria-label="account.displayName + '重新授权'" @click="emit('relogin')"><LogIn />重新授权</button>
       <Switch :model-value="account.enabled" :disabled="blocked && !account.enabled" :loading="busy === 'toggle'"
         :label="'启用账号 ' + account.displayName" :title="blocked ? '需要先开启 Antigravity 授权' : account.enabled ? '停用账号' : '启用账号'"
         @update:model-value="emit('toggle', $event)" />
@@ -93,9 +103,15 @@ article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); ou
 .name { font-size: 14px; font-weight: 600; }
 .caption { justify-content: space-between; color: var(--text-2); font-size: 12px; }
 .caption b { color: var(--text); white-space: nowrap; }
+.caption .exhausted { color: var(--red); }
+.stale { flex: 0 0 auto; color: var(--orange); font-size: 11px; white-space: nowrap; }
 .quota { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
 .controls { justify-content: flex-end; }
 .act { gap: 1px; border-radius: 10px; min-height: 36px; padding: 0 6px; color: var(--text); font-size: 13px; }
 .act:hover { background: var(--accent-soft); }
 .act svg { width: 15px; height: 15px; }
+.relogin { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 8px; border-radius: 9px; color: var(--accent); font-size: 12px; font-weight: 600; }
+.relogin:hover { background: var(--accent-soft); }
+.relogin svg { width: 14px; height: 14px; }
+.ac, .arow { touch-action: pan-y; }
 </style>

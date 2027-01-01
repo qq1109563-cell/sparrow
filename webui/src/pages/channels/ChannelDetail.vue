@@ -41,6 +41,7 @@ const data = ref<ChannelDetailData | null>(null)
 const error = ref('')
 const notFound = ref(false)
 const busy = ref('')
+const usageRefreshPending = ref(false)
 const route = useProxyRoute('channels', () => props.id)
 const editOpen = ref(false)
 const modelsOpen = ref(false)
@@ -49,10 +50,12 @@ let timer: number | undefined
 const now = ref(Date.now())
 let ticker: number | undefined
 const refreshTimers = new Set<number>()
+let usageRefreshTimer: number | undefined
 
 function clearRefreshTimers(): void {
   for (const id of refreshTimers) window.clearTimeout(id)
   refreshTimers.clear()
+  usageRefreshTimer = undefined
 }
 
 function scheduleLoad(wait: number): void {
@@ -102,6 +105,7 @@ watch(() => props.id, () => {
   data.value = null
   compare.value = null
   error.value = ''
+  usageRefreshPending.value = false
   resetProbes()
   load()
 })
@@ -294,10 +298,12 @@ interface ProbeState {
 }
 const probes = reactive<Record<string, ProbeState>>(Object.create(null))
 const probingAll = ref(false)
+const probeProgress = ref({ current: 0, total: 0 })
 let probeSequence = 0
 function resetProbes(): void {
   probeSequence++
   probingAll.value = false
+  probeProgress.value = { current: 0, total: 0 }
   for (const key of Object.keys(probes)) delete probes[key]
 }
 const probing = computed(() => probingAll.value || Object.values(probes).some((x) => x.status === 'running'))
@@ -319,10 +325,13 @@ async function probe(model: string): Promise<void> {
 }
 async function probeAll(): Promise<void> {
   const sequence = probeSequence
+  const models = [...(c.value?.runtimeModels || [])]
   probingAll.value = true
+  probeProgress.value = { current: 0, total: models.length }
   try {
-    for (const m of c.value?.runtimeModels || []) {
+    for (const [index, m] of models.entries()) {
       if (sequence !== probeSequence) break
+      probeProgress.value = { current: index + 1, total: models.length }
       await probe(m.real)
     }
   } finally {
@@ -332,14 +341,26 @@ async function probeAll(): Promise<void> {
 
 async function refreshUsage(): Promise<void> {
   busy.value = 'usage'
+  usageRefreshPending.value = true
   const out = await runOperation<{ affected: number; queued: boolean | null }>(() => api.post<Operation>(`/channels/${enc(props.id)}/actions/refresh-usage`))
   busy.value = ''
   if (!out.ok) {
+    usageRefreshPending.value = false
     toast('刷新额度失败', 'error', out.error)
     return
   }
   toast(out.result?.queued ? '已请求更新上游额度' : '暂时无需重复更新', 'success')
   for (const wait of [1500, 4000, 8000]) scheduleLoad(wait)
+  if (usageRefreshTimer !== undefined) {
+    window.clearTimeout(usageRefreshTimer)
+    refreshTimers.delete(usageRefreshTimer)
+  }
+  usageRefreshTimer = window.setTimeout(() => {
+    if (usageRefreshTimer !== undefined) refreshTimers.delete(usageRefreshTimer)
+    usageRefreshTimer = undefined
+    usageRefreshPending.value = false
+  }, 8500)
+  refreshTimers.add(usageRefreshTimer)
 }
 
 async function clearErrors(): Promise<void> {
@@ -410,7 +431,7 @@ async function remove(): Promise<void> {
           <Btn size="sm" @click="editOpen = true"><Pencil /> 编辑连接</Btn>
           <Btn v-if="c.providerUsage.supported" size="sm" :loading="busy === 'usage'" :disabled="!!busy" @click="refreshUsage"><RefreshCw /> 刷新额度</Btn>
         </div>
-        <UsageBlock :usage="c.providerUsage" :month="monthUsage" />
+        <UsageBlock :usage="c.providerUsage" :month="monthUsage" :refreshing="usageRefreshPending" />
       </section>
 
       <DetailSection title="模型" :note="String(c.modelCount)">
@@ -433,8 +454,9 @@ async function remove(): Promise<void> {
         <Disclosure v-if="sortedModels.length" title="模型探测" :default-open="false">
           <div class="probe-actions">
             <span class="small">探测会发起真实调用，成功后可能解除冷却。</span>
-            <Btn size="sm" :loading="probingAll" :disabled="probing" @click="probeAll"><Play /> 探测全部</Btn>
+            <Btn size="sm" :loading="probingAll" :disabled="probing" @click="probeAll"><Play /> {{ probingAll ? `正在探测 (${probeProgress.current} / ${probeProgress.total})` : '探测全部' }}</Btn>
           </div>
+          <p v-if="probingAll" class="small probe-progress" role="status" aria-live="polite">正在探测 ({{ probeProgress.current }} / {{ probeProgress.total }})</p>
           <p v-if="probeSummary.ok || probeSummary.fail" class="small" role="status">通过 {{ probeSummary.ok }} · 失败 {{ probeSummary.fail }}</p>
           <div v-for="m in sortedModels" :key="m.real" class="model-detail">
             <div class="probe-actions">
@@ -577,6 +599,10 @@ async function remove(): Promise<void> {
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 8px;
+}
+.probe-progress {
+  margin: -2px 0 8px;
+  color: var(--accent);
 }
 .top {
   display: flex;

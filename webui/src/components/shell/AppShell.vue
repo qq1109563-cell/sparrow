@@ -116,7 +116,19 @@ onBeforeUnmount(() => window.clearInterval(timer))
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
 }
+.shell.mobile {
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+.mobile .main {
+  height: auto;
+  overflow: visible;
+}
 .mobile .content {
+  overflow: visible;
+  overscroll-behavior: auto;
+  scrollbar-gutter: auto;
   padding-bottom: calc(var(--tabbar-h, 64px) + 40px + env(safe-area-inset-bottom));
   scroll-padding-bottom: calc(var(--tabbar-h, 64px) + 40px + env(safe-area-inset-bottom));
 }

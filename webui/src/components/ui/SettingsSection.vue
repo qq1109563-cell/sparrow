@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RotateCcw, Save } from '@lucide/vue'
+import { RotateCcw, Save, TriangleAlert } from '@lucide/vue'
 import Btn from './Btn.vue'
 import Skeleton from './Skeleton.vue'
 
@@ -11,7 +11,7 @@ defineProps<{
   loading?: boolean
   error?: string
 }>()
-const emit = defineEmits<{ save: []; reset: [] }>()
+const emit = defineEmits<{ save: []; reset: []; retry: [] }>()
 </script>
 
 <template>
@@ -23,9 +23,13 @@ const emit = defineEmits<{ save: []; reset: [] }>()
       </div>
       <div v-if="$slots.actions" class="actions"><slot name="actions" /></div>
     </header>
-    <div class="body">
-      <p v-if="error" class="err" role="alert" aria-live="polite">{{ error }}</p>
-      <div v-else-if="loading" class="sk"><Skeleton h="16px" /><Skeleton h="16px" w="70%" /><Skeleton h="16px" w="85%" /></div>
+    <div v-if="error" class="error-bar" role="alert" aria-live="polite">
+      <TriangleAlert class="error-icon" aria-hidden="true" />
+      <span class="error-message">{{ error }}</span>
+      <Btn variant="ghost" size="sm" type="button" @click="emit('retry')">重试</Btn>
+    </div>
+    <div v-if="!error" class="body">
+      <div v-if="loading" class="sk"><Skeleton h="16px" /><Skeleton h="16px" w="70%" /><Skeleton h="16px" w="85%" /></div>
       <slot v-else />
     </div>
     <Transition name="bar">
@@ -142,10 +146,31 @@ h3 {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
   content: '';
 }
-.err {
-  padding: 12px 0;
+.error-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 20px 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--red) 28%, var(--rome-glass-border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+  color: var(--text);
   font-size: 12.5px;
+}
+.error-icon {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
   color: var(--red);
+}
+.error-message {
+  min-width: 0;
+  flex: 1;
+  color: color-mix(in srgb, var(--red) 76%, var(--text));
+}
+.error-bar :deep(.btn) {
+  flex: 0 0 auto;
 }
 .sk {
   display: flex;
@@ -166,6 +191,9 @@ h3 {
   .head,
   .body {
     padding-inline: 16px;
+  }
+  .error-bar {
+    margin-inline: 16px;
   }
   .foot {
     bottom: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom));

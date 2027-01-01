@@ -53,7 +53,7 @@ async function load(): Promise<void> {
     notFound.value = false
   } catch (err) {
     notFound.value = err instanceof ApiError && err.code === 'RESOURCE_NOT_FOUND'
-    error.value = notFound.value ? '这个 Key 不存在，可能已被删除。' : errorTitle(err)
+    error.value = notFound.value ? '这个 API Key 不存在，可能已被删除。' : errorTitle(err)
     return
   }
   api
@@ -154,7 +154,7 @@ async function clearProtection(): Promise<void> {
   if (!ok || disposed || props.id !== d.keyId) return
   // Never retarget an open confirmation when the background refresh runs.
   if (data.value?.revision !== d.revision || data.value?.protection?.id !== d.protection.id) {
-    toast('Key 或限制已变更，请重新确认', 'error')
+    toast('API Key 或限制已变更，请重新确认', 'error')
     notifyKeysChanged()
     return
   }
@@ -176,11 +176,19 @@ async function clearProtection(): Promise<void> {
 }
 
 async function resetLimiter(): Promise<void> {
+  const d = data.value
+  if (!d || busy.value) return
+  const ok = await confirmAction({
+    title: `清空 API Key「${d.name}」的在途计数？`,
+    detail: '这只会清空当前记录的在途计数，不会恢复默认限流设置，也不会影响正在执行的请求。',
+    confirmText: '清空在途计数',
+  })
+  if (!ok || disposed || props.id !== d.keyId) return
   busy.value = 'reset'
   try {
     const res = await api.post<ApiKey['limiter']>(`/api-keys/${enc(props.id)}/actions/reset-limiter`)
     if (data.value) data.value = { ...data.value, limiter: res.data }
-    toast('已重置限流状态', 'success', '正在进行的请求不受影响。')
+    toast('已清空在途计数', 'success', '默认限流设置未改变，正在进行的请求不受影响。')
   } catch (err) {
     toast(errorTitle(err), 'error', errorDetail(err), 7000)
   } finally {
@@ -202,7 +210,7 @@ async function remove(): Promise<void> {
   if (!d) return
   const ok = await confirmAction({
     title: `删除 API Key「${d.name}」？`,
-    detail: `密钥末尾：${d.maskedHint}\n删除后，使用这个 Key 的下游客户端会立即无法访问，不可恢复。`,
+    detail: `API Key 末尾：${d.maskedHint}\n删除后，使用这个 API Key 的下游客户端会立即无法访问，不可恢复。`,
     confirmText: '删除',
     danger: true,
   })
@@ -303,12 +311,12 @@ const metadataSummary = computed(() => {
           <p class="name mono">{{ k.name }}</p>
           <span class="st" :class="`t-${statusInfo.tone}`">{{ statusInfo.text }}</span>
           <span class="grow" />
-          <Switch :model-value="k.enabled" :loading="busy === 'enabled'" label="启用 Key" @update:model-value="patch({ enabled: $event }, $event ? (protection ? '管理开关已启用，自动限制仍生效' : '已启用') : '已停用')" />
+          <Switch :model-value="k.enabled" :loading="busy === 'enabled'" label="启用 API Key" @update:model-value="patch({ enabled: $event }, $event ? (protection ? '管理开关已启用，自动限制仍生效' : '已启用') : '已停用')" />
         </div>
         <KeySecret :secret="keySecret(k)" :masked="k.maskedHint" size="md" />
         <p class="sub">
           <template v-if="protection">{{ k.enabled ? '管理开关已启用' : '管理开关已手动停用' }}，全部模型和接口受自动限制</template>
-          <template v-else>{{ k.enabled ? '持有这个 Key 的客户端可以正常调用' : '已停用，使用这个 Key 的请求会被拒绝' }}</template>
+          <template v-else>{{ k.enabled ? '持有这个 API Key 的客户端可以正常调用' : '已停用，使用这个 API Key 的请求会被拒绝' }}</template>
         </p>
         <div class="hero-stats" aria-label="本月摘要"><div><span>本月金额</span><strong>{{ usd(overall?.costTicks ?? 0) }}</strong></div><div><span>请求统计</span><strong>{{ integer(overall?.total ?? 0) }} 次</strong></div></div>
         <div class="actions">
@@ -420,7 +428,7 @@ const metadataSummary = computed(() => {
       <Disclosure title="限流与实时负载" :summary="lim.enabled ? `并发 ${lim.unlimited ? '不限' : lim.maxConcurrent} · 队列 ${lim.maxQueue}` : '限流关闭'">
         <div class="disclosure-actions">
           <Btn size="sm" variant="ghost" @click="modal = 'limits'"><Gauge /> 限流设置</Btn>
-          <Btn size="sm" variant="ghost" :loading="busy === 'reset'" @click="resetLimiter"><RotateCcw /> 重置</Btn>
+          <Btn size="sm" variant="ghost" :loading="busy === 'reset'" @click="resetLimiter"><RotateCcw /> 清空在途计数</Btn>
         </div>
         <div class="load">
           <div>
@@ -452,10 +460,10 @@ const metadataSummary = computed(() => {
         </div>
       </Disclosure>
 
-      <Disclosure title="密钥维护" summary="重新生成或替换一次性密钥"><div class="maint"><Btn @click="modal = 'regen'"><RefreshCcw /> 重新生成</Btn><Btn @click="modal = 'custom'"><KeySquare /> 替换为自定义密钥</Btn></div></Disclosure>
+      <Disclosure title="API Key 维护" summary="重新生成或替换一次性密钥"><div class="maint"><Btn @click="modal = 'regen'"><RefreshCcw /> 重新生成</Btn><Btn @click="modal = 'custom'"><KeySquare /> 替换为自定义密钥</Btn></div></Disclosure>
       <Disclosure class="danger-zone" title="危险操作" summary="删除后不可恢复">
         <div class="maint">
-          <Btn variant="danger" :loading="busy === 'delete'" @click="remove"><Trash2 /> 删除这个 Key</Btn>
+          <Btn variant="danger" :loading="busy === 'delete'" @click="remove"><Trash2 /> 删除这个 API Key</Btn>
         </div>
       </Disclosure>
 

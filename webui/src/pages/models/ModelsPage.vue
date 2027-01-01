@@ -167,6 +167,8 @@ function clearFilters(): void {
 const selectable = (m: ModelData) => m.editable && m.identity.type !== 'video'
 const selectedSet = computed(() => new Set(selected.value))
 const visibleSelectable = computed(() => filtered.value.filter(selectable))
+const selectedVisibleCount = computed(() => filtered.value.filter((m) => selectedSet.value.has(m.modelId)).length)
+const selectedInvisibleCount = computed(() => selected.value.length - selectedVisibleCount.value)
 const allChecked = computed(() => visibleSelectable.value.length > 0 && visibleSelectable.value.every((m) => selectedSet.value.has(m.modelId)))
 const someChecked = computed(() => !allChecked.value && visibleSelectable.value.some((m) => selectedSet.value.has(m.modelId)))
 
@@ -287,7 +289,8 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
       </div>
       <Transition name="bar">
         <div v-if="selected.length" class="bulk">
-          <span class="bulk-n">已选 {{ selected.length }} 个</span>
+          <span class="bulk-n">已选 {{ selected.length }} 项（当前筛选可见 {{ selectedVisibleCount }} 项）</span>
+          <span v-if="selectedInvisibleCount" class="bulk-warning">有 {{ selectedInvisibleCount }} 项已选但当前筛选不可见，批量操作仍会包含它们。</span>
           <span v-if="sourceRef" class="bulk-scope faint">启停仅对「{{ sourceLabel }}」生效</span>
           <span class="spacer" />
           <Btn size="sm" :loading="busy === '启用'" @click="bulk({ enabled: true })"><Power /> 启用</Btn>
@@ -318,6 +321,7 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
             :key="m.resourceKey"
             :model="m"
             :source="inSource(m)"
+            :search-query="q"
             :compression="modelStore.compression?.modelId === m.modelId"
             :checked="selectedSet.has(m.modelId)"
             :selectable="selectable(m)"
@@ -472,6 +476,12 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
 }
 .bulk-scope {
   font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.bulk-warning {
+  flex: 1 1 100%;
+  font-size: 12px;
+  color: var(--orange);
   overflow-wrap: anywhere;
 }
 .bar-enter-active,

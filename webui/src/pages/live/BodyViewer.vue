@@ -25,12 +25,14 @@ const query = ref('')
 const appliedQuery = ref('')
 const order = ref<'original' | 'reverse'>('reverse')
 const open = ref<Set<string>>(new Set())
+const rawView = ref<Set<string>>(new Set())
 const full = ref<Record<string, string>>({})
 const copiedKey = ref('')
 let copiedTimer: number | undefined
 let currentSeq = 0
 
 const PAGE = 20
+const JSON_FORMAT_LIMIT = 200 * 1024
 
 async function load(reset = true): Promise<void> {
   const seq = ++currentSeq
@@ -49,6 +51,7 @@ async function load(reset = true): Promise<void> {
     if (seq !== currentSeq) return
     items.value = res.data
     open.value = new Set()
+    rawView.value = new Set()
     total.value = res.meta.total ?? items.value.length
     hasNext.value = Boolean(res.meta.hasNext)
     const counts = (res.meta as { kindCounts?: { kind: string; count: number }[] }).kindCounts
@@ -108,6 +111,48 @@ function truncated(item: Item): boolean {
   return !full.value[key(item)] && item.size > item.text.length + 16
 }
 
+function formattedJson(item: Item): string | null {
+  const text = textOf(item)
+  if (text.length > JSON_FORMAT_LIMIT) return null
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2)
+  } catch {
+    return null
+  }
+}
+
+function displayText(item: Item): string {
+  const formatted = formattedJson(item)
+  return formatted && !rawView.value.has(key(item)) ? formatted : textOf(item)
+}
+
+function toggleRawView(item: Item): void {
+  const k = key(item)
+  const next = new Set(rawView.value)
+  if (next.has(k)) next.delete(k)
+  else next.add(k)
+  rawView.value = next
+}
+
+function copyWithExecCommand(text: string): boolean {
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.setAttribute('readonly', '')
+  textarea.style.position = 'fixed'
+  textarea.style.left = '-9999px'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.select()
+  textarea.setSelectionRange(0, textarea.value.length)
+  try {
+    return document.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    document.body.removeChild(textarea)
+  }
+}
+
 async function copy(item: Item): Promise<void> {
   try {
     await navigator.clipboard.writeText(textOf(item))
@@ -116,7 +161,14 @@ async function copy(item: Item): Promise<void> {
     copiedTimer = window.setTimeout(() => { copiedKey.value = '' }, 1800)
     toast('已复制', 'success')
   } catch {
-    toast('复制失败', 'error')
+    if (copyWithExecCommand(textOf(item))) {
+      copiedKey.value = key(item)
+      window.clearTimeout(copiedTimer)
+      copiedTimer = window.setTimeout(() => { copiedKey.value = '' }, 1800)
+      toast('已复制', 'success')
+    } else {
+      toast('复制失败，请手动选择正文复制', 'error')
+    }
   }
 }
 
@@ -128,6 +180,7 @@ watch(
   () => {
     full.value = {}
     open.value = new Set()
+    rawView.value = new Set()
     load()
   },
 )
@@ -185,9 +238,10 @@ watch(query, (q) => {
           <span class="size mono">{{ compact(item.size) }}</span>
         </button>
         <div v-if="open.has(key(item))" :id="bodyItemId(item)" class="item-body code-body">
-          <pre class="code-preview" tabindex="0" aria-label="正文内容">{{ textOf(item) }}</pre>
+          <pre class="code-preview" tabindex="0" aria-label="正文内容">{{ displayText(item) }}</pre>
           <div class="item-actions">
             <Btn v-if="truncated(item)" size="sm" variant="ghost" @click="loadFull(item)">显示完整内容</Btn>
+            <Btn v-if="formattedJson(item)" size="sm" variant="ghost" :aria-label="rawView.has(key(item)) ? '格式化 JSON' : '查看 JSON 原文'" @click="toggleRawView(item)">{{ rawView.has(key(item)) ? '格式化' : '原文' }}</Btn>
             <Btn size="sm" variant="ghost" :aria-label="copiedKey === key(item) ? '已复制正文' : '复制正文'" @click="copy(item)"><Copy aria-hidden="true" /> {{ copiedKey === key(item) ? '已复制' : '复制' }}</Btn>
           </div>
         </div>

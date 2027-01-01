@@ -65,7 +65,7 @@ withDefaults(
   transform: scale(0.965);
 }
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.58;
 }
 .btn :deep(svg) {
   width: 14px;

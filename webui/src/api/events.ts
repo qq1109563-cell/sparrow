@@ -45,7 +45,10 @@ function scheduleRetry(): void {
   eventLink.state = 'retrying'
   const delay = Math.min(30_000, 1000 * 2 ** Math.min(eventLink.retries, 5)) + Math.random() * 500
   eventLink.retries += 1
-  retryTimer = window.setTimeout(open, delay)
+  retryTimer = window.setTimeout(() => {
+    retryTimer = undefined
+    open()
+  }, delay)
 }
 
 function armWatchdog(): void {
@@ -55,10 +58,17 @@ function armWatchdog(): void {
 
 function open(): void {
   window.clearTimeout(retryTimer)
+  retryTimer = undefined
   if (!wanted) return
   const id = ++connectionId
   eventLink.state = 'connecting'
-  const ws = new WebSocket(url())
+  let ws: WebSocket
+  try {
+    ws = new WebSocket(url())
+  } catch {
+    scheduleRetry()
+    return
+  }
   socket = ws
   ws.onopen = () => {
     if (socket !== ws || id !== connectionId) return
@@ -108,11 +118,28 @@ export function connectEvents(): void {
   open()
 }
 
+/** Close the current stream and establish a fresh connection immediately. */
+export function reconnectEvents(): void {
+  wanted = true
+  connectionId += 1
+  window.clearTimeout(retryTimer)
+  retryTimer = undefined
+  window.clearTimeout(watchdog)
+  watchdog = undefined
+  const previous = socket
+  socket = null
+  previous?.close(1000, 'reconnect')
+  eventLink.retries = 0
+  open()
+}
+
 export function disconnectEvents(): void {
   wanted = false
   connectionId += 1
   window.clearTimeout(retryTimer)
+  retryTimer = undefined
   window.clearTimeout(watchdog)
+  watchdog = undefined
   socket?.close(1000, 'bye')
   socket = null
   eventLink.state = 'closed'

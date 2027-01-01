@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Check, Eraser, KeyRound, Link2Off, ListFilter, LogIn, Pencil, RefreshCw, RotateCcw, Sparkles, Trash2, TriangleAlert, X } from '@lucide/vue'
 import { api, ApiError, type Schemas } from '@/api/client'
 import { goLogs, goPage, openModel } from '@/links'
@@ -23,25 +23,26 @@ import type { OutcomeItem } from '@/utils/outcomes'
 import { primaryQuota } from './AccountCard.vue'
 import AccountModels from './AccountModels.vue'
 import AddAccountModal from './AddAccountModal.vue'
-import ClaudeResetModal from './ClaudeResetModal.vue'
-import OpenAiCreditsPanel from './OpenAiCreditsPanel.vue'
-import UsageView from './UsageView.vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
-import QoderPanel from './QoderPanel.vue'
-import AntigravityPanel from './AntigravityPanel.vue'
 import SettingRow from '@/components/SettingRow.vue'
 import SubBlock from '@/components/SubBlock.vue'
 import UsageTiles, { type UsageTile } from '@/components/UsageTiles.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
 import { deltas, loadCompare, minuteNow, type Compare } from '@/utils/compare'
-import WorkBuddyPanel from './WorkBuddyPanel.vue'
-import ZhipuPanel from './ZhipuPanel.vue'
 import { accountPath, errorToast, notifyChanged, oauthBus, runOperation } from './oauthApi'
 import { accountState, noteLabel, num, pick, providerMeta, usageValue, type AccountDetail, type Provider, type QuotaResetPlan, type UsageItem } from './meta'
 import { allSections, credentialAlerts, planFacts, planText } from './facts'
 import { accountRestrictions, pauseDetails, pauseFollowup, pauseLabel, pauseReason, pauseScope, pauseTiming, pauseTone, type Restriction } from '@/utils/oauthPause'
 import { cacheShare, loadAccountModelStats, MODEL_PERIODS, promptTokens, tps, type ModelRow, type StatsPeriod } from './channelStats'
 import { errorTitle } from '@/utils/errors'
+
+const ClaudeResetModal = defineAsyncComponent(() => import('./ClaudeResetModal.vue'))
+const OpenAiCreditsPanel = defineAsyncComponent(() => import('./OpenAiCreditsPanel.vue'))
+const UsageView = defineAsyncComponent(() => import('./UsageView.vue'))
+const QoderPanel = defineAsyncComponent(() => import('./QoderPanel.vue'))
+const AntigravityPanel = defineAsyncComponent(() => import('./AntigravityPanel.vue'))
+const WorkBuddyPanel = defineAsyncComponent(() => import('./WorkBuddyPanel.vue'))
+const ZhipuPanel = defineAsyncComponent(() => import('./ZhipuPanel.vue'))
 
 type ResetResult = Schemas['OAuthQuotaResetData']
 type Mutation = Schemas['OAuthMutationData']
@@ -54,6 +55,7 @@ const notFound = ref(false)
 const busy = ref('')
 const route = useProxyRoute('accounts', () => props.id)
 const usageNote = ref('')
+const usageError = ref('')
 const now = ref(Date.now())
 const relogin = ref<{ accountId: string; provider: Provider; realm?: string | null; site?: string | null } | null>(null)
 const claudeResetOpen = ref(false)
@@ -340,6 +342,7 @@ async function refreshUsage(): Promise<void> {
   busy.value = 'usage'
   const started = Date.now()
   usageNote.value = '正在刷新额度…'
+  usageError.value = ''
   let ok = false
   if (provider.value === 'qoder') {
     try {
@@ -348,6 +351,7 @@ async function refreshUsage(): Promise<void> {
       ok = true
     } catch (err) {
       errorToast(err)
+      usageError.value = '额度刷新失败，当前显示为上次缓存数据，请稍后重试。'
     }
   } else {
     const path = provider.value === 'workbuddy' ? '/workbuddy/actions/refresh-status' : '/actions/refresh-usage'
@@ -358,6 +362,7 @@ async function refreshUsage(): Promise<void> {
         onProgress: () => (usageNote.value = `正在刷新额度… ${Math.round((Date.now() - started) / 1000)} 秒`),
       }),
     )
+    if (!ok) usageError.value = '额度刷新失败，当前显示为上次缓存数据，请稍后重试。'
   }
   usageNote.value = ''
   busy.value = ''
@@ -498,8 +503,8 @@ function onPanelChanged(): void {
         <div class="who">
           <form v-if="nameDraft !== null" class="name-edit" @submit.prevent="saveName" @keydown.esc.stop="nameDraft = null" @keydown.enter.stop="guardNameIme">
             <TextInput v-model="nameDraft" autofocus :invalid="Boolean(nameError)" />
-            <Btn type="submit" icon size="sm" variant="primary" :loading="busy === 'name'" :disabled="Boolean(nameError)" title="保存"><Check /></Btn>
-            <Btn icon size="sm" variant="ghost" title="取消" @click="nameDraft = null"><X /></Btn>
+            <Btn type="submit" icon size="sm" variant="primary" :loading="busy === 'name'" :disabled="Boolean(nameError)" title="保存名称" aria-label="保存名称"><Check /></Btn>
+            <Btn icon size="sm" variant="ghost" title="取消编辑" aria-label="取消编辑" @click="nameDraft = null"><X /></Btn>
           </form>
           <p v-else class="name">
             <span>{{ acc.displayName }}</span>
@@ -555,6 +560,7 @@ function onPanelChanged(): void {
 
       <DetailSection title="额度">
         <p v-if="usageNote" class="progress"><span class="spin" /> {{ usageNote }}</p>
+        <p v-if="usageError" class="quota-refresh-error" role="status"><TriangleAlert /> {{ usageError }}</p>
         <p v-if="!quotaSections.length" class="faint small">暂无额度数据，点「刷新额度」从官方拉取。</p>
         <UsageView v-if="quotaSections.length" :sections="quotaSections" :now="now" />
         <Disclosure v-if="['claude', 'openai', 'workbuddy', 'qoder', 'zhipu', 'antigravity'].includes(provider)" embedded title="平台额度工具">
@@ -887,6 +893,25 @@ function onPanelChanged(): void {
   gap: 8px;
   font-size: 12px;
   color: var(--text-2);
+}
+.quota-refresh-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--orange) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--orange) 24%, transparent);
+  color: var(--text-orange);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.quota-refresh-error svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  margin-top: 1px;
 }
 .spin {
   width: 12px;

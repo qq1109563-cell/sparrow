@@ -51,7 +51,7 @@ async function save(): Promise<void> {
 
 <template>
   <Modal :open="open" title="管理模型" :subtitle="channel.name" width="lg" :dismissible="!saving" @close="emit('close')">
-    <section class="group">
+    <section class="group" :inert="saving || undefined">
       <div class="group-head">
         <div>
           <p class="group-title">模型路由</p>

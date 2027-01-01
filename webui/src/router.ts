@@ -93,7 +93,6 @@ export function routeTitle(route: RouteLocationNormalizedLoaded): string {
 async function scrollContent(to: RouteLocationNormalizedLoaded, from: RouteLocationNormalizedLoaded): Promise<void> {
   await nextTick()
   const content = document.querySelector<HTMLElement>('.content')
-  if (!content) return
 
   if (to.hash) {
     let hashId = to.hash.slice(1)
@@ -110,7 +109,10 @@ async function scrollContent(to: RouteLocationNormalizedLoaded, from: RouteLocat
   }
 
   const navigationChanged = to.fullPath.split('#', 1)[0] !== from.fullPath.split('#', 1)[0]
-  if (navigationChanged) content.scrollTo({ top: 0, left: 0 })
+  if (navigationChanged) {
+    window.scrollTo(0, 0)
+    content?.scrollTo({ top: 0, left: 0 })
+  }
 }
 
 router.afterEach((to, from, failure) => {

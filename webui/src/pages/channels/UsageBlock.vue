@@ -14,7 +14,7 @@ import { windowName } from '@/pages/oauth/meta'
 type Usage = Schemas['ProviderUsageData']
 type Metric = Schemas['ProviderUsageMetricData']
 
-const props = defineProps<{ usage: Usage; month: MonthUsage | null }>()
+const props = defineProps<{ usage: Usage; month: MonthUsage | null; refreshing?: boolean }>()
 
 const snap = computed(() => props.usage.snapshot)
 const source = computed(() => snap.value?.source || props.usage.source || '')
@@ -145,6 +145,7 @@ const hasDetails = computed(() => rows.value.length > 1 || rows.value[0]?.sub ||
         <Meter v-if="rows[0].pct != null" :value="rows[0].pct" />
       </div>
       <p v-if="warning" class="warn">{{ warning }}</p>
+      <p v-if="refreshing" class="refreshing" role="status" aria-live="polite">正在刷新额度…</p>
       <p v-if="emptyText" class="empty" :class="{ bad: usage.status === 'error' }">{{ emptyText }}</p>
       <p v-if="usage.error" class="err" role="status">{{ usage.status === 'stale_error' ? '额度更新失败，显示上次数据' : '额度更新失败' }} · {{ usage.error }}<template v-if="usage.errorAt">（{{ relative(usage.errorAt) }}）</template></p>
       <Disclosure v-if="hasDetails" title="上游用量明细" :default-open="false">
@@ -230,6 +231,15 @@ const hasDetails = computed(() => rows.value.length > 1 || rows.value[0]?.sub ||
   padding: 6px 8px;
   border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--orange) 8%, transparent);
+}
+.refreshing {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
 }
 .sec {
   margin-top: 4px;

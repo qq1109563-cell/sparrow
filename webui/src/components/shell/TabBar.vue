@@ -5,6 +5,7 @@ import { Activity, ChevronDown, Ellipsis, LayoutDashboard, ShieldCheck, SlidersH
 import { visibleNavGroups as navGroups } from '@/nav'
 import { setMode, ui } from '@/stores/ui'
 import { trapFocusTab } from '@/utils/focusTrap'
+import { acquireScrollLock } from '@/utils/scrollLock'
 import PalettePicker from '@/components/PalettePicker.vue'
 
 const ADVANCED_STORAGE_KEY = 'sparrow.sidebar.advanced'
@@ -18,6 +19,7 @@ const moreClose = ref<HTMLButtonElement | null>(null)
 const sheetRef = ref<HTMLElement | null>(null)
 const sheetTitleId = 'tabbar-more-title'
 let previousFocus: HTMLElement | null = null
+let releaseScrollLock: (() => void) | null = null
 
 function active(to: string): boolean {
   return to === '/' ? route.path === '/' : route.path.startsWith(to)
@@ -78,9 +80,12 @@ watch(moreOpen, (open) => {
   if (open) {
     previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : moreTrigger.value
     if (isOnAdvancedRoute()) advancedOpen.value = true
+    releaseScrollLock = acquireScrollLock()
     window.addEventListener('keydown', onSheetKeydown)
     void nextTick(() => moreClose.value?.focus())
   } else {
+    releaseScrollLock?.()
+    releaseScrollLock = null
     window.removeEventListener('keydown', onSheetKeydown)
     void nextTick(() => {
       const target = previousFocus ?? moreTrigger.value
@@ -89,7 +94,11 @@ watch(moreOpen, (open) => {
     })
   }
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', onSheetKeydown))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onSheetKeydown)
+  releaseScrollLock?.()
+  releaseScrollLock = null
+})
 
 const tabs = [
   { to: '/', label: '概览', icon: LayoutDashboard },

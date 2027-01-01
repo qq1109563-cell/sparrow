@@ -125,10 +125,10 @@ const numOpts = [
     </div>
     <p v-if="invalidMessage" class="validation" role="alert" aria-live="polite">{{ invalidMessage }}</p>
     <template #footer>
-      <Btn v-if="k.limitOverride" variant="ghost" :disabled="saving" @click="restore">恢复默认</Btn>
+      <Btn v-if="k.limitOverride" variant="ghost" :disabled="saving" @click="restore">恢复默认限流</Btn>
       <span class="grow" />
       <Btn variant="ghost" :disabled="saving" @click="emit('close')">取消</Btn>
-      <Btn variant="primary" :loading="saving" :disabled="invalid" @click="save">保存</Btn>
+      <Btn variant="primary" :loading="saving" :disabled="invalid" @click="save">保存限流设置</Btn>
     </template>
   </Modal>
 </template>

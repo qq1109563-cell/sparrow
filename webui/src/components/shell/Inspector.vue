@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronLeft, X } from '@lucide/vue'
 import { backInspector, closeInspector, inspector, inspectorHistory, markInspectorInteraction, ui } from '@/stores/ui'
 import { trapFocusTab } from '@/utils/focusTrap'
+import { acquireScrollLock } from '@/utils/scrollLock'
 
 // Details float over the page (like a drawer) so opening one never reflows the list underneath.
 const mode = computed(() => (ui.width >= 768 ? 'overlay' : 'sheet'))
@@ -10,7 +11,7 @@ const panel = ref<HTMLElement | null>(null)
 const closeButton = ref<HTMLButtonElement | null>(null)
 const grabber = ref<HTMLButtonElement | null>(null)
 let previousFocus: HTMLElement | null = null
-let lockedBodyStyles: { overflow: string; overscrollBehavior: string } | null = null
+let releaseScrollLock: (() => void) | null = null
 let dragStartY: number | null = null
 let dragOffset = 0
 
@@ -21,17 +22,12 @@ function restoreFocus(): void {
 }
 
 function lockBody(): void {
-  if (lockedBodyStyles) return
-  lockedBodyStyles = { overflow: document.body.style.overflow, overscrollBehavior: document.body.style.overscrollBehavior }
-  document.body.style.overflow = 'hidden'
-  document.body.style.overscrollBehavior = 'none'
+  if (!releaseScrollLock) releaseScrollLock = acquireScrollLock()
 }
 
 function unlockBody(): void {
-  if (!lockedBodyStyles) return
-  document.body.style.overflow = lockedBodyStyles.overflow
-  document.body.style.overscrollBehavior = lockedBodyStyles.overscrollBehavior
-  lockedBodyStyles = null
+  releaseScrollLock?.()
+  releaseScrollLock = null
 }
 
 function onGrabberPointerDown(e: PointerEvent): void {

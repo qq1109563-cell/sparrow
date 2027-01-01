@@ -24,6 +24,22 @@ body {
   height: 100%;
 }
 
+@media (max-width: 767px) {
+  html,
+  body {
+    height: auto;
+    min-height: 100%;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app {
+    height: auto;
+    min-height: 100%;
+  }
+}
+
 ::selection {
   background: var(--selection);
   color: var(--text);

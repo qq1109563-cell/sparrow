@@ -153,8 +153,8 @@ const failureConclusion = computed(() => {
   if (!l || !isFailure.value) return ''
   if (l.status === 'cancelled') return '请求已被客户端取消，未完成上游响应。'
   const text = `${l.error || ''} ${l.errorSummary || ''} ${attempts.value.map((a) => str(a.errorDetail)).join(' ')}`.toLowerCase()
-  if (failureStatus.value === 401 || /unauthori[sz]ed|登录|token|credential|失效|expired/.test(text)) return '401 认证失效，请重新登录账户。'
-  if (failureStatus.value === 403 || /forbidden|permission|权限不足|拒绝访问|账号.?ip.*拒/.test(text)) return '403 权限不足或账号/IP 被拒，请检查账户与访问限制。'
+  if (failureStatus.value === 401 || /unauthori[sz]ed|登录|token|credential|失效|expired/.test(text)) return '401 认证失效，请重新登录账号。'
+  if (failureStatus.value === 403 || /forbidden|permission|权限不足|拒绝访问|账号.?ip.*拒/.test(text)) return '403 权限不足或账号/IP 被拒，请检查账号与访问限制。'
   if (failureStatus.value === 429 || /rate.?limit|限流/.test(text)) return '429 触发限流，系统已自动冷却或切换渠道。'
   if ([500, 502, 503].includes(failureStatus.value || 0) || /temporarily unavailable|bad gateway|service unavailable|内部服务器/.test(text)) return String(failureStatus.value || 500) + ' 上游服务临时故障，请稍后重试。'
   if (failureStatus.value === 529 || /overloaded|过载|拥挤/.test(text)) return '529 上游过载拥挤，请稍后重试或等待自动切换。'
@@ -165,7 +165,7 @@ const failureConclusion = computed(() => {
 })
 const failureAction = computed(() => {
   const text = `${log.value?.error || ''} ${log.value?.errorSummary || ''} ${attempts.value.map((a) => str(a.errorDetail)).join(' ')}`.toLowerCase()
-  if (failureStatus.value === 401 || /unauthori[sz]ed|登录|token|credential|失效|expired/.test(text)) return oauthFailure.value ? { label: '查看/重登账户', kind: 'account' as const } : { label: '检查渠道配置与 Key', kind: 'channel' as const }
+  if (failureStatus.value === 401 || /unauthori[sz]ed|登录|token|credential|失效|expired/.test(text)) return oauthFailure.value ? { label: '查看/重登账号', kind: 'account' as const } : { label: '检查渠道配置与密钥', kind: 'channel' as const }
   if (failureStatus.value === 403 || failureStatus.value === 429 || [500, 502, 503, 529].includes(failureStatus.value || 0) || /channel|渠道|disabled|禁用|不可用|rate.?limit|timeout|超时/.test(text)) return { label: '查看渠道详情', kind: 'channel' as const }
   if (attempts.value.some((a) => a.errorRuleId)) return { label: '查看错误规则', kind: 'rules' as const }
   return { label: '查看请求记录', kind: 'logs' as const }
@@ -385,7 +385,7 @@ function bodyPurgedText(at: string | null | undefined): string {
           <span v-if="modelChanged(log)" class="summary-sub mono truncate" :title="log.finalModel || ''">→ {{ log.finalModel }}</span>
         </div>
         <div class="summary-card summary-account">
-          <span class="summary-label">实际使用账户 / 渠道</span>
+          <span class="summary-label">实际使用账号 / 渠道</span>
           <span class="summary-value truncate" :title="channelText">{{ channelText }}</span>
           <span v-if="log.apiKeyName" class="summary-sub truncate">{{ log.apiKeyName }}</span>
         </div>
@@ -437,7 +437,7 @@ function bodyPurgedText(at: string | null | undefined): string {
 
       <!-- tokens + billing -->
       <section v-if="log.status === 'success' || showBilling" class="metrics">
-        <div v-if="note" class="m missing"><p class="k">Token 用量</p><p class="v">{{ note }}</p></div>
+        <div v-if="note" class="m missing"><p class="k">用量</p><p class="v">{{ note }}</p></div>
         <template v-else-if="log.status === 'success'">
           <div class="m"><p class="k">读入 ↑</p><p class="v">{{ compact(prompt) }}</p><p class="s mono">{{ prompt.toLocaleString('en-US') }}</p></div>
           <div class="m"><p class="k">写出 ↓</p><p class="v">{{ compact(log.outputTokens) }}</p><p class="s mono">{{ log.outputTokens.toLocaleString('en-US') }}</p></div>

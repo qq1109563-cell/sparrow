@@ -511,6 +511,14 @@ async function submitKey(): Promise<void> {
     padding-top: clamp(76px, 11vh, 112px);
   }
 }
+@media (max-width: 767px) {
+  .login {
+    height: auto;
+    max-height: none;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+}
 @media (max-width: 480px) {
   .login {
     padding: 48px 14px 16px;

@@ -270,6 +270,7 @@ const recommended = computed(() => {
 const discovered = ref<string[]>([])
 const discovering = ref(false)
 const discoveryFailed = ref(false)
+const discoveryError = ref('')
 const manualModels = ref(false)
 const choices = computed(() => discovered.value.length ? discovered.value : recommended.value)
 let discoverySequence = 0
@@ -284,12 +285,14 @@ function adoptRecommended(): void {
   models.value = next
   manualModels.value = true
   discoveryFailed.value = false
+  discoveryError.value = ''
 }
 async function discoverModels(): Promise<void> {
   if (!props.open || !connectionReady.value || !discoverable.value) return
   const sequence = ++discoverySequence
   discovering.value = true
   discoveryFailed.value = false
+  discoveryError.value = ''
   const out = await discover()
   if (sequence !== discoverySequence || !props.open) return
   discovering.value = false
@@ -297,10 +300,12 @@ async function discoverModels(): Promise<void> {
   // A successful operation can still contain the catalog fallback after an upstream failure.
   if (!out.ok || !result?.models?.length || result.source === 'static' || result.error) {
     discoveryFailed.value = true
+    discoveryError.value = out.error || result?.error || '上游未返回可用模型'
     return
   }
   discovered.value = [...new Set(result.models.filter((id) => id && id.length <= 256))]
   discoveryFailed.value = !discovered.value.length
+  discoveryError.value = discoveryFailed.value ? '上游未返回可用模型' : ''
   if (!manualModels.value && discovered.value.length) selectDefaults(discovered.value.slice(0, 2000))
 }
 // A key entered for one destination must never be sent automatically to another.
@@ -315,6 +320,7 @@ watch([() => props.open, providerId, presetId, customUrl, url, apiKey, protocol,
   discoverySequence++
   discovered.value = []
   discoveryFailed.value = false
+  discoveryError.value = ''
   discovering.value = false
   if (!manualModels.value) selectDefaults([])
   if (!props.open || !connectionReady.value) return
@@ -446,7 +452,9 @@ async function save(): Promise<void> {
             <p v-if="!connectionReady" class="hint">{{ urlError || (mismatch ? '请检查地址与协议' : '填好密钥后自动选择模型。') }}</p>
             <p v-else-if="discovering" class="hint">正在发现模型…</p>
             <template v-else-if="discoveryFailed">
-              <p>未能获取模型列表。{{ recommended.length ? '推荐模型尚未验证。' : '可在高级选项中手动添加。' }}</p>
+              <p>模型自动发现失败：{{ discoveryError || '上游未返回可用模型' }}</p>
+              <p v-if="recommended.length" class="hint">推荐模型仅供参考，采用未验证推荐模型后，如上游不支持需在渠道详情中调整。</p>
+              <p v-else class="hint">可在高级选项中手动添加模型。</p>
               <p v-if="recommended.length" class="hint">{{ recommended.slice(0, 2).join('、') }}{{ recommended.length > 2 ? ' 等 ' + recommended.length + ' 个' : '' }}</p>
               <Btn v-if="recommended.length" size="sm" @click="adoptRecommended">采用推荐模型</Btn>
               <Btn size="sm" @click="discoverModels">重试</Btn>

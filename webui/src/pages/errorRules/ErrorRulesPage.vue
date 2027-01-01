@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   ArrowRight,
@@ -31,10 +31,7 @@ import Page from '@/components/ui/Page.vue'
 import ProviderIcon from '@/components/ProviderIcon.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import Switch from '@/components/ui/Switch.vue'
-import RecentErrors from './RecentErrors.vue'
 import RuleCard from './RuleCard.vue'
-import RuleEditor from './RuleEditor.vue'
-import RuleTester from './RuleTester.vue'
 import { storeRuleNames, takeHandOff } from './ruleNames'
 import {
   providerLabel,
@@ -50,11 +47,17 @@ import {
   type RecentGroup,
 } from './model'
 
+const RecentErrors = defineAsyncComponent(() => import('./RecentErrors.vue'))
+const RuleEditor = defineAsyncComponent(() => import('./RuleEditor.vue'))
+const RuleTester = defineAsyncComponent(() => import('./RuleTester.vue'))
+
+type RecentErrorsExpose = { load: () => Promise<void> }
+
 const data = ref<ErrorRulesData | null>(null)
 const loading = ref(true)
 const error = ref('')
 const busy = ref('')
-const recent = ref<InstanceType<typeof RecentErrors> | null>(null)
+const recent = ref<RecentErrorsExpose | null>(null)
 
 const editorOpen = ref(false)
 const seed = ref<EditorSeed | null>(null)

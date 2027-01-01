@@ -153,8 +153,8 @@ function parseKeys(text: string): string[] {
 }
 async function addKeys(): Promise<void> {
   const text = await promptText({
-    title: '追加 API Key',
-    detail: '每行一个；保存后不会再显示 Key 的内容。',
+    title: '追加凭据（API Key）',
+    detail: '每行一个；保存后不会再显示凭据内容。',
     multiline: true,
     mono: true,
     placeholder: 'tvly-…',
@@ -162,12 +162,12 @@ async function addKeys(): Promise<void> {
   })
   if (!text) return
   const keys = parseKeys(text)
-  if (keys.length) await patch({ addApiKeys: keys }, `已追加 ${keys.length} 个 Key`, 'keys')
+  if (keys.length) await patch({ addApiKeys: keys }, `已追加 ${keys.length} 个凭据`, 'keys')
 }
 async function replaceKeys(): Promise<void> {
   const text = await promptText({
-    title: '替换全部 API Key',
-    detail: `现有 ${b.value?.keyCount ?? 0} 个 Key 会被全部替换为下面填写的内容。每行一个。`,
+    title: '替换全部凭据（API Key）',
+    detail: `现有 ${b.value?.keyCount ?? 0} 个凭据会被全部替换为下面填写的内容。每行一个。`,
     multiline: true,
     mono: true,
     confirmText: '替换',
@@ -176,21 +176,21 @@ async function replaceKeys(): Promise<void> {
   const keys = parseKeys(text)
   if (!keys.length) return
   const ok = await confirmAction({
-    title: '确认替换全部 Key？',
-    detail: `原有的 ${b.value?.keyCount ?? 0} 个 Key 将被删除，替换为新的 ${keys.length} 个。此操作不可撤销。`,
+    title: '确认替换全部凭据？',
+    detail: `原有的 ${b.value?.keyCount ?? 0} 个凭据将被删除，替换为新的 ${keys.length} 个。此操作不可撤销。`,
     danger: true,
     confirmText: '替换',
   })
-  if (ok) await patch({ apiKeys: keys }, '已替换全部 Key', 'keys')
+  if (ok) await patch({ apiKeys: keys }, '已替换全部凭据', 'keys')
 }
 async function removeKey(index: number): Promise<void> {
   const ok = await confirmAction({
-    title: `移除第 ${index + 1} 个 Key？`,
-    detail: 'Key 内容不可查看，移除后无法恢复，需要时请重新追加。',
+    title: `移除第 ${index + 1} 个凭据？`,
+    detail: '凭据内容不可查看，移除后无法恢复，需要时请重新追加。',
     danger: true,
     confirmText: '移除',
   })
-  if (ok) await patch({ removeKeyIndices: [index] }, `已移除第 ${index + 1} 个 Key`, 'keys')
+  if (ok) await patch({ removeKeyIndices: [index] }, `已移除第 ${index + 1} 个凭据`, 'keys')
 }
 
 // ---- accounts ----
@@ -269,7 +269,7 @@ async function remove(): Promise<void> {
   const ok = await confirmAction({
     title: `删除搜索来源「${cur.name}」？`,
     detail:
-      (KEY_TYPES.has(cur.type) ? `其中保存的 ${cur.keyCount} 个 Key 会一并删除。` : '') +
+      (KEY_TYPES.has(cur.type) ? `其中保存的 ${cur.keyCount} 个凭据会一并删除。` : '') +
       '只移除这个来源的配置，不影响 OAuth 账户或其它来源。删除后不可恢复。',
     danger: true,
     confirmText: '删除',
@@ -311,7 +311,7 @@ function showLogs(): void {
           <Field label="名称">
             <TextInput v-model="form.name" />
           </Field>
-          <Field v-if="b.type === 'zhipu'" label="独立 Key 站点" hint="只影响独立填写的 Coding Plan Key；引用的账号按账号自身站点连接。">
+          <Field v-if="b.type === 'zhipu'" label="独立凭据站点" hint="只影响独立填写的 Coding Plan 凭据；引用的账号按账号自身站点连接。">
             <Select v-model="form.endpoint" :options="ZHIPU_SITES" />
           </Field>
           <Field v-else-if="KEY_TYPES.has(b.type)" label="接口地址" hint="留空使用默认地址。">
@@ -348,17 +348,17 @@ function showLogs(): void {
         </div>
       </DetailSection>
 
-      <Disclosure v-if="KEY_TYPES.has(b.type)" title="凭据与 API Key" :summary="`已设置 ${b.keyCount} 个，内容不会回显`" :count="b.keyCount">
-        <p class="hint">Key 只写不读，不会回显；修改不影响其它来源。{{ b.type === 'zhipu' ? '先尝试独立 Key，再尝试所选账号的模型 Key。' : '' }}</p>
+      <Disclosure v-if="KEY_TYPES.has(b.type)" title="凭据（API Key）" :summary="`已设置 ${b.keyCount} 个凭据，内容不会回显`" :count="b.keyCount">
+        <p class="hint">凭据只写不读，不会回显；修改不影响其它来源。{{ b.type === 'zhipu' ? '先尝试独立凭据，再尝试所选账号的模型凭据。' : '' }}</p>
         <div v-if="b.keyCount" class="keys">
           <span v-for="i in b.keyCount" :key="i" class="key">
-            <KeyRound />Key #{{ i }}
+            <KeyRound />凭据 #{{ i }}
             <button type="button" title="移除" :disabled="busy === 'keys'" @click="removeKey(i - 1)"><X /></button>
           </span>
         </div>
         <div class="acts">
-          <Btn size="sm" :loading="busy === 'keys'" @click="addKeys"><Plus /> 追加 Key</Btn>
-          <Btn size="sm" :disabled="busy === 'keys'" @click="replaceKeys"><Replace /> 替换全部</Btn>
+          <Btn size="sm" :loading="busy === 'keys'" @click="addKeys"><Plus /> 追加凭据</Btn>
+          <Btn size="sm" :disabled="busy === 'keys'" @click="replaceKeys"><Replace /> 替换全部凭据</Btn>
         </div>
       </Disclosure>
 

@@ -12,6 +12,36 @@ import { bytes, errorLabel, STATUS_LABEL, STATUS_TONE, subjectOf, toolIcon, tool
 
 const props = defineProps<{ log: Schemas['McpCallLogData'] }>()
 const l = computed(() => props.log)
+const ERROR_CODE_EXPLANATION: Record<string, string> = {
+  invalid_search_input: '搜索参数不正确',
+  unsupported_search_parameter: '搜索参数暂不支持',
+  search_rate_limited: '搜索请求过于频繁',
+  search_upstream_error: '搜索来源返回错误',
+  search_timeout: '搜索来源响应超时',
+  search_backend_error: '搜索来源配置错误',
+  search_network_error: '连接搜索来源失败',
+  invalid_search_response: '搜索来源返回格式错误',
+  empty_extract_response: '网页没有可提取的正文',
+  api_key_limit_queue_full: '凭据并发排队已满',
+  api_key_restricted: '凭据受到限制',
+  tool_disabled: '工具已关闭',
+  tool_not_allowed: '工具未获授权',
+  invalid_tool_arguments: '工具参数不正确',
+  unknown_tool: '工具不存在',
+  mcp_not_allowed: '该凭据未开启 MCP',
+  timeout: '调用超时',
+  cancelled: '调用已取消',
+  partial_result: '仅返回部分结果',
+  internal_error: '服务内部错误',
+  quota_exhausted: '额度已用尽',
+  rate_limit_exceeded: '请求过于频繁',
+  authentication_error: '认证失败',
+  insufficient_quota: '可用额度不足',
+}
+const errorCodeText = computed(() => {
+  const code = l.value.errorCode
+  return (code && ERROR_CODE_EXPLANATION[code]) || errorLabel(code, '调用失败')
+})
 const subject = computed(() => subjectOf(l.value))
 const reason = computed(() => {
   const { errorMessage, errorCode } = l.value
@@ -47,7 +77,7 @@ const isSearch = computed(() => l.value.toolName === 'web_search' || l.value.too
     </DetailSection>
 
     <div v-if="l.errorCode || l.errorMessage" class="error-box">
-      <p class="ec">{{ errorLabel(l.errorCode, '调用失败') }}<span v-if="l.errorCode && !reason.includes(l.errorCode)" class="mono faint"> · {{ l.errorCode }}</span></p>
+      <p class="ec">{{ errorCodeText }}<span v-if="l.errorCode && !reason.includes(l.errorCode)" class="mono faint"> · {{ l.errorCode }}</span></p>
       <p v-if="reason" class="em">{{ reason }}</p>
     </div>
 
@@ -105,7 +135,7 @@ const isSearch = computed(() => l.value.toolName === 'web_search' || l.value.too
   gap: 18px;
 }
 /* Glass detail treatment */
-.hero { padding: 12px; border: 0.5px solid color-mix(in srgb, var(--border) 70%, var(--accent) 30%); border-radius: 16px; background: color-mix(in srgb, var(--surface-raised) 84%, var(--accent-soft) 16%); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 32%, transparent); }
+.hero { padding: 12px; border: 0.5px solid color-mix(in srgb, var(--border) 70%, var(--accent) 30%); border-radius: 16px; background: color-mix(in srgb, var(--surface-raised) 84%, var(--accent-soft) 16%); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 32%, transparent); }
 .subject, .json { border: 0.5px solid var(--border); background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft) 22%); }
 .kv { padding: 12px; border: 0.5px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--surface-raised) 76%, transparent); }
 .hero {
@@ -218,5 +248,5 @@ dd {
 .hero { border-color: color-mix(in srgb, var(--accent-line) 78%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--surface-raised) 84%, var(--accent-soft) 16%), color-mix(in srgb, var(--surface-raised) 92%, var(--accent-soft) 8%)); }
 .ic { color: var(--accent); background: var(--accent-soft); }
 .kv { border-color: color-mix(in srgb, var(--border) 74%, var(--accent)); background: color-mix(in srgb, var(--surface-raised) 80%, var(--accent-soft) 20%); }
-.json { border-color: var(--accent-line); background: color-mix(in srgb, var(--surface-sunken) 86%, var(--accent-soft) 14%) !important; color: var(--text); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent); }
+.json { border-color: var(--accent-line); background: color-mix(in srgb, var(--surface-sunken) 86%, var(--accent-soft) 14%) !important; color: var(--text); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 70%, transparent); }
 </style>

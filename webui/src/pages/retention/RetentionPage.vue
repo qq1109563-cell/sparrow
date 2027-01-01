@@ -201,8 +201,10 @@ const advancedSummary = computed(() => {
         </div>
       </div>
       <div class="overview-action">
-         <Btn variant="primary" :disabled="!quickPlanRequest || cleanupRunning" @click="previewAndClean">预览并清理</Btn>
-        <span class="overview-action-hint">{{ quickPlanSummary }}</span>
+        <div class="overview-action-title"><TriangleAlert aria-hidden="true" /> <span>安全清理</span></div>
+        <p class="overview-action-guide">先预览影响范围，再确认删除</p>
+        <Btn variant="primary" :disabled="!quickPlanRequest || cleanupRunning" aria-describedby="retention-cleanup-hint" @click="previewAndClean">先预览影响范围</Btn>
+        <span id="retention-cleanup-hint" class="overview-action-hint">{{ quickPlanRequest ? '预览完成后还需再次确认，才会删除数据' : quickPlanSummary }}</span>
       </div>
     </section>
 
@@ -382,6 +384,29 @@ const advancedSummary = computed(() => {
   align-items: stretch;
   justify-content: center;
   gap: 7px;
+  border-left: 1px solid color-mix(in srgb, var(--orange) 24%, var(--border));
+  background: color-mix(in srgb, var(--orange) 7%, var(--rome-glass));
+}
+.overview-action-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--orange);
+  font-size: 12px;
+  font-weight: 700;
+}
+.overview-action-title svg {
+  width: 14px;
+  height: 14px;
+}
+.overview-action-guide {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
 }
 .overview-action-hint {
   max-width: 152px;
@@ -631,6 +656,14 @@ const advancedSummary = computed(() => {
   }
   .overview-action {
     min-width: 0;
+    border-top: 1px solid color-mix(in srgb, var(--orange) 24%, var(--border));
+    border-left: 0;
+  }
+  .overview-action-guide {
+    text-align: left;
+  }
+  .overview-action-title {
+    justify-content: flex-start;
   }
   .overview-action-hint {
     max-width: none;

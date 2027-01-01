@@ -75,6 +75,7 @@ async function loadMode(): Promise<void> {
 
 async function setMode(m: Mode): Promise<void> {
   if (m === mode.value || modeBusy.value) return
+  if (!(await confirmGlobalDraft())) return
   modeBusy.value = m
   try {
     const res = await api.patch<LoadBalancing>('/load-balancing', { mode: m }, { ifMatch: lbRev.value })
@@ -144,15 +145,19 @@ const globalEditor = ref<InstanceType<typeof OrderEditor> | null>(null)
 const chatModels = computed(() =>
   modelStore.models
     .filter((m) => m.identity.type === 'chat')
-    .map((m) => ({ id: m.modelId, status: displayStatus(m), rank: statusRank(m), sortLabel: statusSortLabel(m), sources: (m.sources || []).length, ready: m.sources?.some(sourceReady) }))
+    .map((m) => ({ id: m.modelId, aliases: m.aliases || [], status: displayStatus(m), rank: statusRank(m), sortLabel: statusSortLabel(m), sources: (m.sources || []).length, ready: m.sources?.some(sourceReady) }))
     .sort((a, b) => a.rank - b.rank || a.sortLabel.localeCompare(b.sortLabel, 'zh-CN') || a.id.localeCompare(b.id, 'en', { numeric: true })),
 )
 const routingModels = computed(() => chatModels.value.filter((m) => m.sources).map((m) => m.id))
 const visibleModels = computed(() => {
   const s = modelQ.value.trim().toLowerCase()
-  return chatModels.value.filter((m) => (!s || m.id.toLowerCase().includes(s)) && (modelFilter.value === 'all' || sourceOf.value[m.id] === 'modelOverride'))
+  return chatModels.value.filter((m) => (!s || m.id.toLowerCase().includes(s) || m.aliases.some((alias) => alias.toLowerCase().includes(s))) && (modelFilter.value === 'all' || sourceOf.value[m.id] === 'modelOverride'))
 })
 const customCount = computed(() => Object.values(sourceOf.value).filter((s) => s === 'modelOverride').length)
+function modelAliasHit(model: (typeof chatModels.value)[number]): string {
+  const query = modelQ.value.trim().toLowerCase()
+  return query ? model.aliases.find((alias) => alias.toLowerCase().includes(query)) || '' : ''
+}
 
 /** Order source of every model in one call (listModelChannelOrders), to mark custom orders. */
 async function loadOrderSources(): Promise<void> {
@@ -184,6 +189,7 @@ async function loadModelOrder(id: string, preserveOnError = false): Promise<void
 
 async function selectModel(id: string, scroll = false, syncQuery = true): Promise<void> {
   if (id === selectedModel.value || modelSaving.value || modelDeleting.value) return
+  if (!(await confirmGlobalDraft())) return
   const editor = modelEditor.value
   if (editor?.dirty) {
     const ok = await confirmAction({ title: '放弃未保存的顺序？', detail: '当前模型的渠道顺序调整还没有保存。', confirmText: '放弃', danger: true })
@@ -203,10 +209,21 @@ async function selectModel(id: string, scroll = false, syncQuery = true): Promis
   }
 }
 const modelEditor = ref<InstanceType<typeof OrderEditor> | null>(null)
+const globalDraftDirty = computed(() => Boolean(globalEditor.value?.dirty))
 const hasUnsavedOrder = computed(() => Boolean(globalEditor.value?.dirty || modelEditor.value?.dirty))
+async function confirmGlobalDraft(): Promise<boolean> {
+  if (!globalDraftDirty.value) return true
+  const ok = await confirmAction({ title: '放弃统一顺序草稿？', detail: '统一渠道顺序还没有保存，继续操作会丢失这份草稿。', confirmText: '放弃并继续', danger: true })
+  if (ok) globalEditor.value?.reset()
+  return ok
+}
 async function confirmUnsavedOrder(): Promise<boolean> {
   if (!hasUnsavedOrder.value) return true
   return confirmAction({ title: '放弃未保存的顺序？', detail: '渠道顺序调整还没有保存，继续操作会丢失草稿。', confirmText: '放弃并继续', danger: true })
+}
+async function openBulkOrder(): Promise<void> {
+  if (!(await confirmGlobalDraft())) return
+  bulkOpen.value = true
 }
 
 async function saveModel(order: string[]): Promise<void> {
@@ -392,11 +409,11 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
           <Card class="glass-card" title="模型专属顺序" subtitle="留空即继承统一顺序。保存后只对所选模型生效。">
             <template #icon><Shuffle /></template>
             <template #actions>
-              <Btn size="sm" :disabled="orderLocked" @click="bulkOpen = true"><ListChecks /> 批量设置</Btn>
+              <Btn size="sm" :disabled="orderLocked" @click="openBulkOrder"><ListChecks /> 批量设置</Btn>
             </template>
             <div class="per">
               <aside class="mlist">
-                <SearchField v-model="modelQ" width="100%" placeholder="搜索模型" />
+                <SearchField v-model="modelQ" width="100%" placeholder="搜索模型名或别名" />
                 <Segmented
                   v-model="modelFilter"
                   size="sm"
@@ -418,7 +435,11 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
                     :title="m.status.title || (m.status.tone === 'neutral' ? `${m.status.label}：当前不参与调度` : undefined)"
                     @click="selectModel(m.id)"
                   >
-                    <span class="mono truncate">{{ m.id }}</span>
+                    <span class="model-main">
+                      <span class="mono truncate">{{ m.id }}</span>
+                      <span v-if="modelAliasHit(m)" class="alias-hit truncate">别名 · {{ modelAliasHit(m) }}</span>
+                    </span>
+                    <span class="source-count">{{ m.sources }} 个渠道</span>
                     <Badge v-if="sourceOf[m.id] === 'modelOverride'" tone="blue">专属</Badge>
                     <Badge :tone="m.status.tone" dot>{{ m.status.label }}</Badge>
                   </button>
@@ -660,6 +681,24 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
 .mitem .mono {
   flex: 1;
   min-width: 0;
+}
+.model-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+.alias-hit {
+  color: var(--accent);
+  font-size: 10.5px;
+}
+.source-count {
+  flex-shrink: 0;
+  color: var(--text-2);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .mitem:hover {
   background: color-mix(in srgb, var(--accent) 5%, var(--fill-3));

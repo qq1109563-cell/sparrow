@@ -107,7 +107,7 @@ const locked = computed(() => !!props.busy)
   border-radius: 18px;
   border: 0.5px solid color-mix(in srgb, var(--c) 18%, var(--glass-border, var(--hairline)));
   background: linear-gradient(135deg, color-mix(in srgb, var(--c) 5%, var(--glass-bg, var(--surface-raised))), var(--glass-bg, var(--surface-raised)));
-  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), var(--shadow-sm);
+  box-shadow: var(--glass-specular, inset 0 1px 0 var(--rome-glass-highlight)), var(--shadow-sm);
   backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
   display: flex;
   flex-direction: column;
@@ -127,11 +127,11 @@ const locked = computed(() => !!props.busy)
 .rule:hover {
   border-color: color-mix(in srgb, var(--c) 38%, var(--border));
   transform: translateY(-1px);
-  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), var(--shadow-md);
+  box-shadow: var(--glass-specular, inset 0 1px 0 var(--rome-glass-highlight)), var(--shadow-md);
 }
 .rule:focus-within {
   border-color: color-mix(in srgb, var(--c) 42%, var(--border-strong));
-  box-shadow: var(--glass-specular, inset 0 1px 0 rgba(255,255,255,.7)), 0 0 0 3px color-mix(in srgb, var(--c) 12%, transparent), var(--shadow-sm);
+  box-shadow: var(--glass-specular, inset 0 1px 0 var(--rome-glass-highlight)), 0 0 0 3px color-mix(in srgb, var(--c) 12%, transparent), var(--shadow-sm);
 }
 .rule :deep(button:focus-visible),
 .rule :deep(input:focus-visible) {

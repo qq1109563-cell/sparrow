@@ -204,11 +204,11 @@ function viewLogs(r: Row): void {
           <div
             class="row"
             :class="{ unknown: UNKNOWN_KEYS.has(r.key), open: expanded === r.key }"
-            role="button"
-            tabindex="0"
-            @click="openEntity(dim, r.key)"
-            @keydown.enter.stop="openEntity(dim, r.key)"
-            @keydown.space.prevent.stop="openEntity(dim, r.key)"
+            :role="UNKNOWN_KEYS.has(r.key) ? undefined : 'button'"
+            :tabindex="UNKNOWN_KEYS.has(r.key) ? undefined : 0"
+            @click="!UNKNOWN_KEYS.has(r.key) && openEntity(dim, r.key)"
+            @keydown.enter.stop="!UNKNOWN_KEYS.has(r.key) && openEntity(dim, r.key)"
+            @keydown.space.prevent.stop="!UNKNOWN_KEYS.has(r.key) && openEntity(dim, r.key)"
           >
             <span class="c-name">
               <span class="rank mono" :class="`rank-${Math.min(i + 1, 4)}`" :aria-label="`第 ${i + 1} 名`">{{ i + 1 }}</span>
@@ -232,6 +232,7 @@ function viewLogs(r: Row): void {
             <span class="c-act" @click.stop @keydown.stop>
               <Btn
                 v-if="dim === 'model' && !UNKNOWN_KEYS.has(r.key)"
+                class="channel-toggle"
                 variant="ghost"
                 size="sm"
                 icon
@@ -474,6 +475,10 @@ function viewLogs(r: Row): void {
   }
   .bt {
     display: none;
+  }
+  .channel-toggle {
+    min-width: 40px;
+    min-height: 40px;
   }
   .row .num {
     display: flex;

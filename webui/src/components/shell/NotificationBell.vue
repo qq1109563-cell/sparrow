@@ -258,6 +258,7 @@ onBeforeUnmount(() => {
   position: absolute;
   right: 0;
   top: calc(100% + 8px);
+  z-index: 40;
   width: 384px;
   max-height: min(560px, calc(100dvh - 80px));
   display: flex;

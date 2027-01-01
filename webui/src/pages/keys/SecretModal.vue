@@ -5,6 +5,7 @@ import Btn from '@/components/ui/Btn.vue'
 import CopyText from '@/components/ui/CopyText.vue'
 import Modal from '@/components/ui/Modal.vue'
 import ConnectSnippetPanel from './ConnectSnippetPanel.vue'
+import { confirmAction } from '@/stores/dialogs'
 
 // One-time display of a key secret returned by the server. The parent must drop the secret
 // from its state on close so it can never be shown again.
@@ -12,15 +13,39 @@ import ConnectSnippetPanel from './ConnectSnippetPanel.vue'
 const props = defineProps<{ secret: string | null; name: string; title?: string; note?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const copied = ref(false)
+const closing = ref(false)
 
 watch(
   () => props.secret,
-  () => (copied.value = false),
+  () => {
+    copied.value = false
+    closing.value = false
+  },
 )
+
+function markSnippetCopied(event: MouseEvent): void {
+  const target = event.target
+  if (target instanceof Element && target.closest('.snippet-copy-button')) copied.value = true
+}
+
+async function requestClose(): Promise<void> {
+  if (closing.value) return
+  if (!copied.value) {
+    closing.value = true
+    const ok = await confirmAction({
+      title: '尚未复制密钥，关闭后无法再次查看，确定关闭吗？',
+      confirmText: '确定关闭',
+      cancelText: '继续查看',
+    })
+    closing.value = false
+    if (!ok) return
+  }
+  emit('close')
+}
 </script>
 
 <template>
-  <Modal :open="Boolean(secret)" :title="title || 'API Key 已创建'" :subtitle="name" width="lg" :dismissible="false" @close="emit('close')">
+  <Modal :open="Boolean(secret)" :title="title || 'API Key 已创建'" :subtitle="name" width="lg" :dismissible="false" @close="requestClose">
     <div class="body">
       <p v-if="note" class="note">{{ note }}</p>
       <div class="box" :class="{ copied }" role="group" aria-label="一次性 API Key 密钥">
@@ -28,10 +53,10 @@ watch(
       </div>
       <p class="warn" role="alert"><ShieldAlert /> 请立即复制并妥善保存。关闭后无法再次查看。</p>
       <p class="copy-status" role="status" aria-live="polite">{{ copied ? '已复制' : '点击密钥右侧的复制按钮' }}</p>
-      <ConnectSnippetPanel :secret="secret" />
+      <div @click.capture="markSnippetCopied"><ConnectSnippetPanel :secret="secret" /></div>
     </div>
     <template #footer>
-      <Btn :variant="copied ? 'primary' : 'secondary'" @click="emit('close')">{{ copied ? '我已保存，关闭' : '关闭' }}</Btn>
+      <Btn :variant="copied ? 'primary' : 'secondary'" :disabled="closing" @click="requestClose">{{ copied ? '我已保存，关闭' : '关闭' }}</Btn>
     </template>
   </Modal>
 </template>

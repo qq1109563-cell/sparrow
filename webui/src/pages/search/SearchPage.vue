@@ -265,7 +265,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <Page title="搜索" subtitle="客户端请求联网搜索（WebSearch / WebFetch）时，由 Sparrow 按顺序调用这些搜索来源。">
+  <Page title="搜索" subtitle="客户端请求联网搜索 / 网页抓取时，由 Sparrow 按顺序调用这些搜索来源。">
     <template #actions>
       <Btn variant="primary" @click="startCreate"><Plus /> 新增来源</Btn>
     </template>

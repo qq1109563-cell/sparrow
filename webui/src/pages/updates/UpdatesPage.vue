@@ -415,7 +415,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
           <Field label="自动下载新版本" hint="发现新版本时自动备份并下载（暂存）。未开启静默自动更新时，重启仍需人工确认。" inline>
             <Switch v-model="draft.autoUpdate" label="自动下载新版本" />
           </Field>
-          <Field label="静默自动更新" hint="开启后发现非破坏性更新（无主版本号跨代及 Breaking Change 标记）时不再推送待更新提醒，自动备份下载并在无模型/MCP 请求连续空闲 3 分钟后自动重启生效，完成后推送通知。" inline>
+          <Field label="静默自动更新" hint="开启后发现非破坏性更新（无主版本号跨代及不兼容变更（升级前请留意））时不再推送待更新提醒，自动备份下载并在无模型/MCP 请求连续空闲 3 分钟后自动重启生效，完成后推送通知。" inline>
             <Switch v-model="draft.silentUpdate" label="静默自动更新" />
           </Field>
           <Field label="检查间隔" :hint="`多久检查一次（300–604800 秒，即 5 分钟到 7 天）。当前约 ${humanSeconds(draft.intervalSeconds)}，推荐 3600 秒。`" inline>

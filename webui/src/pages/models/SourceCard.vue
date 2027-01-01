@@ -67,7 +67,7 @@ const reason = computed(() => {
   }
   if (props.group.live) return ''
   const r = unavailableReason(props.model, first.value)
-  return props.group.containerEnabled ? r : `${r}，请到${props.group.type === 'oauth' ? '账户' : '渠道'}管理里处理`
+  return props.group.containerEnabled ? r : `${r}，请到${props.group.type === 'oauth' ? '账号' : '渠道'}管理里处理`
 })
 
 function open(): void {

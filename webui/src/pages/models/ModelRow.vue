@@ -7,6 +7,7 @@ import { displayStatus, groupSources, sourceReady, type ModelData, type ModelSou
 const props = defineProps<{
   model: ModelData
   source?: ModelSource
+  searchQuery?: string
   compression?: boolean
   checked: boolean
   selectable: boolean
@@ -18,6 +19,11 @@ const groups = computed(() => groupSources(props.model))
 const live = computed(() => groups.value.filter((g) => g.items.some(sourceReady)).length)
 const total = computed(() => groups.value.length)
 const status = computed(() => displayStatus(props.model, props.source))
+const aliasHit = computed(() => {
+  const query = props.searchQuery?.trim().toLowerCase()
+  if (!query || props.model.modelId.toLowerCase().includes(query)) return ''
+  return (props.model.aliases || []).find((alias) => alias.toLowerCase().includes(query)) || ''
+})
 </script>
 
 <template>
@@ -34,6 +40,9 @@ const status = computed(() => displayStatus(props.model, props.source))
       <span v-if="compression || model.visible === false" class="tags">
         <Badge v-if="compression" tone="teal">压缩模型</Badge>
         <Badge v-if="model.visible === false" tone="orange">已隐藏</Badge>
+      </span>
+      <span v-if="aliasHit" class="tags alias-hit">
+        <Badge tone="purple" :title="`搜索命中别名：${aliasHit}`">别名 · {{ aliasHit }}</Badge>
       </span>
     </span>
     <span class="c-state"><Badge :tone="status.tone" :title="status.title" dot>{{ status.label }}</Badge></span>
@@ -115,6 +124,9 @@ const status = computed(() => displayStatus(props.model, props.source))
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+.alias-hit {
+  opacity: 0.88;
 }
 .row :deep(.badge) {
   color: color-mix(in srgb, var(--tone) 32%, var(--text));

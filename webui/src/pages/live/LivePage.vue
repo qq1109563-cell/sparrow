@@ -352,7 +352,7 @@ const advancedHistFilterSummary = computed(() => {
 })
 function clearHist(): void {
   Object.assign(hist, { status: '', apiKey: '', model: '', channel: '', query: '' })
-  if (hist.period === 'custom') applyPeriod('today')
+  applyPeriod('today')
   if (route.query.mode === 'history' && Object.keys(route.query).length > 1) router.replace({ path: '/live', query: { mode: 'history' } })
 }
 function pickPeriod(p: Period | 'custom'): void {

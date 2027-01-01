@@ -3,9 +3,22 @@ import { api, enc, type Schemas } from './client'
 export type Operation = Schemas['ManagementOperationData']
 
 const TERMINAL = new Set(['succeeded', 'failed', 'cancelled'])
+const DEFAULT_OPERATION_TIMEOUT_MS = 120_000
 
 function abortError(): DOMException {
   return new DOMException('aborted', 'AbortError')
+}
+
+function operationCancelledError(): Error {
+  const error = new Error('操作轮询已取消')
+  error.name = 'AbortError'
+  return error
+}
+
+function operationTimeoutError(timeoutMs: number): Error {
+  const error = new Error(`操作轮询超时（超过 ${Math.ceil(timeoutMs / 1000)} 秒）`)
+  error.name = 'TimeoutError'
+  return error
 }
 
 function wait(ms: number, signal?: AbortSignal): Promise<void> {
@@ -34,20 +47,58 @@ export function isOperation(value: unknown): value is Operation {
 /** Poll a 202 Operation until it reaches a terminal state. */
 export async function waitOperation(
   op: Operation | string,
-  opts: { onProgress?: (op: Operation) => void; intervalMs?: number; signal?: AbortSignal } = {},
+  opts: {
+    onProgress?: (op: Operation) => void
+    intervalMs?: number
+    signal?: AbortSignal
+    timeoutMs?: number
+  } = {},
 ): Promise<Operation> {
   let current: Operation | null = typeof op === 'string' ? null : op
   const id = typeof op === 'string' ? op : op.id
-  while (!current || !TERMINAL.has(current.status)) {
-    if (current) {
-      opts.onProgress?.(current)
-      await wait(Math.max(0, opts.intervalMs ?? 1000), opts.signal)
-    }
-    if (opts.signal?.aborted) throw abortError()
-    current = (await api.get<Operation>(`/operations/${enc(id)}`, undefined, opts.signal)).data
+  const timeoutMs = Number.isFinite(opts.timeoutMs)
+    ? Math.max(0, opts.timeoutMs as number)
+    : DEFAULT_OPERATION_TIMEOUT_MS
+  const controller = new AbortController()
+  const abortReason: { value: 'cancelled' | 'timeout' | null } = { value: opts.signal?.aborted ? 'cancelled' : null }
+  const onAbort = () => {
+    abortReason.value = 'cancelled'
+    controller.abort()
   }
-  opts.onProgress?.(current)
-  return current
+  if (opts.signal?.aborted) throw operationCancelledError()
+  opts.signal?.addEventListener('abort', onAbort, { once: true })
+  const timeoutTimer = window.setTimeout(() => {
+    abortReason.value = 'timeout'
+    controller.abort()
+  }, timeoutMs)
+  try {
+    while (!current || !TERMINAL.has(current.status)) {
+      if (current) {
+        opts.onProgress?.(current)
+        await wait(Math.max(0, opts.intervalMs ?? 1000), controller.signal)
+      }
+      if (abortReason.value === 'timeout') throw operationTimeoutError(timeoutMs)
+      if (abortReason.value === 'cancelled' || controller.signal.aborted) throw operationCancelledError()
+      try {
+        current = (await api.get<Operation>(`/operations/${enc(id)}`, undefined, controller.signal)).data
+      } catch (error) {
+        if (abortReason.value === 'timeout') throw operationTimeoutError(timeoutMs)
+        if (abortReason.value === 'cancelled' || (error as Error)?.name === 'AbortError') throw operationCancelledError()
+        throw error
+      }
+    }
+    opts.onProgress?.(current)
+    return current
+  } catch (error) {
+    if (abortReason.value === 'timeout') throw operationTimeoutError(timeoutMs)
+    if (abortReason.value === 'cancelled') throw operationCancelledError()
+    if ((error as Error)?.name === 'AbortError') throw operationCancelledError()
+    throw error
+  } finally {
+    window.clearTimeout(timeoutTimer)
+    opts.signal?.removeEventListener('abort', onAbort)
+    controller.abort()
+  }
 }
 
 export async function cancelOperation(id: string): Promise<void> {

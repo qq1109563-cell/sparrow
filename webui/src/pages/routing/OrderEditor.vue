@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, GripVertical, RotateCcw, Save } from '@lucide/vue'
 import { openChannel } from '@/links'
 import Badge from '@/components/ui/Badge.vue'
@@ -46,7 +46,19 @@ function move(from: number, to: number): void {
 }
 
 // ---- drag: reorders the draft live; saving stays explicit ----
-const drag = useCardDrag(draft, () => undefined)
+const dragFeedback = ref('')
+let dragFeedbackTimer: ReturnType<typeof setTimeout> | undefined
+function showDragFeedback(next: string[], previous: string[]): void {
+  const changed = next.find((key, index) => key !== previous[index]) || next[0] || ''
+  if (!changed) return
+  dragFeedback.value = changed
+  if (dragFeedbackTimer) clearTimeout(dragFeedbackTimer)
+  dragFeedbackTimer = setTimeout(() => {
+    dragFeedback.value = ''
+    dragFeedbackTimer = undefined
+  }, 1400)
+}
+const drag = useCardDrag(draft, showDragFeedback)
 const dragTarget = ref('')
 watch(
   () => drag.dragging.value,
@@ -61,6 +73,9 @@ function markDragTarget(key: string): void {
 function reset(): void {
   draft.value = [...props.order]
 }
+onBeforeUnmount(() => {
+  if (dragFeedbackTimer) clearTimeout(dragFeedbackTimer)
+})
 defineExpose({ reset, dirty, draft })
 </script>
 
@@ -69,13 +84,14 @@ defineExpose({ reset, dirty, draft })
     <p v-if="draft.length && !locked" class="drag-hint"><GripVertical /> <span>按住左侧手柄拖动排序</span><span class="drag-hint-sep">·</span><span>保存后才会生效</span></p>
     <p v-if="!draft.length" class="empty faint">{{ emptyText }}</p>
     <ol v-else class="list" data-drag-grid>
-      <li v-for="(key, i) in draft" :key="key" class="item" :class="{ dragging: drag.dragging.value === key, 'drag-target': dragTarget === key, moved: moved.has(key) }" :data-drag-id="locked ? undefined : key" @pointermove="markDragTarget(key)">
+      <li v-for="(key, i) in draft" :key="key" class="item" :class="{ dragging: drag.dragging.value === key, 'drag-target': dragTarget === key, moved: moved.has(key), 'drop-feedback': dragFeedback === key }" :data-drag-id="locked ? undefined : key" @pointermove="markDragTarget(key)">
         <button type="button" class="grip" aria-label="拖动排序" title="按住拖动排序" :disabled="locked" @pointerdown="!locked && drag.start($event, key)"><GripVertical /></button>
         <span class="rank mono">{{ i + 1 }}</span>
         <ProviderIcon :provider="channelProvider(key)" :size="20" />
         <Badge v-if="key.startsWith('api:')" class="type" tone="teal">API</Badge>
         <button type="button" class="name truncate" :title="key" @click="openChannel(key)">{{ channelLabel(key) }}</button>
         <Badge :tone="channelState(key, model).tone" dot class="st" :title="channelState(key, model).title">{{ channelState(key, model).label }}</Badge>
+        <span v-if="dragFeedback === key" class="drop-feedback-label" role="status">已调整位置</span>
         <span class="mv">
           <button type="button" title="置顶" aria-label="将此渠道移到顶部" :disabled="locked || i === 0" @click="move(i, 0)"><ArrowUpToLine /></button>
           <button type="button" title="上移" aria-label="将此渠道上移" :disabled="locked || i === 0" @click="move(i, i - 1)"><ArrowUp /></button>
@@ -115,7 +131,7 @@ defineExpose({ reset, dirty, draft })
   border-radius: 999px;
   color: var(--text-2);
   background: color-mix(in srgb, var(--accent) 9%, var(--glass-bg));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 55%, transparent);
   font-size: 11px;
   line-height: 1.2;
 }
@@ -189,6 +205,22 @@ defineExpose({ reset, dirty, draft })
 .item.moved .rank {
   color: var(--text);
   background: var(--accent-soft);
+}
+.item.drop-feedback {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 48%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.drop-feedback-label {
+  flex-shrink: 0;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  animation: drop-feedback-in 0.18s var(--ease-out);
+}
+@keyframes drop-feedback-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .grip {
   display: grid;

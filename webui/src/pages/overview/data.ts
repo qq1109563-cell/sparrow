@@ -30,7 +30,10 @@ export const ov = reactive({
   compare: null as Compare | null,
 })
 
-export const hasUpstream = computed(() => (catalog.status?.channels.length ?? 0) > 0 || ov.accounts.length > 0)
+export const hasUpstream = computed(() =>
+  Boolean(catalog.status?.channels.some((channel) => channel.enabled)) ||
+  ov.accounts.some((account) => account.enabled),
+)
 export const hasApiKey = computed(() => ov.apiKeyCount !== null && ov.apiKeyCount > 0)
 // The daily snapshot resets at midnight. Reuse the shell's lifetime totals for the first-run check.
 const lifetime = computed(() => system.overview?.lifetime)

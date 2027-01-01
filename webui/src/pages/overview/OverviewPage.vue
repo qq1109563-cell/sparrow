@@ -35,8 +35,9 @@ try { dismissed.value = localStorage.getItem(dismissKey) === '1' } catch { /* St
 const reopened = ref(false)
 const expanded = ref<boolean | null>(null)
 const complete = computed(() => hasUpstream.value && hasApiKey.value && hasSuccessRequest.value)
-const running = computed(() => ov.ready && (hasUpstream.value || hasRequests.value))
-const showGuide = computed(() => reopened.value || (!dismissed.value && !complete.value && (isZeroData.value || running.value)))
+const setupPending = computed(() => ov.ready && !hasRequests.value && (!hasUpstream.value || !hasApiKey.value))
+const running = computed(() => ov.ready && (hasRequests.value || (hasUpstream.value && hasApiKey.value)))
+const showGuide = computed(() => reopened.value || (!dismissed.value && !complete.value && (isZeroData.value || running.value || setupPending.value)))
 const keyError = computed(() => ov.ready && ov.apiKeyCount === null)
 
 function setGuideVisible(visible: boolean) {
@@ -160,9 +161,9 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
       <h3 class="sec">今日概览</h3>
       <span class="clock num">{{ clock(now) }}</span>
       <nav v-if="!isZeroData || !showGuide" class="quick-links" aria-label="常用入口">
-        <Btn class="quick-link" size="sm" variant="ghost" title="OAuth 账户" aria-label="OAuth 账户" @click="goPage('/oauth')">
+        <Btn class="quick-link" size="sm" variant="ghost" title="账号" aria-label="账号" @click="goPage('/oauth')">
           <UsersRound aria-hidden="true" />
-          <span class="quick-label"><span class="quick-wide">OAuth 账户</span><span class="quick-compact">账号</span></span>
+          <span class="quick-label">账号</span>
         </Btn>
         <Btn class="quick-link" size="sm" variant="ghost" title="API 渠道" aria-label="API 渠道" @click="goPage('/channels')">
           <Waypoints aria-hidden="true" />
@@ -184,7 +185,10 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
       </span>
       <Btn size="sm" variant="secondary" :loading="ov.loading" @click="refresh">重试</Btn>
     </div>
-    <p v-if="!ov.ready" role="status">正在加载概览…</p>
+    <div v-if="!ov.ready" class="overview-skeleton" role="status" aria-label="正在加载概览">
+      <span class="skeleton-line skeleton-line-wide" />
+      <span class="skeleton-line skeleton-line-short" />
+    </div>
     <OnboardingCard v-if="showGuide" :expanded="expanded ?? isZeroData"
       @update:expanded="expanded = $event" @dismiss="setGuideVisible(false)" />
     <template v-if="running">
@@ -262,6 +266,29 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
 .ov-alert span {
   flex: 1;
   min-width: 0;
+}
+.overview-skeleton {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid var(--rome-glass-border);
+  border-radius: 16px;
+  background: var(--rome-glass);
+}
+.skeleton-line {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--fill-2);
+  animation: overview-skeleton-pulse 1.2s ease-in-out infinite;
+}
+.skeleton-line-wide { width: 132px; }
+.skeleton-line-short { width: 56px; opacity: .72; animation-delay: 120ms; }
+@keyframes overview-skeleton-pulse {
+  0%, 100% { opacity: .48; }
+  50% { opacity: .92; }
 }
 .ov :deep(.card),
 .ov :deep(.tile) {
@@ -490,5 +517,8 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
     border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
     box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-md);
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-line { animation: none; }
 }
 </style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowUpRight, Bell, ChartNoAxesCombined, Globe2, KeyRound, Network, Settings2, ShieldAlert, ShieldCheck, Sparkles, Timer, ToggleRight, UsersRound, Webhook } from '@lucide/vue'
 import { ui } from '@/stores/ui'
@@ -7,15 +7,15 @@ import { goPage } from '@/links'
 import Page from '@/components/ui/Page.vue'
 import SearchField from '@/components/ui/SearchField.vue'
 import FieldsSection from './FieldsSection.vue'
-import PresetsCard from './PresetsCard.vue'
-import RetrySection from './RetrySection.vue'
-import CooldownSection from './CooldownSection.vue'
-import ApiKeyGuardSection from './ApiKeyGuardSection.vue'
-import NotificationSection from './NotificationSection.vue'
-import ChannelSwitchesSection from './ChannelSwitchesSection.vue'
-import WebUiSection from './WebUiSection.vue'
-import RuntimeCard from './RuntimeCard.vue'
-import AppearanceSection from './AppearanceSection.vue'
+const RetrySection = defineAsyncComponent(() => import('./RetrySection.vue'))
+const CooldownSection = defineAsyncComponent(() => import('./CooldownSection.vue'))
+const ApiKeyGuardSection = defineAsyncComponent(() => import('./ApiKeyGuardSection.vue'))
+const NotificationSection = defineAsyncComponent(() => import('./NotificationSection.vue'))
+const ChannelSwitchesSection = defineAsyncComponent(() => import('./ChannelSwitchesSection.vue'))
+const WebUiSection = defineAsyncComponent(() => import('./WebUiSection.vue'))
+const RuntimeCard = defineAsyncComponent(() => import('./RuntimeCard.vue'))
+const AppearanceSection = defineAsyncComponent(() => import('./AppearanceSection.vue'))
+const PresetsCard = defineAsyncComponent(() => import('./PresetsCard.vue'))
 import { AFFINITY_FIELDS, API_KEY_CONCURRENCY_FIELDS, CCH_FIELDS, CONCURRENCY_FIELDS, QUOTA_MONITOR_FIELDS, SCORING_FIELDS, TIMEOUT_FIELDS, WEBSOCKET_FIELDS, type FieldDef } from './fields'
 
 function fieldSearchText(fields: FieldDef[]): string {
@@ -97,15 +97,24 @@ function applyRouteSection(value: unknown): void {
     })
   })
 }
-function selectSection(id: SectionId): void {
+function selectSection(id: SectionId, skipDirtyCheck = false): void {
+  if (id === active.value || (!skipDirtyCheck && !canLeaveDirtySection())) return
   searchQuery.value = ''
   active.value = id
   if (route.query.section !== id) void router.replace({ query: { ...route.query, section: id } })
 }
+function canLeaveDirtySection(): boolean {
+  if (typeof window === 'undefined') return true
+  const dirty = document.querySelector('.settings-page .sec.dirty')
+  return !dirty || window.confirm('当前设置有未保存的修改，确定切换分组吗？')
+}
 function setAdvanced(expert: boolean): void {
+  const currentMode = localExpert.value ?? ui.isExpert
+  if (expert === currentMode) return
+  if (!canLeaveDirtySection()) return
   localExpert.value = expert
-  if (expert) selectSection(isExpertSection(active.value) ? active.value : 'retry-timeouts')
-  else if (isExpertSection(active.value)) selectSection('appearance')
+  if (expert) selectSection(isExpertSection(active.value) ? active.value : 'retry-timeouts', true)
+  else if (isExpertSection(active.value)) selectSection('appearance', true)
   else searchQuery.value = ''
 }
 function onPresetApplied(paths: string[]): void {
@@ -138,12 +147,14 @@ watch(() => ui.isExpert, expert => {
             <span class="nav-icon"><component :is="it.icon" /></span>{{ it.label }}
           </button>
         </div>
-        <select class="mobile-nav" aria-label="选择设置分组" :value="selected" @change="selectSection(($event.target as HTMLSelectElement).value as SectionId)">
-          <option v-if="!selected" disabled value="">选择设置分组</option>
-          <optgroup v-for="group in groups" :key="group.name" :label="group.name">
-            <option v-for="it in group.items" :key="it.id" :value="it.id">{{ it.label }}</option>
-          </optgroup>
-        </select>
+        <div class="mobile-nav" role="tablist" aria-label="选择设置分组">
+          <div v-for="group in groups" :key="group.name" class="mobile-group">
+            <span class="mobile-group-label">{{ group.name }}</span>
+            <button v-for="it in group.items" :key="it.id" type="button" class="mobile-pill"
+              :class="{ on: selected === it.id }" role="tab" :aria-selected="selected === it.id"
+              @click="selectSection(it.id)">{{ it.label }}</button>
+          </div>
+        </div>
       </nav>
       <div v-show="renderedSectionIds.length" class="secs">
         <div v-show="isRendered('appearance')" id="set-appearance" data-sec="appearance" class="anchor bundle">
@@ -295,6 +306,11 @@ watch(() => ui.isExpert, expert => {
 .secs :deep(.inline .label) { font-size:13.5px; }
 .secs :deep(.foot) { padding:11px 17px; border-radius:0 0 20px 20px; }
 .mobile-nav { display:none; }
+.mobile-group { display:flex; align-items:center; gap:8px; min-width:max-content; }
+.mobile-group-label { position:sticky; left:0; z-index:1; padding:0 4px; color:var(--text-3); font-size:11px; font-weight:650; white-space:nowrap; }
+.mobile-pill { min-height:40px; padding:0 13px; border:1px solid var(--border); border-radius:999px; color:var(--text-2); background:color-mix(in srgb,var(--fill-3) 72%,transparent); font-size:12px; white-space:nowrap; transition:background .15s,color .15s,border-color .15s,box-shadow .15s; }
+.mobile-pill:hover { color:var(--text); border-color:var(--accent-line); }
+.mobile-pill.on { border-color:transparent; color:var(--rome-primary-contrast); background:var(--rome-primary-solid); font-weight:650; box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--rome-primary-contrast) 18%,transparent); }
 .layout,.settings-toolbar { --text-3:var(--text-2); overflow-wrap:anywhere; }
 .secs :deep(.disclosure .summary) { white-space:normal; }
 .secs :deep(.choices) { display:grid; gap:8px; margin-block:8px 12px; }
@@ -311,8 +327,11 @@ watch(() => ui.isExpert, expert => {
   .layout { grid-template-columns:minmax(0,1fr); gap:14px; }
   .nav { position:static; padding:6px 10px; border-radius:16px; }
   .ng { display:none; }
-  .mobile-nav { display:block; appearance:auto; width:100%; min-height:36px; padding-inline:6px; color:var(--text); background:transparent; border:0; font:inherit; }
-  .mobile-nav :is(option,optgroup) { color:var(--text); background:var(--surface-solid); }
+  .mobile-nav { display:flex; gap:12px; width:100%; min-width:0; max-width:100%; padding:4px 2px 6px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; -webkit-overflow-scrolling:touch; touch-action:pan-x; }
+  .mobile-nav::-webkit-scrollbar { display:none; }
+  .mobile-group { flex:0 0 auto; }
+  .mobile-group + .mobile-group { padding-left:12px; border-left:1px solid var(--hairline); }
+  .mobile-group-label { display:none; }
 }
 @media (max-width:520px) {
   .settings-toolbar { padding:10px; }

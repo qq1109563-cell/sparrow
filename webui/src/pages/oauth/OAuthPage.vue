@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Ban, CircleAlert, Eraser, FileUp, Gauge, Plus, RefreshCw, Settings2, ShieldCheck, Snowflake, Trash2, TriangleAlert, Users } from '@lucide/vue'
+import { Ban, CircleAlert, Eraser, FileUp, Gauge, Plus, RefreshCw, Settings2, ShieldCheck, Snowflake, Trash2, TriangleAlert, Users, X } from '@lucide/vue'
 import { api, ApiError } from '@/api/client'
 import { onEvent } from '@/api/events'
 import { openAccount } from '@/links'
@@ -44,8 +44,10 @@ const addOpen = ref(false)
 const importOpen = ref(false)
 const invalidOpen = ref(false)
 const settingsOpen = ref(false)
+const relogin = ref<{ accountId: string; provider: AccountSummary['provider'] } | null>(null)
 const refreshingAll = ref(false)
 const refreshNote = ref('')
+const refreshFailures = ref<{ accountId: string; name: string; reason: string }[]>([])
 const clearingAll = ref(false)
 
 let loadSeq = 0
@@ -255,9 +257,8 @@ const summary = computed(() => {
   return { models, permanent }
 })
 
-// ---- drag to reorder (whole card; long-press on touch). Saves on drop, rolls back on failure ----
-const drag = reactive({ id: '', active: false, x: 0, y: 0, pointerId: -1, touch: false, before: [] as string[] })
-let pressTimer: number | undefined
+// ---- drag to reorder (desktop mouse only). Touch surfaces keep native scrolling. ----
+const drag = reactive({ id: '', active: false, x: 0, y: 0, pointerId: -1, before: [] as string[] })
 let clickTimer: number | undefined
 let suppressClick = false
 let dragList: HTMLElement | null = null
@@ -270,13 +271,12 @@ function onListPointerDownCapture(): void {
   window.clearTimeout(clickTimer)
 }
 function onCardPointerDown(e: PointerEvent, id: string): void {
-  if (e.button !== 0 || savingOrder.value || drag.id) return
+  if (e.pointerType !== 'mouse' || e.button !== 0 || savingOrder.value || drag.id) return
   if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return
   dragList = (e.currentTarget as HTMLElement).parentElement
   if (!dragList) return
   deferPendingLoad()
-  Object.assign(drag, { id, active: false, x: e.clientX, y: e.clientY, pointerId: e.pointerId, touch: e.pointerType !== 'mouse' })
-  if (drag.touch) pressTimer = window.setTimeout(startDrag, 380)
+  Object.assign(drag, { id, active: false, x: e.clientX, y: e.clientY, pointerId: e.pointerId })
   window.addEventListener('pointermove', onPointerMove, { passive: false })
   window.addEventListener('pointerup', onPointerUp)
   window.addEventListener('pointercancel', onPointerCancel)
@@ -291,24 +291,11 @@ function startDrag(): void {
   style.userSelect = 'none'
   style.webkitUserSelect = 'none'
   window.getSelection()?.removeAllRanges()
-  window.addEventListener('touchmove', blockTouchScroll, { passive: false })
-  navigator.vibrate?.(12)
-}
-function blockTouchScroll(e: TouchEvent): void {
-  if (drag.active) e.preventDefault()
 }
 function onPointerMove(e: PointerEvent): void {
   if (!drag.id || e.pointerId !== drag.pointerId) return
   const dist = Math.hypot(e.clientX - drag.x, e.clientY - drag.y)
   if (!drag.active) {
-    // Touch: moving before the long-press fires means the user is scrolling.
-    if (drag.touch) {
-      if (dist > 8) {
-        endDrag()
-        flushDeferredLoad()
-      }
-      return
-    }
     if (dist < 6) return
     startDrag()
   }
@@ -369,11 +356,9 @@ function onPointerCancel(e: PointerEvent): void {
   flushDeferredLoad()
 }
 function endDrag(): void {
-  window.clearTimeout(pressTimer)
   window.removeEventListener('pointermove', onPointerMove)
   window.removeEventListener('pointerup', onPointerUp)
   window.removeEventListener('pointercancel', onPointerCancel)
-  window.removeEventListener('touchmove', blockTouchScroll)
   if (previousSelection) {
     document.body.style.userSelect = previousSelection.userSelect
     document.body.style.webkitUserSelect = previousSelection.webkitUserSelect
@@ -450,6 +435,7 @@ function onCardKey(e: KeyboardEvent, a: AccountSummary): void {
 // ---- bulk actions ----
 async function refreshAll(): Promise<void> {
   refreshingAll.value = true
+  refreshFailures.value = []
   const started = Date.now()
   refreshNote.value = '正在刷新全部账号的用量…'
   const done = await runOperation(() => api.post('/oauth/actions/refresh-usage'), {
@@ -464,9 +450,20 @@ async function refreshAll(): Promise<void> {
   refreshingAll.value = false
   refreshNote.value = ''
   if (done?.status === 'succeeded') {
-    const rows = ((done.result as { accounts?: { status: string }[] } | null)?.accounts || []) as { status: string }[]
-    const ok = rows.filter((r) => r.status !== 'failed').length
-    const bad = rows.length - ok
+    const rows = ((done.result as { accounts?: { accountId?: unknown; status?: unknown; reason?: unknown; error?: unknown; message?: unknown; code?: unknown }[] } | null)?.accounts || [])
+    const names = new Map(accounts.value.map((a) => [a.accountId, a.displayName]))
+    refreshFailures.value = rows
+      .filter((r) => r.status === 'failed' || r.status === 'timeout')
+      .map((r, index) => {
+        const accountId = typeof r.accountId === 'string' ? r.accountId : `failed-${index}`
+        const rawReason = [r.reason, r.error, r.message, r.code].find((v) => typeof v === 'string' && v.trim())
+        const reason = r.status === 'timeout'
+          ? '刷新超时，保留旧数据'
+          : rawReason ? String(rawReason) : '刷新失败，保留旧数据'
+        return { accountId, name: names.get(accountId) || accountId, reason }
+      })
+    const bad = refreshFailures.value.length
+    const ok = rows.length - bad
     toast('用量刷新完成', bad ? 'warning' : 'success', `成功 ${ok} 个，失败 ${bad} 个${bad ? '（失败的账号保留上次数据）' : ''}`, 7000)
   }
   load()
@@ -546,8 +543,12 @@ function showState(key: StateKey): void {
 }
 
 function onCreated(id: string | null): void {
+  relogin.value = null
   load()
   if (id) openAccount(id)
+}
+function startRelogin(a: AccountSummary): void {
+  relogin.value = { accountId: a.accountId, provider: a.provider }
 }
 </script>
 
@@ -581,6 +582,16 @@ function onCreated(id: string | null): void {
     </template>
 
     <p v-if="refreshNote" class="progress"><span class="spin" /> {{ refreshNote }}</p>
+    <div v-if="refreshFailures.length" class="refresh-failures" role="status">
+      <TriangleAlert />
+      <div class="refresh-failure-copy">
+        <strong>部分账号刷新失败，已保留旧数据</strong>
+        <ul>
+          <li v-for="failure in refreshFailures" :key="failure.accountId"><b>{{ failure.name }}</b>：{{ failure.reason }}</li>
+        </ul>
+      </div>
+      <button type="button" class="dismiss" aria-label="关闭刷新失败摘要" title="关闭" @click="refreshFailures = []"><X /></button>
+    </div>
 
     <div v-if="accounts.length" class="pool-extras">
       <Disclosure title="账号池状态概览" :summary="kpiSummary" :count="kpis.attention + kpis.quota || undefined">
@@ -637,9 +648,9 @@ function onCreated(id: string | null): void {
             :busy="rowBusy[a.accountId]"
             @pointerdown="onCardPointerDown($event, a.accountId)"
             @open="onCardClick(a)"
+            @relogin="startRelogin(a)"
             @keydown="onCardKey($event, a)"
             @toggle="toggleAccount(a, $event)"
-            @contextmenu="drag.touch && drag.id && $event.preventDefault()"
           />
         </TransitionGroup>
       </div>
@@ -655,8 +666,8 @@ function onCreated(id: string | null): void {
           @toggle="toggleAccount(a, $event)"
           @pointerdown="onCardPointerDown($event, a.accountId)"
           @open="onCardClick(a)"
+          @relogin="startRelogin(a)"
           @keydown="onCardKey($event, a)"
-          @contextmenu="drag.touch && drag.id && $event.preventDefault()"
         />
       </TransitionGroup>
 
@@ -664,6 +675,7 @@ function onCreated(id: string | null): void {
     <ImportModal :open="importOpen" @close="importOpen = false" @done="load" />
     <InvalidCleanupModal :open="invalidOpen" @close="invalidOpen = false" @done="load" />
     <SettingsModal :open="settingsOpen" @close="settingsOpen = false" />
+    <AddAccountModal :open="Boolean(relogin)" :relogin="relogin" @close="relogin = null" @created="onCreated" />
   </Page>
 </template>
 
@@ -906,6 +918,43 @@ function onCreated(id: string | null): void {
   height: 16px;
   color: var(--orange);
 }
+.refresh-failures {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--orange) 28%, transparent);
+  border-radius: var(--radius-md);
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--orange-soft, var(--accent-soft)) 72%, var(--rome-glass));
+}
+.refresh-failures > svg {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  color: var(--orange);
+}
+.refresh-failure-copy {
+  min-width: 0;
+  flex: 1;
+  font-size: 12.5px;
+}
+.refresh-failure-copy strong { color: var(--text); }
+.refresh-failure-copy ul { margin: 4px 0 0; padding-left: 18px; }
+.refresh-failure-copy li + li { margin-top: 2px; }
+.dismiss {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--text-2);
+}
+.dismiss:hover { color: var(--text); background: var(--surface-hover); }
+.dismiss svg { width: 15px; height: 15px; }
 @container (max-width: 700px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);

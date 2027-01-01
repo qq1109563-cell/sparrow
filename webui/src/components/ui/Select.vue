@@ -353,7 +353,7 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 .sel-pop .opt:disabled {
-  opacity: 0.45;
+  opacity: 0.58;
 }
 .sel-pop .ol {
   flex: 1;
