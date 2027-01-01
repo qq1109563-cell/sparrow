@@ -5,8 +5,8 @@ import { Eye, EyeOff, Moon, Sun, TriangleAlert } from '@lucide/vue'
 import { api, ApiError, type Schemas } from '@/api/client'
 import type { LoginOptions } from '@/api/types'
 import { deviceSummary, loadSession } from '@/stores/session'
-import { setTheme, ui } from '@/stores/ui'
-import trioImg from '@/assets/rome/trio.webp'
+import { currentCharacterThemeOption, setTheme, ui } from '@/stores/ui'
+import { CHARACTER_THEME_ART } from '@/assets/characters'
 import BrandMark from '@/components/shell/BrandMark.vue'
 import PalettePicker from '@/components/PalettePicker.vue'
 import Btn from '@/components/ui/Btn.vue'
@@ -27,6 +27,8 @@ const keyError = ref('')
 
 const expiredBanner = computed(() => route.query.expired === '1')
 const isDark = computed(() => ui.dark)
+const characterTheme = computed(() => currentCharacterThemeOption())
+const characterArt = computed(() => CHARACTER_THEME_ART[ui.character] ?? CHARACTER_THEME_ART.rome)
 
 function toggleKeyVisibility(): void {
   keyVisible.value = !keyVisible.value
@@ -118,8 +120,18 @@ async function submitKey(): Promise<void> {
 
     <div class="layout">
       <section class="rome-hero" aria-hidden="true">
-        <p class="rome-title hero-title">条条大路通模型</p>
-        <img :src="trioImg" alt="" class="hero-art rome-bob" />
+        <p class="rome-title hero-title">{{ characterTheme.slogan }}</p>
+        <Transition name="char-fade" mode="out-in">
+          <img
+            :key="ui.character"
+            :src="characterArt.hero"
+            alt=""
+            width="1024"
+            height="768"
+            class="hero-art"
+            :class="characterArt.framed ? 'framed' : 'rome-bob'"
+          />
+        </Transition>
       </section>
 
       <main class="panel rome-glass">
@@ -212,6 +224,15 @@ async function submitKey(): Promise<void> {
   background-size: cover;
   background-repeat: no-repeat;
 }
+.scenery::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 16%, transparent);
+}
+:global(:root[data-theme='dark']) .scenery::after {
+  background: color-mix(in srgb, var(--bg) 28%, transparent);
+}
 .theme-toggle {
   display: inline-flex;
   align-items: center;
@@ -279,6 +300,32 @@ async function submitKey(): Promise<void> {
   height: auto;
   object-fit: contain;
   filter: drop-shadow(0 20px 30px var(--accent-shadow, var(--accent)));
+}
+.hero-art.framed {
+  width: min(100%, 560px);
+  max-height: 440px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: center 18%;
+  border-radius: 26px;
+  border: 1px solid var(--rome-glass-border);
+  filter: none;
+  box-shadow:
+    inset 0 1px 0 var(--rome-glass-highlight),
+    0 24px 48px -22px var(--rome-glass-shadow, rgb(15 23 42 / 42%));
+  transition: filter 0.2s ease;
+}
+:global(:root[data-theme='dark']) .hero-art.framed {
+  filter: brightness(0.86) contrast(1.04) saturate(0.94);
+}
+.char-fade-enter-active,
+.char-fade-leave-active {
+  transition: opacity 0.22s ease, transform 0.22s var(--ease-out);
+}
+.char-fade-enter-from,
+.char-fade-leave-to {
+  opacity: 0;
+  transform: translateY(4px);
 }
 .panel {
   position: relative;

@@ -96,6 +96,15 @@ onBeforeUnmount(() => window.clearInterval(timer))
   background-repeat: no-repeat;
   transform: translateZ(0);
 }
+.atmosphere::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 12%, transparent);
+}
+:global(:root[data-theme='dark']) .atmosphere::after {
+  background: color-mix(in srgb, var(--bg) 24%, transparent);
+}
 .main {
   flex: 1;
   min-width: 0;

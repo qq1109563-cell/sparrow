@@ -43,6 +43,15 @@
           root.dataset.palette = 'sky'
         }
 
+        var characters = { rome: 1, cyber: 1, skyline: 1, sakura: 1 }
+        try {
+          var character = localStorage.getItem('sparrow.character')
+          if (!Object.prototype.hasOwnProperty.call(characters, character)) character = 'rome'
+          root.dataset.character = character
+        } catch (e) {
+          root.dataset.character = 'rome'
+        }
+
         var pref = 'auto'
         try {
           var stored = localStorage.getItem('parrot.theme')

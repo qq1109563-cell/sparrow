@@ -23,6 +23,30 @@
   --rome-scene: url('../assets/rome/bg_night.webp');
 }
 
+:root[data-theme='light'][data-character='cyber'] {
+  --rome-scene: url('../assets/characters/cyber_day.webp');
+}
+
+:root[data-theme='dark'][data-character='cyber'] {
+  --rome-scene: url('../assets/characters/cyber_night.webp');
+}
+
+:root[data-theme='light'][data-character='skyline'] {
+  --rome-scene: url('../assets/characters/skyline_day.webp');
+}
+
+:root[data-theme='dark'][data-character='skyline'] {
+  --rome-scene: url('../assets/characters/skyline_night.webp');
+}
+
+:root[data-theme='light'][data-character='sakura'] {
+  --rome-scene: url('../assets/characters/sakura_day.webp');
+}
+
+:root[data-theme='dark'][data-character='sakura'] {
+  --rome-scene: url('../assets/characters/sakura_night.webp');
+}
+
 .rome-glass {
   background-color: var(--rome-glass);
   border: 1px solid var(--rome-glass-border);

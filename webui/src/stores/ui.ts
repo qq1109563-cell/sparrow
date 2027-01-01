@@ -4,6 +4,7 @@ export type ThemePref = 'auto' | 'light' | 'dark'
 export type UiMode = 'simple' | 'expert'
 
 export type PaletteId = 'sky' | 'lavender' | 'mint' | 'neutral' | 'rose'
+export type CharacterThemeId = 'rome' | 'cyber' | 'skyline' | 'sakura'
 
 export interface PaletteOption {
   id: PaletteId
@@ -15,7 +16,17 @@ export interface PaletteOption {
   themeColors: [string, string]
 }
 
+export interface CharacterThemeOption {
+  id: CharacterThemeId
+  name: string
+  shortName: string
+  desc: string
+  slogan: string
+  recommendedPalette: PaletteId
+}
+
 export const DEFAULT_PALETTE: PaletteId = 'sky'
+export const DEFAULT_CHARACTER_THEME: CharacterThemeId = 'rome'
 
 export const PALETTES: readonly PaletteOption[] = [
   { id: 'sky', name: '晴空蓝', shortName: '晴空', desc: '清爽冰川蓝，与蓝天星空自然融合', lightSwatches: ['#2563eb', '#dbeafe'], darkSwatches: ['#6cb8ff', '#17263d'], themeColors: ['#f7fbff', '#0e1726'] },
@@ -23,6 +34,13 @@ export const PALETTES: readonly PaletteOption[] = [
   { id: 'mint', name: '薄荷青', shortName: '薄荷', desc: '通透翡翠青绿，护眼工具感', lightSwatches: ['#0f7a68', '#d9f5ee'], darkSwatches: ['#4fd4b8', '#142a28'], themeColors: ['#f6fdfb', '#0d1e1d'] },
   { id: 'neutral', name: '极简灰', shortName: '极简', desc: '克制暖白与深石墨，突出头像与数据', lightSwatches: ['#334155', '#e2e8f0'], darkSwatches: ['#cbd5e1', '#22262e'], themeColors: ['#fafafa', '#121419'] },
   { id: 'rose', name: '樱花粉', shortName: '樱粉', desc: '经典罗马糖果粉与梅紫夜色', lightSwatches: ['#ee4480', '#ffe4ed'], darkSwatches: ['#ff7aa8', '#33233f'], themeColors: ['#fffdfe', '#1e1530'] },
+]
+
+export const CHARACTER_THEMES: readonly CharacterThemeOption[] = [
+  { id: 'rome', name: 'AI 群像', shortName: '群像', desc: '10 位 AI 拟人角色与晴空星夜', slogan: '条条大路通模型', recommendedPalette: 'sky' },
+  { id: 'cyber', name: '赛博机娘', shortName: '赛博', desc: '银发全息机娘与霓虹天桥', slogan: '霓虹算力 · 极速中枢', recommendedPalette: 'sky' },
+  { id: 'skyline', name: '晴空物语', shortName: '晴空', desc: '夏日天台水手服少女与流云星轨', slogan: '晴空之下 · 灵感直达', recommendedPalette: 'sky' },
+  { id: 'sakura', name: '绯樱和风', shortName: '绯樱', desc: '白毛狐耳神社少女与昼夜樱庭', slogan: '绯樱流光 · 万模同韵', recommendedPalette: 'rose' },
 ]
 
 let media: MediaQueryList | null = null
@@ -77,9 +95,23 @@ function readPalette(): PaletteId {
   }
 }
 
+function isCharacterThemeId(value: string | null): value is CharacterThemeId {
+  return value !== null && CHARACTER_THEMES.some((item) => item.id === value)
+}
+
+function readCharacterTheme(): CharacterThemeId {
+  try {
+    const value = localStorage.getItem('sparrow.character')
+    return isCharacterThemeId(value) ? value : DEFAULT_CHARACTER_THEME
+  } catch {
+    return DEFAULT_CHARACTER_THEME
+  }
+}
+
 export const ui = reactive({
   theme: readPref() as ThemePref,
   palette: readPalette() as PaletteId,
+  character: readCharacterTheme() as CharacterThemeId,
   mode: readMode() as UiMode,
   get isExpert(): boolean { return this.mode === 'expert' },
   tempRevealRoute: null as string | null,
@@ -109,6 +141,10 @@ export function currentPaletteOption(): PaletteOption {
   return PALETTES.find((palette) => palette.id === ui.palette) ?? PALETTES[0]
 }
 
+export function currentCharacterThemeOption(): CharacterThemeOption {
+  return CHARACTER_THEMES.find((item) => item.id === ui.character) ?? CHARACTER_THEMES[0]
+}
+
 export function setMode(mode: UiMode): void {
   ui.mode = mode
   try {
@@ -134,6 +170,10 @@ function applyPalette(): void {
   if (typeof document !== 'undefined') document.documentElement.dataset.palette = ui.palette
 }
 
+function applyCharacterTheme(): void {
+  if (typeof document !== 'undefined') document.documentElement.dataset.character = ui.character
+}
+
 export function setPalette(palette: PaletteId): void {
   ui.palette = palette
   try {
@@ -142,6 +182,17 @@ export function setPalette(palette: PaletteId): void {
     /* storage unavailable */
   }
   applyPalette()
+}
+
+export function setCharacterTheme(character: CharacterThemeId): void {
+  const safe: CharacterThemeId = isCharacterThemeId(character) ? character : DEFAULT_CHARACTER_THEME
+  ui.character = safe
+  try {
+    localStorage.setItem('sparrow.character', safe)
+  } catch {
+    /* storage unavailable */
+  }
+  applyCharacterTheme()
 }
 
 export function cyclePalette(): void {
@@ -160,6 +211,7 @@ export function setTheme(pref: ThemePref): void {
 }
 
 applyPalette()
+applyCharacterTheme()
 
 export function setPrivacy(on: boolean): void {
   ui.privacy = on

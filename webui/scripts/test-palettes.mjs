@@ -207,3 +207,68 @@ test('src has no hard-coded Rome pink/plum colors outside the palette token owne
   }
   assert.deepEqual(hits, [], 'found hard-coded Rome colors outside allowed files\n' + hits.join('\n'))
 })
+
+
+test('character themes register all 4 anime personas with assets, scenes, and boot hydration', () => {
+  const uiSource = read(uiPath)
+  const indexSource = read(indexPath)
+  const romeCss = read(new URL('../src/styles/rome.css', import.meta.url))
+  const loginSource = read(new URL('../src/pages/LoginPage.vue', import.meta.url))
+  const bannerSource = read(new URL('../src/components/rome/RomeBanner.vue', import.meta.url))
+  const pickerSource = read(new URL('../src/components/PalettePicker.vue', import.meta.url))
+  const appearanceSource = read(new URL('../src/pages/settings/AppearanceSection.vue', import.meta.url))
+  const cmdSource = read(new URL('../src/components/shell/CommandPalette.vue', import.meta.url))
+  const charIds = ['rome', 'cyber', 'skyline', 'sakura']
+  for (const id of charIds) {
+    assert.match(uiSource, new RegExp(`id:\\s*'${id}'`), `ui.ts missing character theme ${id}`)
+  }
+  assert.match(indexSource, /sparrow\.character/)
+  assert.match(indexSource, /root\.dataset\.character\s*=\s*character/)
+  for (const id of ['cyber', 'skyline', 'sakura']) {
+    assert.match(romeCss, new RegExp(`:root\\[data-theme='light'\\]\\[data-character='${id}'\\]`))
+    assert.match(romeCss, new RegExp(`:root\\[data-theme='dark'\\]\\[data-character='${id}'\\]`))
+    for (const suffix of ['day', 'night', 'hero', 'thumb']) {
+      const assetPath = new URL(`../src/assets/characters/${id}_${suffix}.webp`, import.meta.url)
+      assert.ok(statSync(assetPath).size > 1024, `missing or empty ${id}_${suffix}.webp`)
+    }
+  }
+  assert.match(loginSource, /CHARACTER_THEME_ART/)
+  assert.match(bannerSource, /CHARACTER_THEME_ART/)
+  assert.match(bannerSource, /has-character[\s\S]*max-width:\s*767px|max-width:\s*767px[\s\S]*has-character/)
+  assert.match(pickerSource, /role="dialog"/)
+  assert.match(pickerSource, /role="radiogroup"/)
+  assert.match(pickerSource, /同步推荐配色/)
+  assert.match(appearanceSource, /setCharacterTheme\(DEFAULT_CHARACTER_THEME\)/)
+  assert.match(appearanceSource, /moveCharacter/)
+  assert.match(cmdSource, /切换二次元人物/)
+})
+
+test('character theme store validates runtime persistence and invalid fallback', async () => {
+  const storage = new Map()
+  const dataset = {}
+  const prevStorage = globalThis.localStorage
+  const prevDocument = globalThis.document
+  globalThis.localStorage = {
+    getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+    setItem: (k, v) => { storage.set(k, String(v)) },
+    removeItem: (k) => { storage.delete(k) },
+  }
+  globalThis.document = {
+    documentElement: { dataset },
+    createElement: () => ({ style: {} }),
+  }
+  try {
+    const mod = await import(`../src/stores/ui.ts?char-test=${Date.now()}`)
+    mod.setCharacterTheme('sakura')
+    assert.equal(mod.ui.character, 'sakura')
+    assert.equal(storage.get('sparrow.character'), 'sakura')
+    assert.equal(dataset.character, 'sakura')
+    mod.setCharacterTheme('invalid-theme')
+    assert.equal(mod.ui.character, 'rome')
+    assert.equal(storage.get('sparrow.character'), 'rome')
+    assert.equal(dataset.character, 'rome')
+  } finally {
+    globalThis.localStorage = prevStorage
+    globalThis.document = prevDocument
+  }
+})

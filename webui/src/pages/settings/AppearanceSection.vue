@@ -1,6 +1,19 @@
 <script setup lang="ts">
-import { EyeOff, Palette, RotateCcw, SunMoon } from '@lucide/vue'
-import { DEFAULT_PALETTE, setPalette, setPrivacy, setTheme, ui, type ThemePref } from '@/stores/ui'
+import { computed, nextTick, ref } from 'vue'
+import { EyeOff, Palette, RotateCcw, Sparkles, SunMoon } from '@lucide/vue'
+import {
+  CHARACTER_THEMES,
+  DEFAULT_CHARACTER_THEME,
+  DEFAULT_PALETTE,
+  currentCharacterThemeOption,
+  setCharacterTheme,
+  setPalette,
+  setPrivacy,
+  setTheme,
+  ui,
+  type ThemePref,
+} from '@/stores/ui'
+import { CHARACTER_THEME_ART } from '@/assets/characters'
 import Card from '@/components/ui/Card.vue'
 import Segmented from '@/components/ui/Segmented.vue'
 import Switch from '@/components/ui/Switch.vue'
@@ -13,13 +26,37 @@ const THEME_OPTIONS: { value: ThemePref; label: string }[] = [
   { value: 'dark', label: '深色' },
 ]
 
+const charGroupRef = ref<HTMLElement | null>(null)
+const currentCharacter = computed(() => currentCharacterThemeOption())
+const hasRecommendedPalette = computed(() => currentCharacter.value.recommendedPalette !== ui.palette)
+
 function updateTheme(value: ThemePref): void {
   setTheme(value)
+}
+
+function moveCharacter(event: KeyboardEvent, index: number): void {
+  const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown'
+  const backward = event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+  if (event.key === 'Home' || event.key === 'End' || forward || backward) {
+    event.preventDefault()
+    const next = event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? CHARACTER_THEMES.length - 1
+        : (index + (forward ? 1 : CHARACTER_THEMES.length - 1)) % CHARACTER_THEMES.length
+    setCharacterTheme(CHARACTER_THEMES[next].id)
+    nextTick(() => charGroupRef.value?.querySelector<HTMLButtonElement>(`[data-character-card="${CHARACTER_THEMES[next].id}"]`)?.focus())
+  }
+}
+
+function applyRecommendedPalette(): void {
+  setPalette(currentCharacter.value.recommendedPalette)
 }
 
 function resetAppearance(): void {
   setTheme('auto')
   setPalette(DEFAULT_PALETTE)
+  setCharacterTheme(DEFAULT_CHARACTER_THEME)
 }
 </script>
 
@@ -36,6 +73,41 @@ function resetAppearance(): void {
           <p>自动跟随系统，也可以固定使用浅色或深色界面。</p>
         </div>
         <Segmented :model-value="ui.theme" :options="THEME_OPTIONS" size="sm" @update:model-value="updateTheme" />
+      </div>
+      <div class="appearance-row character-row">
+        <div class="appearance-copy">
+          <h4><Sparkles /> 二次元人物主题</h4>
+          <p>一键切换背景风景、登录页立绘与总览页横幅人物。</p>
+          <button
+            v-if="hasRecommendedPalette"
+            type="button"
+            class="recommend-btn"
+            @click="applyRecommendedPalette"
+          >
+            同步「{{ currentCharacter.name }}」推荐配色
+          </button>
+        </div>
+        <div ref="charGroupRef" class="character-grid" role="radiogroup" aria-label="选择二次元人物主题">
+          <button
+            v-for="(item, index) in CHARACTER_THEMES"
+            :key="item.id"
+            type="button"
+            class="character-card"
+            :class="{ selected: ui.character === item.id }"
+            :data-character-card="item.id"
+            role="radio"
+            :aria-checked="ui.character === item.id"
+            :tabindex="ui.character === item.id ? 0 : -1"
+            @click="setCharacterTheme(item.id)"
+            @keydown="moveCharacter($event, index)"
+          >
+            <img :src="CHARACTER_THEME_ART[item.id].thumb" alt="" width="42" height="42" class="character-thumb" decoding="async" />
+            <span class="character-meta">
+              <strong>{{ item.name }}</strong>
+              <small :title="item.desc">{{ item.desc }}</small>
+            </span>
+          </button>
+        </div>
       </div>
       <div class="appearance-row palette-row">
         <div class="appearance-copy">
@@ -103,8 +175,84 @@ function resetAppearance(): void {
   font-size: 12px;
   line-height: 1.45;
 }
-.palette-row {
+.palette-row,
+.character-row {
   align-items: flex-start;
+}
+.character-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  flex: 0 1 520px;
+  min-width: 0;
+}
+.character-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 7px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-raised) 78%, transparent);
+  color: var(--text);
+  text-align: left;
+  transition: border-color 0.16s, background 0.16s, box-shadow 0.16s;
+}
+.character-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--hairline));
+  background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface-raised));
+}
+.character-card.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 80%, var(--surface-raised));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.character-thumb {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: center 20%;
+  flex: 0 0 auto;
+  border: 1px solid var(--hairline);
+}
+.character-meta {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.character-meta strong {
+  font-size: 12.5px;
+  font-weight: 680;
+}
+.character-meta small {
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.recommend-btn {
+  margin-top: 8px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--hairline));
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.recommend-btn:hover {
+  border-color: var(--accent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .character-card {
+    background: var(--surface-solid);
+  }
 }
 .privacy-row {
   min-height: 54px;
@@ -124,9 +272,13 @@ function resetAppearance(): void {
     gap: 10px;
   }
   .appearance-row :deep(.seg),
-  .palette-row :deep(.palette-picker) {
+  .palette-row :deep(.palette-picker),
+  .character-grid {
     flex: none;
     width: 100%;
+  }
+  .character-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

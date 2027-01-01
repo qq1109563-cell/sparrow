@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowUpRight, Bell, CornerDownLeft, LogOut, Monitor, Moon, Palette, RefreshCw, Search, ShieldCheck, SlidersHorizontal, Sun, SunMoon, Waypoints } from '@lucide/vue'
+import { ArrowUpRight, Bell, CornerDownLeft, LogOut, Monitor, Moon, Palette, RefreshCw, Search, ShieldCheck, SlidersHorizontal, Sparkles, Sun, SunMoon, Waypoints } from '@lucide/vue'
 import { visibleNavItems as navItems } from '@/nav'
 import { logout } from '@/stores/session'
-import { PALETTES, setPalette, setTheme, ui, type PaletteId } from '@/stores/ui'
+import { CHARACTER_THEMES, PALETTES, setCharacterTheme, setPalette, setTheme, ui, type CharacterThemeId, type PaletteId } from '@/stores/ui'
 import { openRequest } from '@/pages/live/openRequest'
 import { trapFocusTab } from '@/utils/focusTrap'
 
@@ -63,6 +63,24 @@ const base = computed<Cmd[]>(() => [
   { id: 'theme:auto', label: '外观：跟随系统', group: '操作', icon: SunMoon, run: () => setTheme('auto') },
   { id: 'theme:light', label: '外观：浅色', group: '操作', icon: Sun, run: () => setTheme('light') },
   { id: 'theme:dark', label: '外观：深色', group: '操作', icon: Moon, run: () => setTheme('dark') },
+  ...CHARACTER_THEMES.map((item) => ({
+    id: `character:${item.id}`,
+    label: `切换二次元人物：${item.name}`,
+    group: '操作',
+    icon: Sparkles,
+    tint: 'var(--accent)',
+    keywords: [
+      'character',
+      'anime',
+      '人物',
+      '二次元',
+      '皮肤',
+      item.name,
+      item.shortName,
+      item.id,
+    ],
+    run: () => setCharacterTheme(item.id as CharacterThemeId),
+  })),
   ...PALETTES.map((palette) => ({
     id: `palette:${palette.id}`,
     label: `切换配色：${palette.name}`,

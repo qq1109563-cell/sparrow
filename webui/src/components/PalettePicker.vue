@@ -2,13 +2,18 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Check, ChevronDown, Moon, Palette as PaletteIcon, Sun } from '@lucide/vue'
 import {
+  CHARACTER_THEMES,
   PALETTES,
+  currentCharacterThemeOption,
   currentPaletteOption,
+  setCharacterTheme,
   setPalette,
   ui,
+  type CharacterThemeOption,
   type PaletteId,
   type PaletteOption,
 } from '@/stores/ui'
+import { CHARACTER_THEME_ART } from '@/assets/characters'
 
 const props = withDefaults(defineProps<{
   mode?: 'popover' | 'inline'
@@ -27,6 +32,8 @@ const menu = ref<HTMLElement | null>(null)
 const activeIndex = ref(0)
 
 const current = computed(() => currentPaletteOption())
+const currentCharacter = computed(() => currentCharacterThemeOption())
+const hasRecommendedPalette = computed(() => currentCharacter.value.recommendedPalette !== ui.palette)
 const popover = computed(() => props.mode === 'popover')
 const activePalette = computed(() => PALETTES[activeIndex.value] ?? PALETTES[0])
 const modeHint = computed(() => ui.dark ? '夜间模式 · 玻璃质感已适配' : '日间模式 · 玻璃质感已适配')
@@ -70,6 +77,30 @@ function choose(option: PaletteOption, restoreFocus = true): void {
   if (popover.value) closeMenu(restoreFocus)
 }
 
+function chooseCharacter(option: CharacterThemeOption): void {
+  setCharacterTheme(option.id)
+}
+
+function applyRecommendedPalette(): void {
+  setPalette(currentCharacter.value.recommendedPalette)
+}
+
+function moveCharacter(event: KeyboardEvent, index: number): void {
+  const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown'
+  const backward = event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+  if (event.key === 'Home' || event.key === 'End' || forward || backward) {
+    event.preventDefault()
+    event.stopPropagation()
+    const next = event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? CHARACTER_THEMES.length - 1
+        : (index + (forward ? 1 : CHARACTER_THEMES.length - 1)) % CHARACTER_THEMES.length
+    setCharacterTheme(CHARACTER_THEMES[next].id)
+    nextTick(() => menu.value?.querySelector<HTMLButtonElement>(`[data-character-option="${CHARACTER_THEMES[next].id}"]`)?.focus())
+  }
+}
+
 function moveInline(event: KeyboardEvent, index: number): void {
   const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown'
   const backward = event.key === 'ArrowLeft' || event.key === 'ArrowUp'
@@ -91,14 +122,16 @@ function onPopoverKey(event: KeyboardEvent): void {
     closeMenu(true)
     return
   }
+  const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  if (activeEl?.dataset.characterOption) return
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
     event.preventDefault()
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? PALETTES.length - 1 : (activeIndex.value + (event.key === 'ArrowDown' ? 1 : PALETTES.length - 1)) % PALETTES.length
     focusOption(next)
     return
   }
-  if ((event.key === 'Enter' || event.key === ' ') && document.activeElement instanceof HTMLElement) {
-    const id = document.activeElement.dataset.palette as PaletteId | undefined
+  if ((event.key === 'Enter' || event.key === ' ') && activeEl?.dataset.palette) {
+    const id = activeEl.dataset.palette as PaletteId
     const option = PALETTES.find((palette) => palette.id === id)
     if (option) {
       event.preventDefault()
@@ -130,9 +163,9 @@ onBeforeUnmount(() => {
       type="button"
       class="palette-trigger"
       :class="{ active: open }"
-      aria-haspopup="listbox"
+      aria-haspopup="dialog"
       :aria-expanded="open"
-      aria-label="选择主题配色"
+      aria-label="选择配色与二次元人物"
       @click.stop="toggleMenu"
     >
       <span class="swatches" aria-hidden="true" :style="optionStyle(current)"><i /><i /></span>
@@ -142,31 +175,66 @@ onBeforeUnmount(() => {
     </button>
 
     <Transition name="palette-pop">
-      <div v-if="popover && open" ref="menu" class="palette-menu glass" role="listbox" aria-label="选择主题配色" @click.stop>
+      <div v-if="popover && open" ref="menu" class="palette-menu glass" role="dialog" aria-label="选择外观主题" @click.stop>
         <div class="menu-heading">
-          <span class="eyebrow">Palette</span>
+          <span class="eyebrow">二次元人物</span>
+          <div class="heading-right">
+            <button
+              v-if="hasRecommendedPalette"
+              type="button"
+              class="sync-palette-btn"
+              @click="applyRecommendedPalette"
+            >
+              同步推荐配色
+            </button>
+            <span class="menu-current">{{ currentCharacter.name }}</span>
+          </div>
+        </div>
+        <div class="char-grid" role="radiogroup" aria-label="选择二次元人物主题">
+          <button
+            v-for="(item, index) in CHARACTER_THEMES"
+            :key="item.id"
+            type="button"
+            class="char-chip"
+            :class="{ selected: ui.character === item.id }"
+            :data-character-option="item.id"
+            role="radio"
+            :aria-checked="ui.character === item.id"
+            :tabindex="ui.character === item.id ? 0 : -1"
+            @click="chooseCharacter(item)"
+            @keydown="moveCharacter($event, index)"
+          >
+            <img :src="CHARACTER_THEME_ART[item.id].thumb" alt="" width="30" height="30" class="char-thumb" decoding="async" />
+            <span class="char-name">{{ item.name }}</span>
+          </button>
+        </div>
+        <div class="menu-divider" aria-hidden="true" />
+        <div class="menu-heading">
+          <span class="eyebrow">主题配色</span>
           <span class="menu-current">{{ current.name }}</span>
         </div>
-        <button
-          v-for="(option, index) in PALETTES"
-          :key="option.id"
-          type="button"
-          class="palette-option"
-          :class="{ selected: ui.palette === option.id }"
-          :data-palette="option.id"
-          role="option"
-          :aria-selected="ui.palette === option.id"
-          :tabindex="index === activeIndex ? 0 : -1"
-          @focus="activeIndex = index"
-          @click="choose(option)"
-        >
-          <span class="swatches large" aria-hidden="true" :style="optionStyle(option)"><i /><i /></span>
-          <span class="option-copy">
-            <strong>{{ option.name }}</strong>
-            <small>{{ option.desc }}</small>
-          </span>
-          <Check v-if="ui.palette === option.id" class="selected-check" aria-hidden="true" />
-        </button>
+        <div role="listbox" aria-label="选择主题配色">
+          <button
+            v-for="(option, index) in PALETTES"
+            :key="option.id"
+            type="button"
+            class="palette-option"
+            :class="{ selected: ui.palette === option.id }"
+            :data-palette="option.id"
+            role="option"
+            :aria-selected="ui.palette === option.id"
+            :tabindex="index === activeIndex ? 0 : -1"
+            @focus="activeIndex = index"
+            @click="choose(option)"
+          >
+            <span class="swatches large" aria-hidden="true" :style="optionStyle(option)"><i /><i /></span>
+            <span class="option-copy">
+              <strong>{{ option.name }}</strong>
+              <small>{{ option.desc }}</small>
+            </span>
+            <Check v-if="ui.palette === option.id" class="selected-check" aria-hidden="true" />
+          </button>
+        </div>
         <div class="menu-footer">
           <component :is="ui.dark ? Moon : Sun" aria-hidden="true" />
           <span>{{ modeHint }}</span>
@@ -281,15 +349,85 @@ onBeforeUnmount(() => {
   position: absolute;
   top: calc(100% + 9px);
   z-index: 60;
-  width: min(330px, calc(100vw - 24px));
+  width: min(336px, calc(100vw - 24px));
+  max-height: min(78vh, 580px);
   padding: 8px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 0.5px solid var(--glass-border);
   border-radius: 21px;
   background: color-mix(in srgb, var(--glass-bg-strong) 90%, var(--popover));
   box-shadow: var(--shadow-lg), var(--glass-specular);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
+}
+.char-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 2px 6px;
+}
+.char-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 5px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--surface-raised) 74%, transparent);
+  color: var(--text);
+  text-align: left;
+  transition: border-color 0.16s, background 0.16s, transform 0.16s var(--ease-out);
+}
+.char-chip:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--hairline));
+  background: color-mix(in srgb, var(--accent-soft) 68%, var(--surface-raised));
+}
+.char-chip.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 82%, var(--surface-raised));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.char-thumb {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  object-fit: cover;
+  object-position: center 20%;
+  flex: 0 0 auto;
+  border: 1px solid var(--hairline);
+}
+.char-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-divider {
+  height: 1px;
+  margin: 4px 6px 6px;
+  background: var(--hairline);
+}
+.heading-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sync-palette-btn {
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--hairline));
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.sync-palette-btn:hover {
+  border-color: var(--accent);
 }
 .align-left .palette-menu { left: 0; }
 .align-right .palette-menu { right: 0; }
@@ -399,7 +537,8 @@ button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px
 @media (prefers-reduced-transparency: reduce) {
   .palette-trigger,
   .inline-option,
-  .palette-menu {
+  .palette-menu,
+  .char-chip {
     background: var(--surface-solid);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

@@ -1,0 +1,1 @@
+var e=`/ui/assets/s_claude_h-Dh-SFkyD.webp`;export{e as t};

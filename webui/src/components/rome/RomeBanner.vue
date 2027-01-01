@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { currentCharacterThemeOption, ui } from '@/stores/ui'
+import { CHARACTER_THEME_ART } from '@/assets/characters'
 import claude from '@/assets/rome/s_claude.webp'
 import gpt from '@/assets/rome/s_gpt.webp'
 import ds from '@/assets/rome/s_ds.webp'
@@ -18,15 +21,18 @@ withDefaults(
 )
 
 const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
+const characterTheme = computed(() => currentCharacterThemeOption())
+const characterArt = computed(() => CHARACTER_THEME_ART[ui.character] ?? CHARACTER_THEME_ART.rome)
+const isRomeCrew = computed(() => ui.character === 'rome')
 </script>
 
 <template>
-  <section class="rome-banner rome-glass" aria-labelledby="rome-banner-title">
+  <section class="rome-banner rome-glass" :class="{ 'has-character': !isRomeCrew }" aria-labelledby="rome-banner-title">
     <div class="rb-copy">
-      <h2 id="rome-banner-title" class="rome-title rb-title">条条大路通模型</h2>
+      <h2 id="rome-banner-title" class="rome-title rb-title">{{ characterTheme.slogan }}</h2>
       <p v-if="subtitle" class="rb-sub">{{ subtitle }}</p>
     </div>
-    <div class="rb-crew" aria-hidden="true">
+    <div v-if="isRomeCrew" class="rb-crew" aria-hidden="true">
       <img
         v-for="(src, idx) in crew"
         :key="idx"
@@ -36,6 +42,19 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
         decoding="async"
         :style="{ animationDelay: `${-idx * 1.1}s` }"
       />
+    </div>
+    <div v-else class="rb-character" aria-hidden="true">
+      <Transition name="char-fade" mode="out-in">
+        <img
+          :key="ui.character"
+          :src="characterArt.hero"
+          alt=""
+          width="1024"
+          height="768"
+          decoding="async"
+          :style="{ objectPosition: characterArt.bannerFocus }"
+        />
+      </Transition>
     </div>
   </section>
 </template>
@@ -111,12 +130,61 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
   object-fit: contain;
   object-position: bottom center;
 }
+.rome-banner.has-character {
+  padding-right: 0;
+  align-items: stretch;
+}
+.rb-character {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 min(380px, 46%);
+  min-height: 124px;
+  max-height: 148px;
+  overflow: hidden;
+  display: flex;
+  justify-content: flex-end;
+}
+.rb-character img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 22%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%);
+  transition: filter 0.2s ease;
+}
+:global(:root[data-theme='dark']) .rb-character img {
+  filter: brightness(0.86) contrast(1.04) saturate(0.94);
+}
+.char-fade-enter-active,
+.char-fade-leave-active {
+  transition: opacity 0.22s ease;
+}
+.char-fade-enter-from,
+.char-fade-leave-to {
+  opacity: 0;
+}
 @media (max-width: 1100px) {
   .rome-banner {
     flex-direction: column;
     align-items: flex-start;
     min-height: 104px;
     padding: 10px 20px 0;
+  }
+  .rome-banner.has-character {
+    padding: 12px 16px 14px;
+    gap: 10px;
+  }
+  .rb-character {
+    width: 100%;
+    flex: none;
+    max-height: 136px;
+    border-radius: 16px;
+    border: 1px solid var(--rome-glass-border);
+  }
+  .rb-character img {
+    mask-image: none;
+    -webkit-mask-image: none;
   }
   .rb-copy {
     padding-bottom: 0;
@@ -143,6 +211,25 @@ const crew = [claude, gpt, ds, qwen, kimi, minimax, gemini, grok, glm, doubao]
     padding: 8px 14px 0;
     gap: 6px;
     border-radius: 22px;
+  }
+  .rome-banner.has-character {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 10px 8px 14px;
+    gap: 10px;
+  }
+  .rome-banner.has-character .rb-copy {
+    padding-bottom: 0;
+  }
+  .rome-banner.has-character .rb-character {
+    width: auto;
+    flex: 0 0 clamp(108px, 38%, 152px);
+    min-width: 0;
+    height: 82px;
+    min-height: 82px;
+    max-height: 82px;
+    border-radius: 14px;
+    border: 1px solid var(--rome-glass-border);
   }
   .rb-copy {
     min-width: 0;

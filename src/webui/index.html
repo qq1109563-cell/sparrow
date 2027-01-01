@@ -43,6 +43,15 @@
           root.dataset.palette = 'sky'
         }
 
+        var characters = { rome: 1, cyber: 1, skyline: 1, sakura: 1 }
+        try {
+          var character = localStorage.getItem('sparrow.character')
+          if (!Object.prototype.hasOwnProperty.call(characters, character)) character = 'rome'
+          root.dataset.character = character
+        } catch (e) {
+          root.dataset.character = 'rome'
+        }
+
         var pref = 'auto'
         try {
           var stored = localStorage.getItem('parrot.theme')
@@ -65,10 +74,10 @@
         })
       })()
     </script>
-    <script type="module" crossorigin src="/ui/assets/index-_RGYR6Fz.js"></script>
+    <script type="module" crossorigin src="/ui/assets/index-saFWfUO6.js"></script>
     <link rel="modulepreload" crossorigin href="/ui/assets/vendor-BZ1pwTdT.js">
     <link rel="modulepreload" crossorigin href="/ui/assets/client-CuzdQ7x-.js">
-    <link rel="stylesheet" crossorigin href="/ui/assets/index-C0b4ceer.css">
+    <link rel="stylesheet" crossorigin href="/ui/assets/index-5ipSCQY4.css">
   </head>
   <body>
     <div id="app"></div>
