@@ -443,7 +443,6 @@ const pulse = computed(() => {
 .item:hover {
   background: color-mix(in srgb, var(--accent-soft) 82%, var(--rome-glass));
   border-color: var(--accent-line);
-  transform: translateX(2px);
 }
 .item:focus-visible {
   position: relative;
@@ -454,7 +453,7 @@ const pulse = computed(() => {
   border-color: transparent;
   color: var(--rome-primary-contrast);
   font-weight: 650;
-  box-shadow: 0 8px 18px -12px var(--accent-glow, color-mix(in srgb, var(--accent) 55%, transparent));
+  box-shadow: 0 6px 16px -10px var(--accent-glow, color-mix(in srgb, var(--accent) 48%, transparent));
 }
 .item.on .ic {
   color: var(--rome-primary-contrast) !important;
@@ -463,17 +462,9 @@ const pulse = computed(() => {
   background: var(--rome-primary-contrast);
   color: var(--rome-primary-solid);
 }
-.item.on::before {
-  display: none;
-}
+.item.on::before,
 .item.on::after {
-  position: absolute;
-  inset: 2px;
-  z-index: 0;
-  pointer-events: none;
-  content: '';
-  border-radius: inherit;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-primary-contrast) 42%, transparent);
+  display: none;
 }
 
 :global(:root[data-theme='light'][data-palette='snow']) .sidebar {

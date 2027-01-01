@@ -1,0 +1,1 @@
+import{Dr as e,Kr as t,pr as n,yr as r}from"./vendor-BZ1pwTdT.js";import{t as i}from"./index-EPiEyyCe.js";var a=i(r({__name:`Skeleton`,props:{w:{},h:{},r:{}},setup(r){return(i,a)=>(e(),n(`span`,{class:`sk`,"aria-hidden":`true`,role:`presentation`,style:t({width:r.w||`100%`,height:r.h||`12px`,borderRadius:r.r||`6px`})},null,4))}}),[[`__scopeId`,`data-v-c165096f`]]);export{a as t};
