@@ -397,8 +397,8 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
 .sheet-leave-to .sheet {
   transform: translateY(100%);
 }
-:global(:root[data-theme='light'][data-palette='snow']) .tabbar,
-:global(:root[data-theme='light'][data-palette='snow']) .sheet {
+:root[data-theme='light'][data-palette='snow'] .tabbar,
+:root[data-theme='light'][data-palette='snow'] .sheet {
   border-color: color-mix(in srgb, var(--border-strong) 88%, var(--glass-border));
 }
 @media (prefers-reduced-motion: reduce) {

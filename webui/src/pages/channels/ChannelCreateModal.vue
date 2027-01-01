@@ -613,7 +613,7 @@ async function save(): Promise<void> {
   border-color: var(--accent-line);
   box-shadow: inset 0 0 0 1px var(--accent-line), 0 6px 16px var(--accent-glow, color-mix(in srgb, var(--accent) 18%, transparent));
 }
-:global(:root[data-theme='light'][data-palette='snow']) .prov {
+:root[data-theme='light'][data-palette='snow'] .prov {
   border-color: var(--border-strong);
 }
 .custom {

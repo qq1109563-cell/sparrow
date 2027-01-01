@@ -34,7 +34,7 @@ withDefaults(
 .tone-success { --callout-accent: var(--green); }
 .tone-warning { --callout-accent: var(--orange); }
 .tone-danger { --callout-accent: var(--red); }
-:global(:root[data-theme='light'][data-palette='snow']) .callout {
+:root[data-theme='light'][data-palette='snow'] .callout {
   --callout-bg: color-mix(in srgb, var(--callout-accent) 14%, var(--surface-solid));
   --callout-border: color-mix(in srgb, var(--callout-accent) 52%, var(--border));
 }

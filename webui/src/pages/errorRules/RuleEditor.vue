@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { FlaskConical, Lightbulb, MousePointerClick, TriangleAlert, Undo2 } from '@lucide/vue'
 import { api, type Schemas } from '@/api/client'
 import { errorTitle } from '@/utils/errors'
@@ -251,6 +251,10 @@ const sampleProviderOptions = computed(() => [
 const sampleChannelOptions = computed(() => [{ value: '', label: '不指定渠道' }, ...props.channelOptions])
 
 let timer: number | undefined
+onBeforeUnmount(() => {
+  window.clearTimeout(timer)
+  timer = undefined
+})
 watch(
   () => [payload.value, sample.body, sample.status, sample.provider, sample.channelKey, sample.model, sample.phase],
   () => {

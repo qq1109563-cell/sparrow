@@ -483,7 +483,7 @@ onMounted(() => {
   background: color-mix(in srgb, var(--red) 10%, transparent);
   font-size: 12.5px;
 }
-:global(:root[data-theme='light'][data-palette='snow']) .err { border: 1px solid var(--border); }
+:root[data-theme='light'][data-palette='snow'] .err { border: 1px solid var(--border); }
 .spotlight-search {
   position: relative;
   display: flex;
@@ -728,5 +728,5 @@ onMounted(() => {
 .ops { padding: 4px 6px; border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent)); border-radius: 999px; background: color-mix(in srgb, var(--surface) 72%, transparent); }
 .brow.off { opacity: .7; }
 .spotlight-search, .brow, .quick-result { border-radius: 14px; }
-:global(:root[data-theme='light'][data-palette='snow']) .brow { border: 1px solid var(--border); }
+:root[data-theme='light'][data-palette='snow'] .brow { border: 1px solid var(--border); }
 </style>

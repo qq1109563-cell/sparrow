@@ -172,7 +172,7 @@ const isMinimal = computed(() => !characterArt.value.hero)
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%);
   transition: filter 0.2s ease;
 }
-:global(:root[data-theme='dark']:not([data-character='cosmos'])) .rb-character img {
+:root[data-theme='dark']:not([data-character='cosmos']) .rb-character img {
   filter: brightness(0.86) contrast(1.04) saturate(0.94);
 }
 .char-fade-enter-active,

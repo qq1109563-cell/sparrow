@@ -218,15 +218,13 @@ h3 {
     -webkit-backdrop-filter: none;
   }
 }
-@media (min-width: 768px) {
-  :global(:root[data-theme='light'][data-palette='snow']) .sec {
-    border-color: var(--border-strong);
-    background: var(--surface-solid);
-    box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 3px 12px rgb(15 23 42 / 6%);
-  }
-  :global(:root[data-theme='light'][data-palette='snow']) .sec.dirty {
-    border-color: color-mix(in srgb, var(--accent) 68%, var(--border-strong));
-    box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--rome-glass-highlight), 0 4px 14px color-mix(in srgb, var(--accent) 14%, transparent);
-  }
+:root[data-theme='light'][data-palette='snow'] .sec {
+  border-color: var(--border-strong);
+  background: var(--surface-solid);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 3px 12px rgb(15 23 42 / 6%);
+}
+:root[data-theme='light'][data-palette='snow'] .sec.dirty {
+  border-color: color-mix(in srgb, var(--accent) 68%, var(--border-strong));
+  box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--rome-glass-highlight), 0 4px 14px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 </style>

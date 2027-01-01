@@ -81,6 +81,8 @@ const manual = ref({ email: '', accessToken: '', refreshToken: '', displayName: 
 let pollTimer: number | undefined
 let tick: number | undefined
 let epoch = 0
+let pollEpoch = 0
+let unmounted = false
 let startFlowController: AbortController | null = null
 
 function abortPendingStartFlow(): void {
@@ -178,6 +180,7 @@ watch(
   { immediate: true },
 )
 onBeforeUnmount(() => {
+  unmounted = true
   epoch++
   switchEpoch++
   abortPendingStartFlow()
@@ -225,6 +228,7 @@ const proxyOptions = computed(() => [
   ...proxyGroups.value.map((g) => ({ value: g.name, label: `代理组 · ${g.name}${g.members.length ? `（${g.members.join('、')}）` : ''}` })),
   ...proxies.value.filter((p) => p !== 'direct').map((p) => ({ value: p, label: `代理 · ${p}` })),
 ])
+const hasAdvancedOptions = computed(() => methodsFor(provider.value).length > 1 || provider.value === 'qoder' || provider.value === 'openai')
 
 const isDeviceFlow = computed(() => Boolean(flow.value && /^(wbflow|zhflow|qdflow)_/.test(flow.value.flowId)))
 /** Claude / OpenAI / Grok / Cursor / Antigravity browser flows (oflow_*): pollable and cancellable. */
@@ -325,20 +329,24 @@ async function startFlow(): Promise<void> {
 }
 
 function stopPolling(): void {
+  pollEpoch++
   window.clearTimeout(pollTimer)
   pollTimer = undefined
 }
 function schedulePoll(ms = 3000): void {
   stopPolling()
+  if (unmounted || !props.open) return
   pollTimer = window.setTimeout(doPoll, ms)
 }
 
 async function doPoll(): Promise<void> {
   const f = flow.value
-  if (!f || !props.open) return
+  const myPollEpoch = pollEpoch
+  const myEpoch = epoch
+  if (!f || !props.open || unmounted) return
   try {
     const res = await api.post<LoginPoll>(`/oauth/login-flows/${enc(f.flowId)}/poll`, { flowSecret: f.flowSecret })
-    if (flow.value?.flowId !== f.flowId || result.value) return
+    if (unmounted || myPollEpoch !== pollEpoch || myEpoch !== epoch || !props.open || flow.value?.flowId !== f.flowId || result.value) return
     poll.value = res.data
     const s = res.data.status
     if (isBrowserFlow.value) {
@@ -366,7 +374,7 @@ async function doPoll(): Promise<void> {
     if (s === 'select_project') return
     schedulePoll(provider.value === 'workbuddy' ? 5000 : 3000)
   } catch (err) {
-    if (flow.value?.flowId !== f.flowId) return
+    if (unmounted || myPollEpoch !== pollEpoch || myEpoch !== epoch || !props.open || flow.value?.flowId !== f.flowId) return
     flowError.value = errorLine(err)
   }
 }
@@ -602,6 +610,12 @@ function next(): void {
   else step.value = 'manual'
 }
 
+function onFlowProxyChange(value: string): void {
+  if (props.relogin || busy.value) return
+  proxyTarget.value = value
+  void startFlow()
+}
+
 const saving = computed(() => poll.value?.status === 'ready' || (isBrowserFlow.value && poll.value?.status === 'confirmed'))
 const title = computed(() => {
   if (props.relogin) return `${providerMeta(provider.value).label} 重新登录`
@@ -683,7 +697,10 @@ const JSON_HINT: Record<string, string> = {
           </Field>
         </template>
       </template>
-      <Disclosure title="高级选项（代理与网络）" :summary="method !== 'login' ? methodsFor(provider).find(m => m.value === method)?.label : undefined">
+      <Field v-if="method === 'login'" label="本次新增使用的代理" hint="仅影响服务端请求。授权成功后会保存为账号代理。">
+        <Select v-model="proxyTarget" :options="proxyOptions" @click="loadProxies" />
+      </Field>
+      <Disclosure v-if="hasAdvancedOptions" title="高级选项（更多方式）" :summary="method !== 'login' ? methodsFor(provider).find(m => m.value === method)?.label : undefined">
         <div class="form">
           <Field v-if="methodsFor(provider).length > 1" label="添加方式">
             <Select v-model="method" :options="methodsFor(provider)" />
@@ -697,9 +714,6 @@ const JSON_HINT: Record<string, string> = {
               ]"
               size="sm"
             />
-          </Field>
-          <Field v-if="method === 'login'" label="本次新增使用的代理" hint="仅影响服务端请求。授权成功后会保存为账号代理。">
-            <Select v-model="proxyTarget" :options="proxyOptions" />
           </Field>
           <button v-if="provider === 'openai'" type="button" class="link" @click="emit('import')"><FileUp /> 批量导入账号文件</button>
         </div>
@@ -766,6 +780,20 @@ const JSON_HINT: Record<string, string> = {
         <div v-if="flow && flow.authUrl && !choices.length" class="authorization">
           <a :href="flow.authUrl" target="_blank" rel="noopener noreferrer" class="open"><ExternalLink /> 去授权</a>
           <span class="exp">{{ expiresIn }}</span>
+          <div class="copy-link">
+            <span class="copy-label">授权链接（可复制到其他浏览器打开）</span>
+            <div class="url"><CopyText :text="flow.authUrl" /></div>
+          </div>
+          <Field v-if="!relogin && !qoderPreparing" label="本次新增使用的代理" hint="切换后会重新生成绑定该代理的授权链接。">
+            <Select
+              v-model="proxyTarget"
+              aria-label="本次新增使用的代理"
+              :options="proxyOptions"
+              :disabled="busy"
+              @click="loadProxies"
+              @update:model-value="onFlowProxyChange"
+            />
+          </Field>
         </div>
         <template v-if="pasteMode === 'code'">
           <Field label="粘贴授权码/回调网址">
@@ -797,9 +825,8 @@ const JSON_HINT: Record<string, string> = {
             <span class="spin" /> {{ POLL_TEXT[poll?.status || 'pending'] }}
           </p>
         </template>
-        <Disclosure v-if="flow && flow.authUrl && !choices.length" title="高级选项（代理与网络）">
+        <Disclosure v-if="flow && flow.authUrl && !choices.length && (!relogin || !isDeviceFlow)" title="更多操作">
           <div class="form">
-            <div class="url"><CopyText :text="flow!.authUrl" /></div>
             <Btn v-if="!relogin" :disabled="busy" @click="back">更改代理或登录方式（当前链接会失效）</Btn>
             <Btn v-if="!isDeviceFlow" :disabled="busy" @click="startFlow"><RefreshCw /> 重新生成授权链接</Btn>
           </div>
@@ -1145,6 +1172,9 @@ const JSON_HINT: Record<string, string> = {
 .step.active, .link { color: var(--text); }
 .flow-steps { justify-content: center; }
 .authorization { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.copy-link { display: flex; flex: 1 0 100%; flex-direction: column; gap: 5px; min-width: 0; }
+.copy-label { font-size: 11.5px; color: var(--text-2); }
+.copy-link .url :deep(.v) { white-space: normal; word-break: break-all; overflow-wrap: anywhere; }
 .open {
   padding: 10px 22px;
   font-weight: 600;
@@ -1160,12 +1190,12 @@ const JSON_HINT: Record<string, string> = {
 .form > *, .alert > div { min-width: 0; overflow-wrap: anywhere; }
 
 /* Snow's white canvas needs a firmer edge around each platform choice. */
-:global(:root[data-theme='light'][data-palette='snow']) .providers .prov {
+:root[data-theme='light'][data-palette='snow'] .providers .prov {
   border-color: color-mix(in srgb, var(--text) 18%, var(--glass-border));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 96%), 0 1px 0 rgb(15 23 42 / 5%), var(--shadow-sm);
 }
-:global(:root[data-theme='light'][data-palette='snow']) .providers .prov:hover,
-:global(:root[data-theme='light'][data-palette='snow']) .providers .prov:focus-visible {
+:root[data-theme='light'][data-palette='snow'] .providers .prov:hover,
+:root[data-theme='light'][data-palette='snow'] .providers .prov:focus-visible {
   border-color: color-mix(in srgb, var(--accent) 58%, var(--text) 18%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 2px 0 rgb(15 23 42 / 6%), var(--shadow-sm);
 }

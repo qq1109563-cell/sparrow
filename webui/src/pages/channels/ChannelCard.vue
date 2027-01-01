@@ -96,7 +96,7 @@ function onKeydown(event: KeyboardEvent): void {
   transition: background 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), opacity 0.2s var(--ease-out), transform 0.2s var(--ease-spring);
   overflow: hidden;
 }
-:global(:root[data-theme='light'][data-palette='snow']) .cc {
+:root[data-theme='light'][data-palette='snow'] .cc {
   border-color: var(--border-strong);
 }
 .cc::before {

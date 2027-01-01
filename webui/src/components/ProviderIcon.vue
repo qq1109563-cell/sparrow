@@ -127,11 +127,11 @@ const darkMonoBrand = computed(() => avatar.value.kind === 'brand' && isDarkMono
   background: color-mix(in srgb, var(--surface-solid) 92%, var(--accent-soft));
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
 }
-:global(:root[data-theme='light'][data-palette='snow']) .pi.k-brand {
+:root[data-theme='light'][data-palette='snow'] .pi.k-brand {
   border: 1px solid var(--border);
   background: var(--surface-solid);
 }
-:global(:root[data-theme='dark']) .pi.k-brand.brand-dark-icon {
+:root[data-theme='dark'] .pi.k-brand.brand-dark-icon {
   background: color-mix(in srgb, var(--text) 90%, var(--surface-solid));
   border-color: color-mix(in srgb, var(--text) 34%, var(--border-strong));
 }

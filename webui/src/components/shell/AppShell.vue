@@ -102,7 +102,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
   inset: 0;
   background: color-mix(in srgb, var(--bg) 12%, transparent);
 }
-:global(:root[data-theme='dark']) .atmosphere::after {
+:root[data-theme='dark'] .atmosphere::after {
   background: color-mix(in srgb, var(--bg) 24%, transparent);
 }
 .main {

@@ -42,13 +42,13 @@ export function chartColors(): ChartColors {
     pink: cssVar('--pink'),
     indigo: cssVar('--indigo'),
     // Hairlines track the active theme and remain legible on the snow white surface.
-    grid: cssVar('--hairline') || cssVar('--chart-grid') || cssVar('--border'),
-    axis: cssVar('--chart-axis') || cssVar('--text-3') || cssVar('--text-2'),
-    text: cssVar('--text'),
-    text2: cssVar('--text-2'),
+    grid: cssVar('--hairline') || cssVar('--chart-grid') || cssVar('--border') || 'rgba(148, 163, 184, 0.24)',
+    axis: cssVar('--chart-axis') || cssVar('--text-3') || cssVar('--text-2') || '#64748b',
+    text: cssVar('--text') || '#0f172a',
+    text2: cssVar('--text-2') || '#475569',
     tooltipBg: cssVar('--tooltip-bg') || cssVar('--surface-solid') || 'transparent',
     // Prefer the theme's stronger border token so the floating panel stays defined.
-    tooltipBorder: cssVar('--border-strong') || cssVar('--tooltip-border') || cssVar('--border') || cssVar('--hairline'),
+    tooltipBorder: cssVar('--border-strong') || cssVar('--tooltip-border') || cssVar('--border') || cssVar('--hairline') || 'rgba(148, 163, 184, 0.35)',
     tooltipShadow: cssVar('--tooltip-shadow') || cssVar('--shadow-sm') || 'none',
   }
   const series = [c.primary || c.pink || c.blue, c.green, c.purple, c.orange, c.blue, c.pink, c.indigo, c.yellow]

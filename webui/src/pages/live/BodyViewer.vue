@@ -506,15 +506,15 @@ pre::selection {
   }
 }
 @supports selector(:root[data-theme='light'][data-palette='snow']) {
-  :global(:root[data-theme='light'][data-palette='snow']) .viewer-toolbar,
-  :global(:root[data-theme='light'][data-palette='snow']) .search,
-  :global(:root[data-theme='light'][data-palette='snow']) .order,
-  :global(:root[data-theme='light'][data-palette='snow']) .chip,
-  :global(:root[data-theme='light'][data-palette='snow']) .item,
-  :global(:root[data-theme='light'][data-palette='snow']) pre {
+  :root[data-theme='light'][data-palette='snow'] .viewer-toolbar,
+  :root[data-theme='light'][data-palette='snow'] .search,
+  :root[data-theme='light'][data-palette='snow'] .order,
+  :root[data-theme='light'][data-palette='snow'] .chip,
+  :root[data-theme='light'][data-palette='snow'] .item,
+  :root[data-theme='light'][data-palette='snow'] pre {
     border: 1px solid var(--border);
   }
-  :global(:root[data-theme='light'][data-palette='snow']) .search input::placeholder {
+  :root[data-theme='light'][data-palette='snow'] .search input::placeholder {
     color: var(--text-2);
     opacity: 0.9;
   }

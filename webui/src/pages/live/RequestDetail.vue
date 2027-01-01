@@ -146,7 +146,7 @@ const failureStatus = computed<number | null>(() => {
     if (status !== null && status >= 400) return status
   }
   const text = [log.value?.error, log.value?.errorSummary, ...attempts.value.map((a) => str(a.errorDetail))].filter(Boolean).join(' ')
-  const match = text.match(/\b(401|403|429|500|502|503|529)\b/)
+  const match = text.match(/\b(401|403|429|5\d{2})\b/)
   return match ? Number(match[1]) : null
 })
 const oauthFailure = computed(() => log.value?.channelType === 'oauth' || log.value?.channelId?.startsWith('oauth:') === true)
@@ -158,8 +158,8 @@ const failureConclusion = computed(() => {
   if (failureStatus.value === 401 || /unauthori[sz]ed|登录|token|credential|失效|expired/.test(text)) return '401 认证失效，请重新登录账号。'
   if (failureStatus.value === 403 || /forbidden|permission|权限不足|拒绝访问|账号.?ip.*拒/.test(text)) return '403 权限不足或账号/IP 被拒，请检查账号与访问限制。'
   if (failureStatus.value === 429 || /rate.?limit|限流/.test(text)) return '429 触发限流，系统已自动冷却或切换渠道。'
-  if ([500, 502, 503].includes(failureStatus.value || 0) || /temporarily unavailable|bad gateway|service unavailable|内部服务器/.test(text)) return String(failureStatus.value || 500) + ' 上游服务临时故障，请稍后重试。'
   if (failureStatus.value === 529 || /overloaded|过载|拥挤/.test(text)) return '529 上游过载拥挤，请稍后重试或等待自动切换。'
+  if ((failureStatus.value !== null && failureStatus.value >= 500 && failureStatus.value < 600) || /temporarily unavailable|bad gateway|service unavailable|gateway timeout|内部服务器/.test(text)) return String(failureStatus.value || 500) + ' 上游服务临时故障，请稍后重试。'
   if (/timeout|timed out|超时/.test(text)) return '上游响应超时，系统已尝试切换渠道。'
   if (/channel|渠道|disabled|禁用|不可用/.test(text)) return '当前渠道不可用，请检查渠道详情与启用状态。'
   if (attempts.value.some((a) => a.errorRuleId)) return '请求失败，已按错误规则处理，可查看规则明细。'
@@ -168,7 +168,7 @@ const failureConclusion = computed(() => {
 const failureAction = computed(() => {
   const text = `${log.value?.error || ''} ${log.value?.errorSummary || ''} ${attempts.value.map((a) => str(a.errorDetail)).join(' ')}`.toLowerCase()
   if (failureStatus.value === 401 || /unauthori[sz]ed|登录|token|credential|失效|expired/.test(text)) return oauthFailure.value ? { label: '查看/重登账号', kind: 'account' as const } : { label: '检查渠道配置与密钥', kind: 'channel' as const }
-  if (failureStatus.value === 403 || failureStatus.value === 429 || [500, 502, 503, 529].includes(failureStatus.value || 0) || /channel|渠道|disabled|禁用|不可用|rate.?limit|timeout|超时/.test(text)) return { label: '查看渠道详情', kind: 'channel' as const }
+  if (failureStatus.value === 403 || failureStatus.value === 429 || (failureStatus.value !== null && failureStatus.value >= 500 && failureStatus.value < 600) || /channel|渠道|disabled|禁用|不可用|rate.?limit|timeout|超时/.test(text)) return { label: '查看渠道详情', kind: 'channel' as const }
   if (attempts.value.some((a) => a.errorRuleId)) return { label: '查看错误规则', kind: 'rules' as const }
   return { label: '查看请求记录', kind: 'logs' as const }
 })

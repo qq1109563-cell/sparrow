@@ -126,8 +126,8 @@ async function submitKey(): Promise<void> {
             :key="ui.character"
             :src="characterArt.hero"
             alt=""
-            width="1024"
-            height="768"
+            :width="ui.character === 'rome' ? 1671 : 1024"
+            :height="ui.character === 'rome' ? 941 : 768"
             decoding="async"
             fetchpriority="high"
             class="hero-art"
@@ -232,10 +232,10 @@ async function submitKey(): Promise<void> {
   inset: 0;
   background: color-mix(in srgb, var(--bg) 16%, transparent);
 }
-:global(:root[data-theme='dark']) .scenery::after {
+:root[data-theme='dark'] .scenery::after {
   background: color-mix(in srgb, var(--bg) 28%, transparent);
 }
-:global(:root[data-theme='dark'][data-character='cosmos']) .scenery::after {
+:root[data-theme='dark'][data-character='cosmos'] .scenery::after {
   background: color-mix(in srgb, var(--bg) 10%, transparent);
 }
 .theme-toggle {
@@ -268,7 +268,7 @@ async function submitKey(): Promise<void> {
   background: color-mix(in srgb, var(--glass-bg) 88%, transparent);
   box-shadow: var(--glass-specular), 0 8px 20px -16px var(--accent-shadow, var(--accent));
 }
-:global(:root[data-theme='light'][data-palette='snow']) .appearance-controls {
+:root[data-theme='light'][data-palette='snow'] .appearance-controls {
   border: 1px solid var(--border);
   box-shadow: var(--shadow-md);
 }
@@ -328,7 +328,7 @@ async function submitKey(): Promise<void> {
     var(--shadow-md);
   transition: filter 0.2s ease;
 }
-:global(:root[data-theme='dark']:not([data-character='cosmos'])) .hero-art.framed {
+:root[data-theme='dark']:not([data-character='cosmos']) .hero-art.framed {
   filter: brightness(0.86) contrast(1.04) saturate(0.94);
 }
 .char-fade-enter-active,
@@ -408,11 +408,11 @@ async function submitKey(): Promise<void> {
   border-radius: 50%;
   box-shadow: 0 0 24px -9px color-mix(in srgb, var(--accent) 70%, transparent);
 }
-:global(:root[data-theme='light'][data-palette='snow']) .panel {
+:root[data-theme='light'][data-palette='snow'] .panel {
   border: 1px solid var(--border);
   box-shadow: var(--shadow-md);
 }
-:global(:root[data-theme='light'][data-palette='snow']) .key-row input {
+:root[data-theme='light'][data-palette='snow'] .key-row input {
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
 }

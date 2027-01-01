@@ -467,22 +467,22 @@ const pulse = computed(() => {
   display: none;
 }
 
-:global(:root[data-theme='light'][data-palette='snow']) .sidebar {
+:root[data-theme='light'][data-palette='snow'] .sidebar {
   border-right-color: color-mix(in srgb, var(--border-strong) 88%, var(--accent-line));
   box-shadow: inset -1px 0 0 color-mix(in srgb, var(--border-strong) 36%, transparent), inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
 }
-:global(:root[data-theme='light'][data-palette='snow']) .brand {
+:root[data-theme='light'][data-palette='snow'] .brand {
   background: linear-gradient(112deg, color-mix(in srgb, var(--accent-soft) 42%, transparent), transparent 72%);
   border-bottom-color: color-mix(in srgb, var(--border-strong) 72%, transparent);
 }
-:global(:root[data-theme='light'][data-palette='snow']) .brand::after {
+:root[data-theme='light'][data-palette='snow'] .brand::after {
   opacity: 0.62;
 }
-:global(:root[data-theme='light'][data-palette='snow']) .item:hover {
+:root[data-theme='light'][data-palette='snow'] .item:hover {
   background: color-mix(in srgb, var(--accent-soft) 94%, var(--surface-solid));
   border-color: color-mix(in srgb, var(--accent-line) 78%, var(--border-strong));
 }
-:global(:root[data-theme='light'][data-palette='snow']) .item.on {
+:root[data-theme='light'][data-palette='snow'] .item.on {
   background: color-mix(in srgb, var(--rome-primary-solid) 92%, var(--accent));
   box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--accent) 62%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--rome-primary-contrast) 22%, transparent);
 }

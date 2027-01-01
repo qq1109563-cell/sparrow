@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Check, ExternalLink, FlaskConical, KeyRound, ListFilter, Plus, Replace, Trash2, TriangleAlert, Users, X } from '@lucide/vue'
 import { api, enc, type Schemas } from '@/api/client'
 import { waitOperation, operationErrorText, type Operation } from '@/api/operations'
@@ -281,10 +281,16 @@ async function remove(): Promise<void> {
   if (done) closeInspector()
 }
 
+let scrollTimer: number | undefined
+onBeforeUnmount(() => {
+  window.clearTimeout(scrollTimer)
+  scrollTimer = undefined
+})
 function showLogs(): void {
   searchUi.logSource = props.id
   closeInspector()
-  window.setTimeout(() => document.getElementById('search-logs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  window.clearTimeout(scrollTimer)
+  scrollTimer = window.setTimeout(() => document.getElementById('search-logs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
 }
 </script>
 

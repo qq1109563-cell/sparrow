@@ -516,7 +516,7 @@ function viewLogs(r: Row): void {
 .row.open { background: color-mix(in srgb, var(--accent-soft) 68%, var(--fill-3)); }
 .bar { height: 4px; background: color-mix(in srgb, var(--accent-soft) 38%, var(--fill-2)); }
 
-:global(:root[data-theme='light'][data-palette='snow']) :deep(.card) {
+:root[data-theme='light'][data-palette='snow'] .card {
   border: 1px solid var(--border);
   box-shadow: 0 4px 16px color-mix(in srgb, var(--text) 9%, transparent);
 }

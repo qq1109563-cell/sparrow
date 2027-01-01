@@ -570,14 +570,14 @@ onBeforeUnmount(() => {
 .compact .swatches { width: 22px; height: 17px; }
 .compact .swatches i { width: 13px; height: 13px; }
 button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-:global(:root[data-theme='light'][data-palette='snow']) .palette-trigger,
-:global(:root[data-theme='light'][data-palette='snow']) .palette-menu,
-:global(:root[data-theme='light'][data-palette='snow']) .char-chip {
+:root[data-theme='light'][data-palette='snow'] .palette-trigger,
+:root[data-theme='light'][data-palette='snow'] .palette-menu,
+:root[data-theme='light'][data-palette='snow'] .char-chip {
   border-width: 1px;
   border-color: color-mix(in srgb, var(--text) 28%, var(--surface-solid));
 }
 
-:global(:root[data-theme='light'][data-palette='snow']) .swatches i {
+:root[data-theme='light'][data-palette='snow'] .swatches i {
   border-color: color-mix(in srgb, var(--text) 46%, var(--surface-solid));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 16%, transparent), 0 1px 3px color-mix(in srgb, var(--text) 18%, transparent);
 }

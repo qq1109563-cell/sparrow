@@ -150,7 +150,7 @@ onMounted(() => {
   transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
 }
-:global(:root[data-theme='light'][data-palette='snow']) .kv { border: 1px solid var(--border); }
+:root[data-theme='light'][data-palette='snow'] .kv { border: 1px solid var(--border); }
 .kv-primary {
   grid-column: span 1;
 }

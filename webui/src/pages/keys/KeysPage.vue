@@ -383,13 +383,13 @@ onBeforeUnmount(() => {
 }
 
 /* Snow keeps white cards distinct from the white canvas. */
-:global(:root[data-palette='snow'][data-theme='light']) .grid :deep(.kc),
-:global(:root[data-palette='snow'][data-theme='light']) .ktable :deep(.kwrap) {
+:root[data-palette='snow'][data-theme='light'] .grid :deep(.kc),
+:root[data-palette='snow'][data-theme='light'] .ktable :deep(.kwrap) {
   border-color: var(--border);
   box-shadow: 0 2px 10px color-mix(in srgb, var(--text) 7%, transparent), inset 0 1px 0 var(--text-inverse);
 }
-:global(:root[data-palette='snow'][data-theme='light']) .ktable :deep(.kwrap:hover),
-:global(:root[data-palette='snow'][data-theme='light']) .grid :deep(.kc:hover) {
+:root[data-palette='snow'][data-theme='light'] .ktable :deep(.kwrap:hover),
+:root[data-palette='snow'][data-theme='light'] .grid :deep(.kc:hover) {
   border-color: var(--accent-line);
   box-shadow: 0 5px 16px color-mix(in srgb, var(--text) 10%, transparent), inset 0 1px 0 var(--text-inverse);
 }

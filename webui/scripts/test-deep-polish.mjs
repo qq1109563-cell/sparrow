@@ -67,7 +67,7 @@ test('Request detail gives explicit conclusions for common 403, 500, 502, 503 an
   assert.ok(start >= 0 && end > start)
   const block = source.slice(start, end)
   assert.match(block, /failureStatus\.value === 403/)
-  assert.match(block, /\[500, 502, 503\]\.includes\(failureStatus\.value \|\| 0\)/)
+  assert.match(block, /failureStatus\.value >= 500 && failureStatus\.value < 600/)
   assert.match(block, /failureStatus\.value === 529/)
   assert.match(block, /403 .*权限不足/)
   assert.match(block, /529 .*过载拥挤/)

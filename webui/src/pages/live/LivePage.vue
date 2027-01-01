@@ -975,14 +975,14 @@ const scopeNote = computed(() => {
   background: color-mix(in srgb, var(--surface-hover) 72%, var(--accent) 28%);
 }
 @supports selector(:root[data-theme='light'][data-palette='snow']) {
-  :global(:root[data-theme='light'][data-palette='snow']) .bar,
-  :global(:root[data-theme='light'][data-palette='snow']) .kpis :deep(.stat-tile),
-  :global(:root[data-theme='light'][data-palette='snow']) .ph-row,
-  :global(:root[data-theme='light'][data-palette='snow']) .more {
+  :root[data-theme='light'][data-palette='snow'] .bar,
+  :root[data-theme='light'][data-palette='snow'] .kpis :deep(.stat-tile),
+  :root[data-theme='light'][data-palette='snow'] .ph-row,
+  :root[data-theme='light'][data-palette='snow'] .more {
     border: 1px solid var(--border);
   }
-  :global(:root[data-theme='light'][data-palette='snow']) .field,
-  :global(:root[data-theme='light'][data-palette='snow']) .conn {
+  :root[data-theme='light'][data-palette='snow'] .field,
+  :root[data-theme='light'][data-palette='snow'] .conn {
     border: 1px solid var(--border);
   }
 }

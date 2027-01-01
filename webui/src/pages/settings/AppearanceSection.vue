@@ -252,7 +252,7 @@ function resetAppearance(): void {
   background: color-mix(in srgb, var(--accent-soft) 80%, var(--surface-raised));
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
 }
-:global(:root[data-theme='light'][data-palette='snow']) .character-card {
+:root[data-theme='light'][data-palette='snow'] .character-card {
   border-color: var(--border);
 }
 .character-thumb {

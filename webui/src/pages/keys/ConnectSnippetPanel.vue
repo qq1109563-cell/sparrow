@@ -134,7 +134,7 @@ h3 { margin:0; font-size:13px; font-weight:700; }
 pre { margin:0; max-height:300px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
 code { font:12.5px/1.55 var(--font-mono); color:var(--text); }
 .snippet-box { border:1px solid transparent; }
-:global(:root[data-theme='light'][data-palette='snow']) .snippet-box {
+:root[data-theme='light'][data-palette='snow'] .snippet-box {
   border-color: color-mix(in srgb, var(--border-strong) 72%, var(--accent-line));
   background: color-mix(in srgb, var(--surface-solid) 84%, var(--accent-soft));
 }
