@@ -250,6 +250,7 @@ test('character themes register all 8 anime + classic personas with assets, scen
   assert.match(appearanceSource, /setCharacterTheme\(DEFAULT_CHARACTER_THEME\)/)
   assert.match(appearanceSource, /经典场景/)
   assert.match(appearanceSource, /moveCharacter/)
+  assert.match(read(new URL('../src/components/ui/Empty.vue', import.meta.url)), /CHARACTER_THEME_ART/)
   assert.match(cmdSource, /切换二次元人物/)
   assert.match(cmdSource, /切换经典场景/)
 })

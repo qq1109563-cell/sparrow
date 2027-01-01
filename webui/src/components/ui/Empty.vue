@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { Inbox } from '@lucide/vue'
 import napImg from '@/assets/rome/s_clnap.webp'
+import { CHARACTER_THEME_ART } from '@/assets/characters'
+import { ui } from '@/stores/ui'
 
 const props = defineProps<{
   title: string
@@ -8,6 +12,11 @@ const props = defineProps<{
   onAction?: () => void
 }>()
 const emit = defineEmits<{ action: [] }>()
+
+const emptyThumb = computed(() => {
+  if (ui.character === 'rome') return napImg
+  return CHARACTER_THEME_ART[ui.character]?.thumb ?? null
+})
 
 function handleAction() {
   props.onAction?.()
@@ -19,8 +28,9 @@ function handleAction() {
   <div class="empty">
     <div class="icon">
       <slot name="icon">
-        <div class="nap-wrap" aria-hidden="true">
-          <img :src="napImg" alt="" class="nap-img" />
+        <div class="nap-wrap" :class="{ 'nap-minimal': !emptyThumb }" aria-hidden="true">
+          <img v-if="emptyThumb" :src="emptyThumb" alt="" width="76" height="76" class="nap-img" />
+          <Inbox v-else class="nap-ic" />
         </div>
       </slot>
     </div>
@@ -90,6 +100,17 @@ function handleAction() {
   height: 100%;
   object-fit: cover;
   object-position: top center;
+}
+.nap-minimal {
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-sm);
+}
+.nap-minimal::after {
+  display: none;
+}
+.nap-ic {
+  color: var(--text-3);
 }
 .title {
   font-size: 13.5px;
