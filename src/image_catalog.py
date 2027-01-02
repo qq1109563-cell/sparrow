@@ -36,7 +36,10 @@ class ImageSource:
 
 def is_image_name(name: str) -> bool:
     value = str(name).lower()
-    return value.startswith(('gpt-image-', 'dall-e-', 'grok-imagine-image')) or '-image' in value or value.startswith('imagen-')
+    return (
+        value.startswith(('gpt-image-', 'dall-e-', 'grok-imagine-image', 'imagen-', 'seedream-', 'nano-banana-'))
+        or '-image' in value
+    )
 
 
 def openai_account_state(account: dict, cfg: dict) -> dict:
@@ -92,7 +95,7 @@ def sources(cfg: dict | None = None, *, kind: str = 'image') -> list[ImageSource
     ag_enabled = ag_provider.is_oauth_enabled(cfg)
     for account in cfg.get('oauthAccounts') or []:
         provider = account.get('provider', 'anthropic')
-        if provider not in (('openai', 'xai', 'antigravity') if kind == 'image' else ('xai',)): continue
+        if provider not in (('openai', 'xai', 'antigravity', 'opendesign') if kind == 'image' else ('xai', 'opendesign')): continue
         if provider == 'antigravity' and not ag_enabled:
             continue
         key = 'oauth:' + account_key(account)
@@ -107,7 +110,7 @@ def sources(cfg: dict | None = None, *, kind: str = 'image') -> list[ImageSource
     return out
 
 
-def current_oauth_account(source: ImageSource) -> tuple[str, dict]:
+def current_oauth_account(source: ImageSource, *, kind: str = 'image') -> tuple[str, dict]:
     """Revalidate a selected OAuth generation/authorization before token work or I/O."""
     import copy
     if not source.state_key:
@@ -118,13 +121,13 @@ def current_oauth_account(source: ImageSource) -> tuple[str, dict]:
         key = channel_state.resolve(source.state_key)
         account_id = key.removeprefix('oauth:')
         account = oauth_manager.get_account(account_id)
-        state = media_config.oauth_state(account, 'image', config.get())
+        state = media_config.oauth_state(account, kind, config.get())
         if not state['enabled']:
             raise ValueError(state['unavailable_reason'])
         if not all(model_state.is_global_enabled(model, source_key=key)
                    and model_state.is_source_enabled(key, model)
                    for model in {source.model, source.upstream} if model):
-            raise ValueError('image model/source is disabled; enable it in model center')
+            raise ValueError(f'{kind} model/source is disabled; enable it in model center')
         return account_id, copy.deepcopy(account)
 
 

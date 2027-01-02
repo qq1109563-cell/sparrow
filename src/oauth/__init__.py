@@ -21,9 +21,10 @@ from . import xai as _xai
 from . import workbuddy as _workbuddy
 from . import zhipu as _zhipu
 from . import qoder as _qoder
+from . import opendesign as _opendesign
 
 # 常量：有效的 provider 值。新增 provider 时在此登记。
-VALID_PROVIDERS: tuple[str, ...] = ("claude", "openai", "xai", "cursor", "antigravity", "workbuddy", "zhipu", "qoder")
+VALID_PROVIDERS: tuple[str, ...] = ("claude", "openai", "xai", "cursor", "antigravity", "workbuddy", "zhipu", "qoder", "opendesign")
 
 # 老数据（无 provider 字段）默认当作 claude。
 DEFAULT_PROVIDER: str = "claude"
@@ -34,6 +35,8 @@ def normalize_provider(value: str | None) -> str:
     if not value:
         return DEFAULT_PROVIDER
     v = str(value).strip().lower()
+    if v == "open-design":
+        return "opendesign"
     if v in VALID_PROVIDERS:
         return v
     return DEFAULT_PROVIDER
@@ -48,6 +51,7 @@ _NON_CLAUDE_MODULES = {
     "workbuddy": _workbuddy,
     "zhipu": _zhipu,
     "qoder": _qoder,
+    "opendesign": _opendesign,
 }
 
 

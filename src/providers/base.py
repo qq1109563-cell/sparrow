@@ -24,6 +24,7 @@ from .capabilities import (
     WORKBUDDY_OAUTH_CAPABILITIES,
     QODER_OAUTH_CAPABILITIES,
     ZHIPU_OAUTH_CAPABILITIES,
+    OPENDESIGN_OAUTH_CAPABILITIES,
     ProviderCapabilities,
 )
 from . import antigravity_codec, gemini_codec
@@ -150,6 +151,11 @@ class QoderOAuthAdapter(ProviderAdapter):
     async def finish_response_bytes(self, ctx: ProviderAttemptContext) -> bytes:
         converter = (ctx.translator_ctx or {}).get("qoder_stream")
         return converter.finish() if converter is not None else b""
+
+
+class OpenDesignOAuthAdapter(ProviderAdapter):
+    name = "opendesign-oauth"
+    capabilities = OPENDESIGN_OAUTH_CAPABILITIES
 
 
 class OpenAICodexAdapter(ProviderAdapter):

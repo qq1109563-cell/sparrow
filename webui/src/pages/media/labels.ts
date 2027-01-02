@@ -28,6 +28,7 @@ export const PROVIDER_LABEL: Record<string, string> = {
   xai: 'Grok',
   antigravity: 'Gemini',
   google: 'Gemini',
+  opendesign: 'OpenDesign',
 }
 
 export const CACHE_LABEL: Record<string, string> = { cached: '已缓存', disabled: '未开启缓存', failed: '缓存失败' }

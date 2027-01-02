@@ -180,7 +180,7 @@ export function channelRestrictions(channel: Pick<Schemas['ChannelStatusData'], 
 }
 
 function usageExpiry(it: Pick<Schemas['OAuthUsageItemData'], 'label' | 'note'>): boolean {
-  return it.label === '套餐' || it.note === 'resetsAt=最近到期'
+  return it.label === '套餐' || it.label === '重置卡' || it.note === 'resetsAt=最近到期'
 }
 export function usageTimeTitle(it: Pick<Schemas['OAuthUsageItemData'], 'label' | 'note' | 'resetsAt'>): string {
   if (!it || typeof it.resetsAt !== 'string' || !it.resetsAt || it.resetsAt.startsWith('9999')) return ''

@@ -135,7 +135,10 @@ watch(
 )
 
 // ---- provider / preset / protocol ----
-const providers = computed(() => (catalog.value?.providers || []).filter((p) => Boolean(romeFaceUrl(p.id))))
+const EXTRA_VISIBLE_PROVIDERS = new Set(['opencode-go', 'opendesign'])
+const providers = computed(() =>
+  (catalog.value?.providers || []).filter((p) => Boolean(romeFaceUrl(p.id)) || EXTRA_VISIBLE_PROVIDERS.has(p.id)),
+)
 const provider = computed(() => catalog.value?.providers.find((p) => p.id === providerId.value) || null)
 const preset = computed(() => provider.value?.presets.find((p) => p.id === presetId.value) || null)
 const usePreset = computed(() => Boolean(preset.value && !customUrl.value))

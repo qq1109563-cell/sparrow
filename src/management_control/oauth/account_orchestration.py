@@ -34,7 +34,7 @@ class OAuthAccountOrchestrationControlMixin:
 
     def _start_login_flow_for_provider(
         self, context, provider, *, realm=None, client_profile=None, site=None,
-        relogin_account_id=None, pat=None, login_method="device", proxy_target=None,
+        workspace=None, relogin_account_id=None, pat=None, login_method="device", proxy_target=None,
     ):
         """Dispatch provider login after the public entry's capability check.
 
@@ -42,13 +42,15 @@ class OAuthAccountOrchestrationControlMixin:
         existing login routing, error translation and audit ordering.
         """
         if provider is OAuthProvider.QODER or pat is not None:
+            if workspace is not None:
+                raise ManagementError(ManagementErrorCode.UNSUPPORTED_VALUE)
             return self._start_qoder_login(context, provider, realm=realm, pat=pat, relogin_account_id=relogin_account_id,
                                            login_method=login_method, proxy_target=proxy_target)
         if login_method != "device":
             raise ManagementError(ManagementErrorCode.UNSUPPORTED_VALUE)
-        relogin, realm, client_profile, site = self._prepare_login_context(
+        relogin, realm, client_profile, site, workspace = self._prepare_login_context(
             provider, realm=realm, client_profile=client_profile, site=site,
-            relogin_account_id=relogin_account_id,
+            workspace=workspace, relogin_account_id=relogin_account_id,
         )
         from src.oauth import add_context
         # A new account may pin its proxy route from the add page;
@@ -57,6 +59,14 @@ class OAuthAccountOrchestrationControlMixin:
         with add_context.bind(None if relogin else attempt):
             if provider is OAuthProvider.ZHIPU:
                 return self._flows.zhipu.start(context.actor.subject_id, site=site, **({"relogin": relogin} if relogin else {}))
+            if provider is OAuthProvider.OPENDESIGN:
+                flow = self._flows.opendesign.start(
+                    context.actor.subject_id,
+                    workspace=workspace,
+                    **({"relogin": relogin} if relogin else {}),
+                )
+                self._audit(context, "oauth.login.start", provider.value)
+                return flow
             try:
                 flow = (self._flows.workbuddy.start(context.actor.subject_id, realm=realm, client_profile=client_profile, relogin=relogin)
                         if relogin and provider is OAuthProvider.WORKBUDDY
@@ -88,7 +98,7 @@ class OAuthAccountOrchestrationControlMixin:
         return add_context.AddAttempt(target=proxy_target, provider=provider.value)
 
     def _prepare_login_context(self, provider: OAuthProvider, *, realm=None, client_profile=None,
-                               site=None, relogin_account_id=None):
+                               site=None, workspace=None, relogin_account_id=None):
         """Validate the bound account and restore its login location before I/O.
 
         The public Control entry owns authorization and audit. Keep the exact
@@ -110,6 +120,10 @@ class OAuthAccountOrchestrationControlMixin:
                 realm = account.get("realm") or "global"
             elif provider is OAuthProvider.ZHIPU:
                 site = account["site"]
+            elif provider is OAuthProvider.OPENDESIGN and workspace is None:
+                workspace = account.get("workspace_id") or None
+        if provider is not OAuthProvider.OPENDESIGN and workspace is not None:
+            raise ManagementError(ManagementErrorCode.UNSUPPORTED_VALUE)
         if provider is OAuthProvider.ZHIPU:
             if site not in {"bigmodel", "zai"} or realm is not None or client_profile is not None:
                 raise ManagementError(ManagementErrorCode.UNSUPPORTED_VALUE)
@@ -132,7 +146,7 @@ class OAuthAccountOrchestrationControlMixin:
                     raise ManagementError(ManagementErrorCode.UNSUPPORTED_VALUE)
             elif realm is not None or client_profile is not None:
                 raise ManagementError(ManagementErrorCode.UNSUPPORTED_VALUE)
-        return relogin, realm, client_profile, site
+        return relogin, realm, client_profile, site, workspace
 
     def _ensure_legacy_identity_safe(self, entry: dict) -> None:
         """Preserve frozen XAI/Cursor email-fallback identity protection."""
@@ -402,7 +416,7 @@ class OAuthAccountOrchestrationControlMixin:
         effects = self._start_post_save_model_sync(account_id)
         effects.update(usage=None, usage_error=None, quota_action=None, enrichment_error=None)
 
-        if provider not in {"openai", "cursor", "workbuddy", "qoder"}:
+        if provider not in {"openai", "cursor", "workbuddy", "qoder", "opendesign"}:
             return effects
         try:
             if usage is None:

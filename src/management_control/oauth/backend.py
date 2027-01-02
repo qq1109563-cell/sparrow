@@ -837,3 +837,15 @@ class OAuthBackend:
     def workbuddy_update_settings(self, account_id, current, auto_checkin):
         return oauth_manager.mutate_account_if_unchanged(account_id, current,
             lambda account: account.update(workbuddy_auto_checkin=auto_checkin))
+
+    def opendesign_start_login(self, *, workspace=None):
+        from src.oauth.opendesign import start_login_sync
+        return start_login_sync(workspace=workspace)
+
+    def opendesign_poll_login(self, payload):
+        from src.oauth.opendesign import poll_login_sync
+        return poll_login_sync(payload)
+
+    def opendesign_normalize_credential(self, value):
+        from src.oauth.opendesign import normalize_credential
+        return normalize_credential(value)

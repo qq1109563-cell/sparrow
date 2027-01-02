@@ -228,14 +228,24 @@ def image_sources() -> list[str]:
 
 def video_sources() -> list[str]:
     """当前可用的视频模型。"""
-    from .. import image_catalog, model_state
+    from .. import image_catalog, media_config
     from ..xai import imagine
 
     try:
         available = {source.model for source in image_catalog.sources(kind="video")
                      if source.visible_for()}
-        # Filtering must not change the configured fallback priority.
-        return [model for model in imagine.video_models() if model in available]
+        configured_videos = media_config.model_map("video")
+        od_videos = (
+            configured_videos["opendesign"]
+            if "opendesign" in configured_videos
+            else media_config.VIDEO_DEFAULT_MODELS.get("opendesign", [])
+        )
+        ordered = list(dict.fromkeys([
+            *imagine.video_models(),
+            *od_videos,
+            *sorted(available),
+        ]))
+        return [model for model in ordered if model in available]
     except Exception:
         return []
 

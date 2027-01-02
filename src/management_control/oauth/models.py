@@ -17,6 +17,7 @@ class OAuthProvider(str, Enum):
     WORKBUDDY = "workbuddy"
     ZHIPU = "zhipu"
     QODER = "qoder"
+    OPENDESIGN = "opendesign"
 
 
 class OAuthAccountFilter(str, Enum):

@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 
@@ -40,15 +41,89 @@ def setup(m):
         m["provider_usage"]._RUNTIME.clear()
 
 
-def test_exact_catalog_mapping_is_6_providers_13_presets(m):
+def test_exact_catalog_mapping_is_7_providers_16_presets(m):
     pu = m["provider_usage"]
-    assert len(pu.SPECS) == 13
-    assert {p for p, _ in pu.SPECS} == {"zhipu", "kimi", "deepseek", "openrouter", "minimax", "siliconflow"}
+    assert len(pu.SPECS) == 16
+    assert {p for p, _ in pu.SPECS} == {"zhipu", "kimi", "deepseek", "openrouter", "minimax", "siliconflow", "opencode-go"}
     for pair in pu.SPECS:
         assert m["catalog_get"](*pair) is not None
     assert pu.spec_for(_ch("zhipu", "api-cn")) is None
     assert pu.spec_for(_ch(None, None)) is None
     assert pu.spec_for(_ch("custom", "standard")) is None
+
+
+def test_opencode_go_usage_parser_and_shared_identity(m):
+    pu = m["provider_usage"]
+    ch_resp = _ch("opencode-go", "responses", "go-key-1", "go-resp")
+    ch_chat = _ch("opencode-go", "chat", "go-key-1", "go-chat")
+    ch_anth = _ch("opencode-go", "anthropic", "go-key-1", "go-anth")
+    assert pu.account_id(ch_resp) == pu.account_id(ch_chat) == pu.account_id(ch_anth)
+    payload = {
+        "usage": {
+            "rolling": {"status": "ok", "percent": 30, "resetsAt": "2027-01-02T15:00:00.000Z"},
+            "weekly": {"status": "rate-limited", "percent": 100, "resetsAt": "2027-01-04T00:00:00.000Z"},
+            "monthly": {"status": "ok", "percent": 50.5, "resetsAt": "2027-02-01T00:00:00.000Z"},
+        }
+    }
+    snap = pu.parse_payload(pu.spec_for(ch_chat), payload)
+    assert snap["source"] == "opencode-go"
+    assert [w["id"] for w in snap["windows"]] == ["rolling_5h", "weekly_7d", "monthly_30d"]
+    assert [w["used_percent"] for w in snap["windows"]] == [30.0, 100.0, 50.5]
+    assert snap["windows"][1]["status"] == "rate-limited"
+    assert all("+08:00" in w["reset_at"] for w in snap["windows"])
+    # Unwrapped shape also supported
+    unwrapped = pu.parse_payload(pu.spec_for(ch_resp), payload["usage"])
+    assert len(unwrapped["windows"]) == 3
+
+
+@pytest.mark.parametrize("invalid", [None, "NaN", "Inf", float("-inf"), "", True])
+def test_opencode_go_percent_windows(m, invalid):
+    pu = m["provider_usage"]
+    spec = pu.SPECS["opencode-go", "chat"]
+    snap = pu.parse_payload(spec, {
+        "rolling": {"percent": " 30 % "},
+        "weekly": {"percent": invalid, "status": "ok"},
+        "monthly": {"resetsAt": "2027-02-01T00:00:00.000Z"},
+    })
+    assert [(w["id"], w["used_percent"]) for w in snap["windows"]] == [("rolling_5h", 30)]
+    snap = pu.parse_payload(spec, {"rolling": {"percent": -1}, "weekly": {"percent": "120%"}})
+    assert [w["used_percent"] for w in snap["windows"]] == [0, 100]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [200, 404, 302, 401, 500])
+async def test_opencode_go_usage_http_contract(m, monkeypatch, status):
+    from src.providers import opencode_go
+    pu = m["provider_usage"]
+    urls = []
+    monkeypatch.setenv("OPENCODE_USER_AGENT_VERSION", "2.3.4")
+
+    def handle(request):
+        urls.append(str(request.url))
+        assert request.method == "GET"
+        assert request.headers["Authorization"] == "Bearer go-test-key"
+        assert request.headers["User-Agent"] == opencode_go.user_agent()
+        return httpx.Response(status if len(urls) == 1 else 200,
+                              headers={"Location": "https://example.invalid/"},
+                              json={"rolling": {"percent": "30%"}})
+
+    def client(**kwargs):
+        assert kwargs["follow_redirects"] is False
+        return httpx.AsyncClient(transport=httpx.MockTransport(handle), follow_redirects=kwargs["follow_redirects"])
+
+    monkeypatch.setattr(pu.network, "async_client", client)
+    spec = pu.SPECS["opencode-go", "chat"]
+    if status in (200, 404):
+        snap = await pu.fetch(spec, "go-test-key")
+        assert snap["windows"][0]["used_percent"] == 30
+    else:
+        with pytest.raises(httpx.HTTPStatusError) as exc:
+            await pu.fetch(spec, "go-test-key")
+        assert exc.value.response.status_code == status
+    expected = ["https://opencode.ai/inference/go/v1/usage"]
+    if status == 404:
+        expected.append("https://opencode.ai/zen/go/v1/usage")
+    assert urls == expected
 
 
 def test_account_identity_is_hmac_and_scoped(m):

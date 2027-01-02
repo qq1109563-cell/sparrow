@@ -28,6 +28,7 @@ from .models import (
     RefreshTokenCredential,
 )
 from .browser_flows import BrowserFlowTracker
+from .opendesign_flows import OpenDesignFlows
 from .plans import OneShotPlanStore
 from .workbuddy_flows import WorkBuddyFlows
 from .qoder_flows import QoderFlows
@@ -81,6 +82,7 @@ class OAuthFlowService:
         self.workbuddy = WorkBuddyFlows(backend, clock=self._clock)
         self.qoder = QoderFlows(backend, clock=self._clock)
         self.zhipu = ZhipuFlows(backend, clock=self._clock)
+        self.opendesign = OpenDesignFlows(backend, clock=self._clock)
         self._flows = flow_store or OneShotPlanStore(
             prefix="oflow", ttl_seconds=1800, clock=self._clock,
         )
@@ -96,6 +98,8 @@ class OAuthFlowService:
             return self.qoder
         if flow_id.startswith("wbflow_"):
             return self.workbuddy
+        if flow_id.startswith("odflow_"):
+            return self.opendesign
         if self.browser.owns(flow_id):
             return self.browser
         raise ManagementError(ManagementErrorCode.INVALID_OPERATION_STATE)
@@ -107,9 +111,11 @@ class OAuthFlowService:
         return value
 
     def start(self, actor_subject_id: str, provider: OAuthProvider, *, realm="cn", client_profile=None,
-              relogin: dict | None = None) -> OAuthLoginFlow:
+              workspace=None, relogin: dict | None = None) -> OAuthLoginFlow:
         if provider is OAuthProvider.WORKBUDDY:
             return self.workbuddy.start(actor_subject_id, realm=realm, client_profile=client_profile)
+        if provider is OAuthProvider.OPENDESIGN:
+            return self.opendesign.start(actor_subject_id, workspace=workspace, relogin=relogin)
         payload: dict = {"provider": provider.value,
                          "add_attempt": None if relogin else add_context.current(),
                          "relogin": copy.deepcopy(relogin) if relogin else None}
@@ -408,6 +414,27 @@ class OAuthFlowService:
             except (ValueError, TypeError) as exc:
                 raise ManagementError(ManagementErrorCode.VALIDATION_FAILED,
                     summary(exc, provider="zhipu", operation="import", stage="import_parse")) from None
+        if credential.provider is OAuthProvider.OPENDESIGN:
+            if not isinstance(credential, JsonCredential):
+                raise ManagementError(ManagementErrorCode.UNSUPPORTED_VALUE)
+            try:
+                raw_text = str(credential.payload or "").strip()
+                if raw_text.startswith("sk-amr-"):
+                    if len(raw_text) <= len("sk-amr-"):
+                        raise ValueError("OpenDesign runtime key is empty")
+                    value = {"provider": "opendesign", "access_token": raw_text}
+                else:
+                    value = json.loads(raw_text)
+                if not isinstance(value, dict):
+                    raise ValueError()
+                normalized = self.backend.opendesign_normalize_credential(value)
+                runtime_key = str(normalized.get("access_token") or normalized.get("runtime_key") or "").strip()
+                if not runtime_key.startswith("sk-amr-") or len(runtime_key) <= len("sk-amr-"):
+                    raise ValueError("OpenDesign credential requires a valid sk-amr- runtime key")
+                return normalized
+            except (ValueError, TypeError) as exc:
+                raise ManagementError(ManagementErrorCode.VALIDATION_FAILED,
+                    summary(exc, provider="opendesign", operation="import", stage="import_parse")) from None
         if credential.provider in {OAuthProvider.WORKBUDDY, OAuthProvider.QODER}:
             raise ManagementError(ManagementErrorCode.UNSUPPORTED_VALUE)
         now = self._now()

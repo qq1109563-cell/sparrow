@@ -214,7 +214,7 @@ def weekly_projection(
         if isinstance(row, dict) and stats_7d:
             return project_window_quota(row.get("seven_day_util"), stats_7d)
         return None
-    if provider not in {"claude", "openai", "xai", "zhipu"} or not isinstance(row, dict) or not stats_7d:
+    if provider not in {"claude", "openai", "xai", "zhipu", "opendesign"} or not isinstance(row, dict) or not stats_7d:
         return None
     return project_window_quota(row.get("seven_day_util"), stats_7d)
 
@@ -558,6 +558,20 @@ class OAuthAccountCardMixin:
         elif provider == "qoder":
             facts.update(auth_method="pat" if account.get("qoder_auth_method") == "pat" else "device",
                          device_chat=bool(account.get("qoder_device_chat")), region=account.get("realm") or None)
+        elif provider == "opendesign":
+            cards = raw.get("reset_cards") if isinstance(raw.get("reset_cards"), dict) else {}
+            count = cards.get("count")
+            resets = count if isinstance(count, int) and not isinstance(count, bool) and count >= 0 else None
+            tier = str(account.get("membership_tier") or "").strip()
+            plan_label = str(raw.get("plan") or "").strip() or (f"Design Plan {tier[0].upper()}{tier[1:]}" if tier else "OpenDesign")
+            ws_label = str(account.get("workspace_name") or account.get("workspace_id") or "").strip() or None
+            facts.update(
+                label=plan_label,
+                workspace_label=ws_label,
+                reset_credit_count=resets,
+                expires_at=_time(raw.get("subscription_end")),
+                credential_mode="api_key" if account.get("credential_mode") == "api_key" else "oauth",
+            )
         return facts
 
     def _openai_credit_facts(self, row: dict) -> dict | None:
@@ -634,7 +648,7 @@ class OAuthAccountCardMixin:
         period_stats, loading = self._local_stats(account_id, period["since"], blocking)
         now_ts = now.timestamp()
         windows = {}
-        if provider in {"claude", "openai", "zhipu", "xai"}:
+        if provider in {"claude", "openai", "zhipu", "xai", "opendesign"}:
             from src.oauth.openai import is_bogus_zero_min_openai_5h
             for name, util_key, reset_key, seconds in (("fiveHour", "five_hour_util", "five_hour_reset", 5 * 3600),
                                                        ("sevenDay", "seven_day_util", "seven_day_reset", 7 * 86400)):

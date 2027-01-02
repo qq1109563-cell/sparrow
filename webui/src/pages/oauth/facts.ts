@@ -158,6 +158,16 @@ export function planFacts(
       if (d && pick(rec(d.qoder), 'autoCheckin') === true) out.push({ label: '自动签到', value: '已开', tone: 'green' })
       break
     }
+    case 'opendesign': {
+      if (p.workspaceLabel || (d && d.workspaceName)) out.push({ label: '工作区', value: p.workspaceLabel || d?.workspaceName || '' })
+      if (p.credentialMode) out.push({ label: '凭据', value: p.credentialMode === 'api_key' ? 'API Key' : '设备授权' })
+      const wallet = sectionItem(sections, 'opendesignWallet', '钱包余额')
+      if (wallet && num(wallet.remaining) !== null) out.push({ label: '钱包余额', value: `$${amount(wallet.remaining)}`, tone: 'blue' })
+      const count = p.resetCreditCount ?? num(sectionItem(sections, 'opendesignWallet', '重置卡')?.remaining)
+      if (count !== null && count !== undefined && (d || count > 0)) out.push({ label: '重置卡', value: `${count} 张`, tone: count > 0 ? 'green' : 'neutral' })
+      if (p.expiresAt) out.push({ label: '套餐到期', value: dateTime(p.expiresAt) })
+      break
+    }
   }
   return out
 }

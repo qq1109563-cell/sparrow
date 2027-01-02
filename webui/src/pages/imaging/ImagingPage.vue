@@ -53,7 +53,7 @@ function refreshAll(): void {
 </script>
 
 <template>
-  <Page title="图片与视频" subtitle="图片 / 视频生成接口、缓存、可用账号与 xAI 媒体模型。">
+  <Page title="图片与视频" subtitle="管理 GPT、Grok、Gemini 和 OpenDesign 的图片与视频生成接口、模型、缓存及可用账号。">
     <template #actions>
       <Btn @click="goPage('/media')"><ImagePlay /> 查看媒体日志</Btn>
       <Btn icon title="刷新" @click="refreshAll"><RefreshCw /></Btn>

@@ -290,7 +290,8 @@ class ManualOAuthCredential(StrictSchema):
 class JsonOAuthCredential(StrictSchema):
     kind: Literal["json"]
     provider: Literal[OAuthProvider.CLAUDE, OAuthProvider.OPENAI, OAuthProvider.XAI,
-                      OAuthProvider.CURSOR, OAuthProvider.ANTIGRAVITY, OAuthProvider.ZHIPU]
+                      OAuthProvider.CURSOR, OAuthProvider.ANTIGRAVITY, OAuthProvider.ZHIPU,
+                      OAuthProvider.OPENDESIGN]
     payload: SecretStr = Field(min_length=2, max_length=200_000, json_schema_extra={"writeOnly": True})
 
 
@@ -355,11 +356,24 @@ class StartOAuthLoginFlowRequest(StrictSchema):
     realm: Literal["cn", "global"] | None = None
     clientProfile: Literal["cli", "ide", "workbuddy-cli"] | None = None
     site: Literal["bigmodel", "zai"] | None = None
+    workspace: str | None = Field(default=None, min_length=1, max_length=200)
     loginMethod: Literal["device", "pat"] = "device"
     proxyTarget: str | None = Field(default=None, min_length=1, max_length=200)
     reloginAccountId: str | None = Field(default=None, min_length=1, max_length=1000)
     # Deprecated for Qoder: submit PAT only to the confirmed device flow.
     pat: SecretStr | None = Field(default=None, min_length=4, max_length=4096)
+
+    @field_validator("workspace", mode="before")
+    @classmethod
+    def normalize_workspace(cls, value):
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("workspace must be a string")
+        value = value.strip()
+        if not value:
+            raise ValueError("workspace must not be blank")
+        return value
 
     @model_validator(mode="after")
     def validate_provider_fields(self):
@@ -371,6 +385,8 @@ class StartOAuthLoginFlowRequest(StrictSchema):
             raise ValueError("Zhipu site is required")
         if self.provider is not OAuthProvider.ZHIPU and self.site is not None:
             raise ValueError("site is Zhipu-only")
+        if self.provider is not OAuthProvider.OPENDESIGN and self.workspace is not None:
+            raise ValueError("workspace is an OpenDesign-only login option")
         if self.provider not in {OAuthProvider.WORKBUDDY, OAuthProvider.QODER} and self.realm is not None:
             raise ValueError("realm is a WorkBuddy/Qoder login option")
         if self.provider is not OAuthProvider.WORKBUDDY and self.clientProfile is not None:

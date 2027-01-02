@@ -26,9 +26,10 @@ export const PROVIDERS: Record<string, ProviderMeta> = {
   workbuddy: { label: 'WorkBuddy', color: '#14b8a6', glyph: 'W', hint: '腾讯 WorkBuddy（中国区 / 国际区）' },
   zhipu: { label: '智谱', color: '#3c6cff', glyph: '智', hint: '智谱 BigModel / Z.ai Coding Plan' },
   qoder: { label: 'Qoder', color: 'var(--accent)', glyph: 'Q', hint: 'Qoder（国际区 / 中国区）' },
+  opendesign: { label: 'OpenDesign', color: '#7c3aed', glyph: 'D', hint: 'OpenDesign（对话 / 生图 / 生视频）' },
 }
 
-export const PROVIDER_ORDER: Provider[] = ['claude', 'openai', 'xai', 'cursor', 'antigravity', 'workbuddy', 'zhipu', 'qoder']
+export const PROVIDER_ORDER: Provider[] = ['claude', 'openai', 'xai', 'cursor', 'antigravity', 'workbuddy', 'zhipu', 'qoder', 'opendesign']
 
 export function providerMeta(p: string | null | undefined): ProviderMeta {
   if (p && PROVIDERS[p]) return PROVIDERS[p]

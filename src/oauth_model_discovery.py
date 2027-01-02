@@ -645,6 +645,19 @@ def discover_zhipu(account: dict, *, timeout: float = _TIMEOUT, proxy_channel: s
     return DiscoveryResult([item["id"] for item in records], _catalog(records), "upstream:zhipu", client_version=VERSION)
 
 
+def discover_opendesign(account: dict, *, timeout: float = _TIMEOUT, proxy_channel: str = "") -> DiscoveryResult:
+    from .oauth.opendesign import catalog as od_catalog, common as od_common
+    account_key = proxy_channel.removeprefix("oauth:")
+    try:
+        records = od_catalog.fetch_models_sync(account, account_key=account_key, timeout=timeout)
+    except TypeError as exc:
+        if "fetch_models_sync() got an unexpected keyword argument 'timeout'" not in str(exc):
+            raise
+        records = od_catalog.fetch_models_sync(account, account_key=account_key)
+    return DiscoveryResult([item["id"] for item in records], _catalog(records), "upstream:opendesign",
+                           client_version=od_common.CLI_VERSION, profile_id="opendesign-cloud")
+
+
 ADAPTERS: dict[str, Callable[..., DiscoveryResult]] = {
     "openai": discover_openai,
     "claude": discover_claude,
@@ -654,6 +667,7 @@ ADAPTERS: dict[str, Callable[..., DiscoveryResult]] = {
     "workbuddy": discover_workbuddy,
     "zhipu": discover_zhipu,
     "qoder": discover_qoder,
+    "opendesign": discover_opendesign,
 }
 
 

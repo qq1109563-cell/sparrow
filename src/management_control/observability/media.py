@@ -263,6 +263,7 @@ class MediaControl:
             "total": number(raw.get("total")),
             "openaiImages": number(raw.get("openai_images")),
             "xaiImages": number(raw.get("xai_images")),
+            "opendesignImages": number(raw.get("opendesign_images")),
             "videos": number(raw.get("videos")),
             "successCount": number(raw.get("success_count")),
             "failedCount": number(raw.get("failed_count")),

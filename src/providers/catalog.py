@@ -337,26 +337,45 @@ PROVIDER_CATALOG: tuple[ProviderBrand, ...] = (
         _mimo_token("token-eu", "Token Plan（欧洲）", "token-plan-ams.xiaomimimo.com"),
     )),
 
-    # 10. OpenCode Go：不同模型组只支持一种 wire protocol，按协议拆 preset，
-    # 避免把动态 /models 的全部模型错误地投到同一协议。
+    # 10. OpenCode Go：共享动态模型列表，按协议保留常用静态模型。
     ProviderBrand("opencode-go", "OpenCode Go", (
-        _preset("responses", "Responses 模型", None, {
+        _preset("responses", "Responses 模型", "https://opencode.ai/zen/go/v1/models", {
             "openai-responses": "https://opencode.ai/zen/go/v1/responses",
         }, models_auth="none", static_models=(
-            "grok-4.5", "gpt-5.6-luna", "muse-spark-1.2-contributor",
+            "grok-4.7", "grok-4.6", "grok-4.5", "gpt-6-luna", "gpt-5.6-luna",
+            "muse-spark-1.3-contributor", "muse-spark-1.2-contributor", "subq-savant-1.4-free",
         )),
-        _preset("chat", "OpenAI Chat 模型", None, {
+        _preset("chat", "OpenAI Chat 模型", "https://opencode.ai/zen/go/v1/models", {
             "openai-chat": "https://opencode.ai/zen/go/v1/chat/completions",
         }, models_auth="none", static_models=(
-            "glm-5.3", "glm-5.2", "glm-5.1", "kimi-k3", "kimi-k2.7-code", "kimi-k2.6",
-            "deepseek-v4-pro", "deepseek-v4-flash", "mimo-v2.5", "mimo-v2.5-pro", "hy3",
+            "glm-5.4", "glm-5.3", "glm-5.3-flash", "glm-5.2", "glm-5.1",
+            "kimi-k3.1-pro", "kimi-k3", "kimi-k2.7-code", "kimi-k2.6",
+            "deepseek-v4.1-flash", "deepseek-v4-pro", "deepseek-v4-flash", "deepseek-v4-flash-vision-exp",
+            "mimo-v2.6-pro", "mimo-v2.6-flash", "mimo-v2.5-pro", "mimo-v2.5",
+            "minimax-m4", "minimax-m3.1-flash", "hy4", "hy4-flash", "hy4-preview", "hy3",
+            "longcat-2.5", "longcat-2.0", "step-5", "omen-alpha",
+            "iceman-contributor-free", "beam-contributor",
         )),
-        _preset("anthropic", "Anthropic 模型", None, {
+        _preset("anthropic", "Anthropic 模型", "https://opencode.ai/zen/go/v1/models", {
             "anthropic": "https://opencode.ai/zen/go/v1/messages",
         }, models_auth="none", static_models=(
-            "minimax-m3", "minimax-m2.7", "minimax-m2.5", "qwen3.8-max", "qwen3.7-max",
-            "qwen3.7-plus", "qwen3.6-plus",
+            "claude-haiku-5-5", "minimax-m4", "minimax-m3", "minimax-m2.7", "minimax-m2.5",
+            "qwen4-max", "qwen3.8-max", "qwen3.8-flash", "qwen3.7-max", "qwen3.7-plus", "qwen3.6-plus",
         ), cc_mimicry=True),
+    )),
+
+    # 10b. OpenDesign Cloud API Key 渠道（sk-amr-…）；如需 5h/7d 额度与重置卡请走 OAuth 设备码登录。
+    ProviderBrand("opendesign", "OpenDesign", (
+        _preset("cloud", "OpenDesign Cloud（API Key）", "https://amr-link.open-design.ai/v1/models", {
+            "openai-chat": "https://amr-link.open-design.ai/v1/chat/completions",
+            "openai-responses": "https://amr-link.open-design.ai/v1/responses",
+            "anthropic": "https://amr-link.open-design.ai/v1/messages",
+        }, static_models=(
+            "claude-haiku-5.5", "deepseek-v4.1-flash", "deepseek-v4.1-flash-eco",
+            "deepseek-v4-pro", "deepseek-v4-flash", "deepseek-v4-flash-vision-exp",
+            "glm-5.3-flash", "gpt-6-luna", "kimi-k2.7-code",
+            "mimo-v2.6-pro", "mimo-v2.6-flash",
+        )),
     )),
 
     # 11. 天翼云当前统一主机为 ai.ctaigw.cn；旧 wishub-x1/x6 不再预置。

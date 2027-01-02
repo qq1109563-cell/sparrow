@@ -24,6 +24,7 @@ from .base import (
     GeminiApiAdapter,
     OpenAIApiAdapter,
     OpenAICodexAdapter,
+    OpenDesignOAuthAdapter,
     XAIOAuthAdapter,
     WorkBuddyOAuthAdapter,
     QoderOAuthAdapter,
@@ -44,6 +45,7 @@ _GEMINI_API = GeminiApiAdapter()
 _WORKBUDDY_OAUTH = WorkBuddyOAuthAdapter()
 _QODER_OAUTH = QoderOAuthAdapter()
 _ZHIPU_OAUTH = ZhipuOAuthAdapter()
+_OPENDESIGN_OAUTH = OpenDesignOAuthAdapter()
 
 
 def adapter_for_channel(channel) -> ProviderAdapter:
@@ -66,6 +68,8 @@ def adapter_for_channel(channel) -> ProviderAdapter:
                 return _WORKBUDDY_OAUTH
             if provider == "qoder":
                 return _QODER_OAUTH
+            if provider == "opendesign":
+                return _OPENDESIGN_OAUTH
             return _OPENAI_CODEX
         return _OPENAI_API
 

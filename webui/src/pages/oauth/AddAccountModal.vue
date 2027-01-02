@@ -38,6 +38,7 @@ const provider = ref<Provider>('claude')
 const method = ref<Method>('login')
 const realm = ref<'cn' | 'global'>('cn')
 const site = ref<'bigmodel' | 'zai'>('bigmodel')
+const workspace = ref('')
 const qoderMethod = ref<'device' | 'pat'>('device')
 const proxyTarget = ref<string>('')
 const proxies = ref<string[]>([])
@@ -59,9 +60,16 @@ const now = ref(Date.now())
 const hasPendingChanges = computed(() => {
   if (result.value) return false
   if (busy.value || flow.value || step.value === 'flow') return true
-  if (step.value !== 'pick') return true
+  if (step.value !== 'pick' && step.value !== 'options') return true
+  if (step.value === 'options') {
+    if (proxyTarget.value.trim()) return true
+    if (provider.value === 'workbuddy' && realm.value !== 'cn') return true
+    if (provider.value === 'zhipu' && site.value !== 'bigmodel') return true
+    if (provider.value === 'qoder' && (realm.value !== 'global' || qoderMethod.value !== 'device')) return true
+  }
   return Boolean(
-    json.value.trim() ||
+    workspace.value.trim() ||
+      json.value.trim() ||
       refreshToken.value.trim() ||
       emailHint.value.trim() ||
       pat.value.trim() ||
@@ -99,6 +107,10 @@ function methodsFor(p: Provider): { value: Method; label: string }[] {
     { value: 'login', label: '网页授权' },
     { value: 'json', label: '粘贴 JSON' },
   ]
+  if (p === 'opendesign') return [
+    { value: 'login', label: '网页授权' },
+    { value: 'json', label: '粘贴 JSON / Key' },
+  ]
   return [
     { value: 'login', label: '网页授权' },
     { value: 'refreshToken', label: 'Refresh Token' },
@@ -115,6 +127,9 @@ function reset(): void {
   poll.value = null
   pasted.value = ''
   pat.value = ''
+  workspace.value = ''
+  proxyTarget.value = ''
+  site.value = 'bigmodel'
   platform.value = ''
   flowError.value = ''
   busy.value = false
@@ -233,10 +248,10 @@ const methodOptions = computed(() => methodsFor(provider.value))
 const showMethodTabs = computed(
   () => !props.relogin && step.value !== 'pick' && step.value !== 'done' && methodOptions.value.length > 1,
 )
-const needsRegionStep = computed(() => ['workbuddy', 'zhipu', 'qoder'].includes(provider.value))
+const needsRegionStep = computed(() => ['workbuddy', 'zhipu', 'qoder', 'opendesign'].includes(provider.value))
 const hasAdvancedOptions = computed(() => provider.value === 'qoder' || provider.value === 'openai')
 
-const isDeviceFlow = computed(() => Boolean(flow.value && /^(wbflow|zhflow|qdflow)_/.test(flow.value.flowId)))
+const isDeviceFlow = computed(() => Boolean(flow.value && /^(wbflow|zhflow|qdflow|odflow)_/.test(flow.value.flowId)))
 /** Claude / OpenAI / Grok / Cursor / Antigravity browser flows (oflow_*): pollable and cancellable. */
 const isBrowserFlow = computed(() => Boolean(flow.value && !isDeviceFlow.value))
 const preview = computed(() => (flow.value?.devicePreview || null) as Record<string, unknown> | null)
@@ -307,6 +322,7 @@ async function startFlow(): Promise<void> {
     const body: Record<string, unknown> = { provider: p }
     if (p === 'workbuddy') body.realm = realm.value
     if (p === 'zhipu') body.site = site.value
+    if (p === 'opendesign' && workspace.value.trim()) body.workspace = workspace.value.trim()
     if (p === 'qoder') {
       body.realm = qoderMethod.value === 'pat' && !props.relogin ? 'global' : realm.value
       if (!props.relogin) body.loginMethod = qoderMethod.value
@@ -603,8 +619,33 @@ async function selectProject(c: Record<string, unknown>): Promise<void> {
 }
 
 // ---- direct credentials ----
+const openDesignJsonError = computed(() => {
+  if (provider.value !== 'opendesign' || method.value !== 'json') return ''
+  const raw = json.value.trim()
+  const isValidRuntimeKey = (value: unknown): boolean => {
+    if (typeof value !== 'string') return false
+    const trimmed = value.trim()
+    return /^sk-amr-\S+$/.test(trimmed) && !/[\x00-\x1f\x7f\s]/.test(trimmed)
+  }
+  if (!raw || isValidRuntimeKey(raw)) return ''
+  let data: unknown
+  try {
+    data = JSON.parse(raw)
+  } catch {
+    return '请输入完整的 sk-amr- 运行密钥或格式正确的 JSON 对象。'
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return '请输入包含运行密钥的 JSON 对象。'
+  const root = data as Record<string, unknown>
+  const auth = root.auth && typeof root.auth === 'object' && !Array.isArray(root.auth)
+    ? (root.auth as Record<string, unknown>)
+    : root
+  const fields = ['access_token', 'runtime_key', 'runtimeKey', 'api_key', 'apiKey', 'access', 'key']
+  const valid = fields.some((field) => isValidRuntimeKey(auth[field]))
+  return valid ? '' : 'JSON 中需包含有效的 sk-amr- 运行密钥字段（支持顶层或 auth 对象内）：' + fields.join('、') + '。'
+})
+
 const manualValid = computed(() => {
-  if (method.value === 'json') return json.value.trim().length >= 2
+  if (method.value === 'json') return json.value.trim().length >= 2 && !openDesignJsonError.value
   if (method.value === 'refreshToken') return refreshToken.value.trim().length >= 20
   if (method.value === 'manual') return Boolean(manual.value.email.trim() && manual.value.accessToken.trim() && manual.value.refreshToken.trim())
   return false
@@ -664,6 +705,7 @@ const title = computed(() => {
 })
 const JSON_HINT: Record<string, string> = {
   zhipu: '必填 site=bigmodel|zai、credential_mode=api_key|oauth；API Key 模式填 model_key；OAuth 模式填 subject / access_token / zcode_token。团队账号另填 plan_scope=team、organization_id、project_id。',
+  opendesign: '支持直接粘贴 sk-amr-… 运行密钥，或粘贴 JSON（含 access_token / runtimeKey，可选 control_key、workspace_id、email）。',
 }
 </script>
 
@@ -698,7 +740,7 @@ const JSON_HINT: Record<string, string> = {
     <!-- 1. platform -->
     <div v-else-if="step === 'pick'" class="providers">
       <button
-        v-for="p in PROVIDER_ORDER.filter((x) => Boolean(romeFaceUrl(x)))"
+        v-for="p in PROVIDER_ORDER.filter((x) => Boolean(romeFaceUrl(x)) || x === 'opendesign')"
         :key="p"
         type="button"
         class="prov"
@@ -745,6 +787,9 @@ const JSON_HINT: Record<string, string> = {
             size="sm"
           />
         </Field>
+        <Field v-if="provider === 'opendesign'" label="工作区（可选）" hint="留空使用默认工作区；如需固定到指定团队或个人工作区，填写工作区 ID 或名称。">
+          <TextInput v-model="workspace" placeholder="留空则使用默认工作区" />
+        </Field>
         <template v-if="provider === 'qoder'">
           <Field v-if="qoderMethod === 'device'" label="账号区域">
             <Segmented
@@ -782,7 +827,7 @@ const JSON_HINT: Record<string, string> = {
     <!-- 2b. direct credentials -->
     <div v-else-if="step === 'manual'" class="form">
       <template v-if="method === 'json'">
-        <Field label="账号 JSON" :hint="JSON_HINT[provider]">
+        <Field label="账号 JSON" :hint="JSON_HINT[provider]" :error="openDesignJsonError">
           <TextArea v-model="json" :rows="7" mono placeholder='{"email": "...", "access_token": "...", "refresh_token": "..."}' />
         </Field>
       </template>
@@ -856,6 +901,9 @@ const JSON_HINT: Record<string, string> = {
                 <RefreshCw /> <span>重新生成</span>
               </button>
             </div>
+          </div>
+          <div v-if="pick(preview, 'userCode')" class="copy-link">
+            <CopyText :text="String(pick(preview, 'userCode'))" :display="`授权码：${String(pick(preview, 'userCode'))}`" mono />
           </div>
           <div class="copy-link">
             <span class="copy-label">授权链接（可复制后在其他浏览器打开）</span>

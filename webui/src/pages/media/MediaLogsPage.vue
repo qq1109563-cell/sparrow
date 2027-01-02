@@ -45,6 +45,7 @@ interface Summary {
   total: number
   openaiImages: number
   xaiImages: number
+  opendesignImages?: number
   videos: number
   successCount: number
   failedCount: number
@@ -229,6 +230,7 @@ const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
           { value: 'openai', label: 'GPT' },
           { value: 'xai', label: 'Grok' },
           { value: 'antigravity', label: 'Gemini' },
+          { value: 'opendesign', label: 'OpenDesign' },
         ]"
       />
       <Select v-model="f.model" width="190px" :options="[{ value: '', label: '全部模型' }, ...modelOptions.map((m) => ({ value: m, label: m }))]" />
@@ -267,6 +269,9 @@ const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
             </button>
             <div class="kind">
               <span class="k"><ImageIcon /> Grok 图片</span><span class="v">{{ integer(summary.xaiImages) }}</span>
+            </div>
+            <div v-if="(summary.opendesignImages ?? 0) > 0" class="kind">
+              <span class="k"><ImageIcon /> OpenDesign 图片</span><span class="v">{{ integer(summary.opendesignImages) }}</span>
             </div>
             <div class="kind">
               <span class="k"><Film /> 视频</span><span class="v">{{ integer(summary.videos) }}</span>

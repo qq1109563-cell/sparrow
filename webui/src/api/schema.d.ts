@@ -7349,7 +7349,7 @@ export interface components {
              * Provider
              * @enum {string}
              */
-            provider: "claude" | "openai" | "xai" | "cursor" | "antigravity" | "zhipu";
+            provider: "claude" | "openai" | "xai" | "cursor" | "antigravity" | "zhipu" | "opendesign";
             /**
              * Payload
              * Format: password
@@ -8131,6 +8131,8 @@ export interface components {
             openaiImages: number;
             /** Xaiimages */
             xaiImages: number;
+            /** Opendesignimages */
+            opendesignImages?: number;
             /** Videos */
             videos: number;
             /** Successcount */
@@ -9810,7 +9812,7 @@ export interface components {
          * OAuthProvider
          * @enum {string}
          */
-        OAuthProvider: "claude" | "cursor" | "openai" | "xai" | "antigravity" | "workbuddy" | "zhipu" | "qoder";
+        OAuthProvider: "claude" | "cursor" | "openai" | "xai" | "antigravity" | "workbuddy" | "zhipu" | "qoder" | "opendesign";
         /**
          * OAuthQuotaResetData
          * @description Reset receipt; upstream consumption and local recovery are separate facts.
@@ -12596,6 +12598,8 @@ export interface components {
             clientProfile?: ("cli" | "ide" | "workbuddy-cli") | null;
             /** Site */
             site?: ("bigmodel" | "zai") | null;
+            /** Workspace */
+            workspace?: string | null;
             /**
              * Loginmethod
              * @default device

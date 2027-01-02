@@ -379,6 +379,58 @@ def _qoder(snapshot: dict | None) -> dict | None:
     return _section("qoderCredits", "积分", items)
 
 
+def _opendesign(row: dict, usage: dict, backend) -> list[dict | None]:
+    """OpenDesign Design Plan allowance windows, wallet USD balance, and reset cards."""
+    sections: list[dict | None] = []
+    raw_windows = usage.get("windows") if isinstance(usage.get("windows"), list) else []
+    win_items = []
+    for w in raw_windows:
+        if not isinstance(w, dict):
+            continue
+        span = int(_num(w.get("span_seconds")) or 0)
+        label = ("5 小时" if span == 5 * 3600 else
+                 "7 天" if span == 7 * 86400 else
+                 str(w.get("label") or "额度窗口"))
+        used = _num(w.get("used_credits"))
+        limit = _num(w.get("limit_credits"))
+        remaining = None if used is None or limit is None else max(0.0, limit - used)
+        win_items.append(item(
+            label,
+            used_percent=w.get("utilization"),
+            used=used,
+            limit=limit,
+            remaining=remaining,
+            unit="credits" if limit is not None else None,
+            resets_at=w.get("resets_at"),
+        ))
+    if win_items:
+        sections.append(_section("windows", "Design Plan 额度", win_items))
+    else:
+        sections.append(_windows("opendesign", row, backend))
+
+    wallet_items = []
+    balance = _num(usage.get("balance_usd"))
+    if balance is not None:
+        wallet_items.append(item("钱包余额", remaining=balance, unit="usd"))
+    cards = usage.get("reset_cards") if isinstance(usage.get("reset_cards"), dict) else None
+    raw_count = cards.get("count") if cards is not None else None
+    card_count = raw_count if isinstance(raw_count, int) and not isinstance(raw_count, bool) and raw_count >= 0 else None
+    if card_count is not None:
+        wallet_items.append(item(
+            "重置卡",
+            remaining=card_count,
+            unit="count",
+            resets_at=cards.get("soonest_expires_at"),
+            note="resetsAt=最近到期" if cards.get("soonest_expires_at") else None,
+        ))
+    if usage.get("notice"):
+        wallet_items.append(item("套餐说明", note=str(usage.get("notice"))))
+    elif usage.get("supported") is False and usage.get("error"):
+        wallet_items.append(item("额度状态", note=str(usage.get("error"))))
+    sections.append(_section("opendesignWallet", "钱包与重置卡", wallet_items))
+    return sections
+
+
 def build_usage_sections(provider: str, row: dict | None, backend, *, zhipu_snapshot=None,
                          provider_snapshot=None) -> tuple[dict, ...]:
     """Ordered usage sections for one account; empty when nothing is cached."""
@@ -387,6 +439,8 @@ def build_usage_sections(provider: str, row: dict | None, backend, *, zhipu_snap
     sections: list[dict | None] = []
     if provider in {"claude", "openai", "zhipu"}:
         sections.append(_windows(provider, row, backend))
+    if provider == "opendesign":
+        sections.extend(_opendesign(row, usage, backend))
     if provider == "claude":
         sections.append(_claude_reset(usage))
     if provider == "openai":

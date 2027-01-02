@@ -24,6 +24,7 @@ webhookKey webhookSecret webhookToken webhook_credential webhook_key webhook_sec
 webhook_token x-api-key xApiKey x_api_key model_key modelKey zcode_token zcodeToken zhipu_oauth_token zhipuOauthToken
 poll_token pollToken privateCipher secretKey X-Bigmodel-Authorization X-ZCode-Authorization
 device_token deviceToken device_refresh_token deviceRefreshToken qoder_pat qoderPat
+control_key controlKey runtime_key runtimeKey device_secret deviceSecret
 personal_token personalToken pat
 qoder_device_profile qoderDeviceProfile machineToken machineType machineCode machine_id machineId
 Cosy-MachineToken Cosy-MachineCode Cosy-MachineType

@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from .. import apikey_guard, auth, channel_state, concurrency, config, cooldown, image_artifacts, image_catalog, load_balancing, media_cache, network, oauth_manager, scorer
 from ..antigravity import DispatchGuardError, images as antigravity_images
 from ..oauth import quota_recovery
+from ..oauth.opendesign import media as opendesign_media
 from ..channel import registry
 from ..async_owned import await_owned
 from ..channel.url_utils import resolve_api_endpoint
@@ -149,6 +150,10 @@ async def _send(source, parsed, *, action: str, n: int, cfg: dict) -> httpx.Resp
         purpose = 'oauth_openai'
     elif antigravity_images.is_source(source):
         return await antigravity_images.request(
+            source, parsed, prompt=_prompt(parsed), n=n, action=action, cfg=cfg,
+        )
+    elif opendesign_media.is_source(source):
+        return await opendesign_media.image_request(
             source, parsed, prompt=_prompt(parsed), n=n, action=action, cfg=cfg,
         )
     elif _is_xai_source(source):
@@ -492,12 +497,15 @@ async def execute(parsed, *, request, action: str, key_name: str, cfg: dict) -> 
                         if channel is not None: secrets.append(getattr(channel, 'api_key', ''))
                         account = oauth_manager.get_account(source.key[6:]) if source.key.startswith('oauth:') else {}
                         for field in (
-                            'access_token', 'refresh_token', 'id_token', 'email',
+                            'access_token', 'refresh_token', 'id_token', 'control_key', 'email',
                             'workspace_id', 'chatgpt_account_id', 'project_id', 'projectId',
                         ):
                             secrets.append((account or {}).get(field, ''))
                         for secret in secrets:
                             if secret: detail = detail.replace(str(secret), '[private]')
+                        if opendesign_media.is_source(source):
+                            detail = opendesign_media.common.scrub_secrets(detail)
+                            detail = detail.replace('vela_ctrl_', '[private]').replace('sk-amr-', '[private]')
                         message += ': ' + detail[:500]
                 except (ValueError, TypeError, AttributeError): pass
                 failure = {'type': 'upstream_error', 'message': message}

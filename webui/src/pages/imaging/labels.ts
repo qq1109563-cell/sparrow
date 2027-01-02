@@ -4,4 +4,5 @@ export const PROVIDER_NAME: Record<string, string> = {
   antigravity: 'Gemini',
   google: 'Gemini',
   claude: 'Claude',
+  opendesign: 'OpenDesign',
 }

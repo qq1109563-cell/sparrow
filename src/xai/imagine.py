@@ -498,12 +498,13 @@ async def _finish_media_log(log_id: int | None, **fields: Any) -> None:
         print(f"[xai-imagine] media log update failed type={type(exc).__name__}")
 
 
-async def _update_video_log(request_id: str, **fields: Any) -> None:
+async def _update_video_log(request_id: str, **fields: Any) -> bool:
     try:
         # A completed cache batch transfers its receipt to this durable owner.
-        await await_owned(asyncio.to_thread(media_db.update_job, request_id, **fields))
+        return bool(await await_owned(asyncio.to_thread(media_db.update_job, request_id, **fields)))
     except Exception as exc:
         print(f"[xai-imagine] video log update failed type={type(exc).__name__}")
+        return False
 
 
 def _bad_request(message: str, *, param: str | None = None) -> Response:
@@ -929,6 +930,16 @@ async def handle_video_create(request: Request, *, action: str) -> Response:
     requested_model = model
     model = model_mapping.get_global_map().get(requested_model, requested_model)
     body["model"] = model
+    from ..oauth.opendesign import video_routes as opendesign_video_routes
+    if opendesign_video_routes.is_opendesign_video_model(model):
+        return await opendesign_video_routes.handle_video_create(
+            body,
+            action=action,
+            key_name=key_name,
+            allowed_models=allowed_models,
+            model=model,
+            requested_model=requested_model,
+        )
     configured = video_models()
     if model not in configured:
         if configured and model == requested_model and model_state.is_global_enabled(model):
@@ -1024,6 +1035,7 @@ async def handle_video_create(request: Request, *, action: str) -> Response:
                     model=model,
                     ttl_seconds=ttl_seconds,
                     state_key=result.channel.state_key,
+                    requested_model=requested_model,
                 )
             except Exception as exc:
                 # Upstream may already have accepted and billed the request.  Keep its
@@ -1105,7 +1117,7 @@ async def handle_video_create(request: Request, *, action: str) -> Response:
 
 async def handle_video_result(request: Request, request_id: str) -> Response:
     """Poll one video task with the same API key and OAuth account that created it."""
-    key_name, _allowed_models, auth_error = auth.validate(request.headers)
+    key_name, allowed_models, auth_error = auth.validate(request.headers)
     if auth_error:
         return errors.json_error_openai(401, errors.ErrTypeOpenAI.AUTH, auth_error)
     assert key_name is not None
@@ -1124,11 +1136,24 @@ async def handle_video_result(request: Request, request_id: str) -> Response:
             "unknown or expired video request_id",
             param="request_id",
         )
+    if str(binding.get("channel_key") or "").startswith("oauth:opendesign:"):
+        from ..oauth.opendesign import video_routes as opendesign_video_routes
+        return await opendesign_video_routes.handle_video_result(
+            normalized_id,
+            binding=binding,
+            key_name=key_name,
+            allowed_models=allowed_models,
+        )
+
+    model = str(binding.get("model") or "")
+    req_model = str(binding.get("requested_model") or model)
+    if allowed_models and not (_model_allowed(model, allowed_models) or _model_allowed(req_model, allowed_models)):
+        return _permission_error(f"this API key is not allowed to use video model '{req_model or model}'")
 
     channel = registry.get_channel(str(binding.get("channel_key") or ""))
     if (not isinstance(channel, XAIOAuthChannel)
             or not auth.channel_allowed(key_name, str(binding.get("channel_key") or ""))
-            or not channel.supports_media_model('video', str(binding.get('model') or ''))
+            or not channel.supports_media_model('video', model)
             or (binding.get('state_key') and binding['state_key'] != channel.state_key)):
         await _update_video_log(
             normalized_id,
@@ -1143,7 +1168,6 @@ async def handle_video_result(request: Request, request_id: str) -> Response:
             errors.ErrTypeOpenAI.SERVER,
             "the xAI OAuth account for this video task is unavailable",
         )
-    model = str(binding.get("model") or "")
     effect_key = channel_state.effect_key(channel)
     if not await concurrency.try_acquire(effect_key):
         await _update_video_log(
@@ -1242,7 +1266,7 @@ async def handle_video_result(request: Request, request_id: str) -> Response:
                             "media_bytes": cached_bytes,
                             "cache_paths": cache_paths,
                         })
-            await _update_video_log(
+            published = await _update_video_log(
                 normalized_id,
                 status=local_status,
                 model=str(response_body.get("model") or model),
@@ -1256,6 +1280,12 @@ async def handle_video_result(request: Request, request_id: str) -> Response:
                 last_polled_at=time.time(),
                 **cache_fields,
             )
+            if not published and cache_fields.get("cache_paths"):
+                for cached_path in cache_fields["cache_paths"]:
+                    try:
+                        os.unlink(cached_path)
+                    except OSError:
+                        pass
         else:
             error_type, error_message = _response_error(response)
             await _update_video_log(

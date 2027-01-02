@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 from ..openai import anthropic_reasoning_replay
 from ..openai.transform import chat_to_anthropic, responses_to_anthropic
-from ..providers import registry as provider_registry
+from ..providers import opencode_go as _opencode_go, registry as provider_registry
 from ..transform import cc_account_isolation as cc_isolation, cc_mimicry, standard
 from .base import Channel, ChannelDisplay, UpstreamRequest, build_dispatch_metadata
 from .compatibility import forced_for_model, normalize_mode, normalize_models
@@ -308,8 +308,17 @@ class ApiChannel(Channel):
             if outgoing_betas:
                 headers["anthropic-beta"] = ",".join(dict.fromkeys(outgoing_betas))
 
+        url = resolve_upstream_url(self.base_url, self.api_path, "/v1/messages")
+        _opencode_go.apply_headers(
+            headers,
+            provider_id=self.provider_id,
+            target_url=url,
+            request_body=body_with_model,
+            protocol="anthropic",
+            api_key=self.api_key,
+        )
         return UpstreamRequest(
-            url=resolve_upstream_url(self.base_url, self.api_path, "/v1/messages"),
+            url=url,
             headers=headers,
             body=signed,
             dynamic_tool_map=(cc_mimicry.ToolNameRestoreMap(dynamic_map)

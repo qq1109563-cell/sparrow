@@ -724,6 +724,7 @@ def media_summary() -> dict:
                  COUNT(*) AS total,
                  SUM(CASE WHEN provider='openai' AND media_type='image' THEN 1 ELSE 0 END) AS openai_images,
                  SUM(CASE WHEN provider='xai' AND media_type='image' THEN 1 ELSE 0 END) AS xai_images,
+                 SUM(CASE WHEN provider='opendesign' AND media_type='image' THEN 1 ELSE 0 END) AS opendesign_images,
                  SUM(CASE WHEN media_type='video' THEN 1 ELSE 0 END) AS videos,
                  SUM(CASE WHEN status='success' THEN 1 ELSE 0 END) AS success_count,
                  SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) AS failed_count,

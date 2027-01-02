@@ -169,7 +169,7 @@ def audit_failures(action: str, *, target_arg: str | None = None, target: str = 
 
 # Providers whose identity is not an e-mail but are still eligible for the
 # Management API's invalid-account view.
-INVALID_LISTED_PROVIDERS = frozenset({"workbuddy", "zhipu", "qoder"})
+INVALID_LISTED_PROVIDERS = frozenset({"workbuddy", "zhipu", "qoder", "opendesign"})
 
 
 def invalid_account(account: Mapping[str, Any], provider: str | None = None) -> bool:

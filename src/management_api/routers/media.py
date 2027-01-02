@@ -81,6 +81,7 @@ class MediaLogSummaryData(StrictSchema):
     total: int
     openaiImages: int
     xaiImages: int
+    opendesignImages: int = 0
     videos: int
     successCount: int
     failedCount: int

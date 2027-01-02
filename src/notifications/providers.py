@@ -195,6 +195,8 @@ register("workbuddy", Provider("WorkBuddy", (("realm", "地区"), ("enterprise_n
         lambda c, ctx, key, token: c.execute_workbuddy_action_now(ctx, key, token)),)))
 register("qoder", Provider("Qoder", (("realm", "地区"),), variant=lambda a: "Qoder CN · qoder.cn" if a.get("realm") == "cn" else "Qoder 国际 · qoder.com",
     available=_qoder_available, facts=_qoder_metrics))
+register("opendesign", Provider("OpenDesign", (("workspace_name", "工作区"),), plan=lambda a: str(a.get("membership_tier") or ""),
+    capabilities=tuple(cap for cap in Provider.capabilities if cap != "refresh_token")))
 register("zhipu", Provider("智谱 / Z.ai", (("plan_scope", "账户范围"), ("organization_name", "组织"), ("project_name", "项目")),
     variant=lambda a: "智谱 · BigModel 中国站" if a.get("site") == "bigmodel" else "Z.ai 国际站" if a.get("site") == "zai" else "智谱 / Z.ai",
     available=_zhipu_available, facts=_zhipu_metrics, records=lambda c, ctx, key, a: c.get_zhipu(ctx, key)["actions"], benefit_view=_card_view, benefit_query=lambda c, ctx, key: c.get_zhipu(ctx, key, reset_status=True),

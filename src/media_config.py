@@ -6,14 +6,20 @@ are inherited only while the new domain is absent, never written by a read.
 from __future__ import annotations
 import copy
 from . import config, oauth_manager, channel_state
+from .oauth.opendesign.catalog import IMAGE_SEED_MODELS as OPENDESIGN_IMAGE_MODELS
+from .oauth.opendesign.catalog import VIDEO_SEED_MODELS as OPENDESIGN_VIDEO_MODELS
 from .oauth_ids import account_key
 
 IMAGE_DEFAULT_MODELS = {
     'openai': ['gpt-image-2', 'gpt-image-2.5', 'gpt-image-2.5-sunburst', 'gpt-image-2.5-flare'],
     'xai': ['grok-imagine-image', 'grok-imagine-image-quality'],
     'antigravity': ['gemini-3.1-flash-image'],
+    'opendesign': list(OPENDESIGN_IMAGE_MODELS),
 }
-VIDEO_DEFAULT_MODELS = {'xai': ['grok-imagine-video', 'grok-imagine-video-1.5']}
+VIDEO_DEFAULT_MODELS = {
+    'xai': ['grok-imagine-video', 'grok-imagine-video-1.5'],
+    'opendesign': list(OPENDESIGN_VIDEO_MODELS),
+}
 CACHE_FIELDS = ('cacheEnabled', 'cachePath', 'cacheRetentionDays', 'cacheMaxBytes')
 
 
@@ -46,7 +52,14 @@ def account_models(account: dict, kind: str, root: dict | None = None) -> list[s
     field = 'imageModels' if kind == 'image' else 'videoModels'
     # Existing account-scoped lists are explicit overrides, not discarded by migration.
     if field in account: return _names(account[field])
-    return model_map(kind, root).get(account.get('provider', 'anthropic'), [])
+    provider = account.get('provider', 'anthropic')
+    configured = model_map(kind, root)
+    if provider in configured:
+        return configured[provider]
+    if provider == 'opendesign':
+        defaults = IMAGE_DEFAULT_MODELS if kind == 'image' else VIDEO_DEFAULT_MODELS
+        return list(defaults.get('opendesign', []))
+    return []
 
 
 def materialize_models(root: dict, kind: str) -> None:

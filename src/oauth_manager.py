@@ -64,6 +64,7 @@ from .oauth.workbuddy import runtime as workbuddy_runtime
 from .oauth import qoder as qoder_provider
 from .oauth.qoder import runtime as qoder_runtime
 from .oauth import zhipu as zhipu_provider
+from .oauth import opendesign as opendesign_provider
 from .oauth.plan_labels import openai_plan_label
 from .oauth.zhipu import common as zhipu_common, runtime as zhipu_runtime
 from .openai.codex_constants import (
@@ -185,7 +186,7 @@ def _is_antigravity_acc(acc: dict) -> bool:
 
 
 def _is_openai_family_provider(provider: str) -> bool:
-    return provider in ("openai", "xai", "cursor", "antigravity", "workbuddy", "qoder")
+    return provider in ("openai", "xai", "cursor", "antigravity", "workbuddy", "qoder", "opendesign")
 
 
 def _canonical_key(acc: dict) -> str:
@@ -442,7 +443,7 @@ def account_key_to_email(account_key: str) -> str:
     except AmbiguousOAuthAccountKey:
         acc = None
     if acc is not None:
-        if _acc_provider(acc) in {"cursor", "workbuddy", "zhipu", "qoder"}:
+        if _acc_provider(acc) in {"cursor", "workbuddy", "zhipu", "qoder", "opendesign"}:
             return str(acc.get("label") or acc.get("nickname") or acc.get("email") or acc.get("uid") or "")
         return str(acc.get("email") or "")
     provider, identity = _split_ak(account_key)
@@ -1028,6 +1029,8 @@ def _refresh_sync_locked(account_key: str, force: bool, *, expected_state_key: s
             raise ValueError("OAuth account generation was deleted")
     if os.environ.get("PARROT_NO_REFRESH") == "1":
         _acc = get_account(_resolve_existing_account_key_or_raise(account_key))
+        if _acc and provider_of(_acc) == "opendesign":
+            return opendesign_provider.refresh_sync(_acc)["access_token"]
         if _acc and provider_of(_acc) == "zhipu":
             if not force:
                 token = (_acc.get("model_key") if _acc.get("credential_mode") == "api_key"
@@ -1068,6 +1071,9 @@ def _refresh_sync_locked(account_key: str, force: bool, *, expected_state_key: s
         ):
             raise oauth_errors.OAuthRefreshStateError("account_unavailable")
         superseded = observation is not None and not refresh_observation_matches(acc, observation)
+
+        if provider_of(acc) == "opendesign":
+            return opendesign_provider.refresh_sync(acc)["access_token"]
 
         # WorkBuddy owns unknown-expiry backoff and an unsaved rotated candidate.
         # It must see pending persistence before returning an apparently healthy old AT.
@@ -1320,6 +1326,11 @@ async def ensure_valid_token(account_key: str, *, expected_state_key: str | None
             antigravity_provider.require_oauth_enabled()
         expected_state_key = account_state_key(acc)
 
+    if provider_of(acc) == "opendesign":
+        token = opendesign_provider.runtime_key_of(acc)
+        if not token:
+            raise ValueError("OpenDesign account is missing runtime key")
+        return token
     if provider_of(acc) in {"workbuddy", "zhipu", "qoder"}:
         return await asyncio.to_thread(_refresh_sync_locked, account_key, False, expected_state_key=expected_state_key)
     if _token_is_fresh(acc) and not _has_pending_refresh(expected_state_key):
@@ -1699,6 +1710,9 @@ async def fetch_usage(account_key: str, *, fresh: bool = False) -> dict:
     if provider == "qoder":
         account = copy.deepcopy(get_account(account_key) or {})
         return await asyncio.to_thread(qoder_provider.fetch_usage_sync, account, account_key=account_key)
+    if provider == "opendesign":
+        account = copy.deepcopy(get_account(account_key) or {})
+        return await asyncio.to_thread(opendesign_provider.fetch_usage_sync, account, account_key=account_key)
 
     if provider == "xai":
         return await xai_provider.fetch_cli_billing_usage(
@@ -3648,6 +3662,9 @@ def _evaluate_and_toggle_by_usage_current(account_key: str, usage: dict,
     if acc is None:
         return {"action": "noop_missing", "utils": utils, "any_over": any_over,
                 "hit_windows": hit_windows, "disabled_until": None}
+    if provider == "opendesign" and usage.get("supported") is False:
+        return {"action": "skipped:usage_unsupported", "utils": utils, "any_over": False,
+                "hit_windows": [], "disabled_until": acc.get("disabled_until")}
     reason = acc.get("disabled_reason")
     expected_quota_generation = _quota_observation_generation(acc)
     if reason in ("user", "auth_error"):
@@ -4322,7 +4339,11 @@ def _replace_exact_identity_in_config(
         incoming.update(qoder_provider.normalize_credential(
             incoming, source=str(incoming.get("qoder_identity_source") or "import"),
         ))
-    required = () if provider == "zhipu" else ("uid", "access_token", "refresh_token") if provider == "workbuddy" else ("uid", "access_token", "machine_id") if provider == "qoder" else ("email", "access_token", "refresh_token")
+    if provider == "opendesign":
+        incoming.update(opendesign_provider.normalize_credential(
+            incoming, source=str(incoming.get("auth_method") or "import"),
+        ))
+    required = () if provider in {"zhipu", "opendesign"} else ("uid", "access_token", "refresh_token") if provider == "workbuddy" else ("uid", "access_token", "machine_id") if provider == "qoder" else ("email", "access_token", "refresh_token")
     missing = [key for key in required if not incoming.get(key)]
     if missing:
         raise ValueError(f"missing required fields: {missing}")
@@ -4373,7 +4394,7 @@ def _replace_exact_identity_in_config(
     replacement.update(incoming)
     if "maxConcurrent" in current:
         replacement["maxConcurrent"] = copy.deepcopy(current["maxConcurrent"])
-    if provider in {"workbuddy", "zhipu", "qoder"}:
+    if provider in {"workbuddy", "zhipu", "qoder", "opendesign"}:
         for key in ("label", "workbuddy_auto_checkin", "qoder_auto_checkin", "disabledModels", "account_model_catalog",
                     "last_model_sync", "last_model_sync_source", "last_model_sync_error", "last_model_sync_attempt"):
             if key in current:
@@ -4473,7 +4494,11 @@ def replace_exact_identity(
         incoming.update(qoder_provider.normalize_credential(
             incoming, source=str(incoming.get("qoder_identity_source") or "import"),
         ))
-    required = () if provider == "zhipu" else ("uid", "access_token", "refresh_token") if provider == "workbuddy" else ("uid", "access_token", "machine_id") if provider == "qoder" else ("email", "access_token", "refresh_token")
+    if provider == "opendesign":
+        incoming.update(opendesign_provider.normalize_credential(
+            incoming, source=str(incoming.get("auth_method") or "import"),
+        ))
+    required = () if provider in {"zhipu", "opendesign"} else ("uid", "access_token", "refresh_token") if provider == "workbuddy" else ("uid", "access_token", "machine_id") if provider == "qoder" else ("email", "access_token", "refresh_token")
     missing = [key for key in required if not incoming.get(key)]
     if missing:
         raise ValueError(f"missing required fields: {missing}")
@@ -4622,7 +4647,11 @@ def _add_account_serialized(
         entry = dict(entry, **qoder_provider.normalize_credential(
             entry, source=str(entry.get("qoder_identity_source") or "import"),
         ))
-    required = () if provider == "zhipu" else ("uid", "access_token", "refresh_token") if provider == "workbuddy" else ("uid", "access_token", "machine_id") if provider == "qoder" else ("email", "access_token", "refresh_token")
+    if provider == "opendesign":
+        entry = dict(entry, **opendesign_provider.normalize_credential(
+            entry, source=str(entry.get("auth_method") or "import"),
+        ))
+    required = () if provider in {"zhipu", "opendesign"} else ("uid", "access_token", "refresh_token") if provider == "workbuddy" else ("uid", "access_token", "machine_id") if provider == "qoder" else ("email", "access_token", "refresh_token")
     missing = [k for k in required if not entry.get(k)]
     if missing:
         raise ValueError(f"missing required fields: {missing}")
@@ -4640,7 +4669,7 @@ def _add_account_serialized(
         "refresh_token": entry.get("refresh_token", ""),
         "expired": entry.get("expired", ""),
         "last_refresh": entry.get("last_refresh", _format_utc(datetime.now(timezone.utc))),
-        "type": entry.get("type", provider if provider in ("openai", "xai", "cursor", "antigravity", "workbuddy", "zhipu", "qoder") else "claude"),
+        "type": entry.get("type", provider if provider in ("openai", "xai", "cursor", "antigravity", "workbuddy", "zhipu", "qoder", "opendesign") else "claude"),
         "enabled": entry.get("enabled", True),
         "disabled_reason": entry.get("disabled_reason"),
         "disabled_until": entry.get("disabled_until"),
@@ -4704,6 +4733,10 @@ def _add_account_serialized(
             if key in entry:
                 normalized[key] = copy.deepcopy(entry[key])
         normalized.setdefault("qoder_auto_checkin", False)
+    elif provider == "opendesign":
+        for key in opendesign_provider.ACCOUNT_FIELDS:
+            if key in entry:
+                normalized[key] = copy.deepcopy(entry[key])
     # xAI 专属字段（缺失时保持空串；subject 用于稳定 account_key）
     elif provider == "xai":
         subject = str(entry.get("subject") or entry.get("sub") or "")
@@ -4811,7 +4844,7 @@ def _add_account_serialized(
     added = {"v": False}
     existing_target = None
     for a in active_config.get("oauthAccounts", []):
-        if provider in {"openai", "workbuddy", "zhipu", "qoder"}:
+        if provider in {"openai", "workbuddy", "zhipu", "qoder", "opendesign"}:
             if _acc_provider(a) == provider and _canonical_key(a) == normalized_key:
                 existing_target = a
                 break
@@ -4879,7 +4912,7 @@ def _add_account_serialized(
     def mutate(cfg):
         accounts = cfg.setdefault("oauthAccounts", [])
         target: dict | None = None
-        if provider in {"openai", "workbuddy", "zhipu", "qoder"}:
+        if provider in {"openai", "workbuddy", "zhipu", "qoder", "opendesign"}:
             for a in accounts:
                 if _acc_provider(a) != provider:
                     continue
@@ -4912,7 +4945,7 @@ def _add_account_serialized(
                     normalized.get("machine_id") != target.get("machine_id")
                     or normalized.get("qoder_device_profile") != target.get("qoder_device_profile")):
                 raise ValueError("Qoder device binding differs; reauthorize from the existing account")
-            if provider not in ("openai", "xai", "cursor", "antigravity", "workbuddy", "zhipu", "qoder"):
+            if provider not in ("openai", "xai", "cursor", "antigravity", "workbuddy", "zhipu", "qoder", "opendesign"):
                 raise ValueError(
                     f"account already exists: provider={provider} email={email}"
                 )
@@ -4945,7 +4978,7 @@ def _add_account_serialized(
             }
             keep_workbuddy = {key: copy.deepcopy(target.get(key)) for key in ("label", "workbuddy_auto_checkin", "qoder_auto_checkin") if key in target}
             target.update(normalized)
-            if provider in {"workbuddy", "zhipu", "qoder"}:
+            if provider in {"workbuddy", "zhipu", "qoder", "opendesign"}:
                 target.update(keep_workbuddy)
             if keep_models is not None and not entry.get("models"):
                 target["models"] = keep_models
@@ -4954,7 +4987,7 @@ def _add_account_serialized(
                     target[key] = value
             if keep_max is not None and "maxConcurrent" not in entry:
                 target["maxConcurrent"] = keep_max
-            if provider in {"cursor", "workbuddy", "zhipu", "qoder"} and keep_disabled_reason in {"user", "quota"}:
+            if provider in {"cursor", "workbuddy", "zhipu", "qoder", "opendesign"} and keep_disabled_reason in {"user", "quota"}:
                 target["enabled"] = keep_enabled
                 target["disabled_reason"] = keep_disabled_reason
                 target["disabled_until"] = keep_disabled_until
@@ -7030,7 +7063,7 @@ async def oauth_model_sync_once(
     accounts = [copy.deepcopy(acc) for acc in list_accounts()]
     selected: list[tuple[str, dict]] = []
     for account in accounts:
-        if provider_of(account) not in {"claude", "openai", "xai", "antigravity", "cursor", "workbuddy", "zhipu", "qoder"}:
+        if provider_of(account) not in {"claude", "openai", "xai", "antigravity", "cursor", "workbuddy", "zhipu", "qoder", "opendesign"}:
             continue
         if provider_of(account) == "antigravity" and not antigravity_provider.is_oauth_enabled():
             continue
@@ -7494,7 +7527,7 @@ async def proactive_refresh_once(refresh_threshold_seconds: int = 600) -> dict:
     out: dict[str, str] = {}
     for acc in list_accounts()[:]:
         provider = provider_of(acc)
-        if provider == "zhipu":
+        if provider in {"zhipu", "opendesign"}:
             out[_account_key(acc)] = "skipped:no_oauth_renewal"
             continue
         email = acc.get("email") or (account_key_to_email(_account_key(acc)) if provider in {"workbuddy", "qoder"} else "")
@@ -7616,6 +7649,8 @@ async def _monitor_quota_usage(ak: str, acc: dict, *, threshold: float,
             if not current:
                 return {}, {"action": "skipped:deleted_generation", "utils": []}
             validate_antigravity_automatic_request(ak)
+            if provider == "opendesign" and usage.get("supported") is False:
+                return usage, {"action": "skipped:usage_unsupported", "utils": []}
             if guarded:
                 try:
                     validate_usage_commit(ak)
@@ -7662,7 +7697,7 @@ async def quota_monitor_once(*, scheduled: bool = False) -> dict:
 
     out: dict[str, str] = {}
     for acc in list_accounts()[:]:
-        email = acc.get("email") or (account_key_to_email(_account_key(acc)) if provider_of(acc) in {"workbuddy", "zhipu", "qoder"} else "")
+        email = acc.get("email") or (account_key_to_email(_account_key(acc)) if provider_of(acc) in {"workbuddy", "zhipu", "qoder", "opendesign"} else "")
         if not email:
             continue
         ak = _account_key(acc)
@@ -8037,7 +8072,7 @@ async def refresh_due_quota_windows_once(*, min_retry_interval_s: float = 60.0,
     threshold = float(monitor_cfg.get("disableThresholdPercent", 95))
     out: dict[str, str] = {}
     for acc in list_accounts()[:]:
-        email = acc.get("email") or (account_key_to_email(_account_key(acc)) if provider_of(acc) in {"workbuddy", "zhipu", "qoder"} else "")
+        email = acc.get("email") or (account_key_to_email(_account_key(acc)) if provider_of(acc) in {"workbuddy", "zhipu", "qoder", "opendesign"} else "")
         if not email:
             continue
         ak = _account_key(acc)

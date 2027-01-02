@@ -50,6 +50,7 @@ const TILES: Record<string, Tile> = {
   openrouter: { label: 'OpenRouter', color: '#6466f1', glyph: 'R' },
   iflytek: { label: '科大讯飞星火', color: '#2667ff', glyph: '讯' },
   'opencode-go': { label: 'OpenCode Go', color: '#19c3b8', glyph: 'G' },
+  opendesign: { label: 'OpenDesign', color: '#7c3aed', glyph: 'D' },
   siliconflow: { label: '硅基流动', color: '#6c5ce7', glyph: '硅' },
 }
 
@@ -74,6 +75,7 @@ const ALIASES: Record<string, string> = {
   volc: 'volcengine-ark',
   volcengine: 'volcengine-ark',
   seed: 'volcengine-ark',
+  'open-design': 'opendesign',
 }
 
 const DARK_MONO_BRANDS = new Set([
@@ -161,6 +163,6 @@ export function providerTile(provider: string | null | undefined): Tile {
 /** Provider of a routing channel key: `oauth:<provider>:…` or an API channel's catalog provider. */
 export function channelProvider(channelKey: string | null | undefined, apiProvider?: string | null): string {
   const key = String(channelKey || '')
-  if (key.startsWith('oauth:')) return key.split(':')[1] || ''
+  if (key.startsWith('oauth:')) return providerKey(key.split(':')[1] || '')
   return providerKey(apiProvider || key.replace(/^(?:api|channel):/, '').split(':')[0])
 }

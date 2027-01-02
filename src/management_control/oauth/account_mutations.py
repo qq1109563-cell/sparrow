@@ -273,7 +273,9 @@ class OAuthAccountMutationControlMixin:
                 )
         if entry.get("provider") == "zhipu":
             entry = self.backend.zhipu_normalize_credential(entry)
-        fields_required = () if entry.get("provider") == "zhipu" else ("uid", "access_token", "refresh_token") if entry.get("provider") == "workbuddy" else ("uid", "access_token", "machine_id") if entry.get("provider") == "qoder" else ("email", "access_token", "refresh_token")
+        elif entry.get("provider") == "opendesign":
+            entry = self.backend.opendesign_normalize_credential(entry)
+        fields_required = () if entry.get("provider") in {"zhipu", "opendesign"} else ("uid", "access_token", "refresh_token") if entry.get("provider") == "workbuddy" else ("uid", "access_token", "machine_id") if entry.get("provider") == "qoder" else ("email", "access_token", "refresh_token")
         required = [field for field in fields_required if not entry.get(field)]
         if required:
             raise ManagementError(
@@ -351,7 +353,7 @@ class OAuthAccountMutationControlMixin:
     ) -> OAuthMutationResult:
         self._require(context, Capability.SECRETS_WRITE)
         try:
-            if flow_id.startswith(("wbflow_", "zhflow_", "qdflow_")):
+            if flow_id.startswith(("wbflow_", "zhflow_", "qdflow_", "odflow_")):
                 if command.completed is not True:
                     raise ManagementError(ManagementErrorCode.INVALID_REQUEST)
                 device = self._flows.device_for(flow_id)
@@ -373,9 +375,12 @@ class OAuthAccountMutationControlMixin:
                                     or any(entry.get(k) and entry[k] != old.get(k) for k in ("organization_id", "project_id"))):
                                 raise ManagementError(ManagementErrorCode.IDENTITY_CONFLICT)
                             entry.update({k: old[k] for k in ("organization_id", "project_id", "plan_scope") if k in old})
+                        elif flow_id.startswith("odflow_"):
+                            if old.get("workspace_id") and entry.get("workspace_id") != old.get("workspace_id"):
+                                raise ManagementError(ManagementErrorCode.IDENTITY_CONFLICT)
                         outcome = self.replace_account_entry(
                             context, relogin["target_key"], entry, expected_account=old,
-                            authenticated_login=flow_id.startswith(("zhflow_", "qdflow_")),
+                            authenticated_login=flow_id.startswith(("zhflow_", "qdflow_", "odflow_")),
                         )
                         self._raise_conditional_status(outcome)
                         if outcome.get("status") != "replaced":

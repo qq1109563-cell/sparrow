@@ -100,9 +100,57 @@ test('Provider avatar set keeps eleven Rome head imports and channel picker filt
   assert.match(providers, /export function romeFaceUrl\(/)
   assert.match(providers, /export function providerAvatar\(/)
   const channels = read(paths.channels, 'ChannelCreateModal.vue')
-  assert.match(channels, /import \{ romeFaceUrl \} from ['"]@\/utils\/providers['"]/) 
-  assert.match(channels, /const providers = computed\(\(\) => \(catalog\.value\?\.providers \|\| \[\]\)\.filter\(\(p\) => Boolean\(romeFaceUrl\(p\.id\)\)\)\)/)
+  assert.match(channels, /import \{ romeFaceUrl \} from ['"]@\/utils\/providers['"]/)
+  assert.match(channels, /const EXTRA_VISIBLE_PROVIDERS = new Set\(\['opencode-go', 'opendesign'\]\)/)
+  assert.match(channels, /Boolean\(romeFaceUrl\(p\.id\)\) \|\| EXTRA_VISIBLE_PROVIDERS\.has\(p\.id\)/)
   assert.match(channels, /v-for="p in providers"/)
   assert.match(channels, /ProviderIcon :provider="p.id"/)
 })
 
+
+// Evaluate the TS utilities in memory with Vite assets and date formatting stubbed.
+async function loadUtility(url, dependencies) {
+  const { default: ts } = await import('typescript')
+  const source = read(url, url.pathname).replace(/^const urls = import\.meta\.glob.*$/m, 'const urls = {}')
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  })
+  const exports = {}
+  function resolve(id) {
+    if (id.endsWith('.webp')) return { default: id }
+    assert.ok(Object.hasOwn(dependencies, id), 'unexpected import ' + id)
+    return dependencies[id]
+  }
+  new Function('exports', 'require', outputText)(exports, resolve)
+  return exports
+}
+
+test('OpenDesign OAuth alias resolves to the registered SVG', async () => {
+  const icons = new URL('../src/assets/provider-icons/', import.meta.url)
+  const manifest = JSON.parse(read(new URL('manifest.json', icons), 'provider manifest'))
+  const { channelProvider } = await loadUtility(paths.providers, {
+    '@/assets/provider-icons/manifest.json': { default: manifest },
+  })
+  assert.equal(channelProvider('oauth:open-design:u1'), 'opendesign')
+  assert.equal(manifest.opendesign, 'opendesign.svg')
+  assert.ok(existsSync(new URL(manifest.opendesign, icons)))
+})
+
+test('reset cards show expiry by label or note, while regular windows count down', async () => {
+  const { usageTimeText, usageTimeTitle } = await loadUtility(new URL('oauthPause.ts', paths.providers), {
+    '@/utils/format': { dateTime: at => at.slice(0, 10) },
+  })
+  const resetsAt = '2030-01-01T12:00:00Z'
+  const countdown = () => '1 小时后重置'
+  for (const item of [{ label: '重置卡', resetsAt }, { note: 'resetsAt=最近到期', resetsAt }]) {
+    assert.equal(usageTimeText(item, countdown), '2030-01-01 到期')
+    assert.equal(usageTimeTitle(item), '到期：2030-01-01')
+  }
+  assert.equal(usageTimeText({ label: '5 小时', resetsAt }, countdown), countdown())
+})
+
+test('resetting AddAccountModal clears the previous proxy target', () => {
+  const source = read(new URL('../src/pages/oauth/AddAccountModal.vue', import.meta.url), 'AddAccountModal')
+  const reset = source.match(/function reset\(\): void \{([\s\S]*?)^\}/m)?.[1] || ''
+  assert.match(reset, /^\s*proxyTarget\.value\s*=\s*(['"])\1\s*;?\s*$/m)
+})

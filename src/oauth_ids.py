@@ -143,6 +143,9 @@ def account_identity(acc: dict) -> str:
     if provider == "qoder":
         from .oauth.qoder import identity
         return identity(acc)
+    if provider == "opendesign":
+        from .oauth.opendesign import identity
+        return identity(acc)
     return email
 
 
@@ -215,5 +218,5 @@ def is_account_key(value: Any) -> bool:
         return False
     prov = value.split(":", 1)[0]
     return _normalize_provider(prov) == prov and prov in (
-        "claude", "openai", "xai", "cursor", "antigravity", "workbuddy", "zhipu", "qoder",
+        "claude", "openai", "xai", "cursor", "antigravity", "workbuddy", "zhipu", "qoder", "opendesign",
     )

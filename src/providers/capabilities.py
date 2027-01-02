@@ -222,6 +222,15 @@ QODER_OAUTH_CAPABILITIES = ProviderCapabilities(
 )
 
 
+OPENDESIGN_OAUTH_CAPABILITIES = ProviderCapabilities(
+    adapter_name="opendesign-oauth", family="openai",
+    protocols=frozenset({"openai-chat"}), transports=frozenset({"http", "sse"}),
+    passthrough_request_fields={"openai-chat": CHAT_REQ_ALLOWED},
+    native_state=frozenset({"reasoning_content"}),
+    notes=("OpenDesign Cloud OAuth via amr-link /v1/chat/completions",),
+)
+
+
 OPENAI_CODEX_CAPABILITIES = ProviderCapabilities(
     adapter_name="openai-codex",
     family="openai",

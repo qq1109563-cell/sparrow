@@ -24,7 +24,7 @@ from ...channel.compatibility import (
 )
 from ...channel.url_utils import resolve_upstream_url
 from ... import cache_hints, json_bytes, local_web_tools, model_metadata, model_pricing, search_tool_wire
-from ...providers import registry as provider_registry
+from ...providers import opencode_go as _opencode_go, registry as provider_registry
 from .. import deepseek_reasoning
 from ..transform import (
     anthropic_to_chat, anthropic_to_responses, common,
@@ -275,28 +275,35 @@ class OpenAIApiChannel(Channel):
         - 其他组合：scheduler family 过滤应已拦住；这里做防御性报错
         """
         if ingress_protocol == "anthropic" and self.protocol == "openai-chat":
-            return self._build_anthropic_to_chat(requested_body, resolved_model)
-        if ingress_protocol == "anthropic" and self.protocol == "openai-responses":
-            return self._build_anthropic_to_responses(requested_body, resolved_model)
-
-        if ingress_protocol not in ("chat", "responses"):
+            req = self._build_anthropic_to_chat(requested_body, resolved_model)
+        elif ingress_protocol == "anthropic" and self.protocol == "openai-responses":
+            req = self._build_anthropic_to_responses(requested_body, resolved_model)
+        elif ingress_protocol not in ("chat", "responses"):
             raise ValueError(
                 f"OpenAIApiChannel got unsupported ingress_protocol={ingress_protocol!r}; "
                 "ProtocolMatrix should have guarded this route."
             )
-
-        if ingress_protocol == "chat" and self.protocol == "openai-chat":
-            return self._build_chat_passthrough(requested_body, resolved_model)
-        if ingress_protocol == "responses" and self.protocol == "openai-responses":
-            return self._build_responses_passthrough(requested_body, resolved_model)
-        if ingress_protocol == "chat" and self.protocol == "openai-responses":
-            return self._build_chat_to_responses(requested_body, resolved_model)
-        if ingress_protocol == "responses" and self.protocol == "openai-chat":
-            return self._build_responses_to_chat(requested_body, resolved_model)
-
-        raise RuntimeError(
-            f"unreachable: ingress={ingress_protocol!r} protocol={self.protocol!r}"
+        elif ingress_protocol == "chat" and self.protocol == "openai-chat":
+            req = self._build_chat_passthrough(requested_body, resolved_model)
+        elif ingress_protocol == "responses" and self.protocol == "openai-responses":
+            req = self._build_responses_passthrough(requested_body, resolved_model)
+        elif ingress_protocol == "chat" and self.protocol == "openai-responses":
+            req = self._build_chat_to_responses(requested_body, resolved_model)
+        elif ingress_protocol == "responses" and self.protocol == "openai-chat":
+            req = self._build_responses_to_chat(requested_body, resolved_model)
+        else:
+            raise RuntimeError(
+                f"unreachable: ingress={ingress_protocol!r} protocol={self.protocol!r}"
+            )
+        _opencode_go.apply_headers(
+            req.headers,
+            provider_id=self.provider_id,
+            target_url=req.url,
+            request_body=requested_body,
+            protocol=self.protocol,
+            api_key=self.api_key,
         )
+        return req
 
     # ─── 跨家族翻译 ────────────────────────────────────────────
 

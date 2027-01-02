@@ -468,11 +468,11 @@ class OAuthControl(
         self._audit(context, "oauth.account.reorder", "oauthAccounts")
 
     @audit_failures("oauth.login.start", target_arg="provider")
-    def start_login_flow(self, context: ManagementContext, provider: OAuthProvider, *, realm=None, client_profile=None, site=None, relogin_account_id=None, pat=None, login_method="device", proxy_target=None) -> OAuthLoginFlow:
+    def start_login_flow(self, context: ManagementContext, provider: OAuthProvider, *, realm=None, client_profile=None, site=None, workspace=None, relogin_account_id=None, pat=None, login_method="device", proxy_target=None) -> OAuthLoginFlow:
         self._require(context, Capability.SECRETS_WRITE)
         return self._start_login_flow_for_provider(
             context, provider, realm=realm, client_profile=client_profile, site=site,
-            relogin_account_id=relogin_account_id, pat=pat,
+            workspace=workspace, relogin_account_id=relogin_account_id, pat=pat,
             login_method=login_method, proxy_target=proxy_target,
         )
 
@@ -646,7 +646,7 @@ class OAuthControl(
         self._require(context, Capability.DESTRUCTIVE)
         account = self._account(account_id)
         provider = OAuthProvider(self.backend.provider_of(account))
-        if provider in {OAuthProvider.CURSOR, OAuthProvider.XAI, OAuthProvider.ANTIGRAVITY, OAuthProvider.WORKBUDDY, OAuthProvider.ZHIPU, OAuthProvider.QODER} or (credit_id and provider is not OAuthProvider.OPENAI):
+        if provider in {OAuthProvider.CURSOR, OAuthProvider.XAI, OAuthProvider.ANTIGRAVITY, OAuthProvider.WORKBUDDY, OAuthProvider.ZHIPU, OAuthProvider.QODER, OAuthProvider.OPENDESIGN} or (credit_id and provider is not OAuthProvider.OPENAI):
             raise ManagementError(ManagementErrorCode.UNSUPPORTED_VALUE)
         row = copy.deepcopy(self.backend.quota_load(account_id) or {})
         credit_count = row.get("openai_reset_credit_count")

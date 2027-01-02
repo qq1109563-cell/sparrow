@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import inspect
 import json
+import math
 import os
 import threading
 import time
@@ -44,6 +45,9 @@ SPECS: dict[tuple[str, str], AdapterSpec] = {
     ("minimax", "token-global"): AdapterSpec("minimax-token", "api.minimax.io", "token-plan", 60),
     ("siliconflow", "api-cn"): AdapterSpec("siliconflow", "api.siliconflow.cn", "api", 300),
     ("siliconflow", "api-global"): AdapterSpec("siliconflow", "api.siliconflow.com", "api", 300),
+    ("opencode-go", "responses"): AdapterSpec("opencode-go", "opencode.ai", "go", 300),
+    ("opencode-go", "chat"): AdapterSpec("opencode-go", "opencode.ai", "go", 300),
+    ("opencode-go", "anthropic"): AdapterSpec("opencode-go", "opencode.ai", "go", 300),
 }
 
 _TIMEOUT = 12.0
@@ -324,6 +328,36 @@ def parse_payload(spec: AdapterSpec, payload: Any, *, kind: str | None = None) -
             if b: out["balances"].append(b)
         status = _pick(data, "status", "accountStatus", "account_status")
         if status is not None: out["notices"].append(f"账户状态: {status}")
+    elif spec.adapter == "opencode-go":
+        usage_obj = root.get("usage") if isinstance(root.get("usage"), dict) else root
+        if isinstance(usage_obj, dict):
+            for item_id, key_name, label in (
+                ("rolling_5h", "rolling", "5 小时额度"),
+                ("weekly_7d", "weekly", "7 天额度"),
+                ("monthly_30d", "monthly", "月度额度"),
+            ):
+                win = usage_obj.get(key_name)
+                if not isinstance(win, dict):
+                    continue
+                raw_pct = _pick(win, "percent", "usedPercent", "used_percent")
+                if isinstance(raw_pct, str):
+                    raw_pct = raw_pct.strip().removesuffix("%").strip()
+                try:
+                    pct_val = _num(raw_pct)
+                except OverflowError:
+                    continue
+                if pct_val is None or not math.isfinite(pct_val):
+                    continue
+                pct_val = min(100.0, max(0.0, pct_val))
+                reset_val = _absolute_reset(_pick(win, "resetsAt", "resets_at", "resetAt", "reset_at"))
+                status_val = win.get("status")
+                out["windows"].append(_window(
+                    label,
+                    item_id=item_id,
+                    percent=pct_val,
+                    reset=reset_val,
+                    status=status_val,
+                ))
     elif spec.adapter == "kimi-code":
         usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
         limits = data.get("limits") if isinstance(data.get("limits"), list) else []
@@ -486,8 +520,17 @@ def _friendly_error(exc: BaseException) -> tuple[str, int | None]:
     return "上游用量暂时获取失败", None
 
 
-async def _get(client: httpx.AsyncClient, url: str, key: str, *, raw_auth: bool = False) -> Any:
+async def _get(
+    client: httpx.AsyncClient,
+    url: str,
+    key: str,
+    *,
+    raw_auth: bool = False,
+    extra_headers: dict[str, str] | None = None,
+) -> Any:
     headers = {"Authorization": key if raw_auth else f"Bearer {key}"}
+    if extra_headers:
+        headers.update(extra_headers)
     response = await client.get(url, headers=headers)
     response.raise_for_status()
     return response.json()
@@ -500,6 +543,7 @@ async def fetch(spec: AdapterSpec, key: str, *, channel_key: str = "") -> dict:
         timeout=_TIMEOUT,
         proxy_purpose="provider_usage",
         proxy_channel=channel_key,
+        follow_redirects=False,
     ) as client:
         if spec.adapter == "zhipu-coding":
             now = datetime.now(timezone(timedelta(hours=8)))
@@ -526,6 +570,16 @@ async def fetch(spec: AdapterSpec, key: str, *, channel_key: str = "") -> dict:
                  "deepseek": "/user/balance", "openrouter": "/api/v1/key",
                  "minimax-balance": "/account/query_balance", "minimax-token": "/v1/token_plan/remains",
                  "siliconflow": "/v1/user/info"}
+        if spec.adapter == "opencode-go":
+            from .providers import opencode_go as _opencode_go
+            extra_headers = {"Accept": "application/json", "User-Agent": _opencode_go.user_agent()}
+            try:
+                payload = await _get(client, base + "/inference/go/v1/usage", key, extra_headers=extra_headers)
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code != 404:
+                    raise
+                payload = await _get(client, base + "/zen/go/v1/usage", key, extra_headers=extra_headers)
+            return parse_payload(spec, payload)
         return parse_payload(spec, await _get(client, base + paths[spec.adapter], key))
 
 

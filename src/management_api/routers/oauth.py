@@ -244,6 +244,7 @@ async def start_oauth_login_flow(
 ) -> DataEnvelope[OAuthLoginFlowData]:
     result = await run_in_threadpool(control.start_login_flow, context, body.provider,
                                      realm=body.realm, client_profile=body.clientProfile, **({"site": body.site} if body.site is not None else {}),
+                                     **({"workspace": body.workspace} if body.workspace is not None else {}),
                                      **({"pat": body.pat.get_secret_value()} if body.pat is not None else {}),
                                      **({"login_method": body.loginMethod} if body.provider.value == "qoder" else {}),
                                      **({"proxy_target": body.proxyTarget} if body.proxyTarget is not None else {}),
