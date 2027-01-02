@@ -4,6 +4,7 @@ import { Inbox } from '@lucide/vue'
 import napImg from '@/assets/rome/s_clnap.webp'
 import { CHARACTER_THEME_ART } from '@/assets/characters'
 import { ui } from '@/stores/ui'
+import LiquidGlassLayer from '@/liquid-glass/LiquidGlassLayer.vue'
 
 const props = defineProps<{
   title: string
@@ -38,7 +39,10 @@ function handleAction() {
     <p v-if="detail" class="detail">{{ detail }}</p>
     <div v-if="$slots.actions || $slots.default || actionLabel" class="actions">
       <slot name="actions"><slot /></slot>
-      <button v-if="actionLabel" type="button" class="action-btn" @click="handleAction">{{ actionLabel }}</button>
+      <button v-if="actionLabel" type="button" class="action-btn" data-glass-host @click="handleAction">
+        <LiquidGlassLayer material="tinted" :pull="true" />
+        <span>{{ actionLabel }}</span>
+      </button>
     </div>
   </div>
 </template>
@@ -116,46 +120,65 @@ function handleAction() {
   margin-top: 6px;
 }
 .action-btn {
-  height: 36px;
-  min-height: 36px;
-  padding: 0 16px;
-  border: 1px solid color-mix(in srgb, black 18%, var(--rome-primary-solid));
-  border-radius: 10px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, white 13%, var(--rome-primary-solid)) 0%,
-    var(--rome-primary-solid) 48%,
-    color-mix(in srgb, black 9%, var(--rome-primary-solid)) 100%
-  );
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 20px;
+  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 24%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rome-primary-solid) 92%, transparent);
   color: var(--rome-primary-contrast);
+  backdrop-filter: blur(14px) saturate(165%);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
   box-shadow:
-    inset 0 1px 0.5px rgb(255 255 255 / 32%),
-    inset 0 -1px 0.5px rgb(0 0 0 / 18%),
-    0 1px 2px rgb(15 23 42 / 14%),
-    0 4px 12px -4px color-mix(in srgb, var(--rome-primary-solid) 44%, transparent);
+    inset 0 1px 1.5px rgb(255 255 255 / 42%),
+    inset 0 -1px 2px rgb(255 255 255 / 16%),
+    0 8px 22px -8px color-mix(in srgb, var(--rome-primary-solid) 52%, transparent),
+    0 2px 6px -1px rgb(15 23 42 / 10%);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.16s var(--ease-out), border-color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out), transform 0.14s var(--ease-out);
+  transition: background 0.22s var(--ease-out), box-shadow 0.24s var(--ease-out), transform 0.28s var(--ease-out);
 }
-.action-btn:hover {
+.action-btn > :not(.lg-canvas) {
+  position: relative;
+  z-index: 1;
+}
+.action-btn::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
   background: linear-gradient(
-    180deg,
-    color-mix(in srgb, white 18%, var(--rome-primary-hover)) 0%,
-    var(--rome-primary-hover) 52%,
-    color-mix(in srgb, black 6%, var(--rome-primary-hover)) 100%
+    135deg,
+    rgb(255 255 255 / 68%) 0%,
+    rgb(255 255 255 / 14%) 35%,
+    rgb(255 255 255 / 6%) 58%,
+    rgb(255 255 255 / 48%) 100%
   );
-  transform: translateY(-0.5px);
-  box-shadow:
-    inset 0 1px 0.5px rgb(255 255 255 / 38%),
-    inset 0 -1px 0.5px rgb(0 0 0 / 18%),
-    0 2px 5px rgb(15 23 42 / 16%),
-    0 8px 18px -6px color-mix(in srgb, var(--rome-primary-solid) 52%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
 }
-.action-btn:active {
-  transform: translateY(0.5px) scale(0.985);
-  box-shadow: inset 0 1.5px 3px rgb(0 0 0 / 24%), 0 1px 1px rgb(15 23 42 / 10%);
+.action-btn:hover:not([data-glass-ready]) {
+  background: color-mix(in srgb, var(--rome-primary-hover) 95%, transparent);
+  transform: scale(1.02);
+  box-shadow:
+    inset 0 1px 2px rgb(255 255 255 / 52%),
+    inset 0 -1px 2px rgb(255 255 255 / 20%),
+    0 12px 28px -8px color-mix(in srgb, var(--rome-primary-solid) 60%, transparent),
+    0 3px 8px -2px rgb(15 23 42 / 12%);
+}
+.action-btn:active:not([data-glass-ready]) {
+  transform: scale(0.965);
 }
 .action-btn:focus-visible {
   outline: 2px solid var(--focus-ring);

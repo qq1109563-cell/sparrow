@@ -364,13 +364,26 @@ async function submitKey(): Promise<void> {
   position: relative;
   width: 100%;
   padding: clamp(32px, 4vw, 44px) clamp(24px, 3.2vw, 38px) clamp(28px, 3vw, 36px);
-  border-radius: 24px;
-  border: 1px solid var(--border);
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--surface-solid) 76%, transparent);
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  border: 1px solid rgb(255 255 255 / 54%);
   box-shadow:
-    var(--glass-specular),
-    0 22px 54px -24px var(--rome-glass-shadow, rgb(15 23 42 / 24%)),
+    inset 0 1px 1.5px rgb(255 255 255 / 82%),
+    inset 0 -1px 2px rgb(255 255 255 / 24%),
+    0 24px 56px -22px var(--rome-glass-shadow, rgb(15 23 42 / 24%)),
     0 4px 14px -4px var(--rome-glass-shadow-sm, rgb(15 23 42 / 10%));
   animation: fade-up 0.55s var(--ease-out) both;
+}
+:root[data-theme='dark'] .panel {
+  background: color-mix(in srgb, var(--surface-solid) 68%, transparent);
+  border-color: rgb(255 255 255 / 14%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 18%),
+    inset 0 -1px 2px rgb(255 255 255 / 5%),
+    0 28px 64px -20px rgb(0 0 0 / 62%),
+    0 4px 16px -4px rgb(0 0 0 / 38%);
 }
 .brand {
   display: flex;
@@ -394,8 +407,16 @@ async function submitKey(): Promise<void> {
   box-shadow: var(--glass-specular);
 }
 :root[data-theme='light'][data-palette='snow'] .panel {
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .panel {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 :root[data-theme='light'][data-palette='snow'] .key-row input {
   border: 1px solid var(--border);
@@ -544,22 +565,24 @@ async function submitKey(): Promise<void> {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .key-row :deep(.btn.v-primary:disabled) {
-  opacity: 1;
+  opacity: 0.72;
   color: var(--text-3);
-  background: linear-gradient(180deg, var(--fill-3) 0%, color-mix(in srgb, var(--fill-2) 70%, var(--fill-3)) 100%);
-  border: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 50%);
+  background: color-mix(in srgb, var(--surface-solid) 64%, transparent);
+  border-color: rgb(15 23 42 / 8%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 80%),
+    0 4px 14px -6px rgb(15 23 42 / 10%);
   transform: none;
 }
 :root[data-theme='dark'] .key-row :deep(.btn.v-primary:disabled) {
-  background: var(--surface-sunken);
-  border-color: var(--border);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
+  background: color-mix(in srgb, var(--surface-raised) 56%, transparent);
+  border-color: rgb(255 255 255 / 10%);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 14%);
 }
 .key-row :deep(.btn) {
   width: 100%;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 600;
 }

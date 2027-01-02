@@ -394,8 +394,8 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
 .sec-actions :deep(.btn) {
   height: 32px;
   min-height: 32px;
-  border-radius: 10px;
-  padding-inline: 11px;
+  border-radius: 999px;
+  padding-inline: 13px;
 }
 .sec-actions .guide-btn {
   border-color: transparent;
@@ -404,16 +404,10 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   color: var(--text-2);
 }
 .sec-actions .guide-btn:hover:not(:disabled) {
-  border-color: transparent;
-  background: var(--fill-2);
-  box-shadow: none;
   color: var(--text);
 }
 .sec-actions .refresh-btn {
-  border-color: color-mix(in srgb, var(--border-strong) 80%, var(--border));
-}
-.sec-actions .refresh-btn:hover:not(:disabled) {
-  border-color: var(--border-strong);
+  height: 32px;
 }
 .quick-links {
   display: inline-flex;

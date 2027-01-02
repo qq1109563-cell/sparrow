@@ -142,8 +142,8 @@ onBeforeUnmount(() => window.clearInterval(timer))
   overflow: visible;
   overscroll-behavior: auto;
   scrollbar-gutter: auto;
-  padding-bottom: calc(var(--tabbar-h, 64px) + 16px + env(safe-area-inset-bottom));
-  scroll-padding-bottom: calc(var(--tabbar-h, 64px) + 16px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--tabbar-h, 64px) + 24px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(var(--tabbar-h, 64px) + 24px + env(safe-area-inset-bottom));
 }
 @media (max-width: 1279px) and (min-width: 768px) {
   .content {

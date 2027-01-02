@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { EyeOff, Palette, RotateCcw, Sparkles, SunMoon } from '@lucide/vue'
+import { Droplets, EyeOff, Palette, RotateCcw, Sparkles, SunMoon } from '@lucide/vue'
 import {
   CHARACTER_THEMES,
   DEFAULT_CHARACTER_THEME,
+  DEFAULT_GLASS_MODE,
   DEFAULT_PALETTE,
   currentCharacterThemeOption,
   setCharacterTheme,
+  setGlassMode,
   setPalette,
   setPrivacy,
   setTheme,
   ui,
+  type GlassMode,
   type ThemePref,
 } from '@/stores/ui'
 import { CHARACTER_THEME_ART } from '@/assets/characters'
@@ -26,6 +29,12 @@ const THEME_OPTIONS: { value: ThemePref; label: string }[] = [
   { value: 'dark', label: '深色' },
 ]
 
+const GLASS_OPTIONS: { value: GlassMode; label: string }[] = [
+  { value: 'auto', label: '自动' },
+  { value: 'liquid', label: '液态折射' },
+  { value: 'standard', label: '标准' },
+]
+
 const charGroupRef = ref<HTMLElement | null>(null)
 const currentCharacter = computed(() => currentCharacterThemeOption())
 const hasRecommendedPalette = computed(() => currentCharacter.value.recommendedPalette !== ui.palette)
@@ -34,6 +43,10 @@ const classicThemes = CHARACTER_THEMES.filter((item) => item.category === 'class
 
 function updateTheme(value: ThemePref): void {
   setTheme(value)
+}
+
+function updateGlassMode(value: GlassMode): void {
+  setGlassMode(value)
 }
 
 function moveCharacter(event: KeyboardEvent, index: number): void {
@@ -59,6 +72,7 @@ function resetAppearance(): void {
   setTheme('auto')
   setPalette(DEFAULT_PALETTE)
   setCharacterTheme(DEFAULT_CHARACTER_THEME)
+  setGlassMode(DEFAULT_GLASS_MODE)
 }
 </script>
 
@@ -144,6 +158,13 @@ function resetAppearance(): void {
           <p>支持包含纯净白在内的 6 套配色，所有页面立即切换。</p>
         </div>
         <PalettePicker mode="inline" />
+      </div>
+      <div class="appearance-row">
+        <div class="appearance-copy">
+          <h4><span class="row-icon" aria-hidden="true"><Droplets /></span>玻璃渲染</h4>
+          <p>支持实时 WebGL2 液态玻璃折射与高光，或在低功耗设备上切回标准玻璃。</p>
+        </div>
+        <Segmented :model-value="ui.glassMode" :options="GLASS_OPTIONS" size="sm" @update:model-value="updateGlassMode" />
       </div>
       <div class="appearance-row privacy-row">
         <div class="appearance-copy">

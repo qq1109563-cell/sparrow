@@ -2,6 +2,7 @@ import { markRaw, reactive, type Component } from 'vue'
 
 export type ThemePref = 'auto' | 'light' | 'dark'
 export type UiMode = 'simple' | 'expert'
+export type GlassMode = 'auto' | 'liquid' | 'standard'
 
 export type PaletteId = 'sky' | 'lavender' | 'mint' | 'neutral' | 'rose' | 'snow'
 export type CharacterThemeId = 'rome' | 'cyber' | 'skyline' | 'sakura' | 'minimal' | 'glass' | 'nature' | 'cosmos'
@@ -29,6 +30,7 @@ export interface CharacterThemeOption {
 
 export const DEFAULT_PALETTE: PaletteId = 'sky'
 export const DEFAULT_CHARACTER_THEME: CharacterThemeId = 'rome'
+export const DEFAULT_GLASS_MODE: GlassMode = 'auto'
 
 export const PALETTES: readonly PaletteOption[] = [
   { id: 'sky', name: '晴空蓝', shortName: '晴空', desc: '清爽冰川蓝，与蓝天星空自然融合', lightSwatches: ['#2563eb', '#dbeafe'], darkSwatches: ['#6cb8ff', '#17263d'], themeColors: ['#f7fbff', '#0e1726'] },
@@ -115,10 +117,40 @@ function readCharacterTheme(): CharacterThemeId {
   }
 }
 
+function isGlassMode(value: string | null): value is GlassMode {
+  return value === 'auto' || value === 'liquid' || value === 'standard'
+}
+
+function readGlassMode(): GlassMode {
+  try {
+    const value = localStorage.getItem('sparrow.glass')
+    return isGlassMode(value) ? value : DEFAULT_GLASS_MODE
+  } catch {
+    return DEFAULT_GLASS_MODE
+  }
+}
+
+function scheduleGlassInvalidate(): void {
+  if (typeof window === 'undefined') return
+  const bump = () => {
+    ui.glassRevision++
+    if (typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
+      window.dispatchEvent(new Event('sparrow:glass-invalidate'))
+    }
+  }
+  if (typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(bump)
+  } else {
+    bump()
+  }
+}
+
 export const ui = reactive({
   theme: readPref() as ThemePref,
   palette: readPalette() as PaletteId,
   character: readCharacterTheme() as CharacterThemeId,
+  glassMode: readGlassMode() as GlassMode,
+  glassRevision: 0,
   mode: readMode() as UiMode,
   get isExpert(): boolean { return this.mode === 'expert' },
   tempRevealRoute: null as string | null,
@@ -142,6 +174,7 @@ function applyTheme(): void {
   const dark = ui.theme === 'dark' || (ui.theme === 'auto' && prefersDark())
   ui.dark = dark
   if (typeof document !== 'undefined') document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  scheduleGlassInvalidate()
 }
 
 export function currentPaletteOption(): PaletteOption {
@@ -179,10 +212,23 @@ export function clearTemporaryRouteReveal(): void {
 
 function applyPalette(): void {
   if (typeof document !== 'undefined') document.documentElement.dataset.palette = ui.palette
+  scheduleGlassInvalidate()
 }
 
 function applyCharacterTheme(): void {
   if (typeof document !== 'undefined') document.documentElement.dataset.character = ui.character
+  scheduleGlassInvalidate()
+}
+
+export function setGlassMode(mode: GlassMode): void {
+  const safe: GlassMode = isGlassMode(mode) ? mode : DEFAULT_GLASS_MODE
+  ui.glassMode = safe
+  try {
+    localStorage.setItem('sparrow.glass', safe)
+  } catch {
+    /* storage unavailable */
+  }
+  scheduleGlassInvalidate()
 }
 
 export function setPalette(palette: PaletteId): void {

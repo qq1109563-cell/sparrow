@@ -251,6 +251,27 @@ select optgroup {
   filter: blur(4px);
 }
 
+/* Liquid Glass host handoff: CSS look stays until WebGL2 draws the first frame (`data-glass-ready`). */
+[data-glass-host] {
+  position: relative;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-glass-host][data-glass-ready] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+[data-glass-host][data-glass-ready]::before {
+  opacity: 0 !important;
+}
+[data-glass-host]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
 /* iOS Safari zooms the whole page into any focused field whose text is under 16px, and stays
    zoomed after editing. Touch screens therefore get 16px text in every editable field; component
    styles set smaller sizes for the desktop, hence !important. */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Activity, ChevronDown, Ellipsis, LayoutDashboard, ShieldCheck, SlidersHorizontal, Waypoints, X } from '@lucide/vue'
 import { visibleNavGroups as navGroups } from '@/nav'
@@ -7,6 +7,7 @@ import { setMode, ui } from '@/stores/ui'
 import { trapFocusTab } from '@/utils/focusTrap'
 import { acquireScrollLock } from '@/utils/scrollLock'
 import PalettePicker from '@/components/PalettePicker.vue'
+import LiquidGlassLayer from '@/liquid-glass/LiquidGlassLayer.vue'
 
 const ADVANCED_STORAGE_KEY = 'sparrow.sidebar.advanced'
 
@@ -106,6 +107,11 @@ const tabs = [
   { to: '/oauth', label: '账户', icon: ShieldCheck },
   { to: '/channels', label: '渠道', icon: Waypoints },
 ]
+const activeTabIndex = computed(() => {
+  if (moreOpen.value) return tabs.length
+  const idx = tabs.findIndex((t) => active(t.to))
+  return idx >= 0 ? idx : tabs.length
+})
 const commonItems = commonGroups.flatMap((group) => group.items).filter((item) => !tabs.some((tab) => tab.to === item.to))
 const keyItem = commonItems.find((item) => item.key === 'keys')
 const otherCommonItems = commonItems.filter((item) => item.key !== 'keys')
@@ -113,12 +119,19 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
 </script>
 
 <template>
-  <nav class="tabbar glass">
-    <RouterLink v-for="t in tabs" :key="t.to" :to="t.to" class="tab" :class="{ on: active(t.to) }">
+  <nav
+    class="tabbar"
+    data-glass-host
+    :style="{ '--tab-count': tabs.length + 1, '--active-tab': activeTabIndex }"
+    aria-label="底部导航"
+  >
+    <LiquidGlassLayer material="clear" surface="frosted" :floating="true" :swell="false" :pull="false" :flash="0.6" />
+    <span class="tab-pill" aria-hidden="true" />
+    <RouterLink v-for="t in tabs" :key="t.to" :to="t.to" class="tab" :class="{ on: active(t.to) && !moreOpen }">
       <component :is="t.icon" />
       <span>{{ t.label }}</span>
     </RouterLink>
-    <button ref="moreTrigger" type="button" class="tab" :class="{ on: moreOpen }" @click="moreOpen = true">
+    <button ref="moreTrigger" type="button" class="tab" :class="{ on: activeTabIndex === tabs.length }" @click="moreOpen = true">
       <Ellipsis />
       <span>更多</span>
     </button>
@@ -168,41 +181,77 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: max(10px, env(safe-area-inset-bottom));
   z-index: 40;
-  display: flex;
-  width: 100%;
-  max-width: none;
-  min-height: calc(56px + env(safe-area-inset-bottom));
-  padding: 0 4px env(safe-area-inset-bottom);
-  border: 0;
-  border-top: 1px solid var(--hairline);
-  border-radius: 0;
-  background: color-mix(in srgb, var(--surface-solid) 92%, transparent);
-  box-shadow: none;
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  transform: none;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: repeat(var(--tab-count, 5), minmax(0, 1fr));
+  align-items: center;
+  width: min(calc(100% - 24px), 460px);
+  height: 58px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid rgb(15 23 42 / 9%);
+  background: color-mix(in srgb, var(--surface-solid) 76%, transparent);
+  box-shadow:
+    inset 0 1px 1.5px rgb(255 255 255 / 92%),
+    inset 0 -1px 2px rgb(255 255 255 / 42%),
+    0 12px 32px -10px rgb(15 23 42 / 20%),
+    0 2px 8px -2px rgb(15 23 42 / 10%);
+  backdrop-filter: saturate(185%) blur(24px);
+  -webkit-backdrop-filter: saturate(185%) blur(24px);
+}
+:root[data-theme='dark'] .tabbar {
+  border-color: rgb(255 255 255 / 14%);
+  background: color-mix(in srgb, var(--surface-raised) 72%, transparent);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 22%),
+    inset 0 -1px 2px rgb(255 255 255 / 6%),
+    0 14px 36px -8px rgb(0 0 0 / 58%),
+    0 2px 8px rgb(0 0 0 / 32%);
+}
+.tab-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  z-index: 0;
+  width: calc((100% - 8px) / var(--tab-count, 5));
+  transform: translateX(calc(var(--active-tab, 0) * 100%));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 13%, color-mix(in srgb, var(--surface-solid) 68%, transparent));
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 72%),
+    0 2px 8px -3px color-mix(in srgb, var(--accent) 28%, transparent);
+  pointer-events: none;
+  transition: transform 0.34s var(--ease-spring);
+}
+:root[data-theme='dark'] .tab-pill {
+  background: color-mix(in srgb, var(--accent) 20%, rgb(255 255 255 / 6%));
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 16%),
+    0 2px 10px -3px rgb(0 0 0 / 36%);
 }
 .tab {
   position: relative;
-  flex: 1;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
-  height: 56px;
-  border-radius: 0;
-  color: var(--text-3);
+  height: 50px;
+  border-radius: 999px;
+  color: var(--text-2);
   font-size: 10.5px;
   font-weight: 500;
   transition: color 0.18s var(--ease-out);
+  touch-action: manipulation;
 }
 .tab svg {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
   transition: transform 0.2s var(--ease-out);
 }
 .tab.on {
@@ -210,17 +259,6 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
   background: transparent;
   font-weight: 600;
   box-shadow: none;
-}
-.tab.on::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 22px;
-  height: 2px;
-  border-radius: 999px;
-  background: var(--accent);
-  transform: translateX(-50%);
 }
 .tab.on svg {
   transform: scale(1.06);
@@ -415,6 +453,7 @@ function toggleMode(): void { setMode(ui.isExpert ? 'simple' : 'expert') }
 @media (prefers-reduced-motion: reduce) {
   .tab,
   .tab svg,
+  .tab-pill,
   .sheet-enter-active,
   .sheet-leave-active,
   .sheet-enter-active .sheet,

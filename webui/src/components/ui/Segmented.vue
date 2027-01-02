@@ -73,28 +73,38 @@ function onKeydown(event: KeyboardEvent, currentIndex: number): void {
   position: relative;
   display: inline-grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  padding: 2px;
-  border-radius: 10px;
-  background: var(--surface-sunken);
+  padding: 2.5px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface-sunken) 88%, transparent);
   border: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 2px rgb(15 23 42 / 5%);
   flex-shrink: 0;
   height: 34px;
 }
 .thumb {
   position: absolute;
-  top: 2px;
-  bottom: 2px;
-  left: 2px;
-  width: calc((100% - 4px) / var(--n));
+  top: 2.5px;
+  bottom: 2.5px;
+  left: 2.5px;
+  width: calc((100% - 5px) / var(--n));
   transform: translateX(calc(var(--i) * 100%));
-  border-radius: 8px;
-  background: var(--surface-solid);
-  box-shadow: 0 1px 3px rgb(15 23 42 / 10%), 0 0 0 0.5px var(--border);
+  border-radius: 8.5px;
+  background: color-mix(in srgb, var(--surface-solid) 94%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 86%),
+    0 2px 6px -1px rgb(15 23 42 / 11%),
+    0 0 0 0.5px var(--border);
   transition: transform 0.28s var(--ease-spring), box-shadow 0.2s var(--ease-out);
 }
+:root[data-theme='dark'] .seg {
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 28%);
+}
 :root[data-theme='dark'] .thumb {
-  background: var(--surface-raised);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 34%), 0 0 0 0.5px var(--border);
+  background: color-mix(in srgb, var(--surface-raised) 92%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    0 2px 8px -1px rgb(0 0 0 / 42%),
+    0 0 0 0.5px var(--border);
 }
 /* One line while there is room; a squeezed control (a phone-width dialog) wraps instead of
    letting the label run out of its segment. */
