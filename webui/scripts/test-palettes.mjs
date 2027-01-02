@@ -307,6 +307,7 @@ test('brand mark and topbar respond to ui.character changes', () => {
   }
   assert.match(brandMark, /characterArt/)
   assert.match(topbar, /characterThemeArt/)
+  assert.match(topbar, /<PalettePicker class="topbar-palette" mode="popover"/, 'Topbar must keep direct theme/palette switcher visible')
 })
 
 test('CommandPalette includes snow palette keywords', () => {

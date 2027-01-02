@@ -150,6 +150,8 @@ async function retryConnection(): Promise<void> {
 
       <NotificationBell />
 
+      <PalettePicker class="topbar-palette" mode="popover" align="right" compact />
+
       <div ref="menuRef" class="menu-wrap">
         <button
           ref="menuTriggerRef"
@@ -413,6 +415,27 @@ kbd {
   font-size: 10.5px;
   color: var(--text-3);
 }
+.topbar-palette {
+  flex: 0 0 auto;
+}
+.topbar-palette :deep(.palette-trigger) {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 9px 0 7px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-solid) 78%, transparent);
+  box-shadow: none;
+}
+.topbar-palette :deep(.palette-trigger:hover),
+.topbar-palette :deep(.palette-trigger.active) {
+  border-color: var(--border-strong);
+  background: var(--surface-solid);
+}
+:root[data-theme='dark'] .topbar-palette :deep(.palette-trigger) {
+  background: color-mix(in srgb, var(--surface-raised) 76%, transparent);
+  border-color: rgb(255 255 255 / 12%);
+}
 .menu-wrap {
   position: relative;
 }
@@ -673,6 +696,19 @@ kbd {
   .search,
   .avatar {
     position: relative;
+  }
+  .topbar-palette :deep(.palette-trigger) {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+  .topbar-palette :deep(.current-name),
+  .topbar-palette :deep(.chevron),
+  .topbar-palette :deep(.palette-icon) {
+    display: none;
   }
   .search::after,
   .avatar::after {
