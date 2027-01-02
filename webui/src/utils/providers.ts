@@ -12,6 +12,8 @@ import grokHead from '@/assets/rome/s_grok_h.webp'
 import glmHead from '@/assets/rome/s_glm_h.webp'
 import doubaoHead from '@/assets/rome/s_doubao_h.webp'
 import workbuddyHead from '@/assets/rome/s_workbuddy_h.webp'
+import opencodeHead from '@/assets/rome/s_opencode_h.webp'
+import opendesignHead from '@/assets/rome/s_opendesign_h.webp'
 
 interface Tile {
   label: string
@@ -75,6 +77,8 @@ const ALIASES: Record<string, string> = {
   volc: 'volcengine-ark',
   volcengine: 'volcengine-ark',
   seed: 'volcengine-ark',
+  'opencode_go': 'opencode-go',
+  opencode: 'opencode-go',
   'open-design': 'opendesign',
 }
 
@@ -85,6 +89,7 @@ const DARK_MONO_BRANDS = new Set([
   'xiaomi-mimo',
   'xai',
   'ollama-cloud',
+  'opencode-go',
 ])
 
 const ROME_FACES: Record<string, string> = {
@@ -100,6 +105,8 @@ const ROME_FACES: Record<string, string> = {
   zhipu: glmHead,
   workbuddy: workbuddyHead,
   'volcengine-ark': doubaoHead,
+  'opencode-go': opencodeHead,
+  opendesign: opendesignHead,
 }
 
 const files = manifest as Record<string, string>

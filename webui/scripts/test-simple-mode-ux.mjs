@@ -94,8 +94,8 @@ test('ConnectSnippetPanel generates origin, v1 and MCP URLs and never persists p
 test('Provider avatar set keeps eleven Rome head imports and channel picker filters to Rome-supported providers', () => {
   const providers = read(paths.providers, 'providers.ts')
   const imports = [...providers.matchAll(/^import .* from ['"]@\/assets\/rome\/([^'"]+_h\.webp)['"]/gm)].map((match) => match[1])
-  assert.equal(imports.length, 11)
-  assert.deepEqual(imports, ['s_claude_h.webp', 's_gpt_h.webp', 's_ds_h.webp', 's_qwen_h.webp', 's_kimi_h.webp', 's_minimax_h.webp', 's_gemini_h.webp', 's_grok_h.webp', 's_glm_h.webp', 's_doubao_h.webp', 's_workbuddy_h.webp'])
+  assert.equal(imports.length, 13)
+  assert.deepEqual(imports, ['s_claude_h.webp', 's_gpt_h.webp', 's_ds_h.webp', 's_qwen_h.webp', 's_kimi_h.webp', 's_minimax_h.webp', 's_gemini_h.webp', 's_grok_h.webp', 's_glm_h.webp', 's_doubao_h.webp', 's_workbuddy_h.webp', 's_opencode_h.webp', 's_opendesign_h.webp'])
   assert.match(providers, /const ROME_FACES: Record<string, string> = \{/)
   assert.match(providers, /export function romeFaceUrl\(/)
   assert.match(providers, /export function providerAvatar\(/)

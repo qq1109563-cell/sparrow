@@ -31,16 +31,16 @@ export function chartColors(): ChartColors {
   void ui.dark
   void ui.palette
   const c = {
-    primary: cssVar('--chart-primary') || cssVar('--accent'),
-    blue: cssVar('--blue'),
-    green: cssVar('--green'),
-    orange: cssVar('--orange'),
-    red: cssVar('--red'),
-    purple: cssVar('--purple'),
-    teal: cssVar('--teal'),
-    yellow: cssVar('--yellow'),
-    pink: cssVar('--pink'),
-    indigo: cssVar('--indigo'),
+    primary: cssVar('--chart-primary') || cssVar('--accent') || '#2563eb',
+    blue: cssVar('--blue') || '#2563eb',
+    green: cssVar('--green') || '#16836f',
+    orange: cssVar('--orange') || '#d97706',
+    red: cssVar('--red') || '#dc2626',
+    purple: cssVar('--purple') || '#6d4aff',
+    teal: cssVar('--teal') || '#0d9488',
+    yellow: cssVar('--yellow') || '#ca8a04',
+    pink: cssVar('--pink') || '#d83d73',
+    indigo: cssVar('--indigo') || '#4d65c8',
     // Hairlines track the active theme and remain legible on the snow white surface.
     grid: cssVar('--hairline') || cssVar('--chart-grid') || cssVar('--border') || 'rgba(148, 163, 184, 0.24)',
     axis: cssVar('--chart-axis') || cssVar('--text-3') || cssVar('--text-2') || '#64748b',

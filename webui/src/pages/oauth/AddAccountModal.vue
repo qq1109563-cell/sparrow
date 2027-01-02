@@ -1406,12 +1406,19 @@ const JSON_HINT: Record<string, string> = {
 }
 .copy-link .url :deep(.ct) {
   width: 100%;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
+  border-radius: 12px;
+  padding: 6px 8px;
 }
 .copy-link .url :deep(.t) {
   flex: 1;
   min-width: 0;
+  white-space: normal;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
 }
 .open {
   display: inline-flex;
