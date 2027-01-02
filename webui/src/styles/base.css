@@ -12,11 +12,9 @@ body {
   background: var(--bg-gradient);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
-  letter-spacing: -0.005em;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: 0;
   text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
 }
@@ -119,7 +117,6 @@ kbd,
   outline: 2px solid var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
   border-radius: var(--radius-xs);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus-ring) 18%, transparent);
 }
 
 select option,
@@ -129,37 +126,29 @@ select optgroup {
 }
 
 .glass {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  background: var(--surface-solid);
 }
 
 .ios-glass {
-  background: var(--glass-bg);
+  background: var(--surface-solid);
   background-clip: padding-box;
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-specular), var(--shadow-sm);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
 }
 
 .ios-surface {
-  background: var(--surface);
+  background: var(--surface-solid);
   background-clip: padding-box;
   border: 1px solid var(--border);
   box-shadow: var(--card-highlight), var(--shadow-sm);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
 }
 
 .ios-press {
-  transition: transform 180ms var(--ease-spring), filter 180ms var(--ease-out);
-  will-change: transform;
+  transition: opacity 0.12s ease;
 }
 
 .ios-press:active {
-  transform: scale(0.98);
-  filter: brightness(0.98);
+  opacity: 0.88;
 }
 
 @media (prefers-reduced-transparency: reduce) {

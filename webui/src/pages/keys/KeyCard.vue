@@ -107,26 +107,31 @@ const usage = computed(() => toUsage(props.k.monthStats))
   min-width: 0;
   padding: 16px 20px;
   border-radius: 20px;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 93%, var(--accent-soft)), var(--surface));
-  box-shadow: var(--shadow-sm), inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 42%, transparent), inset 0 0 0 0.5px var(--border);
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
   cursor: pointer;
-  transition: background 0.2s ease, box-shadow 0.2s ease, opacity 0.15s, transform 0.2s var(--ease-out);
+  transition: border-color 0.12s ease, background-color 0.12s ease;
 }
 .kc:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 78%, white);
   outline-offset: 3px;
 }
 .kc:hover {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-hover) 92%, var(--accent-soft)), var(--surface-hover));
-  box-shadow: var(--shadow-md), inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 46%, transparent), inset 0 0 0 0.5px var(--accent-line);
+  border-color: var(--accent);
+  background-color: var(--surface-hover);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
 }
 .kc.selected {
-  box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 13%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 46%, transparent), inset 0 0 0 1.5px var(--accent);
+  border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent-soft) 35%, var(--surface-solid));
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
 }
 .kc.dragging {
   opacity: 0.75;
-  transform: scale(0.985);
-  box-shadow: var(--shadow-md), inset 0 0 0 1.5px var(--accent);
+  border-style: dashed;
+  border-color: var(--accent);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
 }
 .kc.off .name {
   color: var(--text-2);
@@ -238,20 +243,6 @@ const usage = computed(() => toUsage(props.k.monthStats))
   padding-top: 11px;
 }
 
-/* Rome key-card treatment: warm glass, accent text, and unmistakable state chips. */
-.kc {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--rome-glass) 94%, var(--accent-soft)), color-mix(in srgb, var(--surface) 96%, var(--accent-soft)));
-  border: 1px solid color-mix(in srgb, var(--rome-glass-border) 82%, var(--accent-line));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 8px 22px -20px color-mix(in srgb, var(--accent) 26%, transparent);
-}
-.kc:hover {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-hover) 82%, var(--accent-soft)), var(--surface-hover));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 24px -20px color-mix(in srgb, var(--accent) 32%, transparent);
-}
-.kc.selected, .kc.dragging {
-  border-color: var(--accent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 26px -20px color-mix(in srgb, var(--accent) 38%, transparent);
-}
 .kc .t-blue { color: var(--accent); }
 .kc .t-orange { color: var(--text-orange); }
 .kc :deep(.badge.t-blue) {
@@ -267,7 +258,12 @@ const usage = computed(() => toUsage(props.k.monthStats))
 }
 .protection {
   color: var(--text-red);
-  background: color-mix(in srgb, var(--red) 11%, var(--surface));
+  background: color-mix(in srgb, var(--red) 11%, var(--surface-solid));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 22%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc {
+    transition: none;
+  }
 }
 </style>

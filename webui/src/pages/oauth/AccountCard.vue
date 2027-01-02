@@ -119,12 +119,10 @@ const exhausted = computed(() => quota.value.left === 0 && !staleQuota.value)
   padding: 15px 18px;
   border-radius: 16px;
   border: 1px solid var(--border);
-  background: var(--glass-bg);
-  box-shadow: var(--glass-specular), var(--shadow-sm);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  background: var(--surface-solid);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
   cursor: pointer;
-  transition: border-color 0.18s var(--ease-out), background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), opacity 0.18s var(--ease-out);
+  transition: border-color 0.12s ease, background-color 0.12s ease;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -138,14 +136,14 @@ const exhausted = computed(() => quota.value.left === 0 && !staleQuota.value)
 }
 .arow { grid-template-columns: var(--cols); }
 article:hover {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--border-strong));
-  background: color-mix(in srgb, var(--surface-hover) 46%, var(--glass-bg));
-  box-shadow: var(--glass-specular), var(--shadow-md);
+  border-color: var(--accent);
+  background-color: var(--surface-hover);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
 }
 article.selected {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent-soft) 32%, var(--glass-bg));
-  box-shadow: var(--glass-specular), 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent), var(--shadow-sm);
+  background-color: color-mix(in srgb, var(--accent-soft) 35%, var(--surface-solid));
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
 }
 article.dragging { opacity: .65; border-style: dashed; border-color: var(--accent); }
 article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -256,18 +254,6 @@ article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); ou
   }
 }
 
-/* Keep white account cards distinct from Snow's white page surface. */
-:root[data-theme='light'][data-palette='snow'] .ac,
-:root[data-theme='light'][data-palette='snow'] .arow {
-  border-color: color-mix(in srgb, var(--text) 18%, var(--border));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 96%), 0 1px 0 rgb(15 23 42 / 5%), var(--shadow-sm);
-}
-:root[data-theme='light'][data-palette='snow'] article:hover,
-:root[data-theme='light'][data-palette='snow'] article.selected,
-:root[data-theme='light'][data-palette='snow'] article:focus-visible {
-  border-color: color-mix(in srgb, var(--accent) 58%, var(--text) 18%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 2px 0 rgb(15 23 42 / 6%), var(--shadow-md);
-}
 @media (prefers-reduced-motion: reduce) {
   .ac, .arow, .prio-badge, .prio-input, .act, .relogin {
     transition: none;

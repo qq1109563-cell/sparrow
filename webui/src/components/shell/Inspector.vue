@@ -122,10 +122,8 @@ onBeforeUnmount(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  background: color-mix(in srgb, var(--popover) 82%, transparent);
+  background: var(--surface-solid);
   z-index: 50;
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
   overflow: hidden;
 }
 .inspector::before {
@@ -152,9 +150,9 @@ onBeforeUnmount(() => {
   right: 14px;
   bottom: 14px;
   width: min(var(--inspector-w), 92vw);
-  border: 1px solid color-mix(in srgb, var(--glass-border) 88%, transparent);
+  border: 1px solid var(--border);
   border-radius: 24px;
-  box-shadow: var(--shadow-lg), var(--glass-specular);
+  box-shadow: var(--shadow-lg);
   transform: translateX(calc(100% + 28px));
   transition: transform 0.34s var(--ease-out);
 }
@@ -168,9 +166,9 @@ onBeforeUnmount(() => {
   bottom: 0;
   top: max(env(safe-area-inset-top), 7dvh);
   border-radius: 24px 24px 0 0;
-  border: 1px solid color-mix(in srgb, var(--glass-border) 88%, transparent);
+  border: 1px solid var(--border);
   border-bottom: 0;
-  box-shadow: var(--shadow-lg), var(--glass-specular);
+  box-shadow: var(--shadow-lg);
   transform: translateY(calc(102% + var(--sheet-drag-offset, 0px)));
   transition: transform 0.36s var(--ease-out);
   padding-bottom: env(safe-area-inset-bottom);
@@ -216,10 +214,8 @@ onBeforeUnmount(() => {
   height: calc(var(--topbar-h) + 4px);
   padding: 0 14px 0 20px;
   flex-shrink: 0;
-  border-bottom: 0.5px solid color-mix(in srgb, var(--border) 74%, transparent);
-  background: color-mix(in srgb, var(--popover) 72%, transparent);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-solid);
 }
 .titles {
   flex: 1;
@@ -284,9 +280,7 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: 45;
-  background: color-mix(in srgb, var(--overlay) 82%, transparent);
-  backdrop-filter: blur(10px) saturate(115%);
-  -webkit-backdrop-filter: blur(10px) saturate(115%);
+  background: var(--overlay);
 }
 .backdrop-enter-active,
 .backdrop-leave-active {
@@ -319,18 +313,5 @@ onBeforeUnmount(() => {
     transition: none;
   }
   .body { scroll-behavior: auto; }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .inspector,
-  .head {
-    background: var(--surface-solid);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-  .backdrop {
-    background: var(--overlay);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 </style>

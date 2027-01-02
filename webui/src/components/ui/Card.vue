@@ -33,12 +33,10 @@ defineProps<{
   flex-direction: column;
   min-width: 0;
   height: 100%;
-  background: var(--rome-glass);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 16px;
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(15 23 42 / 5%), 0 6px 20px -12px rgb(15 23 42 / 14%);
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
-  backdrop-filter: blur(10px) saturate(1.4);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
 }
 .card-head,
 .card-body {
@@ -47,36 +45,16 @@ defineProps<{
 }
 .card.interactive {
   cursor: pointer;
-  transition: transform 0.2s var(--ease-out), background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
 }
 .card.interactive:hover {
-  transform: translateY(-1.5px);
-  background: color-mix(in srgb, var(--surface-hover) 58%, var(--rome-glass));
+  background-color: var(--surface-hover);
   border-color: var(--border-strong);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 4px 12px -4px rgb(15 23 42 / 10%), 0 12px 26px -14px rgb(15 23 42 / 18%);
-}
-.card.interactive:active {
-  transform: translateY(0) scale(0.995);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
 }
 .card.interactive:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-}
-:root[data-theme='dark'] .card {
-  border-color: var(--border);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(0 0 0 / 28%), 0 10px 26px -14px rgb(0 0 0 / 52%);
-}
-:root[data-theme='light'][data-palette='snow'] .card {
-  background: var(--surface-solid);
-  border: 1px solid var(--border);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 6px 18px -10px rgb(15 23 42 / 12%);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .card {
-    background: var(--surface-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 .card-head {
   display: flex;
@@ -139,10 +117,7 @@ defineProps<{
 }
 @media (prefers-reduced-motion: reduce) {
   .card.interactive {
-    transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-  }
-  .card.interactive:hover {
-    transform: none;
+    transition: none;
   }
 }
 </style>

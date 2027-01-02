@@ -87,41 +87,29 @@ function onKeydown(event: KeyboardEvent): void {
   padding: 15px 18px;
   text-align: left;
   border-radius: 16px;
-  background: var(--glass-bg);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
-  box-shadow: var(--glass-specular), var(--shadow-sm);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
   cursor: pointer;
-  transition: border-color 0.18s var(--ease-out), background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), opacity 0.18s var(--ease-out);
-}
-:root[data-theme='light'][data-palette='snow'] .cc {
-  border-color: color-mix(in srgb, var(--text) 18%, var(--border));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 96%), 0 1px 0 rgb(15 23 42 / 5%), var(--shadow-sm);
+  transition: border-color 0.12s ease, background-color 0.12s ease;
 }
 .cc:hover {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--border-strong));
-  background: color-mix(in srgb, var(--surface-hover) 46%, var(--glass-bg));
-  box-shadow: var(--glass-specular), var(--shadow-md);
+  border-color: var(--accent);
+  background-color: var(--surface-hover);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
 }
 .cc.selected {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent-soft) 32%, var(--glass-bg));
-  box-shadow: var(--glass-specular), 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent), var(--shadow-sm);
+  background-color: color-mix(in srgb, var(--accent-soft) 35%, var(--surface-solid));
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
 }
 .cc.dragging {
   opacity: 0.72;
   border-style: dashed;
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent-soft) 34%, var(--glass-bg-strong));
-  box-shadow: var(--shadow-md);
+  background-color: color-mix(in srgb, var(--accent-soft) 34%, var(--surface-solid));
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
   cursor: grabbing;
-}
-:root[data-theme='light'][data-palette='snow'] .cc:hover,
-:root[data-theme='light'][data-palette='snow'] .cc.selected,
-:root[data-theme='light'][data-palette='snow'] .cc:focus-visible {
-  border-color: color-mix(in srgb, var(--accent) 58%, var(--text) 18%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 2px 0 rgb(15 23 42 / 6%), var(--shadow-md);
 }
 .cc.off .name {
   color: var(--text-2);

@@ -110,7 +110,7 @@ async function retryConnection(): Promise<void> {
 </script>
 
 <template>
-  <header class="topbar glass">
+  <header class="topbar">
     <div class="left">
       <BrandMark class="mobile-mark" :size="24" />
       <h1 class="title">{{ title }}</h1>
@@ -133,7 +133,7 @@ async function retryConnection(): Promise<void> {
           <span class="conn-label">{{ eventLink.state === 'open' ? '连接正常' : '检查中' }}</span>
           <span v-if="system.overview?.update?.available" class="conn-upd hide-md">有新版本 {{ system.overview.update.latestVersion }}</span>
         </button>
-        <div v-if="connectionOpen" id="topbar-connection-pop" class="connection-pop glass" role="dialog" aria-label="连接状态">
+        <div v-if="connectionOpen" id="topbar-connection-pop" class="connection-pop" role="dialog" aria-label="连接状态">
           <p class="connection-title"><Info /> 连接状态</p>
           <span class="seg"><span class="k">端口</span><span class="v num">{{ system.overview?.listeners.port ?? '—' }}</span></span>
           <span class="seg"><span class="k">调度</span><LbModeMenu align="center" /></span>
@@ -171,7 +171,7 @@ async function retryConnection(): Promise<void> {
           <span v-if="ui.privacy" class="avatar-privacy-dot" aria-hidden="true" />
         </button>
         <Transition name="pop">
-          <div v-if="menuOpen" id="topbar-account-menu" class="menu glass" role="dialog" aria-label="账户菜单">
+          <div v-if="menuOpen" id="topbar-account-menu" class="menu" role="dialog" aria-label="账户菜单">
             <div class="menu-head">
               <p class="menu-title">管理员</p>
               <p class="menu-sub">{{ authLabel }}</p>
@@ -231,11 +231,9 @@ async function retryConnection(): Promise<void> {
   height: var(--topbar-h);
   padding: 0 16px 0 20px;
   flex-shrink: 0;
-  background: color-mix(in srgb, var(--topbar) 86%, transparent);
-  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-solid);
+  border-bottom: 1px solid var(--border);
   box-shadow: none;
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
   isolation: isolate;
 }
 .left {
@@ -319,9 +317,9 @@ async function retryConnection(): Promise<void> {
   gap: 10px;
   width: 224px;
   padding: 12px;
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--glass-bg-strong) 92%, var(--popover));
+  background: var(--surface-solid);
   box-shadow: var(--shadow-lg);
 }
 .connection-title {
@@ -389,15 +387,11 @@ async function retryConnection(): Promise<void> {
   background: transparent;
   color: var(--text-2);
   font-size: 12px;
-  transition: background 0.16s ease, color 0.16s ease, transform 0.16s var(--ease-out);
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 .search:hover {
   background: color-mix(in srgb, var(--fill-2) 86%, transparent);
   color: var(--text);
-}
-.search:active,
-.avatar:active {
-  transform: scale(0.95);
 }
 .search svg {
   width: 14px;
@@ -424,17 +418,13 @@ kbd {
   padding: 0 9px 0 7px;
   border-radius: 9px;
   border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface-solid) 78%, transparent);
+  background: var(--surface-solid);
   box-shadow: none;
 }
 .topbar-palette :deep(.palette-trigger:hover),
 .topbar-palette :deep(.palette-trigger.active) {
   border-color: var(--border-strong);
-  background: var(--surface-solid);
-}
-:root[data-theme='dark'] .topbar-palette :deep(.palette-trigger) {
-  background: color-mix(in srgb, var(--surface-raised) 76%, transparent);
-  border-color: rgb(255 255 255 / 12%);
+  background: var(--surface-hover);
 }
 .menu-wrap {
   position: relative;
@@ -448,7 +438,7 @@ kbd {
   place-items: center;
   color: var(--text-2);
   background: transparent;
-  transition: box-shadow 0.15s ease, background 0.15s ease, transform 0.16s var(--ease-out);
+  transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 .avatar:hover,
 .avatar.on {
@@ -503,11 +493,9 @@ kbd {
   width: 268px;
   padding: 6px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--glass-bg-strong) 92%, var(--popover));
-  border: 1px solid var(--hairline);
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   max-width: min(268px, calc(100vw - 24px));
   z-index: 40;
 }
@@ -720,15 +708,6 @@ kbd {
     height: 40px;
     transform: translate(-50%, -50%);
     pointer-events: auto;
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .topbar,
-  .menu,
-  .connection-pop {
-    background: var(--surface-solid);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
 </style>

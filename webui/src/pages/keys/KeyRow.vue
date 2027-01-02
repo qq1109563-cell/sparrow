@@ -158,23 +158,26 @@ async function toggle(): Promise<void> {
 
 <style scoped>
 .kwrap {
-  background: linear-gradient(105deg, color-mix(in srgb, var(--surface) 95%, var(--accent-soft)), var(--surface));
-  border: 0.5px solid var(--border);
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
   border-radius: 16px;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 35%, transparent);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
   overflow: hidden;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
 }
 .kwrap:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 72%, var(--border));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 48%, transparent), 0 10px 28px -24px color-mix(in srgb, var(--accent) 58%, transparent);
+  border-color: var(--accent);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
 }
 .kwrap:hover {
-  background: linear-gradient(105deg, color-mix(in srgb, var(--surface-hover) 94%, var(--accent-soft)), var(--surface-hover));
-  box-shadow: var(--shadow-md), inset 0 0 0 0.5px var(--accent-line);
+  border-color: var(--border-strong);
+  background-color: var(--surface-hover);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
 }
 .kwrap.selected {
   border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent-soft) 35%, var(--surface-solid));
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
 }
 .kwrap.dragging {
   opacity: 0.55;
@@ -334,14 +337,13 @@ async function toggle(): Promise<void> {
   white-space: nowrap;
   color: var(--accent);
   background: var(--accent-soft);
-  transition: transform 0.16s var(--ease-spring), background 0.16s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 .detail:focus-visible, .grip:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 78%, white);
   outline-offset: 2px;
 }
 .detail:hover {
-  transform: translateX(2px);
   background: color-mix(in srgb, var(--accent) 17%, transparent);
 }
 .detail svg {

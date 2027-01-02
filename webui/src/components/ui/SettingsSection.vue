@@ -47,23 +47,13 @@ const emit = defineEmits<{ save: []; reset: []; retry: [] }>()
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background: var(--rome-glass);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(15 23 42 / 5%), 0 6px 20px -12px rgb(15 23 42 / 14%);
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
-  backdrop-filter: blur(10px) saturate(1.4);
-  transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+  background: var(--surface-solid);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+  transition: border-color 0.12s ease, background-color 0.12s ease;
 }
 .sec.dirty {
-  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
-  box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(15 23 42 / 5%), 0 6px 20px -12px rgb(15 23 42 / 14%);
-}
-:root[data-theme='dark'] .sec {
-  border-color: var(--border);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(0 0 0 / 28%), 0 10px 26px -14px rgb(0 0 0 / 52%);
-}
-:root[data-theme='dark'] .sec.dirty {
-  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
-  box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(0 0 0 / 28%), 0 10px 26px -14px rgb(0 0 0 / 52%);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  box-shadow: inset 3px 0 0 var(--accent), 0 1px 2px rgb(15 23 42 / 5%);
 }
 .head {
   display: flex;
@@ -140,16 +130,10 @@ h3 {
   justify-content: flex-end;
   gap: 8px;
   padding: 10px 20px;
-  border-top: 1px solid var(--hairline);
+  border-top: 1px solid var(--border);
   border-radius: 0 0 16px 16px;
-  background: color-mix(in srgb, var(--surface-solid) 86%, transparent);
-  box-shadow: 0 -4px 12px -8px rgb(15 23 42 / 14%);
-  -webkit-backdrop-filter: blur(12px) saturate(1.3);
-  backdrop-filter: blur(12px) saturate(1.3);
-}
-:root[data-theme='dark'] .foot {
-  background: color-mix(in srgb, var(--surface-solid) 88%, transparent);
-  box-shadow: 0 -4px 14px -8px rgb(0 0 0 / 48%);
+  background: var(--surface-solid);
+  box-shadow: 0 -2px 6px rgb(15 23 42 / 6%);
 }
 .note {
   display: inline-flex;
@@ -223,28 +207,5 @@ h3 {
     bottom: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom));
     z-index: 6;
   }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .sec,
-  .foot {
-    background: var(--surface-solid);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
-:root[data-theme='light'][data-palette='snow'] .sec {
-  border-color: var(--border-strong);
-  background: var(--surface-solid);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 6px 18px -10px rgb(15 23 42 / 12%);
-}
-:root[data-theme='light'][data-palette='snow'] .sec.dirty {
-  border-color: color-mix(in srgb, var(--accent) 68%, var(--border-strong));
-  box-shadow: inset 3px 0 0 var(--accent), 0 1px 2px rgb(15 23 42 / 6%), 0 6px 18px -10px color-mix(in srgb, var(--accent) 14%, transparent);
-}
-:root[data-theme='light'][data-palette='snow'] .foot {
-  border-top-color: var(--border);
-  background: var(--surface-solid);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 </style>

@@ -64,45 +64,31 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
   position: relative;
   isolation: isolate;
   padding: 16px 18px 16px 12px;
-  background: linear-gradient(145deg, var(--surface-raised), color-mix(in srgb, var(--glass-bg) 94%, var(--accent-soft)));
-  border: 1px solid var(--glass-border);
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
   border-radius: 20px;
-  box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
   cursor: pointer;
-  transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background 0.2s var(--ease-out), transform 0.2s var(--ease-spring);
+  transition: border-color 0.12s ease, background-color 0.12s ease;
   overflow: hidden;
 }
-.crow::before {
-  content: '';
-  position: absolute;
-  inset: 0 10% auto 10%;
-  height: 1px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, white 84%, var(--accent) 16%), transparent);
-  pointer-events: none;
-}
 .crow:hover {
-  transform: translateY(-1px);
-  background: linear-gradient(145deg, var(--surface-hover), color-mix(in srgb, var(--glass-bg-strong) 92%, var(--accent-soft)));
-  box-shadow: var(--glass-specular), var(--shadow-md), 0 10px 26px -18px color-mix(in srgb, var(--accent) 52%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 34%, var(--border-strong));
+  border-color: var(--accent);
+  background-color: var(--surface-hover);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
 }
 .crow.selected {
-  border-color: color-mix(in srgb, var(--accent) 68%, transparent);
-  background: color-mix(in srgb, var(--accent-soft) 36%, var(--surface));
-  box-shadow: var(--glass-specular), var(--shadow-sm), inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent-soft) 35%, var(--surface-solid));
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
 }
 .crow.dragging {
-  opacity: 0.88;
-  transform: scale(0.985) rotate(-0.2deg);
-  border-color: color-mix(in srgb, var(--accent) 72%, var(--glass-border));
-  background: color-mix(in srgb, var(--accent-soft) 55%, var(--glass-bg-strong));
-  box-shadow: var(--shadow-lg), 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent), inset 0 0 0 2px var(--accent);
+  opacity: 0.75;
+  border-style: dashed;
+  border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent-soft) 35%, var(--surface-solid));
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
   cursor: grabbing;
-}
-.crow.dragging::before {
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
 }
 .crow.off .name { color: var(--text-2); }
 .crow > * {
@@ -201,10 +187,6 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
 @media (prefers-reduced-motion: reduce) {
   .crow {
     transition: none;
-  }
-  .crow:hover,
-  .crow.dragging {
-    transform: none;
   }
 }
 </style>

@@ -169,9 +169,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 18px;
-  background: color-mix(in srgb, var(--overlay) 72%, var(--bg));
-  -webkit-backdrop-filter: blur(18px) saturate(120%);
-  backdrop-filter: blur(18px) saturate(120%);
+  background: var(--overlay);
 }
 .modal {
   position: relative;
@@ -181,18 +179,9 @@ onBeforeUnmount(() => {
   max-height: min(88dvh, 860px);
   border: 1px solid var(--border-strong);
   border-radius: 18px;
-  background: color-mix(in srgb, var(--popover) 98%, var(--bg));
-  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--rome-glass-highlight);
-  overflow: hidden;
-}
-:root[data-theme='dark'] .modal {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--rome-glass-highlight);
-}
-:root[data-theme='light'][data-palette='snow'] .modal {
-  border: 1px solid var(--border-strong);
   background: var(--surface-solid);
   box-shadow: var(--shadow-lg);
+  overflow: hidden;
 }
 .sheet-grabber {
   display: none;
@@ -316,8 +305,6 @@ onBeforeUnmount(() => {
     border-radius: 22px 22px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--surface-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
   .sheet-grabber {
     display: block;
@@ -334,18 +321,6 @@ onBeforeUnmount(() => {
   .modal-enter-from .modal,
   .modal-leave-to .modal {
     transform: translateY(100%);
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .wrap {
-    background: color-mix(in srgb, var(--text-1) 28%, var(--surface-solid));
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  .modal {
-    background: var(--popover);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

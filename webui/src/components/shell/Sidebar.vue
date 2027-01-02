@@ -114,7 +114,7 @@ const pulse = computed(() => {
 </script>
 
 <template>
-  <aside class="sidebar glass" :class="{ rail }">
+  <aside class="sidebar" :class="{ rail }">
     <div class="brand">
       <BrandMark :size="rail ? 30 : 26" />
       <span v-if="!rail" class="name">Sparrow</span>
@@ -220,11 +220,9 @@ const pulse = computed(() => {
   flex-shrink: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--sidebar);
-  border-right: 1px solid var(--hairline);
+  background: var(--surface-solid);
+  border-right: 1px solid var(--border);
   box-shadow: none;
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
   isolation: isolate;
 }
 .sidebar.rail {
@@ -239,15 +237,11 @@ const pulse = computed(() => {
   padding: 0 16px;
   flex-shrink: 0;
   color: var(--text);
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--border);
 }
 .brand :deep(.mark) {
   border-color: var(--hairline);
   box-shadow: none;
-  transition: transform 0.22s var(--ease-out);
-}
-.brand:hover :deep(.mark) {
-  transform: scale(1.03);
 }
 .rail .brand {
   justify-content: center;
@@ -387,8 +381,8 @@ const pulse = computed(() => {
   font-size: 13px;
   font-weight: 500;
   transition:
-    background 0.16s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    color 0.16s ease;
+    background-color 0.12s ease,
+    color 0.12s ease;
 }
 .item > * {
   position: relative;
@@ -565,20 +559,12 @@ const pulse = computed(() => {
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  .brand :deep(.mark),
   .item,
   .group-chevron,
   .status-card,
   .rail-dot,
   .sc-ver {
     transition: none;
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .sidebar {
-    background: var(--surface-solid);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
 </style>
