@@ -158,24 +158,30 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   <div class="ov" :class="{ 'is-loading': ov.loading && !ov.ready }" :aria-busy="ov.loading">
     <RomeBanner />
     <div class="sec-row">
-      <h3 class="sec">今日概览</h3>
-      <span class="clock num">{{ clock(now) }}</span>
-      <nav v-if="!isZeroData || !showGuide" class="quick-links" aria-label="常用入口">
-        <Btn class="quick-link" size="sm" variant="ghost" title="账号" aria-label="账号" @click="goPage('/oauth')">
-          <UsersRound aria-hidden="true" />
-          <span class="quick-label">账号</span>
-        </Btn>
-        <Btn class="quick-link" size="sm" variant="ghost" title="API 渠道" aria-label="API 渠道" @click="goPage('/channels')">
-          <Waypoints aria-hidden="true" />
-          <span class="quick-label"><span class="quick-wide">API 渠道</span><span class="quick-compact">渠道</span></span>
-        </Btn>
-        <Btn class="quick-link quick-settings" size="sm" variant="ghost" title="系统设置" aria-label="系统设置" @click="goPage('/settings')">
-          <Settings2 aria-hidden="true" />
-          <span class="quick-label"><span class="quick-wide">系统设置</span><span class="quick-compact">设置</span></span>
-        </Btn>
-      </nav>
-      <Btn size="sm" variant="ghost" :aria-expanded="showGuide" @click="setGuideVisible(!showGuide)">开箱指引</Btn>
-      <Btn size="sm" variant="secondary" :loading="ov.loading && ov.ready" @click="refresh"><RefreshCw /> 刷新</Btn>
+      <div class="sec-heading">
+        <h3 class="sec">今日概览</h3>
+        <span class="clock num mono">{{ clock(now) }}</span>
+      </div>
+      <div class="sec-toolbar">
+        <nav v-if="!isZeroData || !showGuide" class="quick-links" aria-label="常用入口">
+          <Btn class="quick-link" size="sm" variant="ghost" title="账号" aria-label="账号" @click="goPage('/oauth')">
+            <UsersRound aria-hidden="true" />
+            <span class="quick-label">账号</span>
+          </Btn>
+          <Btn class="quick-link" size="sm" variant="ghost" title="API 渠道" aria-label="API 渠道" @click="goPage('/channels')">
+            <Waypoints aria-hidden="true" />
+            <span class="quick-label"><span class="quick-wide">API 渠道</span><span class="quick-compact">渠道</span></span>
+          </Btn>
+          <Btn class="quick-link quick-settings" size="sm" variant="ghost" title="系统设置" aria-label="系统设置" @click="goPage('/settings')">
+            <Settings2 aria-hidden="true" />
+            <span class="quick-label"><span class="quick-wide">系统设置</span><span class="quick-compact">设置</span></span>
+          </Btn>
+        </nav>
+        <div class="sec-actions">
+          <Btn class="guide-btn" size="sm" variant="ghost" :aria-expanded="showGuide" @click="setGuideVisible(!showGuide)">开箱指引</Btn>
+          <Btn class="refresh-btn" size="sm" variant="secondary" :loading="ov.loading && ov.ready" @click="refresh"><RefreshCw /> 刷新</Btn>
+        </div>
+      </div>
     </div>
     <div v-if="ov.error || partialError || keyError" class="ov-alert" role="alert">
       <TriangleAlert aria-hidden="true" />
@@ -186,8 +192,14 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
       <Btn size="sm" variant="secondary" :loading="ov.loading" @click="refresh">重试</Btn>
     </div>
     <div v-if="!ov.ready" class="overview-skeleton" role="status" aria-label="正在加载概览">
-      <span class="skeleton-line skeleton-line-wide" />
-      <span class="skeleton-line skeleton-line-short" />
+      <div v-for="i in 4" :key="i" class="skeleton-tile" aria-hidden="true">
+        <div class="skeleton-tile-head">
+          <span class="skeleton-line skeleton-label" />
+          <span class="skeleton-dot" />
+        </div>
+        <span class="skeleton-line skeleton-value" />
+        <span class="skeleton-line skeleton-sub" />
+      </div>
     </div>
     <OnboardingCard v-if="showGuide" :expanded="expanded ?? isZeroData"
       @update:expanded="expanded = $event" @dismiss="setGuideVisible(false)" />
@@ -240,7 +252,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   max-width: 1720px;
   margin: 0 auto;
   --overview-gap: 18px;
-  --overview-radius: 24px;
+  --overview-radius: 16px;
   padding: 24px 28px 48px;
   display: flex;
   flex-direction: column;
@@ -252,7 +264,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   gap: 10px;
   padding: 10px 14px;
   border: 1px solid color-mix(in srgb, var(--orange) 36%, var(--border));
-  border-radius: 16px;
+  border-radius: 14px;
   background: color-mix(in srgb, var(--orange) 10%, var(--surface));
   color: var(--text);
   font-size: 13px;
@@ -268,14 +280,33 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   min-width: 0;
 }
 .overview-skeleton {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--overview-gap);
+}
+.skeleton-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 136px;
+  padding: 20px 22px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--overview-radius);
+  background: var(--rome-glass);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+}
+.skeleton-tile-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 10px 14px;
-  border: 1px solid var(--rome-glass-border);
-  border-radius: 16px;
-  background: var(--rome-glass);
+  justify-content: space-between;
+  gap: 8px;
+}
+.skeleton-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--fill-2);
+  animation: overview-skeleton-pulse 1.2s ease-in-out infinite;
 }
 .skeleton-line {
   display: block;
@@ -284,8 +315,9 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   background: var(--fill-2);
   animation: overview-skeleton-pulse 1.2s ease-in-out infinite;
 }
-.skeleton-line-wide { width: 132px; }
-.skeleton-line-short { width: 56px; opacity: .72; animation-delay: 120ms; }
+.skeleton-label { width: 68px; height: 11px; }
+.skeleton-value { width: 112px; height: 26px; border-radius: 8px; margin-top: 2px; animation-delay: 90ms; }
+.skeleton-sub { width: 78%; height: 10px; opacity: .72; margin-top: auto; animation-delay: 180ms; }
 @keyframes overview-skeleton-pulse {
   0%, 100% { opacity: .48; }
   50% { opacity: .92; }
@@ -293,7 +325,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
 .ov :deep(.card),
 .ov :deep(.tile) {
   border-radius: var(--overview-radius);
-  border-color: var(--rome-glass-border);
+  border-color: var(--border);
   background: var(--rome-glass);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
@@ -325,36 +357,92 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
 .sec-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 42px;
+  justify-content: space-between;
+  gap: 12px 16px;
+  min-height: 38px;
   margin-top: 0;
   padding: 2px 0;
 }
-.sec-row .sec {
-  flex: 1;
+.sec-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.sec-heading .sec {
   margin-top: 0;
 }
 .clock {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-3);
+  letter-spacing: 0.01em;
 }
-.sec-row :deep(.btn) {
-  min-height: 34px;
-  border-radius: 999px;
-  padding-inline: 12px;
-}
-.quick-links {
+.sec-toolbar {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.sec-actions {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
+}
+.sec-actions :deep(.btn) {
+  height: 32px;
+  min-height: 32px;
+  border-radius: 10px;
+  padding-inline: 11px;
+}
+.sec-actions .guide-btn {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-2);
+}
+.sec-actions .guide-btn:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--fill-2);
+  box-shadow: none;
+  color: var(--text);
+}
+.sec-actions .refresh-btn {
+  border-color: color-mix(in srgb, var(--border-strong) 80%, var(--border));
+}
+.sec-actions .refresh-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+.quick-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--fill-2) 68%, transparent);
   flex: 0 1 auto;
   min-width: 0;
 }
-.quick-link {
+.quick-links .quick-link {
   flex: 0 0 auto;
   min-width: 0;
+  height: 26px;
+  min-height: 26px;
+  padding-inline: 9px;
+  border-radius: 9px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
   color: var(--text-2);
+}
+.quick-links .quick-link:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--surface-solid);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
 }
 .quick-link :deep(svg) {
   width: 13px;
@@ -433,7 +521,8 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   }
 }
 @media (max-width: 1023px) {
-  .kpis {
+  .kpis,
+  .overview-skeleton {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ov {
@@ -447,10 +536,23 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
     grid-column: auto;
   }
 }
+@media (max-width: 960px) {
+  .sec-row {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding-block: 2px;
+  }
+  .quick-wide {
+    display: none;
+  }
+  .quick-compact {
+    display: inline;
+  }
+}
 @media (max-width: 767px) {
   .ov {
     --overview-gap: 12px;
-    --overview-radius: 20px;
+    --overview-radius: 16px;
     padding: 14px 12px 32px;
     gap: var(--overview-gap);
   }
@@ -463,54 +565,42 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   .ov :deep(.card.flush .card-body) {
     padding: 0;
   }
-  .kpis > * {
-    min-height: 128px;
+  .kpis > *,
+  .skeleton-tile {
+    min-height: 124px;
   }
-  .kpis :deep(.tile) {
+  .kpis :deep(.tile),
+  .skeleton-tile {
     padding: 16px 14px 14px;
   }
   .kpis :deep(.value) {
     font-size: 25px;
   }
   .quick-links {
-    gap: 4px;
-  }
-  .quick-wide {
     display: none;
   }
-  .quick-compact {
-    display: inline;
+  .sec-toolbar {
+    margin-left: auto;
   }
-}
-@media (max-width: 960px) {
-  .sec-row {
-    flex-wrap: wrap;
-    gap: 8px 10px;
-    padding-block: 2px;
-  }
-  .sec-row :deep(.btn) {
-    padding-inline: 8px;
-  }
-  .quick-links {
-    order: 1;
-    flex: 1 0 100%;
-    justify-content: space-between;
+  .sec-actions :deep(.btn) {
+    padding-inline: 9px;
   }
 }
 @media (max-width: 480px) {
   .ov {
     padding-inline: 10px;
   }
-  .clock { font-size: 13px; }
+  .clock { font-size: 12px; }
   .kpis,
-  .details .kpis {
+  .details .kpis,
+  .overview-skeleton {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .ov :deep(.card),
   .ov :deep(.tile) {
-    transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease;
+    transition: box-shadow 180ms ease, border-color 180ms ease;
   }
   .ov :deep(.card:hover),
   .ov :deep(.tile:hover) {
@@ -519,6 +609,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-line { animation: none; }
+  .skeleton-line,
+  .skeleton-dot { animation: none; }
 }
 </style>

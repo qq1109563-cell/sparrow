@@ -120,7 +120,7 @@ async function submitKey(): Promise<void> {
 
     <div class="layout" :class="{ 'minimal-layout': !characterArt.hero }">
       <section v-if="characterArt.hero" class="rome-hero" aria-hidden="true">
-        <p class="rome-title hero-title">{{ characterTheme.slogan }}</p>
+        <p class="hero-title">{{ characterTheme.slogan }}</p>
         <Transition name="char-fade" mode="out-in">
           <img
             :key="ui.character"
@@ -139,10 +139,10 @@ async function submitKey(): Promise<void> {
       <main class="panel rome-glass">
         <header class="brand">
           <div class="mark-wrap" :data-character="ui.character">
-            <BrandMark :size="68" />
+            <BrandMark :size="58" />
           </div>
           <p class="eyebrow">SPARROW GATEWAY</p>
-          <h1 class="rome-title brand-title">Sparrow</h1>
+          <h1 class="brand-title">Sparrow</h1>
           <p class="subtitle">模型聚合与调度控制台</p>
         </header>
 
@@ -154,8 +154,8 @@ async function submitKey(): Promise<void> {
             <p class="lead">登录成功，正在进入…</p>
           </section>
           <section v-else key="idle" class="stage">
-            <p class="lead">使用管理密钥登录</p>
-            <p class="supporting">输入管理密钥继续</p>
+            <p class="lead">管理密钥登录</p>
+            <p class="supporting">请输入实例管理密钥以进入控制台</p>
           </section>
         </Transition>
 
@@ -242,17 +242,18 @@ async function submitKey(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
-  padding: 0 13px 0 11px;
-  border-radius: 999px;
-  font-size: 13px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  font-size: 12.5px;
   font-weight: 600;
   border: 0;
   white-space: nowrap;
   flex-shrink: 0;
   color: var(--text);
   background: transparent;
-  transition: transform 0.2s var(--ease-spring), background 0.2s ease, box-shadow 0.2s ease;
+  transition: background 0.18s ease, color 0.18s ease;
 }
 .appearance-controls {
   position: fixed;
@@ -263,19 +264,32 @@ async function submitKey(): Promise<void> {
   align-items: center;
   gap: 4px;
   min-height: 42px;
-  padding: 3px;
-  border: 1px solid color-mix(in srgb, var(--border) 84%, var(--accent));
-  background: color-mix(in srgb, var(--glass-bg) 88%, transparent);
-  box-shadow: var(--glass-specular), 0 8px 20px -16px var(--accent-shadow, var(--accent));
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--glass-bg) 90%, transparent);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+}
+.appearance-controls :deep(.palette-trigger) {
+  height: 34px;
+  min-height: 34px;
+  padding: 4px 10px 4px 7px;
+  border-radius: 10px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.appearance-controls :deep(.palette-trigger:hover),
+.appearance-controls :deep(.palette-trigger.active) {
+  border-color: transparent;
+  background: var(--accent-soft);
 }
 :root[data-theme='light'][data-palette='snow'] .appearance-controls {
   border: 1px solid var(--border);
   box-shadow: var(--shadow-md);
 }
 .theme-toggle:hover {
-  transform: translateY(-1px);
   background: var(--accent-soft);
-  box-shadow: 0 10px 24px -15px var(--accent-shadow, var(--accent));
 }
 .theme-toggle svg {
   width: 15px;
@@ -303,10 +317,16 @@ async function submitKey(): Promise<void> {
   text-align: center;
 }
 .hero-title {
-  font-size: clamp(38px, 4.6vw, 68px);
+  font-family: var(--font-display);
+  font-size: clamp(34px, 4.2vw, 58px);
+  font-weight: 750;
   line-height: 1.18;
-  -webkit-text-stroke: clamp(5px, 0.55vw, 9px) var(--border);
-  text-shadow: 0 2px 0 color-mix(in srgb, var(--border) 75%, transparent), 0 12px 28px var(--accent-shadow, var(--accent));
+  letter-spacing: -0.03em;
+  color: var(--text);
+  -webkit-text-stroke: 0;
+  text-shadow:
+    0 2px 18px color-mix(in srgb, var(--bg) 82%, transparent),
+    0 8px 32px color-mix(in srgb, var(--accent-glow, var(--accent)) 45%, transparent);
 }
 .hero-art {
   width: min(100%, 620px);
@@ -344,7 +364,12 @@ async function submitKey(): Promise<void> {
   position: relative;
   width: 100%;
   padding: clamp(32px, 4vw, 44px) clamp(24px, 3.2vw, 38px) clamp(28px, 3vw, 36px);
-  border-radius: 28px;
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  box-shadow:
+    var(--glass-specular),
+    0 22px 54px -24px var(--rome-glass-shadow, rgb(15 23 42 / 24%)),
+    0 4px 14px -4px var(--rome-glass-shadow-sm, rgb(15 23 42 / 10%));
   animation: fade-up 0.55s var(--ease-out) both;
 }
 .brand {
@@ -352,76 +377,40 @@ async function submitKey(): Promise<void> {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  margin-bottom: 26px;
+  margin-bottom: 24px;
 }
 .mark-wrap {
-  position: relative;
-  isolation: isolate;
   display: grid;
   place-items: center;
-  width: 86px;
-  height: 86px;
+  width: 72px;
+  height: 72px;
   margin-bottom: 8px;
-  border-radius: 26px;
+  border-radius: 20px;
   border: 1px solid var(--border);
   background: var(--fill-2);
-  box-shadow: 0 14px 28px -16px var(--accent-glow, var(--accent)), var(--glass-specular);
-}
-.mark-wrap::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -5px;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
-  border-radius: 30px;
-  opacity: 0.72;
-  pointer-events: none;
+  box-shadow: var(--glass-specular), var(--shadow-sm);
 }
 .mark-wrap[data-character='minimal'] {
   box-shadow: var(--glass-specular);
 }
-.mark-wrap[data-character='minimal']::before {
-  inset: -3px;
-  border-color: color-mix(in srgb, var(--border) 72%, transparent);
-  opacity: 0.8;
-}
-.mark-wrap[data-character='cyber'] {
-  box-shadow: 0 14px 28px -16px color-mix(in srgb, var(--accent) 58%, transparent), var(--glass-specular);
-}
-.mark-wrap[data-character='cyber']::before {
-  border-color: color-mix(in srgb, var(--accent) 58%, transparent);
-  box-shadow: 0 0 22px -8px color-mix(in srgb, var(--accent) 72%, transparent);
-}
-.mark-wrap[data-character='sakura'] {
-  box-shadow: 0 14px 28px -16px color-mix(in srgb, var(--accent) 48%, transparent), var(--glass-specular);
-}
-.mark-wrap[data-character='sakura']::before {
-  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
-  box-shadow: 0 0 20px -10px color-mix(in srgb, var(--accent) 66%, transparent);
-}
-.mark-wrap[data-character='cosmos'] {
-  box-shadow: 0 14px 28px -16px color-mix(in srgb, var(--accent) 52%, transparent), var(--glass-specular);
-}
-.mark-wrap[data-character='cosmos']::before {
-  inset: -6px;
-  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
-  border-radius: 50%;
-  box-shadow: 0 0 24px -9px color-mix(in srgb, var(--accent) 70%, transparent);
-}
 :root[data-theme='light'][data-palette='snow'] .panel {
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg);
 }
 :root[data-theme='light'][data-palette='snow'] .key-row input {
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
 }
 .mark-wrap :deep(.mark) {
-  border-radius: 24%;
+  border-radius: 22%;
 }
 .brand-title {
-  font-size: clamp(32px, 3vw, 38px);
+  font-family: var(--font-display);
+  font-size: clamp(30px, 2.8vw, 36px);
+  font-weight: 700;
   line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--text);
 }
 .eyebrow {
   order: 2;
@@ -519,7 +508,7 @@ async function submitKey(): Promise<void> {
 }
 .key-row input[aria-invalid='true'] {
   border-color: var(--text-red);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--text-red) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-red) 16%, transparent);
 }
 .reveal-key {
   position: absolute;
@@ -551,30 +540,28 @@ async function submitKey(): Promise<void> {
 }
 .key-row input:focus {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--surface-solid) 88%, var(--accent-soft));
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-soft) 72%, transparent), 0 0 22px -6px color-mix(in srgb, var(--accent) 72%, transparent);
-}
-.key-row :deep(.btn.v-primary) {
-  color: var(--text-inverse);
-  background: var(--accent);
-  box-shadow: var(--glass-specular), 0 8px 18px -8px var(--accent-shadow, var(--accent));
-}
-.key-row :deep(.btn.v-primary:hover:not(:disabled)) {
-  color: var(--text-inverse);
-  background: var(--accent-hover);
+  background: var(--surface-solid);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .key-row :deep(.btn.v-primary:disabled) {
   opacity: 1;
-  color: color-mix(in srgb, var(--text) 76%, var(--text-2));
-  background: color-mix(in srgb, var(--accent) 42%, var(--surface-raised));
-  box-shadow: var(--glass-specular), 0 4px 12px -10px var(--accent-shadow, var(--accent));
+  color: var(--text-3);
+  background: linear-gradient(180deg, var(--fill-3) 0%, color-mix(in srgb, var(--fill-2) 70%, var(--fill-3)) 100%);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 50%);
+  transform: none;
+}
+:root[data-theme='dark'] .key-row :deep(.btn.v-primary:disabled) {
+  background: var(--surface-sunken);
+  border-color: var(--border);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
 }
 .key-row :deep(.btn) {
   width: 100%;
-  height: 46px;
-  border-radius: 14px;
-  font-size: 14.5px;
-  font-weight: 700;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .key-error {
   margin-top: 8px;
@@ -611,8 +598,7 @@ async function submitKey(): Promise<void> {
     gap: 18px;
   }
   .hero-title {
-    font-size: clamp(28px, 7vw, 40px);
-    -webkit-text-stroke-width: 6px;
+    font-size: clamp(26px, 6.6vw, 38px);
   }
   .hero-art {
     max-width: 340px;
@@ -635,20 +621,24 @@ async function submitKey(): Promise<void> {
     padding: 48px 14px 16px;
   }
   .theme-toggle {
-    height: 34px;
-    min-height: 34px;
+    height: 32px;
+    min-height: 32px;
     padding-inline: 9px;
+    border-radius: 9px;
     font-size: 12px;
   }
   .appearance-controls {
     top: 14px;
     right: 14px;
-    min-height: 34px;
+    min-height: 38px;
+    padding: 3px;
+    border-radius: 12px;
   }
   .appearance-controls :deep(.palette-trigger) {
-    height: 34px;
-    min-height: 34px;
+    height: 32px;
+    min-height: 32px;
     padding-block: 4px;
+    border-radius: 9px;
   }
   .appearance-controls :deep(.current-name) {
     display: inline;
@@ -659,18 +649,20 @@ async function submitKey(): Promise<void> {
     padding: 0 8px;
   }
   .hero-title {
-    font-size: clamp(24px, 7vw, 32px);
+    font-size: clamp(22px, 6.4vw, 30px);
   }
   .hero-art {
     max-width: min(66vw, 250px);
   }
   .panel {
     padding: 22px 20px 20px;
+    border-radius: 20px;
   }
   .mark-wrap {
-    width: 64px;
-    height: 64px;
+    width: 68px;
+    height: 68px;
     margin-bottom: 4px;
+    border-radius: 18px;
   }
   .brand {
     margin-bottom: 18px;

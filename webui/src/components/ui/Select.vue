@@ -269,8 +269,12 @@ onBeforeUnmount(() => {
   width: 15px;
   height: 15px;
   flex-shrink: 0;
-  color: color-mix(in srgb, var(--accent) 72%, var(--text-2));
-  transition: transform 0.15s;
+  color: var(--text-3);
+  transition: transform 0.16s var(--ease-out), color 0.16s var(--ease-out);
+}
+.trig:hover:not(:disabled) .chev,
+.trig.open .chev {
+  color: var(--text-2);
 }
 .trig.open .chev {
   transform: rotate(180deg);
@@ -285,14 +289,13 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 7px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--popover) 94%, var(--surface-sunken));
-  border: 0.75px solid color-mix(in srgb, var(--accent-line) 82%, var(--border-strong));
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
-  backdrop-filter: blur(22px) saturate(145%);
-  box-shadow: var(--shadow-lg), inset 0 0 0 0.5px color-mix(in srgb, white 36%, transparent),
-    inset 0 1px 0 color-mix(in srgb, white 24%, transparent);
+  padding: 6px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--popover) 96%, var(--surface-solid));
+  border: 1px solid var(--border-strong);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--rome-glass-highlight);
   color: var(--text);
   font-size: 13px;
 }
@@ -303,13 +306,14 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
+  height: 32px;
   margin: 1px 1px 6px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface-solid) 78%, var(--fill-3));
-  box-shadow: inset 0 0 0 0.75px color-mix(in srgb, var(--accent-line) 72%, var(--border-strong)), inset 0 1px 0 color-mix(in srgb, white 24%, transparent);
-  color: color-mix(in srgb, var(--accent) 72%, var(--text-2));
+  padding: 0 9px;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  color: var(--text-3);
+  transition: border-color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
 }
 .sel-search svg {
   width: 14px;
@@ -324,7 +328,8 @@ onBeforeUnmount(() => {
   color: var(--text);
 }
 .sel-search:focus-within {
-  box-shadow: inset 0 0 0 0.9px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent-soft) 72%, transparent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .sel-list {
   flex: 1 1 auto;
@@ -336,24 +341,24 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 0 11px;
-  border: 0.5px solid transparent;
-  transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
-  border-radius: var(--radius-sm);
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  transition: background 0.14s var(--ease-out), border-color 0.14s var(--ease-out);
+  border-radius: 8px;
   text-align: left;
   color: var(--text);
 }
 .sel-pop .opt.act {
-  background: color-mix(in srgb, var(--accent-soft) 72%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: var(--fill-2);
+  border-color: transparent;
 }
 .sel-pop .opt.on {
   color: var(--accent);
   font-weight: 600;
 }
 .sel-pop .opt:disabled {
-  opacity: 0.58;
+  opacity: 0.56;
 }
 .sel-pop .ol {
   flex: 1;
@@ -367,12 +372,9 @@ onBeforeUnmount(() => {
   color: var(--text-3);
 }
 .sel-pop .ok {
-  width: 13px;
-  height: 13px;
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--text-inverse);
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
   flex-shrink: 0;
 }
 .sel-pop .none {
@@ -388,16 +390,15 @@ onBeforeUnmount(() => {
   }
 }
 :root[data-theme='dark'] .sel-pop {
-  background: color-mix(in srgb, var(--surface-solid) 97%, var(--accent-soft));
-  border-color: color-mix(in srgb, var(--accent-line) 86%, var(--border-strong));
-  box-shadow: var(--shadow-lg), inset 0 1px 0 color-mix(in srgb, white 14%, transparent);
+  background: color-mix(in srgb, var(--popover) 98%, var(--surface-solid));
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--rome-glass-highlight);
 }
 :root[data-theme='dark'] .sel-pop .opt.act {
-  background: color-mix(in srgb, var(--accent-soft) 82%, var(--surface-sunken));
-  border-color: color-mix(in srgb, var(--accent) 46%, var(--border));
+  background: var(--fill-2);
 }
 :root[data-theme='dark'] .sel-pop .oh,
 :root[data-theme='dark'] .sel-pop .none {
-  color: color-mix(in srgb, var(--text-2) 86%, white);
+  color: var(--text-3);
 }
 </style>

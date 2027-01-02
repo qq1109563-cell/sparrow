@@ -45,17 +45,25 @@ const emit = defineEmits<{ save: []; reset: []; retry: [] }>()
 <style scoped>
 .sec {
   min-width: 0;
-  border: 1px solid var(--rome-glass-border);
-  border-radius: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
   background: var(--rome-glass);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(15 23 42 / 5%), 0 6px 20px -12px rgb(15 23 42 / 14%);
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   backdrop-filter: blur(10px) saturate(1.4);
   transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
 }
 .sec.dirty {
-  border-color: color-mix(in srgb, var(--accent) 34%, var(--rome-glass-border));
-  box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+  box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(15 23 42 / 5%), 0 6px 20px -12px rgb(15 23 42 / 14%);
+}
+:root[data-theme='dark'] .sec {
+  border-color: var(--border);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(0 0 0 / 28%), 0 10px 26px -14px rgb(0 0 0 / 52%);
+}
+:root[data-theme='dark'] .sec.dirty {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+  box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(0 0 0 / 28%), 0 10px 26px -14px rgb(0 0 0 / 52%);
 }
 .head {
   display: flex;
@@ -63,7 +71,7 @@ const emit = defineEmits<{ save: []; reset: []; retry: [] }>()
   align-items: flex-start;
   justify-content: space-between;
   gap: 6px 10px;
-  padding: 14px 20px 7px;
+  padding: 14px 20px 8px;
 }
 .titles {
   min-width: 0;
@@ -89,7 +97,7 @@ h3 {
 .desc {
   margin-top: 3px;
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.45;
   color: var(--text-3);
   max-width: 640px;
 }
@@ -103,14 +111,14 @@ h3 {
 }
 .body :deep(.field.inline) {
   margin-inline: -4px;
-  padding: 8px 10px;
+  padding: 9px 10px;
 }
 .body :deep(.field.inline:last-child) {
   border-bottom: 0;
 }
 .body :deep(.disclosure) {
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: transparent;
   box-shadow: none;
   -webkit-backdrop-filter: none;
@@ -130,14 +138,18 @@ h3 {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
-  padding: 8px 12px;
-  border-top: 0;
-  border-radius: 0 0 20px 20px;
-  background: transparent;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  gap: 8px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--hairline);
+  border-radius: 0 0 16px 16px;
+  background: color-mix(in srgb, var(--surface-solid) 86%, transparent);
+  box-shadow: 0 -4px 12px -8px rgb(15 23 42 / 14%);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  backdrop-filter: blur(12px) saturate(1.3);
+}
+:root[data-theme='dark'] .foot {
+  background: color-mix(in srgb, var(--surface-solid) 88%, transparent);
+  box-shadow: 0 -4px 14px -8px rgb(0 0 0 / 48%);
 }
 .note {
   display: inline-flex;
@@ -163,8 +175,8 @@ h3 {
   gap: 8px;
   margin: 4px 20px 0;
   padding: 8px 10px;
-  border: 1px solid color-mix(in srgb, var(--red) 28%, var(--rome-glass-border));
-  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--red) 28%, var(--border));
+  border-radius: 10px;
   background: color-mix(in srgb, var(--red) 8%, transparent);
   color: var(--text);
   font-size: 12.5px;
@@ -200,7 +212,8 @@ h3 {
 }
 @media (max-width: 767px) {
   .head,
-  .body {
+  .body,
+  .foot {
     padding-inline: 16px;
   }
   .error-bar {
@@ -212,7 +225,8 @@ h3 {
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .sec {
+  .sec,
+  .foot {
     background: var(--surface-solid);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -221,10 +235,16 @@ h3 {
 :root[data-theme='light'][data-palette='snow'] .sec {
   border-color: var(--border-strong);
   background: var(--surface-solid);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 3px 12px rgb(15 23 42 / 6%);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 6px 18px -10px rgb(15 23 42 / 12%);
 }
 :root[data-theme='light'][data-palette='snow'] .sec.dirty {
   border-color: color-mix(in srgb, var(--accent) 68%, var(--border-strong));
-  box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--rome-glass-highlight), 0 4px 14px color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent), 0 1px 2px rgb(15 23 42 / 6%), 0 6px 18px -10px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+:root[data-theme='light'][data-palette='snow'] .foot {
+  border-top-color: var(--border);
+  background: var(--surface-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 </style>

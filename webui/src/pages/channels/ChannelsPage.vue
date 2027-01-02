@@ -254,7 +254,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 
     <p v-if="error" class="err"><TriangleAlert /> {{ error }} <Btn size="sm" :loading="loading" :disabled="loading" @click="load()">重试</Btn></p>
     <div v-else-if="loading && !channels.length" class="grid">
-      <Skeleton v-for="i in 6" :key="i" h="84px" r="14px" />
+      <Skeleton v-for="i in 6" :key="i" h="84px" r="16px" />
     </div>
     <div v-else-if="channels.length" class="channel-content">
       <Empty v-if="!visible.length" title="没有符合条件的渠道" detail="换个关键词或筛选条件试试">
@@ -312,14 +312,11 @@ onBeforeUnmount(() => window.clearInterval(timer))
 </template>
 
 <style scoped>
-.channels :deep(h2) {
-  color: color-mix(in srgb, var(--rome-title) 65%, var(--text));
-}
 .channels :deep(.toolbar) {
-  padding-inline: 8px;
+  padding-inline: 2px;
 }
 .toolbar-main :deep(.seg button::after) { inset-inline: 0; }
-.toolbar-side :deep(.btn.icon) { width: 36px; height: 36px; }
+.toolbar-side :deep(.btn.icon) { width: 34px; height: 34px; }
 .toolbar-main :deep(.sf) { height: 34px; }
 .toolbar-main :deep(.seg),
 .toolbar-side :deep(.seg) { min-height: 34px; }
@@ -327,32 +324,33 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .toolbar-side :deep(.seg button) { min-height: 30px; }
 .toolbar-main :deep(.seg button) { font-variant-numeric: tabular-nums; }
 .num { font-variant-numeric: tabular-nums; }
-.channels :deep(.empty) { border-radius: 20px; min-height: 208px; }
-.channels :deep(.empty .icon svg) { width: 38px; height: 38px; }
+.channels :deep(.empty) {
+  border-radius: 16px;
+  border-color: var(--border);
+  min-height: 184px;
+  padding: 28px 20px;
+  box-shadow: var(--shadow-sm);
+}
+.channels :deep(.empty .icon svg) { width: 32px; height: 32px; }
 .channels :deep(.empty .actions .btn),
-.channels :deep(.empty .actions .action-btn) { min-width: 160px; justify-content: center; }
+.channels :deep(.empty .actions .action-btn) { min-width: 144px; justify-content: center; }
 
 .ctable {
   --cols: 28px minmax(0, 2fr) minmax(80px, 1fr) minmax(100px, 1fr) 48px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 4px;
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--glass-bg) 42%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 34%, transparent);
 }
 .chead {
   display: grid;
   grid-template-columns: var(--cols);
   column-gap: 14px;
-  padding: 7px 17px 5px 9px;
+  padding: 2px 18px 6px 12px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-2);
+  color: var(--text-3);
   letter-spacing: 0.01em;
-  border-bottom: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
-  text-shadow: 0 1px 0 color-mix(in srgb, white 35%, transparent);
+  border-bottom: 1px solid var(--hairline);
 }
 .chead .r {
   text-align: right;
@@ -360,7 +358,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .clist {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 @container (max-width: 560px) {
   .chead { display: none; }
@@ -370,7 +368,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   align-items: stretch;
   gap: 14px;
-  padding: 4px;
+  padding: 0;
 }
 .reorder-move {
   transition: transform 0.22s var(--ease-out);
@@ -416,12 +414,11 @@ onBeforeUnmount(() => window.clearInterval(timer))
   align-items: center;
   min-height: 28px;
   padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--accent-soft) 72%, var(--glass-bg));
+  background: color-mix(in srgb, var(--accent-soft) 64%, var(--glass-bg));
   font-size: 12px;
-  color: color-mix(in srgb, var(--text) 82%, var(--accent) 18%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 58%, transparent);
+  color: var(--text-2);
 }
 .err {
   display: flex;

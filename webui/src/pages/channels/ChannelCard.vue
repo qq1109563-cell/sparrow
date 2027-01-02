@@ -84,64 +84,44 @@ function onKeydown(event: KeyboardEvent): void {
   min-width: 0;
   position: relative;
   isolation: isolate;
-  padding: 16px 18px;
+  padding: 15px 18px;
   text-align: left;
-  border-radius: 20px;
-  background: linear-gradient(145deg, var(--surface-raised), color-mix(in srgb, var(--glass-bg) 94%, var(--accent-soft)));
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
+  border-radius: 16px;
+  background: var(--glass-bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   cursor: pointer;
-  transition: background 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), opacity 0.2s var(--ease-out), transform 0.2s var(--ease-spring);
-  overflow: hidden;
+  transition: border-color 0.18s var(--ease-out), background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), opacity 0.18s var(--ease-out);
 }
 :root[data-theme='light'][data-palette='snow'] .cc {
-  border-color: var(--border-strong);
-}
-.cc::before {
-  content: '';
-  position: absolute;
-  inset: 0 12% auto 12%;
-  height: 1px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, white 82%, var(--accent) 18%), transparent);
-  opacity: 0.9;
-  pointer-events: none;
-}
-.cc::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  width: 140px;
-  height: 140px;
-  top: -82px;
-  right: -45px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 9%, transparent);
-  filter: blur(3px);
-  pointer-events: none;
+  border-color: color-mix(in srgb, var(--text) 18%, var(--border));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 96%), 0 1px 0 rgb(15 23 42 / 5%), var(--shadow-sm);
 }
 .cc:hover {
-  background: linear-gradient(145deg, var(--surface-hover), color-mix(in srgb, var(--glass-bg-strong) 92%, var(--accent-soft)));
-  transform: translateY(-2px);
-  box-shadow: var(--glass-specular), var(--shadow-md), 0 10px 26px -18px color-mix(in srgb, var(--accent) 52%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 34%, var(--border-strong));
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border-strong));
+  background: color-mix(in srgb, var(--surface-hover) 46%, var(--glass-bg));
+  box-shadow: var(--glass-specular), var(--shadow-md);
 }
 .cc.selected {
-  background: color-mix(in srgb, var(--accent-soft) 36%, var(--surface));
-  box-shadow: var(--glass-specular), var(--shadow-sm), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 65%, transparent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 32%, var(--glass-bg));
+  box-shadow: var(--glass-specular), 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent), var(--shadow-sm);
 }
 .cc.dragging {
-  opacity: 0.88;
-  transform: scale(0.975) rotate(-0.35deg);
-  border-color: color-mix(in srgb, var(--accent) 72%, var(--glass-border));
-  background: color-mix(in srgb, var(--accent-soft) 55%, var(--glass-bg-strong));
-  box-shadow: var(--shadow-lg), 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent), inset 0 0 0 2px var(--accent);
+  opacity: 0.72;
+  border-style: dashed;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 34%, var(--glass-bg-strong));
+  box-shadow: var(--shadow-md);
   cursor: grabbing;
 }
-.cc.dragging::before {
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  opacity: 1;
+:root[data-theme='light'][data-palette='snow'] .cc:hover,
+:root[data-theme='light'][data-palette='snow'] .cc.selected,
+:root[data-theme='light'][data-palette='snow'] .cc:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--text) 18%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 2px 0 rgb(15 23 42 / 6%), var(--shadow-md);
 }
 .cc.off .name {
   color: var(--text-2);
@@ -157,8 +137,8 @@ function onKeydown(event: KeyboardEvent): void {
   min-width: 0;
 }
 .name {
-  font-size: 14.5px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--text);
 }
 .sub {
@@ -169,22 +149,22 @@ function onKeydown(event: KeyboardEvent): void {
   display: grid;
   place-items: center;
   width: 30px;
-  height: 32px;
+  height: 30px;
   margin-right: -4px;
-  border-radius: 7px;
+  border-radius: 8px;
   color: var(--text-3);
   cursor: grab;
   touch-action: none;
   flex-shrink: 0;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 .handle:hover:not(.disabled) {
-  background: var(--accent-soft);
-  color: color-mix(in srgb, var(--text) 78%, var(--accent) 22%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
+  background: var(--fill-2);
+  color: var(--text);
 }
 .cc:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 42%, transparent);
-  outline-offset: 3px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .handle.disabled {
   cursor: not-allowed;
@@ -219,15 +199,15 @@ function onKeydown(event: KeyboardEvent): void {
 }
 .health.orange,
 .health.red {
-  padding: 3px 8px;
+  padding: 2px 8px;
   border-radius: var(--radius-pill);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--text-orange);
-  background: color-mix(in srgb, var(--orange) 8%, var(--surface-solid));
+  background: color-mix(in srgb, var(--orange) 9%, var(--surface-solid));
 }
 .health.red {
   color: var(--text-red);
-  background: color-mix(in srgb, var(--red) 8%, var(--surface-solid));
+  background: color-mix(in srgb, var(--red) 9%, var(--surface-solid));
 }
 .c-act { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .facts {
@@ -239,12 +219,9 @@ function onKeydown(event: KeyboardEvent): void {
 }
 .c-act { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) {
-  .cc {
+  .cc,
+  .handle {
     transition: none;
-  }
-  .cc:hover,
-  .cc.dragging {
-    transform: none;
   }
 }
 </style>

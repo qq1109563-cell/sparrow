@@ -13,7 +13,8 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 13.5px;
-  line-height: 1.5;
+  line-height: 1.55;
+  letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -135,14 +136,16 @@ select optgroup {
 
 .ios-glass {
   background: var(--glass-bg);
+  background-clip: padding-box;
   border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-specular), var(--card-highlight), var(--shadow-sm);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
 
 .ios-surface {
   background: var(--surface);
+  background-clip: padding-box;
   border: 1px solid var(--border);
   box-shadow: var(--card-highlight), var(--shadow-sm);
   backdrop-filter: var(--glass-blur);

@@ -57,13 +57,8 @@ function onKeydown(e: KeyboardEvent): void {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-right: 5px;
+  padding-right: 6px;
   cursor: text;
-}
-.wrap:hover {
-  box-shadow: inset 0 0 0 0.85px color-mix(in srgb, var(--accent-line) 78%, var(--border-strong)),
-    inset 0 1px 0 color-mix(in srgb, white 34%, transparent),
-    0 3px 8px color-mix(in srgb, var(--accent-line) 32%, transparent);
 }
 .wrap.disabled {
   cursor: not-allowed;
@@ -79,11 +74,11 @@ input {
   color: inherit;
 }
 input::placeholder {
-  color: color-mix(in srgb, var(--text-3) 88%, var(--text-2));
+  color: color-mix(in srgb, var(--text-3) 86%, var(--text-2));
   opacity: 1;
 }
 :root[data-theme='dark'] input::placeholder {
-  color: color-mix(in srgb, var(--text-3) 92%, white);
+  color: color-mix(in srgb, var(--text-3) 90%, var(--text-2));
   opacity: 1;
 }
 .icon {
@@ -92,13 +87,13 @@ input::placeholder {
   flex: 0 0 24px;
   width: 24px;
   height: 24px;
-  border-radius: 999px;
-  color: color-mix(in srgb, var(--accent) 72%, var(--text-2));
+  border-radius: 6px;
+  color: var(--text-3);
   transition: color 0.15s var(--ease-out), background 0.15s var(--ease-out);
 }
 .icon:hover {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--text);
+  background: var(--fill-2);
 }
 .icon svg {
   width: 13px;

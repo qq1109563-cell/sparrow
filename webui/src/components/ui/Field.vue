@@ -40,16 +40,16 @@ const describedBy = computed(() => [props.hint ? hintId : '', props.error ? errI
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
   min-width: 0;
 }
 .field.inline {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 7px 0;
-  border-bottom: 0.5px solid var(--hairline);
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
 }
 .field.inline:last-child {
   border-bottom: 0;
@@ -66,23 +66,24 @@ const describedBy = computed(() => [props.hint ? hintId : '', props.error ? errI
   min-width: 0;
 }
 .label {
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
   color: var(--text);
 }
 .inline .label {
   font-size: 13px;
-  font-weight: 400;
+  font-weight: 500;
 }
 .req {
-  margin-left: 2px;
+  margin-left: 3px;
   color: var(--red);
 }
 .hint {
-  margin-top: 2px;
-  font-size: 11px;
-  line-height: 1.35;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
   color: var(--text-3);
 }
 .inline .hint {
@@ -93,23 +94,23 @@ const describedBy = computed(() => [props.hint ? hintId : '', props.error ? errI
   align-items: flex-start;
   gap: 5px;
   margin-top: 5px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
-  color: color-mix(in srgb, var(--red) 78%, var(--text-2));
+  color: var(--text-red, var(--red));
 }
 .error::before {
   content: '';
   flex: 0 0 5px;
   width: 5px;
   height: 5px;
-  margin-top: 0.45em;
+  margin-top: 0.48em;
   border-radius: 999px;
   background: var(--red);
 }
 @media (max-width: 560px) {
   .field.inline {
     flex-wrap: wrap;
-    gap: 6px 12px;
+    gap: 8px 14px;
   }
   .inline .meta {
     flex: 1 1 180px;

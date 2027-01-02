@@ -39,7 +39,7 @@ const isMinimal = computed(() => !characterArt.value.hero)
     aria-labelledby="rome-banner-title"
   >
     <div class="rb-copy">
-      <h2 id="rome-banner-title" class="rome-title rb-title">{{ characterTheme.slogan }}</h2>
+      <h2 id="rome-banner-title" class="rb-title">{{ characterTheme.slogan }}</h2>
       <p v-if="subtitle" class="rb-sub">{{ subtitle }}</p>
     </div>
     <div v-if="isRomeCrew" class="rb-crew" aria-hidden="true">
@@ -77,54 +77,58 @@ const isMinimal = computed(() => !characterArt.value.hero)
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px clamp(16px, 2.5vw, 32px);
-  min-height: 108px;
-  padding: 10px 24px 0;
+  min-height: 100px;
+  padding: 10px 22px 0;
   overflow: hidden;
-  border-radius: 26px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: var(--glass-specular), var(--shadow-sm);
   isolation: isolate;
 }
-.rome-banner::before,
-.rome-banner::after {
+.rome-banner::before {
   position: absolute;
   z-index: 0;
   pointer-events: none;
   content: '';
   inset: 0;
-}
-.rome-banner::before {
-  background:
-    linear-gradient(112deg, color-mix(in srgb, var(--accent) 15%, transparent), transparent 48%),
-    var(--banner-overlay, linear-gradient(112deg, transparent 48%, color-mix(in srgb, var(--surface-solid) 10%, transparent)));
-}
-.rome-banner::after {
-  background: linear-gradient(90deg, transparent 48%, color-mix(in srgb, var(--rome-glass-highlight) 38%, transparent));
-  opacity: 0.7;
+  background: linear-gradient(
+    96deg,
+    color-mix(in srgb, var(--accent-soft) 52%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 8%, transparent) 38%,
+    transparent 74%
+  );
 }
 .rb-copy {
   position: relative;
   z-index: 1;
-  min-width: min(270px, 36%);
+  min-width: min(260px, 36%);
   flex: 0 1 330px;
   align-self: center;
   padding-bottom: 10px;
 }
 .rb-title {
   margin: 0;
-  font-size: clamp(25px, 2.5vw, 34px);
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.2vw, 28px);
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  -webkit-text-stroke: 0;
+  text-shadow: 0 2px 14px color-mix(in srgb, var(--accent-glow, var(--accent)) 35%, transparent);
 }
 .rb-sub {
-  margin-top: 6px;
-  font-size: 13px;
+  margin-top: 4px;
+  font-size: 12.5px;
   color: var(--text-2);
 }
 .rb-crew {
   position: relative;
   z-index: 1;
   display: flex;
-  flex: 1 1 min(620px, 58%);
+  flex: 1 1 min(600px, 58%);
   min-width: 0;
-  max-width: min(620px, 62%);
+  max-width: min(600px, 62%);
   align-items: flex-end;
   justify-content: flex-end;
   padding-left: clamp(18px, 2.2vw, 30px);
@@ -132,10 +136,10 @@ const isMinimal = computed(() => !characterArt.value.hero)
 }
 .rb-crew img {
   display: block;
-  width: clamp(42px, 6.8vw, 92px);
+  width: clamp(40px, 6.2vw, 84px);
   height: auto;
   max-width: 10.5%;
-  margin-left: clamp(-30px, -2.2vw, -18px);
+  margin-left: clamp(-28px, -2.1vw, -16px);
   flex: 0 1 10.5%;
   object-fit: contain;
   object-position: bottom center;
@@ -145,8 +149,8 @@ const isMinimal = computed(() => !characterArt.value.hero)
   align-items: stretch;
 }
 .rome-banner.is-minimal {
-  min-height: 88px;
-  padding: 16px 24px;
+  min-height: 96px;
+  padding: 16px 22px;
   align-items: center;
 }
 .rome-banner.is-minimal .rb-copy {
@@ -156,9 +160,9 @@ const isMinimal = computed(() => !characterArt.value.hero)
 .rb-character {
   position: relative;
   z-index: 1;
-  flex: 0 1 min(380px, 46%);
-  min-height: 124px;
-  max-height: 148px;
+  flex: 0 1 min(360px, 44%);
+  min-height: 100px;
+  max-height: 108px;
   overflow: hidden;
   display: flex;
   justify-content: flex-end;
@@ -187,7 +191,7 @@ const isMinimal = computed(() => !characterArt.value.hero)
   .rome-banner {
     flex-direction: column;
     align-items: flex-start;
-    min-height: 104px;
+    min-height: 96px;
     padding: 10px 20px 0;
   }
   .rome-banner.has-character {
@@ -197,9 +201,9 @@ const isMinimal = computed(() => !characterArt.value.hero)
   .rb-character {
     width: 100%;
     flex: none;
-    max-height: 136px;
-    border-radius: 16px;
-    border: 1px solid var(--rome-glass-border);
+    max-height: 120px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
   }
   .rb-character img {
     mask-image: none;
@@ -216,9 +220,9 @@ const isMinimal = computed(() => !characterArt.value.hero)
     padding-left: clamp(18px, 4vw, 30px);
   }
   .rb-crew img {
-    width: clamp(40px, 8vw, 78px);
+    width: clamp(38px, 7.6vw, 74px);
     max-width: 12.5%;
-    margin-left: clamp(-30px, -4vw, -18px);
+    margin-left: clamp(-28px, -3.8vw, -16px);
     flex-basis: 12.5%;
   }
 }
@@ -226,15 +230,15 @@ const isMinimal = computed(() => !characterArt.value.hero)
   .rome-banner {
     flex-direction: row;
     align-items: center;
-    min-height: 78px;
-    padding: 8px 14px 0;
-    gap: 6px;
-    border-radius: 22px;
+    min-height: 74px;
+    padding: 6px 14px 0;
+    gap: 8px;
+    border-radius: 16px;
   }
   .rome-banner.has-character {
     flex-direction: row;
     align-items: center;
-    padding: 8px 10px 8px 14px;
+    padding: 6px 10px 6px 14px;
     gap: 10px;
   }
   .rome-banner.has-character .rb-copy {
@@ -242,37 +246,36 @@ const isMinimal = computed(() => !characterArt.value.hero)
   }
   .rome-banner.has-character .rb-character {
     width: auto;
-    flex: 0 0 clamp(108px, 38%, 152px);
+    flex: 0 0 clamp(104px, 36%, 144px);
     min-width: 0;
-    height: 82px;
-    min-height: 82px;
-    max-height: 82px;
-    border-radius: 14px;
-    border: 1px solid var(--rome-glass-border);
+    height: 62px;
+    min-height: 62px;
+    max-height: 62px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
   }
   .rb-copy {
     min-width: 0;
     flex: 1 1 auto;
-    padding-bottom: 8px;
+    padding-bottom: 6px;
   }
   .rb-title {
-    font-size: clamp(19px, 5vw, 24px);
-    -webkit-text-stroke-width: 5px;
+    font-size: clamp(17px, 4.6vw, 21px);
   }
   .rb-sub {
     display: none;
   }
   .rb-crew {
     width: auto;
-    max-width: 50%;
+    max-width: 48%;
     flex-shrink: 0;
-    padding-left: 12px;
+    padding-left: 10px;
   }
   .rb-crew img {
-    margin-left: -13px;
-    width: clamp(36px, 13vw, 52px);
+    margin-left: -12px;
+    width: clamp(34px, 12vw, 48px);
     max-width: none;
-    flex: 0 0 clamp(36px, 13vw, 52px);
+    flex: 0 0 clamp(34px, 12vw, 48px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

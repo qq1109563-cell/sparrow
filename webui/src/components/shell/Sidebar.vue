@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronDown, SlidersHorizontal } from '@lucide/vue'
+import { ChevronDown } from '@lucide/vue'
 import { visibleNavGroups as sourceNavGroups, type NavGroup, type NavItem } from '@/nav'
 import { eventLink } from '@/api/events'
 import { live, qps } from '@/stores/live'
 import { goPage } from '@/links'
-import Spark from '@/components/ui/Spark.vue'
 import { system } from '@/stores/system'
 import { duration } from '@/utils/format'
-import { setMode, ui } from '@/stores/ui'
+import { ui } from '@/stores/ui'
 import BrandMark from './BrandMark.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 
@@ -83,10 +82,6 @@ function toggleGroup(group: NavGroup) {
   else moreExpanded.value = !moreExpanded.value
 }
 
-function toggleMode(): void {
-  setMode(ui.isExpert ? 'simple' : 'expert')
-}
-
 const inFlight = computed(() => live.inFlight.size)
 const linkTone = computed(() => (eventLink.state === 'open' ? 'green' : eventLink.state === 'retrying' ? 'orange' : 'gray'))
 const linkText = computed(
@@ -110,14 +105,11 @@ function handleStatusKeydown(event: KeyboardEvent) {
 const pulse = computed(() => {
   void qps.version
   const n = qps.ok.length
-  const spark: number[] = []
-  for (let i = n - 300; i < n; i += 10) {
-    let s = 0
-    for (let j = i; j < i + 10; j++) s += (qps.ok[j] || 0) + (qps.err[j] || 0)
-    spark.push(s)
+  let perMinute = 0
+  for (let i = Math.max(0, n - 60); i < n; i++) {
+    perMinute += (qps.ok[i] || 0) + (qps.err[i] || 0)
   }
-  const perMinute = Math.round(spark.slice(-6).reduce((a, b) => a + b, 0))
-  return { spark, perMinute }
+  return { perMinute: Math.round(perMinute) }
 })
 </script>
 
@@ -159,29 +151,37 @@ const pulse = computed(() => {
         </button>
         <div v-else class="group-sep" />
         <div v-show="isGroupExpanded(group)" :id="groupId(groupIndex)" class="group-items">
-        <RouterLink
-          v-for="item in group.items"
-          :key="item.key"
-          :to="item.to"
-          class="item"
-          :class="{ on: active(item) }"
-          :aria-current="active(item) ? 'page' : undefined"
-          :aria-label="rail ? item.label : undefined"
-          :title="rail ? item.label : undefined"
-        >
-          <component :is="item.icon" class="ic" :style="{ color: item.tint }" />
-          <span v-if="!rail" class="label">{{ item.label }}</span>
-          <template v-if="!rail">
-            <span v-if="item.key === 'live' && inFlight" class="count mono">{{ inFlight }}</span>
-          </template>
-        </RouterLink>
+          <RouterLink
+            v-for="item in group.items"
+            :key="item.key"
+            :to="item.to"
+            class="item"
+            :class="{ on: active(item) }"
+            :aria-current="active(item) ? 'page' : undefined"
+            :aria-label="rail ? item.label : undefined"
+            :title="rail ? item.label : undefined"
+          >
+            <component :is="item.icon" class="ic" :style="{ color: item.tint }" />
+            <span v-if="!rail" class="label">{{ item.label }}</span>
+            <template v-if="!rail">
+              <span v-if="item.key === 'live' && inFlight" class="count mono">{{ inFlight }}</span>
+            </template>
+          </RouterLink>
         </div>
       </div>
     </nav>
 
     <div class="foot">
-      <button v-if="!rail" class="mode-toggle" type="button" :aria-pressed="ui.isExpert" @click="toggleMode"><SlidersHorizontal /> <span>{{ ui.isExpert ? '专家模式' : '极简模式' }}</span></button>
-      <div v-if="rail" class="rail-dot" role="button" tabindex="0" :aria-label="`${linkText}，打开实时请求`" :title="linkText" @click="openLive" @keydown="handleStatusKeydown">
+      <div
+        v-if="rail"
+        class="rail-dot"
+        role="button"
+        tabindex="0"
+        :aria-label="`${linkText}，打开实时请求`"
+        :title="linkText"
+        @click="openLive"
+        @keydown="handleStatusKeydown"
+      >
         <StatusDot :tone="linkTone" :pulse="eventLink.state === 'open'" />
       </div>
       <div
@@ -199,7 +199,6 @@ const pulse = computed(() => {
           <span class="sc-state">{{ linkText }}</span>
           <span class="sc-rate"><b class="num">{{ pulse.perMinute }}</b> 次/分</span>
         </div>
-        <Spark class="sc-spark" :values="pulse.spark" :color="linkTone === 'green' ? 'var(--teal)' : 'var(--text-3)'" :height="22" />
         <div class="sc-bottom">
           <button class="sc-ver mono" type="button" title="版本更新" @click.stop="goPage('/updates')" @keydown.stop>
             v{{ system.overview?.version ?? '—' }}
@@ -221,25 +220,12 @@ const pulse = computed(() => {
   flex-shrink: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--rome-glass);
-  border-right: 1px solid var(--rome-glass-border);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  background: var(--sidebar);
+  border-right: 1px solid var(--hairline);
+  box-shadow: none;
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
   isolation: isolate;
-}
-.sidebar::before {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 34%;
-  pointer-events: none;
-  content: '';
-  background: linear-gradient(180deg, var(--rome-glass-highlight), transparent 72%);
-  opacity: 0.7;
-}
-.sidebar > * {
-  position: relative;
-  z-index: 1;
 }
 .sidebar.rail {
   width: var(--sidebar-rail-w);
@@ -253,66 +239,42 @@ const pulse = computed(() => {
   padding: 0 16px;
   flex-shrink: 0;
   color: var(--text);
-  background: linear-gradient(112deg, color-mix(in srgb, var(--rome-glass-highlight) 78%, transparent), transparent 72%);
-  border-bottom: 1px solid color-mix(in srgb, var(--rome-glass-border) 72%, transparent);
-  transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
-}
-.brand::after {
-  position: absolute;
-  inset: auto 16px 0;
-  height: 1px;
-  pointer-events: none;
-  content: '';
-  background: linear-gradient(90deg, var(--accent-line), transparent 68%);
-  opacity: 0.42;
-  transition: opacity 0.3s ease, background 0.3s ease;
+  border-bottom: 1px solid var(--hairline);
 }
 .brand :deep(.mark) {
-  border-color: color-mix(in srgb, var(--accent-line) 48%, var(--rome-glass-border));
-  box-shadow:
-    inset 0 1px 0 var(--rome-glass-highlight),
-    inset 0 -1px 2px color-mix(in srgb, var(--rome-primary-contrast) 20%, transparent),
-    0 8px 18px -10px color-mix(in srgb, var(--accent) 48%, transparent),
-    0 2px 4px color-mix(in srgb, var(--rome-primary-contrast) 20%, transparent);
-  transition: border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease, transform 0.35s var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+  border-color: var(--hairline);
+  box-shadow: none;
+  transition: transform 0.22s var(--ease-out);
 }
 .brand:hover :deep(.mark) {
-  border-color: var(--accent-line);
-  box-shadow:
-    inset 0 1px 0 var(--rome-glass-highlight),
-    inset 0 -1px 2px color-mix(in srgb, var(--rome-primary-contrast) 20%, transparent),
-    0 10px 22px -10px color-mix(in srgb, var(--accent) 58%, transparent),
-    0 2px 4px color-mix(in srgb, var(--rome-primary-contrast) 20%, transparent);
+  transform: scale(1.03);
 }
 .rail .brand {
   justify-content: center;
   padding: 0;
 }
-.rail .brand::after {
-  inset-inline: 10px;
-}
 .name {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 16px;
-  letter-spacing: -0.01em;
+  font-size: 15.5px;
+  letter-spacing: -0.015em;
 }
 .nav {
   flex: 1;
   overflow-y: auto;
-  padding: 8px 12px 14px;
+  padding: 10px 10px 14px;
 }
 .rail .nav {
-  padding: 6px 8px 14px;
+  padding: 8px 8px 14px;
 }
 .group + .group {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 .group-label {
-  padding: 0 10px 6px;
+  padding: 0 10px 5px;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   line-height: 1.2;
   color: var(--text-3);
   text-transform: uppercase;
@@ -337,50 +299,50 @@ const pulse = computed(() => {
 .group-toggle:focus-visible {
   outline: 2px solid var(--accent-line);
   outline-offset: 2px;
-  border-radius: var(--radius-md, 10px);
+  border-radius: 8px;
 }
 .group-meta {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 8px 6px 0;
+  gap: 5px;
+  padding: 0 8px 5px 0;
 }
 .group-count {
   display: inline-grid;
-  min-width: 20px;
-  height: 17px;
+  min-width: 18px;
+  height: 16px;
   padding: 0 5px;
   place-items: center;
-  border: 1px solid var(--rome-glass-border);
-  border-radius: var(--radius-pill, 999px);
+  border-radius: 999px;
   color: var(--text-3);
-  background: color-mix(in srgb, var(--rome-glass-highlight) 55%, transparent);
+  background: color-mix(in srgb, var(--fill-2) 85%, transparent);
   font-size: 10px;
   line-height: 1;
 }
 .group-chevron {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   color: var(--text-3);
-  transition: transform 0.22s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: transform 0.2s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
 }
 .group-chevron.rotated {
   transform: rotate(180deg);
 }
 .group-sep {
-  height: 0.5px;
+  height: 1px;
   margin: 8px 10px;
-  background: var(--border);
+  background: var(--hairline);
 }
 .group-toggle-rail {
   position: relative;
   display: grid;
-  width: calc(100% - 20px);
-  height: 28px;
-  margin: 4px 10px;
+  width: calc(100% - 16px);
+  height: 26px;
+  margin: 4px 8px;
   padding: 0;
   place-items: center;
   border: 0;
+  border-radius: 8px;
   color: var(--text-3);
   background: transparent;
   cursor: pointer;
@@ -388,16 +350,15 @@ const pulse = computed(() => {
 .group-toggle-rail::before {
   position: absolute;
   inset: 50% 0 auto;
-  height: 0.5px;
+  height: 1px;
   pointer-events: none;
   content: '';
-  background: var(--border);
+  background: var(--hairline);
 }
 .group-toggle-rail:hover,
 .group-toggle-rail:focus-visible {
   color: var(--text);
-  background: color-mix(in srgb, var(--accent-soft) 64%, transparent);
-  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--fill-2) 85%, transparent);
 }
 .group-toggle-rail:focus-visible {
   outline: 2px solid var(--accent-line);
@@ -406,29 +367,28 @@ const pulse = computed(() => {
 .group:first-child .group-sep {
   display: none;
 }
+.group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 .item {
   position: relative;
   display: flex;
   align-items: center;
   gap: 9px;
-  height: 36px;
+  height: 34px;
   margin: 0;
   padding: 0 11px;
   overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill, 999px);
-  color: var(--text);
+  border: 0;
+  border-radius: 9px;
+  color: var(--text-2);
   font-size: 13px;
+  font-weight: 500;
   transition:
-    background 0.24s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
-    border-color 0.24s ease,
-    box-shadow 0.24s ease,
-    transform 0.3s var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
-}
-.group-items {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+    background 0.16s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    color 0.16s ease;
 }
 .item > * {
   position: relative;
@@ -436,55 +396,41 @@ const pulse = computed(() => {
 }
 .rail .item {
   justify-content: center;
-  height: 38px;
-  margin: 3px 0;
+  height: 34px;
+  margin: 1px 0;
   padding: 0;
 }
 .item:hover {
-  background: color-mix(in srgb, var(--accent-soft) 82%, var(--rome-glass));
-  border-color: var(--accent-line);
+  background: color-mix(in srgb, var(--fill-2) 82%, transparent);
+  color: var(--text);
 }
 .item:focus-visible {
   position: relative;
   z-index: 2;
 }
 .item.on {
-  background: var(--rome-primary-solid);
-  border-color: transparent;
-  color: var(--rome-primary-contrast);
-  font-weight: 650;
-  box-shadow: 0 6px 16px -10px var(--accent-glow, color-mix(in srgb, var(--accent) 48%, transparent));
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: none;
+}
+.item.on::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 2.5px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--accent);
+  transform: translateY(-50%);
 }
 .item.on .ic {
-  color: var(--rome-primary-contrast) !important;
+  color: var(--accent) !important;
 }
 .item.on .count {
-  background: var(--rome-primary-contrast);
-  color: var(--rome-primary-solid);
-}
-.item.on::before,
-.item.on::after {
-  display: none;
-}
-
-:root[data-theme='light'][data-palette='snow'] .sidebar {
-  border-right-color: color-mix(in srgb, var(--border-strong) 88%, var(--accent-line));
-  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--border-strong) 36%, transparent), inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
-}
-:root[data-theme='light'][data-palette='snow'] .brand {
-  background: linear-gradient(112deg, color-mix(in srgb, var(--accent-soft) 42%, transparent), transparent 72%);
-  border-bottom-color: color-mix(in srgb, var(--border-strong) 72%, transparent);
-}
-:root[data-theme='light'][data-palette='snow'] .brand::after {
-  opacity: 0.62;
-}
-:root[data-theme='light'][data-palette='snow'] .item:hover {
-  background: color-mix(in srgb, var(--accent-soft) 94%, var(--surface-solid));
-  border-color: color-mix(in srgb, var(--accent-line) 78%, var(--border-strong));
-}
-:root[data-theme='light'][data-palette='snow'] .item.on {
-  background: color-mix(in srgb, var(--rome-primary-solid) 92%, var(--accent));
-  box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--accent) 62%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--rome-primary-contrast) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
 }
 .ic {
   width: 16px;
@@ -492,8 +438,8 @@ const pulse = computed(() => {
   flex-shrink: 0;
 }
 .rail .ic {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
 }
 .label {
   flex: 1;
@@ -506,92 +452,60 @@ const pulse = computed(() => {
   min-width: 20px;
   height: 17px;
   padding: 0 5px;
-  border-radius: var(--radius-pill, 999px);
-  background: color-mix(in srgb, var(--teal) 18%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teal) 16%, transparent);
   color: var(--teal);
   font-size: 10.5px;
   display: grid;
   place-items: center;
 }
-/* The footer spans the sidebar's full width, separated by a hairline like the collapsed rail. */
-.mode-toggle { display:flex; align-items:center; gap:7px; width:100%; min-height:36px; margin-bottom:8px; padding:0 10px; border:1px solid var(--border); border-radius:999px; color:var(--text-2); background:var(--fill-2); font-size:12px; cursor:pointer; }
-.mode-toggle:hover { color:var(--text); border-color:var(--accent-line); background:var(--accent-soft); }
-.mode-toggle svg { width:14px; height:14px; }
 .foot {
   flex-shrink: 0;
-  padding: 10px 10px 12px;
-  border-top: 1px solid var(--rome-glass-border);
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--hairline);
 }
 .rail .foot {
-  padding: 12px 0;
+  padding: 10px 0;
   display: flex;
   justify-content: center;
-  border-top: 1px solid var(--rome-glass-border);
+  border-top: 1px solid var(--hairline);
 }
 .rail-dot {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--rome-glass-border);
-  border-radius: var(--radius-pill, 999px);
-  background: var(--rome-glass);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: transparent;
   cursor: pointer;
-  transition: transform 0.24s var(--ease-spring), border-color 0.2s ease, background 0.2s ease;
+  transition: background 0.16s ease;
 }
 .rail-dot:hover {
-  border-color: color-mix(in srgb, var(--accent-line) 72%, var(--rome-glass-border));
-  background: color-mix(in srgb, var(--accent-soft) 64%, var(--rome-glass));
-  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--fill-2) 85%, transparent);
 }
 .rail-dot:focus-visible {
   outline: 2px solid var(--accent-line);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 .status-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 11px 12px 12px;
+  gap: 5px;
+  padding: 6px 8px;
   cursor: pointer;
-  border: 1px solid var(--rome-glass-border);
-  border-radius: max(16px, var(--radius-xl, 14px));
-  background: var(--rome-glass);
-  box-shadow:
-    inset 0 1px 0 var(--rome-glass-highlight),
-    var(--shadow-md);
-  transition:
-    background 0.24s ease,
-    border-color 0.24s ease,
-    box-shadow 0.24s ease,
-    transform 0.3s var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+  transition: background 0.16s ease;
 }
 .status-card:hover {
-  background: color-mix(in srgb, var(--accent-soft) 58%, var(--rome-glass));
-  border-color: color-mix(in srgb, var(--accent-line) 82%, var(--rome-glass-border));
-  box-shadow:
-    inset 0 1px 0 var(--rome-glass-highlight),
-    var(--shadow-lg);
-  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--fill-2) 76%, transparent);
 }
 .status-card:focus-visible {
   outline: 2px solid var(--accent-line);
-  outline-offset: 3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .item,
-  .group-chevron,
-  .status-card,
-  .rail-dot {
-    transition: none;
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .rail-dot {
-    background: var(--surface-solid);
-  }
+  outline-offset: 2px;
 }
 .sc-top {
   display: flex;
@@ -601,19 +515,21 @@ const pulse = computed(() => {
 }
 .sc-state {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--text-2);
 }
 .sc-rate {
   color: var(--text-3);
   font-size: 11px;
+  white-space: nowrap;
 }
 .sc-rate b {
-  font-size: 12.5px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text);
-}
-.sc-spark {
-  margin: 0 -2px;
 }
 .sc-bottom {
   display: flex;
@@ -624,14 +540,15 @@ const pulse = computed(() => {
 .sc-ver {
   position: relative;
   padding: 1px 6px;
-  border-radius: var(--radius-md, 10px);
+  border-radius: 6px;
   font-size: 10.5px;
-  color: var(--text-2);
-  background: color-mix(in srgb, var(--accent-soft) 52%, var(--rome-glass));
+  color: var(--text-3);
+  background: color-mix(in srgb, var(--fill-2) 80%, transparent);
+  transition: background 0.15s ease, color 0.15s ease;
 }
 .sc-ver:hover {
-  color: var(--text-inverse);
-  background: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 .sc-new {
   position: absolute;
@@ -647,20 +564,18 @@ const pulse = computed(() => {
   color: var(--text-3);
   white-space: nowrap;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .brand :deep(.mark),
+  .item,
+  .group-chevron,
+  .status-card,
+  .rail-dot,
+  .sc-ver {
+    transition: none;
+  }
+}
 @media (prefers-reduced-transparency: reduce) {
   .sidebar {
-    background: var(--surface-solid);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  .sidebar::before {
-    display: none;
-  }
-
-  .status-card,
-  .rail-dot {
     background: var(--surface-solid);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

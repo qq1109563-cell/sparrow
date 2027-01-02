@@ -283,7 +283,7 @@ async function retryConflicts(): Promise<void> {
   min-width: 0;
   padding: 20px;
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--glass-bg);
   box-shadow: var(--glass-specular), var(--shadow-sm);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -303,11 +303,12 @@ async function retryConflicts(): Promise<void> {
   flex: 0 0 auto;
   color: var(--accent);
   background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent-line) 50%, transparent);
 }
 .intro-icon {
   width: 34px;
   height: 34px;
-  border-radius: 11px;
+  border-radius: 9px;
 }
 .intro-icon svg {
   width: 17px;
@@ -342,26 +343,27 @@ h2 {
   min-width: 0;
   padding: 16px;
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: 12px;
   min-height: 250px;
-  background: var(--glass-bg-strong);
-  box-shadow: var(--glass-specular);
-  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  background: color-mix(in srgb, var(--surface-solid) 88%, var(--surface-sunken));
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(15 23 42 / 4%);
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 .preset-card:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 32%, var(--surface-solid));
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
 }
 .preset-icon {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   margin-bottom: 12px;
-  border-radius: 12px;
+  border-radius: 9px;
 }
 .preset-icon svg {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
 }
 h3 {
   font-size: 14px;
@@ -375,9 +377,13 @@ h3 {
   line-height: 1.55;
   color: var(--text-2);
 }
-.preset-card.current { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.preset-card.current {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 36%, var(--surface-solid));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
 .preset-operation { display:flex; align-items:center; min-height:38px; margin-top:auto; }
-.applied { width:100%; margin:0; text-align:center; padding:9px 0; font-size:13px; font-weight:650; color:var(--text); background:var(--accent-soft); border-radius:12px; }
+.applied { width:100%; margin:0; text-align:center; padding:8px 0; font-size:13px; font-weight:600; color:var(--accent); background:var(--accent-soft); border:1px solid var(--accent-line); border-radius:9px; }
 details { margin:10px 0 14px; font-size:12px; color:var(--text-2); }
 summary { cursor:pointer; padding:6px 0; font-weight:600; color:var(--text); }
 ul { list-style:none; padding:0; }

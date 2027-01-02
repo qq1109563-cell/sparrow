@@ -74,26 +74,27 @@ function onKeydown(event: KeyboardEvent, currentIndex: number): void {
   display: inline-grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   padding: 2px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--rome-primary-solid) 12%, var(--fill-2));
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
-  backdrop-filter: blur(20px) saturate(170%);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 28%, var(--border)), var(--glass-specular);
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--hairline);
   flex-shrink: 0;
   height: 34px;
 }
 .thumb {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
+  top: 2px;
+  bottom: 2px;
   left: 2px;
   width: calc((100% - 4px) / var(--n));
   transform: translateX(calc(var(--i) * 100%));
-  border-radius: 999px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, var(--surface-raised)) 0%, var(--surface-raised) 100%);
-  border: 0.5px solid color-mix(in srgb, var(--accent) 26%, var(--border));
-  box-shadow: var(--glass-specular), var(--shadow-sm), 0 0 0 0.5px color-mix(in srgb, var(--accent) 10%, transparent);
-  transition: transform 0.34s var(--ease-spring), box-shadow 0.2s var(--ease-out);
+  border-radius: 8px;
+  background: var(--surface-solid);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 10%), 0 0 0 0.5px var(--border);
+  transition: transform 0.28s var(--ease-spring), box-shadow 0.2s var(--ease-out);
+}
+:root[data-theme='dark'] .thumb {
+  background: var(--surface-raised);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 34%), 0 0 0 0.5px var(--border);
 }
 /* One line while there is room; a squeezed control (a phone-width dialog) wraps instead of
    letting the label run out of its segment. */
@@ -101,14 +102,15 @@ button {
   position: relative;
   z-index: 1;
   min-width: 0;
-  min-height: 30px;
-  padding: 3px 13px;
+  min-height: 28px;
+  padding: 2px 12px;
+  border-radius: 7px;
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.2;
   color: var(--text-2);
   overflow-wrap: anywhere;
-  transition: color 0.2s var(--ease-out);
+  transition: color 0.18s var(--ease-out);
   touch-action: manipulation;
 }
 button:focus-visible {
@@ -123,12 +125,19 @@ button.on {
   color: var(--text);
   font-weight: 600;
 }
+.s-sm {
+  height: 28px;
+  border-radius: 8px;
+}
+.s-sm .thumb {
+  border-radius: 6px;
+}
 .s-sm button {
-  min-height: 24px;
+  min-height: 22px;
   padding: 2px 10px;
+  border-radius: 5px;
   font-size: 12px;
 }
-.s-sm { height: 28px; }
 @media (max-width: 480px) {
   button {
     padding: 3px 6px;

@@ -65,35 +65,35 @@ function toggle() {
 .disclosure {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--rome-glass-border);
-  border-radius: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
   background: var(--rome-glass);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
-  -webkit-backdrop-filter: blur(12px) saturate(1.35);
-  backdrop-filter: blur(12px) saturate(1.35);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(15 23 42 / 4%);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
 }
 .trigger {
   display: flex;
   width: 100%;
-  min-height: 54px;
+  min-height: 46px;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 11px 14px;
+  gap: 12px;
+  padding: 10px 14px;
   border: 0;
   border-radius: inherit;
   background: transparent;
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out);
+  transition: background 0.18s var(--ease-out), color 0.18s var(--ease-out);
 }
 .trigger:hover {
-  background: color-mix(in srgb, var(--surface-hover) 68%, transparent);
+  background: color-mix(in srgb, var(--surface-hover) 58%, transparent);
 }
 .trigger:focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: -3px;
+  outline-offset: -2px;
 }
 .heading {
   display: flex;
@@ -106,7 +106,7 @@ function toggle() {
 .title {
   min-width: 0;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 .summary {
@@ -136,7 +136,7 @@ function toggle() {
 }
 .disclosure.embedded {
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: transparent;
   box-shadow: none;
   -webkit-backdrop-filter: none;
@@ -149,11 +149,11 @@ function toggle() {
   padding-inline: 0;
 }
 .chevron {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   flex: 0 0 auto;
   color: var(--text-3);
-  transition: transform 0.24s var(--ease-out), color 0.2s var(--ease-out);
+  transition: transform 0.22s var(--ease-out), color 0.18s var(--ease-out);
 }
 .open .chevron {
   color: var(--accent);
@@ -190,7 +190,7 @@ function toggle() {
 }
 @media (max-width: 560px) {
   .trigger {
-    min-height: 50px;
+    min-height: 46px;
     padding-inline: 12px;
   }
   .content {

@@ -62,24 +62,33 @@ function onKeyActivate(): void {
   min-height: 120px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 18px 20px 16px;
+  gap: 8px;
+  padding: 16px 18px 15px;
   overflow: hidden;
   background: var(--rome-glass);
-  border: 1px solid var(--rome-glass-border);
-  border-radius: var(--radius-lg, 20px);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(15 23 42 / 5%), 0 6px 20px -12px rgb(15 23 42 / 14%);
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   backdrop-filter: blur(10px) saturate(1.4);
 }
+:root[data-theme='dark'] .tile {
+  border-color: var(--border);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(0 0 0 / 28%), 0 10px 26px -14px rgb(0 0 0 / 52%);
+}
+:root[data-theme='light'][data-palette='snow'] .tile {
+  background: var(--surface-solid);
+  border-color: var(--border);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 6px 18px -10px rgb(15 23 42 / 12%);
+}
 .tile.interactive {
   cursor: pointer;
-  transition: transform 180ms var(--ease-spring, cubic-bezier(.2, .8, .2, 1)), box-shadow 180ms ease, border-color 180ms ease;
+  transition: transform 180ms var(--ease-out), box-shadow 180ms ease, border-color 180ms ease;
 }
 .tile.interactive:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--c) 28%, var(--rome-glass-border));
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 10px 24px color-mix(in srgb, var(--c) 12%, transparent);
+  transform: translateY(-1.5px);
+  border-color: var(--border-strong);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 4px 12px -4px rgb(15 23 42 / 10%), 0 12px 26px -14px rgb(15 23 42 / 18%);
 }
 .tile.interactive:active {
   transform: translateY(0) scale(.99);
@@ -112,13 +121,13 @@ function onKeyActivate(): void {
   height: 28px;
   flex-shrink: 0;
   border-radius: 8px;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 19%, transparent), color-mix(in srgb, var(--c) 8%, transparent));
+  background: color-mix(in srgb, var(--c) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 18%, transparent);
   color: var(--c);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 4px 10px color-mix(in srgb, var(--c) 12%, transparent);
 }
 .ic :deep(svg) {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
 }
 .label {
   flex: 1 0 auto;
@@ -126,46 +135,47 @@ function onKeyActivate(): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--text-2);
 }
 .delta {
   flex-shrink: 0;
   margin-left: auto;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11.5px;
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--text-3);
   cursor: default;
 }
 .delta.good {
-  color: var(--green);
+  color: var(--text-green, var(--green));
 }
 .delta.bad {
-  color: var(--red);
+  color: var(--text-red, var(--red));
 }
 .value {
   position: relative;
   z-index: 1;
   font-size: 28px;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.15;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: 'tnum' 1, 'lnum' 1;
   white-space: nowrap;
 }
 .value small {
-  margin-left: 2px;
-  font-size: 13px;
+  margin-left: 3px;
+  font-size: 12.5px;
   font-weight: 500;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
   color: var(--text-3);
 }
-.v-green { color: var(--green); }
-.v-red { color: var(--red); }
-.v-orange { color: var(--orange); }
+.v-green { color: var(--text-green, var(--green)); }
+.v-red { color: var(--text-red, var(--red)); }
+.v-orange { color: var(--text-orange, var(--orange)); }
 .ph {
   display: inline-block;
   width: 72px;
@@ -207,10 +217,17 @@ function onKeyActivate(): void {
   height: 14px;
 }
 .dense .label {
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .dense .value {
   font-size: 23px;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tile {
+    background: var(--surface-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .tile.interactive {

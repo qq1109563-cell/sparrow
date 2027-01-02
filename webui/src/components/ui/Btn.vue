@@ -35,15 +35,14 @@ withDefaults(
   justify-content: center;
   gap: 6px;
   height: 34px;
-  padding: 0 11px;
-  border-radius: 12px;
-  font-size: 12.5px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
   font-weight: 500;
+  letter-spacing: -0.006em;
   white-space: nowrap;
   user-select: none;
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-  backdrop-filter: blur(18px) saturate(170%);
-  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), transform 0.2s var(--ease-spring), opacity 0.2s var(--ease-out);
+  transition: background 0.16s var(--ease-out), border-color 0.16s var(--ease-out), color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out), transform 0.14s var(--ease-out), opacity 0.16s var(--ease-out);
   will-change: transform;
   touch-action: manipulation;
 }
@@ -62,10 +61,10 @@ withDefaults(
   z-index: 1;
 }
 .btn:active:not(:disabled) {
-  transform: scale(0.965);
+  transform: translateY(0.5px) scale(0.985);
 }
 .btn:disabled {
-  opacity: 0.58;
+  opacity: 0.56;
 }
 .btn:focus-visible {
   outline: 2px solid var(--accent);
@@ -78,19 +77,19 @@ withDefaults(
 }
 .s-sm {
   height: 28px;
-  padding: 0 8px;
+  padding: 0 10px;
   font-size: 12px;
-  border-radius: 12px;
+  border-radius: 8px;
 }
 .s-lg {
-  height: 42px;
-  padding: 0 18px;
+  height: 40px;
+  padding: 0 16px;
   font-size: 14px;
   border-radius: 12px;
 }
 .s-lg :deep(svg) {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 .icon {
   width: 34px;
@@ -99,56 +98,191 @@ withDefaults(
 .icon.s-sm {
   width: 28px;
 }
+.icon.s-lg {
+  width: 40px;
+}
 .block {
   display: flex;
   width: 100%;
 }
 .v-primary {
-  background: var(--rome-primary-solid);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 13%, var(--rome-primary-solid)) 0%,
+    var(--rome-primary-solid) 48%,
+    color-mix(in srgb, black 9%, var(--rome-primary-solid)) 100%
+  );
   color: var(--rome-primary-contrast);
-  font-weight: 650;
-  box-shadow: var(--glass-specular), 0 4px 12px -4px color-mix(in srgb, var(--accent) 38%, transparent);
+  border: 1px solid color-mix(in srgb, black 18%, var(--rome-primary-solid));
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 32%),
+    inset 0 -1px 0.5px rgb(0 0 0 / 18%),
+    0 1px 2px rgb(15 23 42 / 14%),
+    0 4px 12px -4px color-mix(in srgb, var(--rome-primary-solid) 44%, transparent);
 }
 .v-primary:hover:not(:disabled) {
-  background: var(--rome-primary-hover);
-  box-shadow: var(--glass-specular), 0 6px 16px -4px color-mix(in srgb, var(--accent) 48%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 18%, var(--rome-primary-hover)) 0%,
+    var(--rome-primary-hover) 52%,
+    color-mix(in srgb, black 6%, var(--rome-primary-hover)) 100%
+  );
+  border-color: color-mix(in srgb, black 22%, var(--rome-primary-hover));
+  transform: translateY(-0.5px);
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 38%),
+    inset 0 -1px 0.5px rgb(0 0 0 / 18%),
+    0 2px 5px rgb(15 23 42 / 16%),
+    0 8px 18px -6px color-mix(in srgb, var(--rome-primary-solid) 52%, transparent);
+}
+.v-primary:active:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, black 6%, var(--rome-primary-solid)) 0%,
+    var(--rome-primary-solid) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 3px rgb(0 0 0 / 24%),
+    0 1px 1px rgb(15 23 42 / 10%);
+}
+:root[data-theme='dark'] .v-primary {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 16%, var(--rome-primary-solid)) 0%,
+    var(--rome-primary-solid) 100%
+  );
+  border-color: color-mix(in srgb, white 28%, var(--rome-primary-solid));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 42%),
+    inset 0 -1px 0 rgb(0 0 0 / 22%),
+    0 1px 2px rgb(0 0 0 / 45%),
+    0 6px 16px -6px color-mix(in srgb, var(--rome-primary-solid) 42%, transparent);
+}
+:root[data-theme='dark'] .v-primary:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 22%, var(--rome-primary-hover)) 0%,
+    var(--rome-primary-hover) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 48%),
+    inset 0 -1px 0 rgb(0 0 0 / 20%),
+    0 2px 6px rgb(0 0 0 / 50%),
+    0 8px 20px -6px color-mix(in srgb, var(--rome-primary-solid) 52%, transparent);
 }
 .v-secondary {
-  background: color-mix(in srgb, var(--fill-2) 88%, transparent);
+  background: linear-gradient(
+    180deg,
+    var(--surface-solid) 0%,
+    color-mix(in srgb, var(--fill-3) 72%, var(--surface-solid)) 100%
+  );
   color: var(--text);
-  border: 0.5px solid color-mix(in srgb, var(--rome-primary-solid) 22%, var(--border));
-  box-shadow: var(--glass-specular), var(--shadow-sm);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 78%, var(--border));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 95%),
+    inset 0 -1px 0 rgb(15 23 42 / 5%),
+    0 1px 2px rgb(15 23 42 / 7%),
+    0 1px 1px rgb(15 23 42 / 4%);
 }
 .v-secondary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--rome-primary-solid) 18%, var(--fill-2));
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 42%, var(--border-strong));
-  box-shadow: var(--glass-specular), 0 4px 10px -5px color-mix(in srgb, var(--accent) 32%, transparent);
+  background: linear-gradient(
+    180deg,
+    var(--surface-solid) 0%,
+    color-mix(in srgb, var(--fill-2) 64%, var(--surface-solid)) 100%
+  );
+  border-color: var(--border-strong);
+  transform: translateY(-0.5px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 98%),
+    inset 0 -1px 0 rgb(15 23 42 / 6%),
+    0 3px 8px -2px rgb(15 23 42 / 11%),
+    0 1px 2px rgb(15 23 42 / 6%);
+}
+.v-secondary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--fill-3) 90%, var(--surface-solid));
+  box-shadow:
+    inset 0 1.5px 2.5px rgb(15 23 42 / 9%),
+    0 1px 1px rgb(15 23 42 / 3%);
+}
+:root[data-theme='dark'] .v-secondary {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 7%, var(--surface-raised)) 0%,
+    var(--surface-raised) 100%
+  );
+  border-color: var(--border-strong);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    inset 0 -1px 0 rgb(0 0 0 / 42%),
+    0 1px 2px rgb(0 0 0 / 38%);
+}
+:root[data-theme='dark'] .v-secondary:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 11%, var(--surface-raised)) 0%,
+    color-mix(in srgb, white 4%, var(--surface-raised)) 100%
+  );
+  border-color: color-mix(in srgb, white 22%, var(--border-strong));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    inset 0 -1px 0 rgb(0 0 0 / 44%),
+    0 3px 10px -2px rgb(0 0 0 / 50%);
+}
+:root[data-theme='dark'] .v-secondary:active:not(:disabled) {
+  background: var(--surface-sunken);
+  box-shadow: inset 0 1.5px 3px rgb(0 0 0 / 45%);
 }
 .v-ghost {
   color: var(--text-2);
-  background: color-mix(in srgb, var(--rome-primary-solid) 7%, transparent);
-  border: 0.5px solid color-mix(in srgb, var(--rome-primary-solid) 24%, var(--border));
-  box-shadow: var(--glass-specular);
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
 }
 .v-ghost:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--rome-primary-solid) 16%, var(--fill-2));
+  background: color-mix(in srgb, var(--fill-2) 86%, transparent);
+  border-color: var(--hairline);
   color: var(--text);
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 40%, var(--border-strong));
+}
+.v-ghost:active:not(:disabled) {
+  background: var(--fill);
 }
 .v-danger {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--red) 12%, transparent), color-mix(in srgb, var(--red) 18%, transparent));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--red) 10%, var(--surface-solid)) 0%,
+    color-mix(in srgb, var(--red) 16%, var(--surface-solid)) 100%
+  );
   color: color-mix(in srgb, var(--text-red, var(--red)) 76%, var(--text));
-  border: 0.5px solid color-mix(in srgb, var(--red) 38%, var(--border));
-  box-shadow: var(--glass-specular);
+  border: 1px solid color-mix(in srgb, var(--red) 34%, var(--border));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 45%),
+    0 1px 2px rgb(15 23 42 / 5%);
 }
 .v-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--red) 24%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--red) 16%, var(--surface-solid)) 0%,
+    color-mix(in srgb, var(--red) 24%, var(--surface-solid)) 100%
+  );
   color: color-mix(in srgb, var(--text-red, var(--red)) 76%, var(--text));
-  border-color: color-mix(in srgb, var(--red) 58%, var(--border-strong));
-  box-shadow: var(--glass-specular), 0 4px 10px -5px color-mix(in srgb, var(--red) 32%, transparent);
+  border-color: color-mix(in srgb, var(--red) 52%, var(--border-strong));
+  transform: translateY(-0.5px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 50%),
+    0 3px 10px -3px color-mix(in srgb, var(--red) 28%, transparent);
+}
+:root[data-theme='dark'] .v-danger {
+  background: color-mix(in srgb, var(--red) 14%, var(--surface-raised));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 1px 2px rgb(0 0 0 / 34%);
+}
+:root[data-theme='dark'] .v-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--red) 22%, var(--surface-raised));
 }
 :root[data-theme='light'][data-palette='snow'] .v-secondary {
-  border: 1px solid var(--border);
+  border-color: var(--border-strong);
   color: var(--text);
 }
 :root[data-theme='light'][data-palette='snow'] .v-primary {
@@ -156,7 +290,7 @@ withDefaults(
 }
 :root[data-theme='light'][data-palette='snow'] .btn:focus-visible {
   outline-color: var(--rome-primary-solid);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rome-primary-solid) 28%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rome-primary-solid) 24%, transparent);
 }
 .loading {
   color: transparent !important;

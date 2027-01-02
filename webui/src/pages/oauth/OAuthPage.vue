@@ -704,7 +704,7 @@ function startRelogin(a: AccountSummary): void {
         <Btn size="sm" :loading="loading" :disabled="loading" @click="load">重试</Btn>
       </div>
       <div v-else-if="loading" :class="effView === 'table' ? 'sk-rows' : 'grid'">
-        <Skeleton v-for="i in 6" :key="i" :h="effView === 'table' ? '92px' : '168px'" r="14px" />
+        <Skeleton v-for="i in 6" :key="i" :h="effView === 'table' ? '92px' : '168px'" r="16px" />
       </div>
       <Empty v-else-if="!accounts.length" title="先登录一个订阅账号，再将它用于转发请求。">
         <Btn variant="primary" @click="addOpen = true"><Plus /> 登录第一个账号</Btn>
@@ -775,21 +775,27 @@ function startRelogin(a: AccountSummary): void {
 .ptabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
   width: 100%;
-  padding: 5px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--fill-3) 72%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 36%, transparent);
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--rome-glass) 76%, transparent);
+  box-shadow: var(--glass-specular);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 .action-tools {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 4px;
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--rome-glass) 68%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--rome-glass) 72%, transparent);
   box-shadow: var(--glass-specular);
 }
 .action-tools .tool-btn {
@@ -800,24 +806,27 @@ function startRelogin(a: AccountSummary): void {
 }
 .ptabs button {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 6px;
   height: 32px;
-  padding: 0 12px;
-  border-radius: 13px;
+  padding: 0 11px;
+  border-radius: 10px;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
   border: 1px solid transparent;
+  transition: background 0.16s var(--ease-out), color 0.16s var(--ease-out), border-color 0.16s var(--ease-out);
 }
 .ptabs button:hover {
+  color: var(--text);
   background: var(--surface-hover);
 }
 .ptabs button.on {
-  color: var(--accent);
+  color: var(--text);
   font-weight: 600;
   background: var(--accent-soft);
-  border-color: var(--accent-line);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .ptabs i {
   min-width: 20px;
@@ -933,7 +942,7 @@ function startRelogin(a: AccountSummary): void {
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   align-items: stretch;
   gap: 14px;
-  padding: 2px;
+  padding: 0;
 }
 .grid.sorting {
   cursor: grabbing;
@@ -1078,47 +1087,18 @@ function startRelogin(a: AccountSummary): void {
   }
 }
 
-/* Rome OAuth workspace uses an accent-tinted control surface in both skies. */
-.ptabs {
-  background: color-mix(in srgb, var(--rome-glass) 82%, var(--accent-soft));
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-specular), var(--shadow-sm);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
-.ptabs {
-  overflow-x: auto;
-  scrollbar-width: thin;
-  overscroll-behavior-inline: contain;
-}
-.ptabs button {
-  flex: 0 0 auto;
-}
-.ptabs button {
-  border-radius: 999px;
-  transition: background .2s var(--ease-out), color .2s var(--ease-out), transform .2s var(--ease-out);
-}
-.ptabs button:hover {
-  transform: translateY(-1px);
-  color: var(--accent);
-}
-.ptabs button.on {
-  color: var(--text);
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 5px 14px color-mix(in srgb, var(--accent) 12%, transparent);
-}
+/* OAuth filter controls & workspace rhythm */
 .frow {
-  padding: 10px 12px;
-  border-radius: var(--radius-lg);
+  padding: 8px 10px;
+  border-radius: 14px;
   background: color-mix(in srgb, var(--rome-glass) 72%, transparent);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border);
   box-shadow: var(--glass-specular);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
 .frow:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--glass-border));
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
   box-shadow: var(--glass-specular), 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .pool-extras {
@@ -1130,22 +1110,16 @@ function startRelogin(a: AccountSummary): void {
   padding: 4px;
 }
 .kpis > :deep(*) {
-  border-color: var(--glass-border);
+  border-color: var(--border);
   box-shadow: var(--glass-specular), var(--shadow-sm);
 }
-.atable,
-.grid {
-  padding: 4px;
-  border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--rome-glass) 42%, transparent);
-}
 .ahead {
-  padding-inline: 17px;
-  color: var(--text-2);
+  padding: 0 18px 2px;
+  color: var(--text-3);
 }
 .hint,
 .summary .hint {
-  color: var(--text-2);
+  color: var(--text-3);
 }
 .progress {
   border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
@@ -1160,8 +1134,6 @@ function startRelogin(a: AccountSummary): void {
 @media (prefers-reduced-transparency: reduce) {
   .ptabs,
   .frow,
-  .atable,
-  .grid,
   .progress {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -1178,17 +1150,20 @@ function startRelogin(a: AccountSummary): void {
 .frow :deep(.sf) { height: 34px; }
 .frow :deep(.seg) { min-height: 34px; }
 .frow :deep(.seg button) { min-height: 30px; }
-:deep(.empty) { border-radius: 20px; min-height: 208px; }
-:deep(.empty .icon svg) { width: 38px; height: 38px; }
+:deep(.empty) {
+  border-radius: 16px;
+  border-color: var(--border);
+  min-height: 184px;
+  padding: 28px 20px;
+  box-shadow: var(--shadow-sm);
+}
+:deep(.empty .icon svg) { width: 32px; height: 32px; }
 :deep(.empty .actions .btn),
-:deep(.empty .actions .action-btn) { min-width: 160px; justify-content: center; }
+:deep(.empty .actions .action-btn) { min-width: 144px; justify-content: center; }
 @media (prefers-reduced-motion: reduce) {
   .reorder-move,
   .ptabs button {
     transition: none;
-  }
-  .ptabs button:hover {
-    transform: none;
   }
 }
 </style>

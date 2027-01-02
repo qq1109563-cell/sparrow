@@ -236,8 +236,8 @@ test('Sidebar persists advanced navigation collapse and keeps active-item contra
 
   const activeBlock = source.match(/\.item\.on\s*\{([\s\S]*?)\}/)
   assert.ok(activeBlock, 'Sidebar must keep a .item.on rule')
-  assert.match(activeBlock[1], /background\s*:\s*var\(\s*--rome-primary-solid\s*\)/)
-  assert.match(activeBlock[1], /color\s*:\s*var\(\s*--rome-primary-contrast\s*\)/)
+  assert.match(activeBlock[1], /background\s*:\s*var\(\s*--accent-soft\s*\)/)
+  assert.match(activeBlock[1], /color\s*:\s*var\(\s*--accent\s*\)/)
 })
 
 test('PresetsCard exposes exactly three safe presets and revision-checked writes', () => {

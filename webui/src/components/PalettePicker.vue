@@ -296,15 +296,12 @@ onBeforeUnmount(() => {
   display: inline-flex;
   min-width: 0;
 }
-.palette-trigger,
-.inline-option {
+.palette-trigger {
   color: var(--text);
-  border: 0.5px solid var(--glass-border);
+  border: 1px solid var(--border);
   background: color-mix(in srgb, var(--glass-bg) 78%, var(--surface-raised));
   box-shadow: var(--glass-specular);
-  transition: border-color 0.18s, background 0.18s, transform 0.18s var(--ease-out);
-}
-.palette-trigger {
+  transition: border-color 0.18s, background 0.18s, box-shadow 0.18s, transform 0.18s var(--ease-out);
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -313,10 +310,9 @@ onBeforeUnmount(() => {
   border-radius: 999px;
 }
 .palette-trigger:hover,
-.palette-trigger.active,
-.inline-option:hover {
-  border-color: color-mix(in srgb, var(--accent) 58%, var(--glass-border));
-  background: color-mix(in srgb, var(--accent-soft) 66%, var(--glass-bg));
+.palette-trigger.active {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 60%, var(--glass-bg));
 }
 .palette-trigger:active,
 .inline-option:active {
@@ -354,10 +350,10 @@ onBeforeUnmount(() => {
   display: block;
   width: 14px;
   height: 14px;
-  border: 2px solid color-mix(in srgb, var(--text) 32%, var(--surface-raised));
+  border: 1.5px solid var(--surface-solid);
   border-radius: 50%;
   background: var(--swatch-a);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 18%, transparent);
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--text) 18%, transparent);
 }
 .swatches i + i {
   margin-left: -4px;
@@ -381,8 +377,8 @@ onBeforeUnmount(() => {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 0.5px solid var(--glass-border);
-  border-radius: 21px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
   background: color-mix(in srgb, var(--glass-bg-strong) 90%, var(--popover));
   box-shadow: var(--shadow-lg), var(--glass-specular);
   backdrop-filter: var(--glass-blur);
@@ -409,21 +405,21 @@ onBeforeUnmount(() => {
   gap: 8px;
   min-height: 44px;
   padding: 5px 8px;
-  border: 1px solid var(--hairline);
-  border-radius: 13px;
-  background: color-mix(in srgb, var(--surface-raised) 74%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-solid) 84%, transparent);
   color: var(--text);
   text-align: left;
-  transition: border-color 0.16s, background 0.16s, transform 0.16s var(--ease-out);
+  transition: border-color 0.16s, background 0.16s, box-shadow 0.16s, transform 0.16s var(--ease-out);
 }
 .char-chip:hover {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--hairline));
-  background: color-mix(in srgb, var(--accent-soft) 68%, var(--surface-raised));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface-solid));
 }
 .char-chip.selected {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent-soft) 82%, var(--surface-raised));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 68%, var(--surface-solid));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .char-thumb {
   width: 30px;
@@ -544,43 +540,41 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 .inline-option {
   display: inline-flex;
-  min-height: 38px;
+  min-height: 36px;
   align-items: center;
-  gap: 5px;
-  padding: 6px 9px 6px 6px;
+  gap: 6px;
+  padding: 5px 11px 5px 7px;
+  border: 1px solid var(--border);
   border-radius: 999px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface-solid) 86%, var(--surface-sunken));
+  box-shadow: none;
+  transition: border-color 0.16s, background 0.16s, box-shadow 0.16s, transform 0.18s var(--ease-out);
+}
+.inline-option:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 40%, var(--surface-solid));
 }
 .inline-option.selected {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent-soft) 80%, var(--glass-bg));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 17%, transparent), var(--glass-specular);
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 68%, var(--surface-solid));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .inline-name {
   color: var(--text-2);
   font-size: 11.5px;
-  font-weight: 650;
+  font-weight: 600;
 }
-.inline-option.selected .inline-name { color: var(--accent); }
+.inline-option.selected .inline-name { color: var(--accent); font-weight: 650; }
 .compact .inline-options { gap: 5px; }
 .compact .inline-option { min-height: 34px; padding: 4px 6px; }
 .compact .swatches { width: 22px; height: 17px; }
 .compact .swatches i { width: 13px; height: 13px; }
 button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-:root[data-theme='light'][data-palette='snow'] .palette-trigger,
-:root[data-theme='light'][data-palette='snow'] .palette-menu,
-:root[data-theme='light'][data-palette='snow'] .char-chip {
-  border-width: 1px;
-  border-color: color-mix(in srgb, var(--text) 28%, var(--surface-solid));
-}
-
-:root[data-theme='light'][data-palette='snow'] .swatches i {
-  border-color: color-mix(in srgb, var(--text) 46%, var(--surface-solid));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 16%, transparent), 0 1px 3px color-mix(in srgb, var(--text) 18%, transparent);
-}
 @media (prefers-reduced-transparency: reduce) {
   .palette-trigger,
   .inline-option,

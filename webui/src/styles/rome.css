@@ -77,12 +77,12 @@
 
 .rome-glass {
   background-color: var(--rome-glass);
+  background-clip: padding-box;
   border: 1px solid var(--rome-glass-border);
   box-shadow:
     inset 0 1px 0 var(--rome-glass-highlight),
-    inset 0 -1px 0 var(--rome-glass-edge, rgb(74 60 110 / 8%)),
-    0 18px 40px -22px var(--rome-glass-shadow, rgb(74 60 110 / 40%)),
-    0 1px 2px var(--rome-glass-shadow-sm, rgb(74 60 110 / 10%));
+    inset 0 -0.5px 0 var(--rome-glass-edge, rgb(15 23 42 / 6%)),
+    var(--shadow-sm);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
@@ -97,20 +97,39 @@
 }
 
 :root[data-theme='dark'] .rome-glass {
+  border-color: var(--rome-glass-border);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 10%),
-    inset 0 -1px 0 rgb(0 0 0 / 28%),
-    0 18px 40px -22px var(--rome-glass-shadow, rgb(10 4 18 / 58%)),
-    0 1px 2px var(--rome-glass-shadow-sm, rgb(10 4 18 / 30%));
+    inset 0 1px 0 var(--rome-glass-highlight),
+    inset 0 -0.5px 0 rgb(0 0 0 / 28%),
+    var(--shadow-sm);
 }
 
 .rome-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
   color: var(--rome-title);
-  font-family: var(--font-rome);
-  font-weight: 400;
-  letter-spacing: 0;
-  -webkit-text-stroke: 6px var(--rome-title-edge);
-  paint-order: stroke fill;
+  text-shadow: 0 1px 2px rgb(15 23 42 / 12%), 0 0 18px var(--rome-title-edge);
+}
+
+:root[data-theme='dark'] .rome-title {
+  text-shadow:
+    0 1px 3px rgb(0 0 0 / 32%),
+    0 0 18px color-mix(in srgb, var(--rome-title-edge) 72%, transparent);
+}
+
+:root[data-character='minimal'] .rome-title,
+:root[data-character='glass'] .rome-title,
+:root[data-character='nature'] .rome-title,
+:root[data-character='cosmos'] .rome-title {
+  text-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+}
+
+:root[data-theme='dark'][data-character='minimal'] .rome-title,
+:root[data-theme='dark'][data-character='glass'] .rome-title,
+:root[data-theme='dark'][data-character='nature'] .rome-title,
+:root[data-theme='dark'][data-character='cosmos'] .rome-title {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 28%);
 }
 
 @keyframes rome-bob {

@@ -1256,10 +1256,16 @@ const JSON_HINT: Record<string, string> = {
   background: var(--surface-hover);
 }
 .method-tab.active {
-  color: var(--rome-primary-contrast);
-  background: var(--rome-primary-solid);
+  color: var(--text);
+  background: var(--surface-solid);
+  border-color: var(--border);
   font-weight: 600;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 10%), 0 1px 1px rgb(15 23 42 / 4%);
+}
+:root[data-theme='dark'] .method-tab.active {
+  background: var(--surface-raised);
+  border-color: var(--border-strong);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 1px 3px rgb(0 0 0 / 40%);
 }
 .method-tab:focus-visible {
   outline: 2px solid var(--accent);
@@ -1298,19 +1304,24 @@ const JSON_HINT: Record<string, string> = {
   align-items: center;
   gap: 4px;
   min-height: 30px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  padding: 4px 11px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 78%, var(--border));
+  background: linear-gradient(180deg, var(--surface-solid) 0%, color-mix(in srgb, var(--fill-3) 72%, var(--surface-solid)) 100%);
   color: var(--text-2);
   font-size: 12px;
   font-weight: 500;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), 0 1px 2px rgb(15 23 42 / 6%);
   touch-action: manipulation;
+  transition: background 0.16s var(--ease-out), border-color 0.16s var(--ease-out), color 0.16s var(--ease-out), transform 0.14s var(--ease-out);
 }
 .regen-btn:hover:not(:disabled) {
   color: var(--text);
-  border-color: var(--accent-line);
-  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  transform: translateY(-0.5px);
+}
+.regen-btn:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.985);
 }
 .regen-btn:disabled {
   opacity: 0.55;
@@ -1336,13 +1347,37 @@ const JSON_HINT: Record<string, string> = {
   min-width: 0;
 }
 .open {
-  padding: 10px 22px;
+  padding: 10px 20px;
   font-weight: 600;
-  border-radius: 999px;
+  border-radius: 10px;
   text-decoration: none;
   color: var(--rome-primary-contrast);
-  background: var(--rome-primary-solid);
+  border: 1px solid color-mix(in srgb, black 18%, var(--rome-primary-solid));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 13%, var(--rome-primary-solid)) 0%,
+    var(--rome-primary-solid) 48%,
+    color-mix(in srgb, black 9%, var(--rome-primary-solid)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 32%),
+    inset 0 -1px 0.5px rgb(0 0 0 / 18%),
+    0 1px 2px rgb(15 23 42 / 14%),
+    0 4px 12px -4px color-mix(in srgb, var(--rome-primary-solid) 44%, transparent);
   touch-action: manipulation;
+  transition: background 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out), transform 0.14s var(--ease-out);
+}
+.open:hover {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 18%, var(--rome-primary-hover)) 0%,
+    var(--rome-primary-hover) 52%,
+    color-mix(in srgb, black 6%, var(--rome-primary-hover)) 100%
+  );
+  transform: translateY(-0.5px);
+}
+.open:active {
+  transform: translateY(0.5px) scale(0.985);
 }
 .open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .paste-field {

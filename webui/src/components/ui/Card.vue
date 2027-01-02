@@ -34,21 +34,11 @@ defineProps<{
   min-width: 0;
   height: 100%;
   background: var(--rome-glass);
-  border: 1px solid var(--rome-glass-border);
-  border-radius: 20px;
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(15 23 42 / 5%), 0 6px 20px -12px rgb(15 23 42 / 14%);
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   backdrop-filter: blur(10px) saturate(1.4);
-}
-.card::before {
-  position: absolute;
-  z-index: 0;
-  inset: 0 0 auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent 6%, var(--rome-glass-highlight) 50%, transparent 94%);
-  border-radius: inherit;
-  content: '';
-  pointer-events: none;
 }
 .card-head,
 .card-body {
@@ -57,13 +47,13 @@ defineProps<{
 }
 .card.interactive {
   cursor: pointer;
-  transition: transform 0.22s var(--ease-out), background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  transition: transform 0.2s var(--ease-out), background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .card.interactive:hover {
-  transform: translateY(-2px);
-  background: color-mix(in srgb, var(--surface-hover) 82%, transparent);
-  border-color: color-mix(in srgb, var(--border-strong) 80%, transparent);
-  box-shadow: var(--glass-specular), var(--shadow-md);
+  transform: translateY(-1.5px);
+  background: color-mix(in srgb, var(--surface-hover) 58%, var(--rome-glass));
+  border-color: var(--border-strong);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 4px 12px -4px rgb(15 23 42 / 10%), 0 12px 26px -14px rgb(15 23 42 / 18%);
 }
 .card.interactive:active {
   transform: translateY(0) scale(0.995);
@@ -73,12 +63,13 @@ defineProps<{
   outline-offset: 2px;
 }
 :root[data-theme='dark'] .card {
-  border-color: color-mix(in srgb, var(--glass-border) 100%, transparent);
-  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
+  border-color: var(--border);
+  box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(0 0 0 / 28%), 0 10px 26px -14px rgb(0 0 0 / 52%);
 }
 :root[data-theme='light'][data-palette='snow'] .card {
+  background: var(--surface-solid);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm), 0 8px 24px color-mix(in srgb, var(--border) 28%, transparent);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 6px 18px -10px rgb(15 23 42 / 12%);
 }
 @media (prefers-reduced-transparency: reduce) {
   .card {

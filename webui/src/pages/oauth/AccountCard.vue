@@ -116,13 +116,15 @@ const exhausted = computed(() => quota.value.left === 0 && !staleQuota.value)
   align-items: center;
   min-width: 0;
   gap: 12px;
-  padding: 16px 18px;
-  border-radius: 20px;
-  border: 1px solid var(--glass-border);
+  padding: 15px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
   background: var(--glass-bg);
   box-shadow: var(--glass-specular), var(--shadow-sm);
   backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   cursor: pointer;
+  transition: border-color 0.18s var(--ease-out), background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), opacity 0.18s var(--ease-out);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -135,17 +137,51 @@ const exhausted = computed(() => quota.value.left === 0 && !staleQuota.value)
   .ac .quota { grid-area: 3 / 1; }
 }
 .arow { grid-template-columns: var(--cols); }
-article:hover, article.selected { border-color: var(--accent); box-shadow: var(--shadow-md); }
-article.dragging { opacity: .6; border-style: dashed; }
+article:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border-strong));
+  background: color-mix(in srgb, var(--surface-hover) 46%, var(--glass-bg));
+  box-shadow: var(--glass-specular), var(--shadow-md);
+}
+article.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 32%, var(--glass-bg));
+  box-shadow: var(--glass-specular), 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent), var(--shadow-sm);
+}
+article.dragging { opacity: .65; border-style: dashed; border-color: var(--accent); }
 article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .who, .controls, .act, .caption { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.priority-control { display: inline-flex; flex: 0 0 auto; align-items: center; min-width: 34px; }
-.prio-badge, .prio-input { min-height: 28px; border: 1px solid var(--glass-border); border-radius: 999px; color: var(--text-2); background: var(--fill-2); font-size: 11px; font-weight: 700; }
-.prio-badge { min-width: 44px; min-height: 40px; padding: 0 10px; cursor: text; }
-.prio-badge:hover:not(:disabled), .prio-badge:focus-visible { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
-.prio-badge:disabled { cursor: default; opacity: .6; }
-.prio-input { width: 64px; min-height: 40px; padding: 0 8px; text-align: center; outline: none; }
-.prio-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.priority-control { display: inline-flex; flex: 0 0 auto; align-items: center; min-width: 32px; }
+.prio-badge, .prio-input {
+  height: 28px;
+  min-height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-3);
+  background: var(--fill-2);
+  font-size: 11.5px;
+  font-weight: 650;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.prio-badge {
+  min-width: 34px;
+  padding: 0 8px;
+  cursor: text;
+}
+.prio-badge:hover:not(:disabled), .prio-badge:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.prio-badge:disabled { cursor: default; opacity: .55; }
+.prio-input {
+  width: 54px;
+  padding: 0 8px;
+  color: var(--text);
+  background: var(--surface-solid);
+  text-align: center;
+  outline: none;
+}
+.prio-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .identity, .quota { min-width: 0; }
 .name { font-size: 14px; font-weight: 600; }
 .caption { justify-content: space-between; color: var(--text-2); font-size: 12px; }
@@ -153,20 +189,73 @@ article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); ou
 .caption .exhausted { color: var(--red); }
 .stale { flex: 0 0 auto; color: var(--orange); font-size: 11px; white-space: nowrap; }
 .quota { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
-.controls { justify-content: flex-end; }
-.act { gap: 1px; border-radius: 10px; min-height: 36px; padding: 0 6px; color: var(--text); font-size: 13px; }
-.act:hover { background: var(--accent-soft); }
-.act svg { width: 15px; height: 15px; }
-.relogin { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 8px; border-radius: 9px; color: var(--accent); font-size: 12px; font-weight: 600; }
-.relogin:hover { background: var(--accent-soft); }
-.relogin svg { width: 14px; height: 14px; }
+.controls { justify-content: flex-end; gap: 8px; }
+.controls :deep(.badge) {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 550;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.act {
+  gap: 2px;
+  border-radius: 8px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 7px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: color 0.16s ease, background 0.16s ease;
+}
+.act:hover { color: var(--text); background: var(--fill-2); }
+.act svg { width: 14px; height: 14px; color: var(--text-3); }
+.act:hover svg { color: var(--text-2); }
+.relogin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  border-radius: 8px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.relogin:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-soft);
+}
+.relogin svg { width: 13px; height: 13px; }
 .ac, .arow { touch-action: pan-y; }
-@media (max-width: 767px) { .prio-input { font-size: 16px; } }
+@media (pointer: coarse), (max-width: 767px) {
+  .prio-badge {
+    min-width: 44px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 10px;
+  }
+  .prio-input {
+    width: 64px;
+    height: 40px;
+    min-height: 40px;
+    font-size: 16px;
+  }
+  .act {
+    min-height: 36px;
+    height: 36px;
+  }
+}
 
 /* Keep white account cards distinct from Snow's white page surface. */
 :root[data-theme='light'][data-palette='snow'] .ac,
 :root[data-theme='light'][data-palette='snow'] .arow {
-  border-color: color-mix(in srgb, var(--text) 18%, var(--glass-border));
+  border-color: color-mix(in srgb, var(--text) 18%, var(--border));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 96%), 0 1px 0 rgb(15 23 42 / 5%), var(--shadow-sm);
 }
 :root[data-theme='light'][data-palette='snow'] article:hover,
@@ -174,5 +263,10 @@ article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); ou
 :root[data-theme='light'][data-palette='snow'] article:focus-visible {
   border-color: color-mix(in srgb, var(--accent) 58%, var(--text) 18%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 2px 0 rgb(15 23 42 / 6%), var(--shadow-md);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac, .arow, .prio-badge, .prio-input, .act, .relogin {
+    transition: none;
+  }
 }
 </style>

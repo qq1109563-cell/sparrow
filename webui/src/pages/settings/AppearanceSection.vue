@@ -64,21 +64,21 @@ function resetAppearance(): void {
 
 <template>
   <Card class="appearance-card" title="界面外观" subtitle="只影响当前浏览器，选择后立即生效并保存在本地。">
-    <template #icon><Palette /></template>
+    <template #icon><span class="card-icon-badge" aria-hidden="true"><Palette /></span></template>
     <template #actions>
       <Btn size="sm" variant="ghost" @click="resetAppearance"><RotateCcw /> 恢复默认外观</Btn>
     </template>
     <div class="appearance">
       <div class="appearance-row">
         <div class="appearance-copy">
-          <h4><SunMoon /> 明暗模式</h4>
+          <h4><span class="row-icon" aria-hidden="true"><SunMoon /></span>明暗模式</h4>
           <p>自动跟随系统，也可以固定使用浅色或深色界面。</p>
         </div>
         <Segmented :model-value="ui.theme" :options="THEME_OPTIONS" size="sm" @update:model-value="updateTheme" />
       </div>
       <div class="appearance-row character-row">
         <div class="appearance-copy">
-          <h4><Sparkles /> 界面主题与背景</h4>
+          <h4><span class="row-icon" aria-hidden="true"><Sparkles /></span>界面主题与背景</h4>
           <p>支持二次元人物与经典场景，一键切换背景、登录画幅与总览横幅。</p>
           <button
             v-if="hasRecommendedPalette"
@@ -140,14 +140,14 @@ function resetAppearance(): void {
       </div>
       <div class="appearance-row palette-row">
         <div class="appearance-copy">
-          <h4><Palette /> 主题配色</h4>
+          <h4><span class="row-icon" aria-hidden="true"><Palette /></span>主题配色</h4>
           <p>支持包含纯净白在内的 6 套配色，所有页面立即切换。</p>
         </div>
         <PalettePicker mode="inline" />
       </div>
       <div class="appearance-row privacy-row">
         <div class="appearance-copy">
-          <h4><EyeOff /> 隐藏敏感信息</h4>
+          <h4><span class="row-icon" aria-hidden="true"><EyeOff /></span>隐藏敏感信息</h4>
           <p>分享屏幕时，遮住邮箱、手机号、API Key 和 IP 地址。</p>
         </div>
         <Switch :model-value="ui.privacy" label="隐藏敏感信息" @update:model-value="setPrivacy" />
@@ -163,23 +163,40 @@ function resetAppearance(): void {
   gap: 0;
 }
 .appearance-card {
-  border-radius: 20px;
+  border-radius: 16px;
+}
+.card-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent-line) 55%, transparent);
+  color: var(--accent);
+}
+.card-icon-badge :deep(svg) {
+  width: 15px;
+  height: 15px;
+  color: currentColor;
 }
 .appearance-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  min-height: 62px;
-  padding: 9px 0;
-  border-bottom: 0.5px solid var(--hairline);
+  gap: 16px;
+  min-height: 66px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hairline);
 }
 .appearance-row:last-child {
   border-bottom: 0;
   padding-bottom: 0;
 }
 .appearance-row:first-child {
-  padding-top: 0;
+  padding-top: 2px;
 }
 .appearance-copy {
   min-width: 0;
@@ -187,22 +204,33 @@ function resetAppearance(): void {
 .appearance-copy h4 {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   margin: 0;
   font-size: 13px;
   font-weight: 650;
   color: var(--text);
 }
-.appearance-copy h4 :deep(svg) {
-  width: 15px;
-  height: 15px;
+.row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface-sunken));
+  border: 1px solid color-mix(in srgb, var(--accent-line) 50%, transparent);
   color: var(--accent);
 }
+.row-icon :deep(svg) {
+  width: 13px;
+  height: 13px;
+}
 .appearance-copy p {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   color: var(--text-3);
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 .palette-row,
 .character-row {
@@ -218,8 +246,14 @@ function resetAppearance(): void {
 .character-group-title {
   font-size: 11px;
   font-weight: 650;
+  letter-spacing: 0.02em;
   color: var(--text-3);
   margin-top: 2px;
+}
+.character-grid + .character-group-title {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
 }
 .character-grid {
   display: grid;
@@ -235,30 +269,27 @@ function resetAppearance(): void {
   align-items: center;
   gap: 10px;
   min-height: 58px;
-  padding: 7px 10px;
-  border: 1px solid var(--hairline);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface-raised) 78%, transparent);
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-solid) 84%, transparent);
   color: var(--text);
   text-align: left;
   transition: border-color 0.16s, background 0.16s, box-shadow 0.16s;
 }
 .character-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--hairline));
-  background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface-raised));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface-solid));
 }
 .character-card.selected {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent-soft) 80%, var(--surface-raised));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
-}
-:root[data-theme='light'][data-palette='snow'] .character-card {
-  border-color: var(--border);
+  background: color-mix(in srgb, var(--accent-soft) 68%, var(--surface-solid));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .character-thumb {
   width: 42px;
   height: 42px;
-  border-radius: 10px;
+  border-radius: 8px;
   object-fit: cover;
   object-position: center 20%;
   flex: 0 0 auto;

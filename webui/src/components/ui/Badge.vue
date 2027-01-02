@@ -29,11 +29,8 @@ withDefaults(
   line-height: 1;
   white-space: nowrap;
   color: var(--badge-fg, var(--tone));
-  background: color-mix(in srgb, var(--tone) 14%, transparent);
-  border: 0.5px solid color-mix(in srgb, var(--tone) 28%, transparent);
-  box-shadow: var(--glass-specular);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  backdrop-filter: blur(14px) saturate(150%);
+  background: color-mix(in srgb, var(--tone) 11%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent);
 }
 .mono {
   font-family: var(--font-mono);
@@ -50,7 +47,7 @@ withDefaults(
 }
 .t-neutral {
   --tone: var(--text-2);
-  background: color-mix(in srgb, var(--fill-2) 90%, transparent);
+  background: color-mix(in srgb, var(--fill-2) 86%, transparent);
   border-color: var(--border);
 }
 .t-blue { --tone: var(--blue); --badge-fg: color-mix(in srgb, var(--blue) 52%, var(--text)); }

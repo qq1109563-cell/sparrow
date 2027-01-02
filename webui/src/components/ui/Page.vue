@@ -4,10 +4,17 @@ withDefaults(defineProps<{ title?: string; subtitle?: string; width?: 'narrow' |
 
 <template>
   <div class="page" :class="`w-${width}`">
-    <header v-if="title || $slots.actions || $slots.header" class="head">
+    <header
+      v-if="title || subtitle || $slots.actions || $slots.header"
+      class="head"
+      :class="{
+        'head-title-only': !subtitle && !$slots.actions && !$slots.header,
+        'head-no-sub': !subtitle && !$slots.header,
+      }"
+    >
       <slot name="header">
         <div class="titles">
-          <h2>{{ title }}</h2>
+          <h2 v-if="title">{{ title }}</h2>
           <p v-if="subtitle" class="sub">{{ subtitle }}</p>
         </div>
       </slot>
@@ -46,20 +53,20 @@ withDefaults(defineProps<{ title?: string; subtitle?: string; width?: 'narrow' |
   min-width: 0;
 }
 h2 {
-  font-family: var(--font-rome);
-  font-size: 24px;
-  font-weight: 400;
-  line-height: 1.24;
-  letter-spacing: 0;
-  color: var(--rome-title);
-  -webkit-text-stroke: clamp(2px, 0.35vw, 6px) var(--rome-title-edge);
-  paint-order: stroke fill;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  -webkit-text-stroke: 0;
+  text-shadow: none;
   max-width: 100%;
   overflow-wrap: anywhere;
   word-break: normal;
 }
 .sub {
-  margin-top: 7px;
+  margin-top: 6px;
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--text-2);
@@ -85,19 +92,31 @@ h2 {
   gap: 20px;
   min-width: 0;
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .page {
-    padding: 18px 14px 32px;
-    gap: 16px;
+    padding: 16px 14px 32px;
+    gap: 14px;
     min-width: 0;
     box-sizing: border-box;
   }
-  h2 {
-    font-size: 20px;
-    -webkit-text-stroke-width: 3px;
+  .head {
+    gap: 10px 12px;
+    align-items: flex-start;
+  }
+  .head-title-only {
+    display: none;
+  }
+  .head-no-sub .titles {
+    display: none;
+  }
+  .titles {
+    flex: 1 1 200px;
+  }
+  .titles h2 {
+    display: none;
   }
   .sub {
-    margin-top: 5px;
+    margin-top: 0;
     font-size: 13px;
   }
   .body {

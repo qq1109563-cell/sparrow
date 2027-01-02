@@ -179,27 +179,20 @@ onBeforeUnmount(() => {
   flex-direction: column;
   width: 100%;
   max-height: min(88dvh, 860px);
-  border: 0.5px solid color-mix(in srgb, var(--text-1) 14%, transparent);
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--popover) 96%, var(--bg));
-  box-shadow: var(--shadow-lg), var(--glass-specular), inset 0 0 0 0.5px color-mix(in srgb, var(--text-1) 8%, transparent);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--popover) 98%, var(--bg));
+  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--rome-glass-highlight);
   overflow: hidden;
 }
 :root[data-theme='dark'] .modal {
-  border-color: color-mix(in srgb, var(--glass-border) 100%, transparent);
-  box-shadow: var(--shadow-lg), var(--glass-specular), inset 0 0 0 0.5px color-mix(in srgb, var(--glass-border) 68%, transparent);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 var(--rome-glass-highlight);
 }
 :root[data-theme='light'][data-palette='snow'] .modal {
   border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-lg), var(--glass-specular);
-}
-.modal::before {
-  position: absolute;
-  inset: 0 12% auto;
-  height: 1px;
-  content: '';
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rome-glass-highlight) 88%, transparent), transparent);
-  pointer-events: none;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-lg);
 }
 .sheet-grabber {
   display: none;
@@ -217,8 +210,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 20px 20px 12px;
-  border-bottom: 0.5px solid color-mix(in srgb, var(--text-1) 9%, transparent);
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--hairline);
   flex-shrink: 0;
 }
 .titles {
@@ -227,7 +220,8 @@ onBeforeUnmount(() => {
 }
 .title {
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .sub {
   margin-top: 3px;
@@ -238,38 +232,43 @@ onBeforeUnmount(() => {
   position: relative;
   width: 44px;
   height: 44px;
-  margin: -9px -9px 0 0;
-  padding: 9px;
-  border-radius: 50%;
+  margin: -8px -8px 0 0;
+  padding: 8px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   color: var(--text-2);
   background: transparent;
-  transition: transform 0.2s var(--ease-out), background 0.2s var(--ease-out);
+  transition: color 0.16s var(--ease-out);
 }
 .close::before {
   position: absolute;
-  inset: 9px;
+  inset: 8px;
   z-index: 0;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--fill-2) 78%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--text-1) 9%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid transparent;
   content: '';
+  transition: background 0.16s var(--ease-out), border-color 0.16s var(--ease-out);
 }
 .close:hover {
-  transform: scale(1.06);
+  color: var(--text);
 }
 .close:hover::before {
-  background: color-mix(in srgb, var(--fill-2) 100%, transparent);
+  background: var(--fill-2);
+  border-color: var(--border);
 }
 .close svg {
   position: relative;
   z-index: 1;
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
 }
 .close:focus-visible {
+  outline: none;
+}
+.close:focus-visible::before {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -285,8 +284,8 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 12px 20px 20px;
-  border-top: 0.5px solid color-mix(in srgb, var(--text-1) 9%, transparent);
+  padding: 12px 20px 18px;
+  border-top: 1px solid var(--hairline);
   flex-shrink: 0;
 }
 .modal-enter-active,
