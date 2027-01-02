@@ -324,7 +324,13 @@ onBeforeUnmount(() => {
     display: block;
   }
   .head {
-    padding-top: 12px;
+    padding: 10px 16px;
+  }
+  .body {
+    padding: 14px 16px;
+  }
+  .foot {
+    padding: 10px 16px 14px;
   }
   .modal-enter-from .modal,
   .modal-leave-to .modal {

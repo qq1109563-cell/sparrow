@@ -207,3 +207,45 @@ test('an unavailable channel read still defers final admission to the server', a
     assert.equal(dialog.isOpen(), false)
   } finally { dialog.unmount() }
 })
+
+test('switching from browser login to refreshToken cancels active flow and opens manual form directly', async () => {
+  const dialog = mountDialog({ relogin: false })
+  try {
+    dialog.reads[0].resolve(response(true))
+    await settled()
+    dialog.state().choose('openai')
+    await settled()
+    assert.equal(dialog.state().step, 'flow')
+    assert.equal(dialog.state().showMethodTabs, true)
+    assert.equal(dialog.creates().length, 1)
+
+    await dialog.state().switchMethod('refreshToken')
+    await settled()
+    assert.equal(dialog.state().step, 'manual')
+    assert.equal(dialog.state().method, 'refreshToken')
+    assert.equal(dialog.state().flow, null)
+    assert.equal(dialog.cancels().length, 1)
+
+    await dialog.state().switchMethod('login')
+    await settled()
+    assert.equal(dialog.state().step, 'flow')
+    assert.equal(dialog.creates().length, 2)
+  } finally { dialog.unmount() }
+})
+
+test('backToPick cancels an active browser flow and resets method to login', async () => {
+  const dialog = mountDialog({ relogin: false })
+  try {
+    dialog.reads[0].resolve(response(true))
+    await settled()
+    dialog.state().choose('claude')
+    await settled()
+    assert.equal(dialog.state().step, 'flow')
+    await dialog.state().backToPick()
+    await settled()
+    assert.equal(dialog.state().step, 'pick')
+    assert.equal(dialog.state().method, 'login')
+    assert.equal(dialog.state().flow, null)
+    assert.equal(dialog.cancels().length, 1)
+  } finally { dialog.unmount() }
+})

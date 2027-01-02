@@ -93,16 +93,16 @@ function abortPendingStartFlow(): void {
 }
 
 function methodsFor(p: Provider): { value: Method; label: string }[] {
-  if (p === 'workbuddy' || p === 'qoder') return [{ value: 'login', label: '网页登录' }]
+  if (p === 'workbuddy' || p === 'qoder') return [{ value: 'login', label: '网页授权' }]
   if (p === 'zhipu') return [
-    { value: 'login', label: '网页登录' },
-    { value: 'json', label: '粘贴账户 JSON' },
+    { value: 'login', label: '网页授权' },
+    { value: 'json', label: '粘贴 JSON' },
   ]
   return [
-    { value: 'login', label: '网页登录' },
-    { value: 'refreshToken', label: '粘贴 Refresh Token' },
+    { value: 'login', label: '网页授权' },
+    { value: 'refreshToken', label: 'Refresh Token' },
     { value: 'json', label: '粘贴 JSON' },
-    { value: 'manual', label: '手动填写令牌' },
+    { value: 'manual', label: '手动填写' },
   ]
 }
 
@@ -228,7 +228,12 @@ const proxyOptions = computed(() => [
   ...proxyGroups.value.map((g) => ({ value: g.name, label: `代理组 · ${g.name}${g.members.length ? `（${g.members.join('、')}）` : ''}` })),
   ...proxies.value.filter((p) => p !== 'direct').map((p) => ({ value: p, label: `代理 · ${p}` })),
 ])
-const hasAdvancedOptions = computed(() => methodsFor(provider.value).length > 1 || provider.value === 'qoder' || provider.value === 'openai')
+const methodOptions = computed(() => methodsFor(provider.value))
+const showMethodTabs = computed(
+  () => !props.relogin && step.value !== 'pick' && step.value !== 'done' && methodOptions.value.length > 1,
+)
+const needsRegionStep = computed(() => ['workbuddy', 'zhipu', 'qoder'].includes(provider.value))
+const hasAdvancedOptions = computed(() => provider.value === 'qoder' || provider.value === 'openai')
 
 const isDeviceFlow = computed(() => Boolean(flow.value && /^(wbflow|zhflow|qdflow)_/.test(flow.value.flowId)))
 /** Claude / OpenAI / Grok / Cursor / Antigravity browser flows (oflow_*): pollable and cancellable. */
@@ -453,10 +458,44 @@ async function cancelFlow(): Promise<void> {
   }
 }
 
-function backToPick(): void {
-  epoch++
+async function backToPick(): Promise<void> {
+  const current = ++epoch
   abortPendingStartFlow()
+  await cancelFlow()
+  if (current !== epoch || !props.open) return
+  flow.value = null
+  poll.value = null
+  flowError.value = ''
+  method.value = 'login'
   step.value = 'pick'
+}
+
+async function switchMethod(nextMethod: Method): Promise<void> {
+  if (props.relogin) return
+  if (
+    method.value === nextMethod &&
+    ((nextMethod === 'login' && (step.value === 'flow' || step.value === 'options')) ||
+      (nextMethod !== 'login' && step.value === 'manual'))
+  ) {
+    return
+  }
+  const current = ++epoch
+  abortPendingStartFlow()
+  await cancelFlow()
+  if (current !== epoch || !props.open) return
+  flow.value = null
+  poll.value = null
+  flowError.value = ''
+  method.value = nextMethod
+  if (nextMethod !== 'login') {
+    step.value = 'manual'
+    return
+  }
+  if (['claude', 'openai', 'xai', 'antigravity'].includes(provider.value)) {
+    void startFlow()
+  } else {
+    step.value = 'options'
+  }
 }
 
 async function back(): Promise<void> {
@@ -629,10 +668,31 @@ const JSON_HINT: Record<string, string> = {
 
 <template>
   <Modal :open="open" :title="title" :subtitle="relogin ? '请使用原账号授权，现有设置和统计会保留。' : ''" width="md" :dismissible="!busy" @close="close">
-    <nav v-if="!relogin" class="flow-steps" aria-label="添加账号步骤">
+    <nav v-if="!relogin" class="flow-steps" :class="{ compact: step !== 'pick' }" aria-label="添加账号步骤">
       <span class="step" :class="{ active: step === 'pick', complete: step !== 'pick' }"><b>1</b>选择平台</span>
       <span class="step" :class="{ active: step !== 'pick' }"><b>2</b>{{ step === 'done' ? '已保存' : '完成授权' }}</span>
     </nav>
+    <div
+      v-if="showMethodTabs"
+      class="method-tabs"
+      role="tablist"
+      aria-label="添加方式"
+      :style="{ '--tab-cols': methodOptions.length }"
+    >
+      <button
+        v-for="opt in methodOptions"
+        :key="opt.value"
+        type="button"
+        role="tab"
+        class="method-tab"
+        :class="{ active: method === opt.value }"
+        :aria-selected="method === opt.value"
+        :disabled="busy && step === 'manual'"
+        @click="switchMethod(opt.value)"
+      >
+        {{ opt.label }}
+      </button>
+    </div>
     <p v-if="relogin && step === 'pick'" class="waiting" role="status"><span class="spin" /> 正在准备授权链接…</p>
     <!-- 1. platform -->
     <div v-else-if="step === 'pick'" class="providers">
@@ -700,11 +760,8 @@ const JSON_HINT: Record<string, string> = {
       <Field v-if="method === 'login'" label="本次新增使用的代理" hint="仅影响服务端请求。授权成功后会保存为账号代理。">
         <Select v-model="proxyTarget" :options="proxyOptions" @click="loadProxies" />
       </Field>
-      <Disclosure v-if="hasAdvancedOptions" title="高级选项（更多方式）" :summary="method !== 'login' ? methodsFor(provider).find(m => m.value === method)?.label : undefined">
+      <Disclosure v-if="hasAdvancedOptions" title="高级选项（更多方式）">
         <div class="form">
-          <Field v-if="methodsFor(provider).length > 1" label="添加方式">
-            <Select v-model="method" :options="methodsFor(provider)" />
-          </Field>
           <Field v-if="provider === 'qoder'" label="登录方式" hint="国际区（qoder.com）支持 Google / GitHub / 邮箱，可用浏览器授权或 PAT；中国区（qoder.cn）仅支持浏览器授权。">
             <Segmented
               v-model="qoderMethod"
@@ -725,12 +782,12 @@ const JSON_HINT: Record<string, string> = {
     <div v-else-if="step === 'manual'" class="form">
       <template v-if="method === 'json'">
         <Field label="账号 JSON" :hint="JSON_HINT[provider]">
-          <TextArea v-model="json" :rows="9" mono placeholder='{"email": "...", "access_token": "...", "refresh_token": "..."}' />
+          <TextArea v-model="json" :rows="7" mono placeholder='{"email": "...", "access_token": "...", "refresh_token": "..."}' />
         </Field>
       </template>
       <template v-else-if="method === 'refreshToken'">
         <Field label="Refresh Token" required>
-          <TextArea v-model="refreshToken" :rows="4" mono placeholder="粘贴 refresh token" />
+          <TextArea v-model="refreshToken" :rows="3" mono placeholder="粘贴 refresh token" />
         </Field>
         <Field label="邮箱（可选）" hint="帮助识别账号；不填会从令牌里自动解析。">
           <TextInput v-model="emailHint" type="email" placeholder="name@example.com" />
@@ -742,6 +799,7 @@ const JSON_HINT: Record<string, string> = {
         <Field label="Refresh Token" required><TextInput v-model="manual.refreshToken" type="password" mono /></Field>
         <Field label="显示名称（可选）"><TextInput v-model="manual.displayName" placeholder="默认使用邮箱" /></Field>
       </template>
+      <button v-if="provider === 'openai'" type="button" class="link import-link" @click="emit('import')"><FileUp /> 批量导入账号文件（CPA / Sub2API / auth.json）</button>
     </div>
 
     <!-- Browser or device authorization -->
@@ -777,39 +835,42 @@ const JSON_HINT: Record<string, string> = {
       </Disclosure>
 
       <template v-else-if="flow">
-        <div v-if="flow && flow.authUrl && !choices.length" class="authorization">
-          <a :href="flow.authUrl" target="_blank" rel="noopener noreferrer" class="open"><ExternalLink /> 去授权</a>
-          <span class="exp">{{ expiresIn }}</span>
+        <div v-if="flow && flow.authUrl && !choices.length" class="auth-card">
+          <div class="auth-actions">
+            <a :href="flow.authUrl" target="_blank" rel="noopener noreferrer" class="open"><ExternalLink /> 去授权</a>
+            <div class="auth-meta">
+              <span class="exp">{{ expiresIn }}</span>
+              <button v-if="!isDeviceFlow" type="button" class="regen-btn" :disabled="busy" @click="startFlow">
+                <RefreshCw /> 重新生成
+              </button>
+            </div>
+          </div>
           <div class="copy-link">
-            <span class="copy-label">授权链接（可复制到其他浏览器打开）</span>
+            <span class="copy-label">授权链接（可复制后在其他浏览器打开）</span>
             <div class="url"><CopyText :text="flow.authUrl" /></div>
           </div>
-          <Field v-if="!relogin && !qoderPreparing" label="本次新增使用的代理" hint="切换后会重新生成绑定该代理的授权链接。">
-            <Select
-              v-model="proxyTarget"
-              aria-label="本次新增使用的代理"
-              :options="proxyOptions"
-              :disabled="busy"
-              @click="loadProxies"
-              @update:model-value="onFlowProxyChange"
-            />
+        </div>
+        <div v-if="pasteMode === 'code'" class="paste-field">
+          <Field label="粘贴授权码或回调网址" hint="授权后复制页面显示的授权码，或跳转后的完整网址。">
+            <TextArea v-model="pasted" :rows="2" mono placeholder="粘贴授权码或完整回调网址" />
           </Field>
         </div>
-        <template v-if="pasteMode === 'code'">
-          <Field label="粘贴授权码/回调网址">
-            <TextArea v-model="pasted" :rows="2" mono placeholder="授权码或完整回调网址" />
+        <!-- Loopback callbacks cannot reach a remote gateway. Keep manual completion directly visible. -->
+        <div v-else-if="pasteMode === 'url'" class="paste-field">
+          <Field label="粘贴浏览器返回的回调网址" hint="手机端或远程访问授权后，复制地址栏完整网址贴到这里（页面打不开也能继续）。">
+            <TextArea v-model="pasted" :rows="2" mono aria-label="完整回调网址" :placeholder="redirect ? redirect + '?code=…&state=…' : 'http://localhost/...'" />
           </Field>
-          <details class="help">
-            <summary>在哪里找到授权码？</summary>
-            <p>授权后复制页面显示的整段授权码，或复制跳转后的完整网址。</p>
-          </details>
-        </template>
-        <!-- Loopback callbacks cannot reach a remote gateway. Keep manual completion accessible. -->
-        <details v-else-if="pasteMode === 'url'" class="help">
-          <summary>已授权？提交浏览器返回的地址</summary>
-          <p>登录后复制地址栏中的完整网址，即使本地回调页无法打开也可以继续。</p>
-          <TextArea v-model="pasted" :rows="2" mono aria-label="完整回调网址" :placeholder="redirect ? redirect + '?code=…&state=…' : 'http://localhost/...'" />
-        </details>
+        </div>
+        <Field v-if="flow && flow.authUrl && !choices.length && !relogin && !qoderPreparing" label="本次新增使用的代理" hint="切换后会重新生成绑定该代理的授权链接。">
+          <Select
+            v-model="proxyTarget"
+            aria-label="本次新增使用的代理"
+            :options="proxyOptions"
+            :disabled="busy"
+            @click="loadProxies"
+            @update:model-value="onFlowProxyChange"
+          />
+        </Field>
 
         <!-- device flows -->
         <template v-if="isDeviceFlow">
@@ -825,12 +886,6 @@ const JSON_HINT: Record<string, string> = {
             <span class="spin" /> {{ POLL_TEXT[poll?.status || 'pending'] }}
           </p>
         </template>
-        <Disclosure v-if="flow && flow.authUrl && !choices.length && (!relogin || !isDeviceFlow)" title="更多操作">
-          <div class="form">
-            <Btn v-if="!relogin" :disabled="busy" @click="back">更改代理或登录方式（当前链接会失效）</Btn>
-            <Btn v-if="!isDeviceFlow" :disabled="busy" @click="startFlow"><RefreshCw /> 重新生成授权链接</Btn>
-          </div>
-        </Disclosure>
       </template>
       <p v-else-if="busy" class="waiting"><span class="spin" /> 正在准备授权链接…</p>
     </div>
@@ -855,16 +910,17 @@ const JSON_HINT: Record<string, string> = {
         </Btn>
       </template>
       <template v-else-if="step === 'manual'">
-        <Btn variant="ghost" @click="step = 'options'"><ArrowLeft /> 上一步</Btn>
-        <Btn variant="primary" :loading="busy" :disabled="!manualValid" @click="createDirect()"><KeyRound /> 保存账号</Btn>
+        <Btn variant="ghost" :disabled="busy" @click="backToPick"><ArrowLeft /> 换平台</Btn>
+        <Btn variant="primary" class="primary-action" :loading="busy" :disabled="!manualValid" @click="createDirect()"><KeyRound /> 保存账号</Btn>
       </template>
       <template v-else-if="step === 'flow'">
-        <Btn v-if="!relogin" variant="ghost" :disabled="busy" @click="back"><ArrowLeft /> 返回设置</Btn>
+        <Btn v-if="!relogin && needsRegionStep" variant="ghost" :disabled="busy" @click="back"><ArrowLeft /> 返回设置</Btn>
+        <Btn v-else-if="!relogin" variant="ghost" :disabled="busy" @click="backToPick"><ArrowLeft /> 换平台</Btn>
         <Btn v-else variant="ghost" :disabled="busy" @click="close">取消</Btn>
-        <Btn v-if="flowError" variant="primary" :loading="busy" @click="startFlow"><RefreshCw /> 重新生成授权链接</Btn>
-        <Btn v-else-if="qoderPreparing" variant="primary" :loading="busy" :disabled="qoderMethod === 'pat' && !relogin && pat.trim().length < 4" @click="confirmDevice">去授权</Btn>
-        <Btn v-else-if="!saving && pasteMode !== 'none' && flow && (pasteMode === 'code' || pasted.trim())" variant="primary" :loading="busy" :disabled="!pasted.trim()" @click="submitPasted">完成授权</Btn>
-        <Btn v-else-if="provider === 'cursor' && flow" variant="primary" :loading="busy" @click="complete({ completed: true })">我已登录</Btn>
+        <Btn v-if="flowError" variant="primary" class="primary-action" :loading="busy" @click="startFlow"><RefreshCw /> 重新生成授权链接</Btn>
+        <Btn v-else-if="qoderPreparing" variant="primary" class="primary-action" :loading="busy" :disabled="qoderMethod === 'pat' && !relogin && pat.trim().length < 4" @click="confirmDevice">去授权</Btn>
+        <Btn v-else-if="!saving && pasteMode !== 'none' && flow" variant="primary" class="primary-action" :loading="busy" :disabled="!pasted.trim()" @click="submitPasted">完成授权</Btn>
+        <Btn v-else-if="provider === 'cursor' && flow" variant="primary" class="primary-action" :loading="busy" @click="complete({ completed: true })">我已登录</Btn>
       </template>
       <template v-else>
         <Btn @click="close">关闭</Btn>
@@ -1171,10 +1227,114 @@ const JSON_HINT: Record<string, string> = {
 .step, .kv dt, .exp { color: var(--text-2); }
 .step.active, .link { color: var(--text); }
 .flow-steps { justify-content: center; }
-.authorization { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.copy-link { display: flex; flex: 1 0 100%; flex-direction: column; gap: 5px; min-width: 0; }
+.method-tabs {
+  display: grid;
+  grid-template-columns: repeat(var(--tab-cols, 4), minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--fill-3);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--glass-border));
+}
+.method-tab {
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: calc(var(--radius-md) - 3px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  transition: background 0.18s var(--ease-out), color 0.18s var(--ease-out), border-color 0.18s var(--ease-out);
+  touch-action: manipulation;
+}
+.method-tab:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.method-tab.active {
+  color: var(--rome-primary-contrast);
+  background: var(--rome-primary-solid);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+.method-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.method-tab:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--glass-border));
+  box-shadow: var(--glass-specular), var(--shadow-sm);
+  min-width: 0;
+}
+.auth-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.auth-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.regen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  touch-action: manipulation;
+}
+.regen-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--accent-line);
+  background: var(--surface-hover);
+}
+.regen-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.regen-btn svg {
+  width: 12px;
+  height: 12px;
+}
+.copy-link { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .copy-label { font-size: 11.5px; color: var(--text-2); }
-.copy-link .url :deep(.v) { white-space: normal; word-break: break-all; overflow-wrap: anywhere; }
+.copy-link .url {
+  width: 100%;
+  padding: 4px 6px;
+}
+.copy-link .url :deep(.ct) {
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+}
+.copy-link .url :deep(.t) {
+  flex: 1;
+  min-width: 0;
+}
 .open {
   padding: 10px 22px;
   font-weight: 600;
@@ -1182,12 +1342,74 @@ const JSON_HINT: Record<string, string> = {
   text-decoration: none;
   color: var(--rome-primary-contrast);
   background: var(--rome-primary-solid);
+  touch-action: manipulation;
 }
 .open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.help { color: var(--text-2); font-size: 13px; }
-.help summary { cursor: pointer; color: var(--text); }
-.help p { margin-block: 8px; }
+.paste-field {
+  min-width: 0;
+}
+.import-link {
+  padding: 6px 2px;
+  font-weight: 500;
+  color: var(--accent);
+}
 .form > *, .alert > div { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 560px) {
+  .flow-steps.compact {
+    margin-bottom: 10px;
+    padding: 6px 8px;
+  }
+  .method-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 12px;
+  }
+  .method-tab {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .auth-card {
+    padding: 11px;
+    gap: 9px;
+  }
+  .auth-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .open {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .auth-meta {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .regen-btn {
+    min-height: 34px;
+    padding: 4px 12px;
+  }
+  .copy-link .url :deep(.b) {
+    width: 36px;
+    height: 36px;
+  }
+  .copy-link .url :deep(.b svg) {
+    width: 15px;
+    height: 15px;
+  }
+  .paste-field :deep(.area) {
+    min-height: 82px;
+  }
+  .providers .prov {
+    padding: 10px 12px;
+    min-height: 60px;
+  }
+  .primary-action {
+    flex: 1 1 auto;
+  }
+}
 
 /* Snow's white canvas needs a firmer edge around each platform choice. */
 :root[data-theme='light'][data-palette='snow'] .providers .prov {
