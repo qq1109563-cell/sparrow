@@ -46,8 +46,8 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
   border: 0.5px solid color-mix(in srgb, var(--text-1) 11%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--rome-glass) 88%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   box-shadow: var(--shadow-lg), inset 0 1px 0 var(--rome-glass-highlight);
   transform-origin: top right;
 }
@@ -72,7 +72,7 @@ const icons = { info: Info, success: CircleCheck, warning: TriangleAlert, error:
 }
 .title {
   font-weight: 600;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .detail {
   margin-top: 2px;

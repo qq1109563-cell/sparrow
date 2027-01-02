@@ -141,8 +141,8 @@ onMounted(() => {
   border-radius: 20px;
   background: color-mix(in srgb, var(--surface-raised) 74%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 28%, transparent), 0 12px 30px color-mix(in srgb, var(--text) 5%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   text-align: left;
   transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
@@ -179,7 +179,7 @@ onMounted(() => {
   box-shadow: 0 0 0 4px var(--fill-2);
 }
 .kv span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .kv b {
@@ -198,7 +198,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
   flex-wrap: wrap;
   line-height: 1.45;
@@ -236,8 +236,8 @@ onMounted(() => {
   border-color: color-mix(in srgb, var(--border) 80%, transparent);
   background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 24%, transparent), 0 16px 36px color-mix(in srgb, var(--text) 5%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .network-content :deep(.settings-section .body) {
   background: color-mix(in srgb, var(--rome-glass) 86%, transparent);

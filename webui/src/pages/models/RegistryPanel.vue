@@ -298,7 +298,7 @@ async function addRule(rule: Rule): Promise<void> {
   box-shadow: var(--glass-specular), 0 4px 16px var(--accent-glow, color-mix(in srgb, var(--accent) 10%, transparent));
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
   line-height: 1.65;
   max-width: 860px;
@@ -423,7 +423,7 @@ async function addRule(rule: Rule): Promise<void> {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 .pin {
@@ -431,7 +431,7 @@ async function addRule(rule: Rule): Promise<void> {
 }
 .conf {
   padding-left: 18px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.7;
 }
 .toggle-row {
@@ -447,7 +447,7 @@ async function addRule(rule: Rule): Promise<void> {
   min-width: 0;
 }
 .toggle-title {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
 }
 .small {

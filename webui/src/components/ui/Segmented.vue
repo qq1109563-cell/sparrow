@@ -115,7 +115,7 @@ button {
   min-height: 28px;
   padding: 2px 12px;
   border-radius: 7px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.2;
   color: var(--text-2);

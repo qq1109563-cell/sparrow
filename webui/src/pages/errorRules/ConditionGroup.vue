@@ -119,7 +119,7 @@ function groupCount(item: Node): number {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .g-lead {

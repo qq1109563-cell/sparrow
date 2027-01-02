@@ -69,8 +69,8 @@ function toggle() {
   border-radius: 12px;
   background: var(--rome-glass);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(15 23 42 / 4%);
-  -webkit-backdrop-filter: blur(10px) saturate(1.3);
-  backdrop-filter: blur(10px) saturate(1.3);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .trigger {
   display: flex;
@@ -113,7 +113,7 @@ function toggle() {
   min-width: 0;
   overflow: hidden;
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -128,7 +128,7 @@ function toggle() {
 .count {
   min-width: 1.25em;
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   line-height: 1.2;

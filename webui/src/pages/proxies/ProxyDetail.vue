@@ -465,7 +465,7 @@ async function remove(): Promise<void> {
   min-height: 36px;
   padding: 0 12px;
   border-bottom: 0.5px solid var(--hairline);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .members li:last-child {
   border-bottom: 0;
@@ -518,8 +518,8 @@ async function remove(): Promise<void> {
   border-radius: 20px;
   background: color-mix(in srgb, var(--glass-bg) 82%, transparent);
   box-shadow: var(--glass-specular), var(--shadow-sm);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .d :deep(.ds > header) {
   padding-bottom: 2px;

@@ -902,8 +902,8 @@ async function runTest(): Promise<void> {
   border: 0.5px solid var(--glass-border);
   background: color-mix(in srgb, var(--surface-raised) 72%, transparent);
   box-shadow: var(--glass-specular), var(--shadow-sm);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   display: flex;
   flex-direction: column;
   gap: 11px;
@@ -941,12 +941,12 @@ async function runTest(): Promise<void> {
 }
 .ord {
   min-width: 28px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .rid {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .rule-ops {
   display: flex;
@@ -1017,7 +1017,7 @@ async function runTest(): Promise<void> {
   gap: 8px;
 }
 .hit-chip {
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 2px 8px;
   border-radius: 6px;
   background: var(--fill-2);
@@ -1029,7 +1029,7 @@ async function runTest(): Promise<void> {
   box-shadow: inset 0 0 0 0.5px var(--hairline);
 }
 .diff-label {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   margin-bottom: 4px;
 }
@@ -1101,7 +1101,7 @@ async function runTest(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 3px 8px;
   border-radius: var(--radius-pill);
   background: var(--fill-2);

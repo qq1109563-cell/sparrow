@@ -415,7 +415,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   color: var(--text-2);
   background: color-mix(in srgb, var(--surface-sunken) 78%, transparent);
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

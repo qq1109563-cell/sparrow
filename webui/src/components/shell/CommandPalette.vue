@@ -259,8 +259,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   align-items: flex-start;
   padding-top: clamp(72px, 14vh, 150px);
   background: color-mix(in srgb, var(--overlay) 84%, transparent);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .palette {
   position: relative;
@@ -272,8 +272,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   border-radius: 26px;
   background: color-mix(in srgb, var(--popover) 88%, transparent);
   box-shadow: var(--shadow-lg), var(--glass-specular), inset 0 0 0 0.5px var(--accent-line);
-  backdrop-filter: saturate(180%) blur(28px);
-  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   overflow: hidden;
 }
 .palette::before {
@@ -348,7 +348,7 @@ kbd {
   padding: 0 12px;
   border-radius: 14px;
   text-align: left;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .row.on {
   background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface-raised));

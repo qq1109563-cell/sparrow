@@ -263,7 +263,7 @@ const diffs = computed(() => {
 }
 .k {
   flex-shrink: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .wires {
@@ -273,7 +273,7 @@ const diffs = computed(() => {
   min-width: 0;
 }
 .wire {
-  font-size: 11.5px;
+  font-size: 12px;
   word-break: break-all;
   min-width: 0;
 }
@@ -289,7 +289,7 @@ const diffs = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 6px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .chip {
   padding: 1px 6px;
@@ -312,7 +312,7 @@ const diffs = computed(() => {
   padding: 0 6px;
   margin-left: -6px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
 }
 .mini:hover,

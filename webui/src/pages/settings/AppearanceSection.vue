@@ -323,7 +323,7 @@ function resetAppearance(): void {
   gap: 2px;
 }
 .character-meta strong {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 680;
 }
 .character-meta small {
@@ -342,7 +342,7 @@ function resetAppearance(): void {
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 .recommend-btn:hover {

@@ -197,7 +197,7 @@ function setGroup(items: EventDef[], on: boolean): void {
   align-items: baseline;
   justify-content: space-between;
   margin: 12px 0 7px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
   color: var(--text-3);
 }
@@ -221,7 +221,7 @@ function setGroup(items: EventDef[], on: boolean): void {
   min-height: 38px;
   margin-top: 0;
   padding: 4px 0;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
   border-bottom: 0.5px solid var(--hairline);
@@ -230,7 +230,7 @@ function setGroup(items: EventDef[], on: boolean): void {
   margin-right: auto;
 }
 .gh button {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--text);
   min-height: 24px;

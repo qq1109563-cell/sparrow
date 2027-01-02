@@ -196,7 +196,7 @@ async function save(): Promise<void> {
 <style scoped>
 .lead {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
   line-height: 1.6;
 }

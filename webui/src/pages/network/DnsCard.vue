@@ -197,7 +197,7 @@ async function syncSystem(): Promise<void> {
 }
 .ttl {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -210,7 +210,7 @@ async function syncSystem(): Promise<void> {
   margin-top: 12px;
 }
 .exp {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .gap {

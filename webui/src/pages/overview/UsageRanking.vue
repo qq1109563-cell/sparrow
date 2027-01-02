@@ -183,7 +183,7 @@ function open(key: string): void {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 10px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .meta span:nth-child(2) { color: var(--text-green); }
@@ -212,7 +212,7 @@ function open(key: string): void {
   flex: 0 0 auto;
 }
 .more {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--accent);
 }
 .empty {

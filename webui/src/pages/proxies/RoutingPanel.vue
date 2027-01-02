@@ -256,7 +256,7 @@ async function addRule(sec: Section): Promise<void> {
 .prio {
   margin: 2px 2px 0;
   padding: 0 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -355,17 +355,17 @@ async function addRule(sec: Section): Promise<void> {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 .r-sub {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--text-3);
 }
 .count {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .rules {
@@ -394,7 +394,7 @@ async function addRule(sec: Section): Promise<void> {
   flex: 1;
   min-width: 0;
   text-align: left;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .r-key:hover {
   color: var(--accent);
@@ -406,7 +406,7 @@ async function addRule(sec: Section): Promise<void> {
   flex-shrink: 0;
   padding: 1px 6px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-orange);
   background: color-mix(in srgb, var(--orange) 12%, transparent);
 }
@@ -450,7 +450,7 @@ button.to:hover {
   flex: 1;
 }
 .foot {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .err {
   display: flex;

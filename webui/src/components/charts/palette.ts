@@ -66,10 +66,8 @@ export function tooltipBase(c: ChartColors) {
     padding: [10, 12],
     textStyle: { color: c.text, fontSize: 12, fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif', fontWeight: 500 },
     extraCssText: [
-      'border-radius:16px',
-      `box-shadow:${c.tooltipShadow || 'none'},${cssVar('--card-highlight') || 'none'}`,
-      'backdrop-filter:blur(24px) saturate(180%)',
-      '-webkit-backdrop-filter:blur(24px) saturate(180%)',
+      'border-radius:12px',
+      `box-shadow:${c.tooltipShadow || 'none'}`,
       'font-variant-numeric:tabular-nums',
     ].join(';') + ';',
   }
@@ -79,7 +77,7 @@ export function axisBase(c: ChartColors) {
   return {
     axisLine: { show: false },
     axisTick: { show: false },
-    axisLabel: { color: c.axis, fontSize: 10.5, fontFamily: 'SF Mono, SFMono-Regular, ui-monospace, Menlo, monospace', fontWeight: 500, fontVariantNumeric: 'tabular-nums' },
+    axisLabel: { color: c.axis, fontSize: 11, fontFamily: 'SF Mono, SFMono-Regular, ui-monospace, Menlo, monospace', fontWeight: 500, fontVariantNumeric: 'tabular-nums' },
     splitLine: { lineStyle: { color: c.grid, type: 'dashed', width: 0.7, opacity: 0.72 } },
   }
 }

@@ -31,7 +31,7 @@
 }
 .model-list :deep(.meta),
 .model-list :deep(.main .sub) {
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.3;
 }
 @media (prefers-reduced-transparency: reduce) {

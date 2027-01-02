@@ -1130,11 +1130,11 @@ const JSON_HINT: Record<string, string> = {
 }
 .exp {
   font-weight: 400;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .url {
   min-width: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 6px 8px;
   border-radius: 6px;
   background: var(--fill-3);
@@ -1145,7 +1145,7 @@ const JSON_HINT: Record<string, string> = {
   align-items: center;
   gap: 5px;
   align-self: flex-start;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
 }
 .open svg {
@@ -1183,7 +1183,7 @@ const JSON_HINT: Record<string, string> = {
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--card-highlight);
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: left;
 }
 .choice:hover:not(:disabled) {
@@ -1194,7 +1194,7 @@ const JSON_HINT: Record<string, string> = {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .spin {
@@ -1212,7 +1212,7 @@ const JSON_HINT: Record<string, string> = {
   gap: 8px;
   padding: 9px 11px;
   border-radius: var(--radius-md);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--text);
   background: color-mix(in srgb, var(--orange) 14%, transparent);
@@ -1226,7 +1226,7 @@ const JSON_HINT: Record<string, string> = {
   color: var(--orange);
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .done {
   display: flex;
@@ -1300,7 +1300,7 @@ const JSON_HINT: Record<string, string> = {
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-2);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.25;
   text-align: center;
@@ -1399,7 +1399,7 @@ const JSON_HINT: Record<string, string> = {
   height: 12px;
 }
 .copy-link { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.copy-label { font-size: 11.5px; color: var(--text-2); }
+.copy-label { font-size: 12px; color: var(--text-2); }
 .copy-link .url {
   width: 100%;
   padding: 4px 6px;
@@ -1427,7 +1427,7 @@ const JSON_HINT: Record<string, string> = {
   gap: 6px;
   height: 38px;
   padding: 0 18px;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   border-radius: 10px;
   text-decoration: none;

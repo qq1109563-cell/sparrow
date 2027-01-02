@@ -204,7 +204,7 @@ const single = computed({
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 2px 7px;
   border-radius: 6px;
   background: var(--fill-2);
@@ -232,7 +232,7 @@ const single = computed({
   height: 14px;
 }
 .hint {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   line-height: 1.45;
 }

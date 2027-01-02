@@ -128,11 +128,11 @@ const list = computed(() => {
   gap: 2px;
 }
 .main .mono {
-  font-size: 12.5px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 .sub {
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .ck {

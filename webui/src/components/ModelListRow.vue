@@ -62,7 +62,7 @@ defineProps<{ id: string; off?: boolean; meta?: string; metaTitle?: string }>()
   flex-wrap: wrap;
 }
 .mid {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text);
   text-align: left;

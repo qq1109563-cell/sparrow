@@ -69,8 +69,8 @@ function onKeyActivate(): void {
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 1px 2px rgb(15 23 42 / 5%), 0 6px 20px -12px rgb(15 23 42 / 14%);
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
-  backdrop-filter: blur(10px) saturate(1.4);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 :root[data-theme='dark'] .tile {
   border-color: var(--border);
@@ -135,14 +135,14 @@ function onKeyActivate(): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
 }
 .delta {
   flex-shrink: 0;
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 550;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -168,7 +168,7 @@ function onKeyActivate(): void {
 }
 .value small {
   margin-left: 3px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   letter-spacing: -0.005em;
   color: var(--text-3);

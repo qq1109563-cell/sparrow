@@ -536,7 +536,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
 .hero-kicker-note {
   margin-left: auto;
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 450;
 }
 .hero-center {
@@ -560,7 +560,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
 }
 .hero-caption {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .vcol {
@@ -569,7 +569,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   gap: 2px;
 }
 .lab {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .big {
@@ -717,7 +717,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   align-items: center;
   gap: 12px;
   min-height: 36px;
-  font-size: 12.5px;
+  font-size: 13px;
   border-bottom: 0.5px solid var(--hairline);
 }
 .backup-heading {
@@ -773,7 +773,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
 .bref {
   min-width: 0;
   overflow: hidden;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
 }
 .bref :deep(*) {
@@ -794,7 +794,7 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer))
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .err svg {

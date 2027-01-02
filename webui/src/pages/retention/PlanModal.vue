@@ -272,7 +272,7 @@ const STEPS: Record<string, string> = {
   gap: 10px;
 }
 .note {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .facts {
@@ -302,7 +302,7 @@ dt {
 }
 dd {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -330,7 +330,7 @@ dd {
   align-items: center;
   gap: 4px 10px;
   padding: 7px 0;
-  font-size: 12.5px;
+  font-size: 13px;
   border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 10%, var(--border));
   border-radius: 12px;
   padding: 9px 10px;
@@ -368,7 +368,7 @@ small {
 }
 .it-note {
   grid-column: 1 / -1;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--orange);
   overflow-wrap: anywhere;
 }
@@ -406,7 +406,7 @@ small {
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .ok svg,
@@ -431,7 +431,7 @@ small {
 }
 .hint {
   margin-top: 8px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 </style>

@@ -319,7 +319,7 @@ function viewLogs(r: Row): void {
 }
 .row {
   min-height: 48px;
-  font-size: 12.5px;
+  font-size: 13px;
   border-bottom: 0.5px solid var(--hairline);
   cursor: pointer;
   transition: background 0.15s;
@@ -435,7 +435,7 @@ function viewLogs(r: Row): void {
 }
 .more {
   padding: 10px 14px;
-  font-size: 11.5px;
+  font-size: 12px;
   text-align: center;
 }
 @container (max-width: 1240px) {
@@ -496,7 +496,7 @@ function viewLogs(r: Row): void {
   .lbl {
     display: block;
     font-family: var(--font-sans);
-    font-size: 10.5px;
+    font-size: 11px;
     color: var(--text-3);
   }
 }

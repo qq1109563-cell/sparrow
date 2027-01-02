@@ -527,7 +527,7 @@ const metadataSummary = computed(() => {
   font-weight: 600;
 }
 .e-s {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .actions,
@@ -613,7 +613,7 @@ const metadataSummary = computed(() => {
   min-height: 44px;
   padding: 8px 14px;
   border-bottom: 0.5px solid var(--hairline);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .row:last-child {
   border-bottom: 0;
@@ -663,7 +663,7 @@ const metadataSummary = computed(() => {
   min-height: 24px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   text-align: left;
   word-break: break-all;
   background: var(--surface);
@@ -686,7 +686,7 @@ const metadataSummary = computed(() => {
 .off-tag {
   margin-left: 5px;
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--orange);
 }
 .models {
@@ -716,22 +716,22 @@ const metadataSummary = computed(() => {
 .m-top .m-name {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 .m-line {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   overflow-wrap: anywhere;
 }
 .sub-t {
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
 }
 .st {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 .t-green { color: var(--green); }
@@ -751,7 +751,7 @@ const metadataSummary = computed(() => {
   white-space: nowrap;
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .err {

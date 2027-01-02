@@ -54,7 +54,7 @@ const rate = computed(() => (props.usage?.successRate == null ? null : props.usa
   flex-direction: column;
   gap: 6px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   min-width: 0;
 }
 .sl.dense {

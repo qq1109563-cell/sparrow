@@ -64,7 +64,7 @@ function setScope(t: Threshold, scope: Threshold['scope']): void {
   align-items: center;
   gap: 6px;
   padding-right: 30px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .nowrap {
   display: inline-flex;
@@ -72,7 +72,7 @@ function setScope(t: Threshold, scope: Threshold['scope']): void {
   gap: 6px;
 }
 .th-hint {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   line-height: 1.45;
 }
@@ -101,7 +101,7 @@ function setScope(t: Threshold, scope: Threshold['scope']): void {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--accent);
   cursor: pointer;
 }

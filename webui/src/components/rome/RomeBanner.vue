@@ -115,11 +115,11 @@ const isMinimal = computed(() => !characterArt.value.hero)
   letter-spacing: -0.025em;
   color: var(--text);
   -webkit-text-stroke: 0;
-  text-shadow: 0 2px 14px color-mix(in srgb, var(--accent-glow, var(--accent)) 35%, transparent);
+  text-shadow: none;
 }
 .rb-sub {
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .rb-crew {

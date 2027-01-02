@@ -175,7 +175,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 .model-count,
 .health {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .num { font-variant-numeric: tabular-nums; }

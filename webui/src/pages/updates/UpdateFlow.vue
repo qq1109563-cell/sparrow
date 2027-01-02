@@ -393,7 +393,7 @@ const stepStates = computed(() => [
   flex: 1 1 120px;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   background: var(--fill-3);
   box-shadow: inset 0 0 0 0.5px var(--hairline);
@@ -428,7 +428,7 @@ const stepStates = computed(() => [
   background: color-mix(in srgb, var(--green) 16%, transparent);
 }
 .txt {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .last {
@@ -436,7 +436,7 @@ const stepStates = computed(() => [
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   padding: 8px 10px;
   border: 1px solid color-mix(in srgb, currentColor 18%, var(--border));
   border-radius: 12px;

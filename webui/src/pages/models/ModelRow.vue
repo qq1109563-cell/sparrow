@@ -63,7 +63,7 @@ const aliasHit = computed(() => {
   min-height: 52px;
   margin: 0;
   padding: 6px 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   border: 0;
   border-bottom: 1px solid var(--hairline);
   border-radius: 0;

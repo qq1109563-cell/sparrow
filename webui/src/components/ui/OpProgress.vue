@@ -77,8 +77,8 @@ const elapsed = computed(() => {
   border: 0.5px solid color-mix(in srgb, var(--text-1) 8%, transparent);
   border-radius: 18px;
   background: color-mix(in srgb, var(--rome-glass) 86%, var(--fill-3));
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
-  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
 }
 .opp.succeeded {
@@ -117,7 +117,7 @@ const elapsed = computed(() => {
 .t {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .el {
   font-size: 11px;

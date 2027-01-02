@@ -147,8 +147,8 @@ async function select(c: Record<string, unknown>): Promise<void> {
 }
 .hint-index { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--rome-primary-contrast); background: var(--rome-primary-solid); font-size: 11px; font-weight: 700; flex: 0 0 auto; }
 .sheet-hint div { display: flex; flex-direction: column; gap: 2px; }
-.sheet-hint strong { font-size: 12.5px; }
-.sheet-hint span:not(.hint-index) { color: var(--text-2); font-size: 11.5px; line-height: 1.5; }
+.sheet-hint strong { font-size: 13px; }
+.sheet-hint span:not(.hint-index) { color: var(--text-2); font-size: 12px; line-height: 1.5; }
 .choice {
   display: flex;
   align-items: center;
@@ -175,14 +175,14 @@ async function select(c: Record<string, unknown>): Promise<void> {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .err {
   color: var(--text-2);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sk {
   display: flex;

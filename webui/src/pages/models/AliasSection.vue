@@ -162,7 +162,7 @@ async function remove(m: Mapping): Promise<void> {
 
 <style scoped>
 .hint {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .list {
   display: flex;
@@ -191,7 +191,7 @@ async function remove(m: Mapping): Promise<void> {
 .al .name {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   word-break: break-all;
   overflow-wrap: anywhere;
@@ -209,10 +209,10 @@ async function remove(m: Mapping): Promise<void> {
   min-width: 0;
 }
 .err {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--red);
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 </style>

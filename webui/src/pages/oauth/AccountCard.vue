@@ -156,7 +156,7 @@ article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); ou
   border-radius: 999px;
   color: var(--text-3);
   background: var(--fill-2);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
   transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
@@ -205,7 +205,7 @@ article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); ou
   min-height: 30px;
   padding: 0 7px;
   color: var(--text-2);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
   transition: color 0.16s ease, background 0.16s ease;

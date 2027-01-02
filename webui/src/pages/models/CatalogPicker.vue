@@ -234,12 +234,12 @@ function go(d: number): void {
   margin-top: 2px;
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .err {
   color: var(--red);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .pager {
   display: flex;

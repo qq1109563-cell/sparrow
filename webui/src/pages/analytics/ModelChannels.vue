@@ -127,7 +127,7 @@ li {
   font-weight: 600;
 }
 .lk {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--accent);
   white-space: nowrap;
 }

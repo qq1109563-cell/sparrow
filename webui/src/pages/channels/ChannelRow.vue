@@ -134,7 +134,7 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
   min-width: 0;
 }
 .name {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 650;
   color: var(--text);
 }
@@ -144,7 +144,7 @@ const provider = computed(() => channelProvider(props.channel.id, props.channel.
 }
 .model-count,
 .health {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .num { font-variant-numeric: tabular-nums; }

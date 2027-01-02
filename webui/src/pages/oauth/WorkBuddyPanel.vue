@@ -340,19 +340,19 @@ function goRecords(d: number): void {
   border-bottom: 0;
 }
 .pn {
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .records li {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 30px;
-  font-size: 12.5px;
+  font-size: 13px;
   border-bottom: 0.5px solid var(--hairline);
 }
 .when {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .pager {
   display: flex;
@@ -367,7 +367,7 @@ function goRecords(d: number): void {
   color: var(--accent);
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .mono {
   font-variant-numeric: tabular-nums;

@@ -63,7 +63,7 @@ async function requestClose(): Promise<void> {
   gap: 12px;
 }
 .note {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
   line-height: 1.6;
 }
@@ -94,13 +94,13 @@ async function requestClose(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--orange);
 }
 .copy-status {
   margin: -4px 2px 0;
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .box.copied + .warn {
   color: var(--text-green);

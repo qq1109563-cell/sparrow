@@ -108,7 +108,7 @@ const locked = computed(() => !!props.busy)
   border: 0.5px solid color-mix(in srgb, var(--c) 18%, var(--glass-border, var(--hairline)));
   background: linear-gradient(135deg, color-mix(in srgb, var(--c) 5%, var(--glass-bg, var(--surface-raised))), var(--glass-bg, var(--surface-raised)));
   box-shadow: var(--glass-specular, inset 0 1px 0 var(--rome-glass-highlight)), var(--shadow-sm);
-  backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
+  backdrop-filter: none;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -165,7 +165,7 @@ const locked = computed(() => !!props.busy)
   background: var(--fill-2);
 }
 .name {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 650;
   letter-spacing: -0.01em;
 }
@@ -176,7 +176,7 @@ const locked = computed(() => !!props.busy)
   vertical-align: -2px;
 }
 .hits {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
@@ -194,7 +194,7 @@ const locked = computed(() => !!props.busy)
   align-items: flex-start;
   gap: 7px;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--text-2);
 }
@@ -222,7 +222,7 @@ const locked = computed(() => !!props.busy)
 .lane-label {
   padding-top: 5px;
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 650;
   letter-spacing: 0.06em;
 }

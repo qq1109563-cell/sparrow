@@ -224,7 +224,7 @@ function sizeText(n: number): string {
   align-items: center;
   gap: 7px;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--green, var(--accent));
 }
 .status.off {
@@ -298,7 +298,7 @@ function sizeText(n: number): string {
 }
 .ms {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }

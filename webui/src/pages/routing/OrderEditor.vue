@@ -144,7 +144,7 @@ defineExpose({ reset, dirty, draft })
   color: var(--text-2);
 }
 .empty {
-  font-size: 12.5px;
+  font-size: 13px;
   padding: 8px 0;
 }
 .list {
@@ -269,7 +269,7 @@ defineExpose({ reset, dirty, draft })
 .name {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: left;
 }
 .name:hover {

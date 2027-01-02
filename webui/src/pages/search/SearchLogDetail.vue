@@ -103,7 +103,7 @@ function openSource(): void {
   padding: 10px 12px;
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.55;
   word-break: break-all;
 }
@@ -112,7 +112,7 @@ function openSource(): void {
   border-radius: var(--radius-md);
   color: var(--red);
   background: color-mix(in srgb, var(--red) 10%, transparent);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .kv {
   margin: 0;
@@ -132,7 +132,7 @@ dt {
 }
 dd {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   min-width: 0;
   word-break: break-all;
 }
@@ -145,7 +145,7 @@ dd {
   text-decoration: underline;
 }
 .hint {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .d .subject { background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft) 22%); }

@@ -159,7 +159,7 @@ async function run(): Promise<void> {
   border: 0.5px solid var(--glass-border, var(--hairline));
   background: linear-gradient(145deg, var(--glass-bg-strong, var(--surface-raised)), var(--glass-bg, var(--surface-raised)));
   box-shadow: var(--glass-specular, inset 0 1px 0 var(--card-highlight)), var(--shadow-sm);
-  backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
+  backdrop-filter: none;
 }
 .examples {
   display: flex;
@@ -207,7 +207,7 @@ async function run(): Promise<void> {
   border: 0.5px solid var(--glass-border, var(--hairline));
   background: linear-gradient(145deg, color-mix(in srgb, var(--teal) 5%, var(--glass-bg-strong, var(--surface-raised))), var(--glass-bg, var(--surface-raised)));
   box-shadow: var(--glass-specular, inset 0 1px 0 var(--card-highlight)), var(--shadow-sm);
-  backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
+  backdrop-filter: none;
   max-height: min(720px, calc(100dvh - 180px));
   overflow: auto;
   overscroll-behavior: contain;
@@ -223,7 +223,7 @@ async function run(): Promise<void> {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .cta {

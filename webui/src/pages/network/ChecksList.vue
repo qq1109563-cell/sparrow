@@ -49,7 +49,7 @@ function label(c: Check): string {
   column-gap: 10px;
   min-height: 44px;
   padding: 5px 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   border: 0.5px solid transparent;
   border-bottom-color: var(--hairline);
   border-radius: 12px;
@@ -113,7 +113,7 @@ function label(c: Check): string {
   text-align: left;
 }
 .dt {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   overflow-wrap: anywhere;
   min-width: 0;

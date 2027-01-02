@@ -96,7 +96,7 @@ function onKey(e: KeyboardEvent): void {
 .mono .tag,
 .mono input {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .tag-text {
   overflow: hidden;
@@ -127,7 +127,7 @@ input {
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text);
 }
 .tags { border-color: color-mix(in srgb, var(--accent) 22%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 5%, var(--surface-solid, var(--surface))), var(--surface-solid, var(--surface))); box-shadow: inset 0 1px 0 color-mix(in srgb, white 45%, transparent); }

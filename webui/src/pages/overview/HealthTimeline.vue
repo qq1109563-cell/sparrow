@@ -207,14 +207,14 @@ function open(c: Cell): void {
   font-variant-numeric: tabular-nums;
 }
 .hours {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-3);
 }
 .hrow {
   flex: 1;
 }
 .min {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-3);
   align-self: center;
 }
@@ -287,7 +287,7 @@ function open(c: Cell): void {
   justify-content: center;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--text-3);
 }

@@ -467,12 +467,12 @@ button.kind:hover {
   align-items: center;
   gap: 8px;
   min-height: 32px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .rk {
   width: 14px;
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .top .lk {
   flex: 1;
@@ -530,7 +530,7 @@ button.chip:hover {
 .d.gray { background: var(--text-3); }
 .err {
   color: var(--red);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .table {
   container-type: inline-size;
@@ -539,8 +539,8 @@ button.chip:hover {
   background: color-mix(in srgb, var(--surface-raised) 78%, var(--surface));
   border: 0.5px solid color-mix(in srgb, var(--border) 78%, transparent);
   box-shadow: var(--card-highlight), 0 18px 50px -44px color-mix(in srgb, var(--text) 70%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   overflow: hidden;
   --cols: 150px 96px 170px minmax(150px, 1.6fr) 96px 76px;
   --areas: 'time status type model dur cost' 'err err err err err err';
@@ -566,7 +566,7 @@ button.chip:hover {
   min-height: 42px;
   padding-top: 6px;
   padding-bottom: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   border-bottom: 0.5px solid color-mix(in srgb, var(--border) 54%, transparent);
   cursor: pointer;
   transition: background 0.18s ease, transform 0.18s ease;
@@ -594,16 +594,16 @@ button.chip:hover {
 .t-orange { --tone: var(--orange); }
 .t-blue { --tone: var(--accent); }
 .t-neutral { --tone: var(--text-3); }
-.c-time { grid-area: time; display: flex; flex-direction: column; font-size: 11.5px; }
-.rel { font-family: var(--font-sans); font-size: 10.5px; }
+.c-time { grid-area: time; display: flex; flex-direction: column; font-size: 12px; }
+.rel { font-family: var(--font-sans); font-size: 11px; }
 .c-status { grid-area: status; display: inline-flex; align-items: center; gap: 6px; color: var(--tone); font-size: 12px; }
 .c-type { grid-area: type; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; white-space: nowrap; }
 .type-main { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
-.type-meta { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; line-height: 1.2; }
+.type-meta { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 11px; line-height: 1.2; }
 .c-model { grid-area: model; min-width: 0; display: flex; }
-.c-dur { grid-area: dur; text-align: right; font-size: 11.5px; }
-.c-cost { grid-area: cost; text-align: right; font-size: 11.5px; color: var(--text-2); }
-.c-err { grid-area: err; margin: 2px 0 0; font-size: 11.5px; color: var(--red); }
+.c-dur { grid-area: dur; text-align: right; font-size: 12px; }
+.c-cost { grid-area: cost; text-align: right; font-size: 12px; color: var(--text-2); }
+.c-err { grid-area: err; margin: 2px 0 0; font-size: 12px; color: var(--red); }
 .head .c-dur,
 .head .c-cost {
   text-align: right;

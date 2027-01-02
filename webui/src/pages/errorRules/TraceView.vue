@@ -147,7 +147,7 @@ const actionSummary = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .verdict {
   --c: var(--text-3);
@@ -172,7 +172,7 @@ const actionSummary = computed(() => {
   color: var(--c);
 }
 .v-title {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 650;
   line-height: 1.4;
 }
@@ -205,7 +205,7 @@ const actionSummary = computed(() => {
   scrollbar-gutter: stable;
 }
 .block-title {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
   margin-bottom: 6px;
@@ -261,7 +261,7 @@ const actionSummary = computed(() => {
   border-radius: 8px;
   background: var(--surface-sunken, var(--fill-2));
   border: 0.5px solid var(--hairline);
-  font-size: 11.5px;
+  font-size: 12px;
   max-height: 220px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -322,7 +322,7 @@ const actionSummary = computed(() => {
   font-weight: 600;
 }
 .r-reason {
-  font-size: 11.5px;
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

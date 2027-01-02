@@ -107,7 +107,7 @@ defineExpose({ reload: () => load(1) })
   column-gap: 12px;
   min-height: 44px;
   padding: 6px 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   border-bottom: 0.5px solid var(--hairline);
   border-radius: 12px;
   min-width: 0;
@@ -150,7 +150,7 @@ defineExpose({ reload: () => load(1) })
   white-space: nowrap;
 }
 .ips {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -159,7 +159,7 @@ defineExpose({ reload: () => load(1) })
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
   flex-wrap: wrap;
   line-height: 1.45;

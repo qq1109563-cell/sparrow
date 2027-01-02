@@ -197,7 +197,7 @@ async function setAuto(on: boolean): Promise<void> {
 
 <style scoped>
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .mono {
   font-variant-numeric: tabular-nums;

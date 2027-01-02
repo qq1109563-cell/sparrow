@@ -37,7 +37,7 @@ li {
   gap: 8px;
   padding: 8px 10px;
   border-radius: 14px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 li.ok {
   border: 1px solid color-mix(in srgb, var(--green) 18%, var(--hairline));
@@ -89,12 +89,12 @@ li.fail {
 .latency-readout b {
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .sub.err {

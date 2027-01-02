@@ -247,7 +247,7 @@ async function retryConnection(): Promise<void> {
   display: none;
 }
 .title {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-2);
   letter-spacing: -0.01em;
@@ -406,7 +406,7 @@ kbd {
   border-radius: 5px;
   background: color-mix(in srgb, var(--fill-2) 88%, transparent);
   border: 1px solid var(--hairline);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-3);
 }
 .topbar-palette {
@@ -507,7 +507,7 @@ kbd {
   font-weight: 650;
 }
 .menu-sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   margin-top: 2px;
 }
@@ -531,7 +531,7 @@ kbd {
   gap: 8px;
 }
 .palette-more {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--accent);
   padding: 2px 6px;

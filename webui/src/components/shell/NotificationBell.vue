@@ -267,8 +267,8 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--glass-bg-strong) 88%, var(--popover));
   border: 0.5px solid var(--glass-border);
   box-shadow: var(--shadow-lg), var(--glass-specular);
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   overflow: hidden;
   min-width: 0;
 }
@@ -320,7 +320,7 @@ onBeforeUnmount(() => {
   padding: 36px 16px;
   text-align: center;
   color: var(--text-3);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .retry {
   margin-left: 8px;
@@ -444,7 +444,7 @@ onBeforeUnmount(() => {
   color: var(--text-3);
 }
 .sublink {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--accent);
 }
 .sublink:hover {

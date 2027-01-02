@@ -294,7 +294,7 @@ watch(query, (q) => {
   border: 0;
   outline: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .search input::placeholder {
   color: var(--text-3);
@@ -330,13 +330,13 @@ watch(query, (q) => {
   height: 22px;
   padding: 0 8px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   background: var(--fill-3);
   box-shadow: inset 0 0 0 0.5px var(--border);
 }
 .chip span {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-3);
 }
 .chip.on {
@@ -397,11 +397,11 @@ watch(query, (q) => {
 .summary {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .size {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-3);
 }
 .item-body {
@@ -418,7 +418,7 @@ pre {
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight, rgb(255 255 255 / 24%)), var(--shadow-sm);
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.65;
   tab-size: 2;
   white-space: pre;
@@ -446,7 +446,7 @@ pre::selection {
 .none {
   padding: 18px 0;
   text-align: center;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-3);
 }
 .sk {

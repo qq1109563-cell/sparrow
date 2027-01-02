@@ -91,7 +91,7 @@ function missLabel(sample: Sample): string {
 .state {
   padding: 24px 16px;
   text-align: center;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-3);
   border-top: 0.5px solid var(--hairline);
 }
@@ -143,7 +143,7 @@ li.sel {
   align-items: center;
   gap: 10px;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .identity {
   display: flex;
@@ -169,7 +169,7 @@ li.sel {
   color: var(--text-3);
 }
 .l2 {
-  font-size: 11.5px;
+  font-size: 12px;
   flex-wrap: wrap;
   gap: 6px 10px;
 }

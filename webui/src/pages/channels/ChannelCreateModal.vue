@@ -560,7 +560,7 @@ async function save(): Promise<void> {
   align-items: center;
   gap: 8px;
   color: var(--text-2);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .plan { justify-content: space-between; }
 .advanced-fields {
@@ -600,7 +600,7 @@ async function save(): Promise<void> {
   padding: 6px 10px;
   border: 1px solid color-mix(in srgb, var(--rome-glass-border) 68%, transparent);
   border-radius: var(--radius-sm);
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: left;
   background: color-mix(in srgb, var(--rome-glass) 62%, var(--fill-3));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 68%, transparent);

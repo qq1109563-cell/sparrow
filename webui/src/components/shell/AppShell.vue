@@ -157,15 +157,11 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 .page-fade-enter-active,
 .page-fade-leave-active {
-  transition: opacity 0.14s var(--ease-out), transform 0.14s var(--ease-out);
+  transition: opacity 0.1s ease;
 }
-.page-fade-enter-from {
-  opacity: 0;
-  transform: translateY(4px);
-}
+.page-fade-enter-from,
 .page-fade-leave-to {
   opacity: 0;
-  transform: translateY(-2px);
 }
 @media (prefers-reduced-motion: reduce) {
   .content {

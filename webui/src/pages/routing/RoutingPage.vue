@@ -538,7 +538,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   background: color-mix(in srgb, var(--surface-raised) 78%, transparent);
   border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
-  backdrop-filter: blur(18px);
+  backdrop-filter: none;
   transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
   position: relative;
   overflow: hidden;
@@ -628,7 +628,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   gap: 8px;
   padding: 10px 12px;
   border-radius: 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
   background: color-mix(in srgb, var(--orange) 11%, transparent);
 }
@@ -676,7 +676,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   padding: 0 10px;
   border: 1px solid transparent;
   border-radius: 11px;
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: left;
 }
 .mitem .mono {
@@ -692,12 +692,12 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
 }
 .alias-hit {
   color: var(--accent);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .source-count {
   flex-shrink: 0;
   color: var(--text-2);
-  font-size: 10.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -757,7 +757,7 @@ const notPriority = computed(() => mode.value !== null && mode.value !== 'priori
   border-color: color-mix(in srgb, var(--border) 80%, transparent);
   background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-md);
-  backdrop-filter: blur(18px);
+  backdrop-filter: none;
   position: relative;
   overflow: hidden;
 }

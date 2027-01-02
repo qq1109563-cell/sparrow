@@ -278,8 +278,8 @@ const rows = computed(() => {
   background: color-mix(in srgb, var(--surface-raised) 72%, var(--fill-3));
   border: 0.5px solid color-mix(in srgb, var(--border) 68%, transparent);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), 0 12px 32px -28px rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .links div {
   display: flex;
@@ -290,13 +290,13 @@ const rows = computed(() => {
 .links dt {
   width: 64px;
   flex-shrink: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .links dd {
   margin: 0;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   display: flex;
 }
 .lk {
@@ -314,7 +314,7 @@ const rows = computed(() => {
   padding: 10px 12px;
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
@@ -409,7 +409,7 @@ const rows = computed(() => {
 }
 .thumb.none {
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   border: 1px dashed color-mix(in srgb, var(--border) 84%, transparent);
   background: color-mix(in srgb, var(--red) 5%, var(--surface-sunken));
@@ -423,7 +423,7 @@ figcaption {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .fn {
   flex: 1;
@@ -451,7 +451,7 @@ figcaption {
   border-radius: 6px;
   color: var(--accent);
   background: var(--fill-2);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 .dl svg {
@@ -494,7 +494,7 @@ figcaption {
 }
 .kv dd {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   word-break: break-word;
 }
 .acts {
@@ -518,7 +518,7 @@ figcaption {
   height: 28px;
   padding: 0 12px;
   border-radius: var(--radius-sm);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--rome-primary-contrast);
   background: var(--rome-primary-solid);

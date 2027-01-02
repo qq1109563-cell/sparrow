@@ -281,7 +281,7 @@ const ERROR_CODES: Record<string, string> = {
   background: var(--glass-bg);
   box-shadow: var(--glass-specular);
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -305,7 +305,7 @@ const ERROR_CODES: Record<string, string> = {
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   text-align: center;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
   min-width: 0;
 }
@@ -345,7 +345,7 @@ const ERROR_CODES: Record<string, string> = {
 }
 .lead {
   margin-bottom: 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--text-2);
 }
@@ -384,10 +384,10 @@ const ERROR_CODES: Record<string, string> = {
 .who {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .errs {
   margin-top: 12px;
@@ -402,7 +402,7 @@ const ERROR_CODES: Record<string, string> = {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--red);
 }

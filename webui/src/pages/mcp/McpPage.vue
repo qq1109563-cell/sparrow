@@ -468,7 +468,7 @@ const keyOptions = computed(() => [{ value: '', label: '全部 Key' }, ...(keys.
   border-radius: var(--radius-md);
   color: var(--red);
   background: color-mix(in srgb, var(--red) 10%, transparent);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .top,
 .bottom {
@@ -508,7 +508,7 @@ const keyOptions = computed(() => [{ value: '', label: '全部 Key' }, ...(keys.
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .endpoint {
   display: flex;
@@ -524,13 +524,13 @@ const keyOptions = computed(() => [{ value: '', label: '全部 Key' }, ...(keys.
 .endpoint-label {
   margin-bottom: 3px;
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: .02em;
 }
 .endpoint-hint {
   flex: 0 0 auto;
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 11px;
   white-space: nowrap;
 }
 .status-card :deep(.disclosure) {
@@ -573,7 +573,7 @@ dt {
 }
 dd {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   min-width: 0;
 }
 .keys {
@@ -641,7 +641,7 @@ dd {
   width: 100%;
   margin-bottom: 7px;
 }
-.code-caption { color: var(--text-3); font-size: 10.5px; }
+.code-caption { color: var(--text-3); font-size: 11px; }
 .copy-pill {
   flex-shrink: 0;
   padding: 0 9px;
@@ -661,7 +661,7 @@ dd {
   background: transparent;
   box-shadow: none;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.55;
   white-space: pre;
   overflow-x: auto;
@@ -719,11 +719,11 @@ dd {
 }
 .tn .mono {
   font-weight: 400;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .td {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .tool-toggle {
@@ -732,7 +732,7 @@ dd {
   gap: 8px;
   flex-shrink: 0;
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .tool:not(.off) .tool-toggle { color: var(--green); }
 .note {
@@ -784,7 +784,7 @@ dd {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sn {
   flex: 1;
@@ -800,7 +800,7 @@ dd {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .logs {
   container-type: inline-size;
@@ -816,7 +816,7 @@ dd {
   min-height: 36px;
   padding: 0 14px;
   text-align: left;
-  font-size: 12.5px;
+  font-size: 13px;
   border-bottom: 0.5px solid var(--hairline);
 }
 .lrow:hover {
@@ -830,12 +830,12 @@ dd {
 .s-timeout,
 .s-denied { --tone: var(--orange); }
 .s-running { --tone: var(--blue); }
-.lt { grid-area: lt; font-size: 11.5px; color: var(--text-2); }
+.lt { grid-area: lt; font-size: 12px; color: var(--text-2); }
 .ls { grid-area: ls; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--tone); }
 .ltool { grid-area: ltool; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .lq { grid-area: lq; }
-.lm { grid-area: lm; text-align: right; font-size: 11.5px; white-space: nowrap; }
-.lk { grid-area: lk; text-align: right; font-size: 11.5px; }
+.lm { grid-area: lm; text-align: right; font-size: 12px; white-space: nowrap; }
+.lk { grid-area: lk; text-align: right; font-size: 12px; }
 .dot {
   width: 7px;
   height: 7px;
@@ -907,6 +907,6 @@ dd {
 .mcp-steps li.done::before { background: var(--green); color: var(--surface-solid); content: '✓'; }
 .mcp-steps li.active { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent); }
 .step-copy { display: inline-flex; flex-direction: column; gap: 1px; }
-.step-copy small { color: var(--text-3); font-size: 10.5px; }
+.step-copy small { color: var(--text-3); font-size: 11px; }
 @media (max-width: 640px) { .mcp-steps { grid-template-columns: 1fr; align-items: stretch; } }
 </style>

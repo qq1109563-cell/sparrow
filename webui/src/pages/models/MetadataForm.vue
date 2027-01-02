@@ -450,7 +450,7 @@ function close(): void {
   border-top: 0.5px solid var(--hairline);
   border-radius: 0 0 var(--radius-md) var(--radius-md);
   background: color-mix(in srgb, var(--surface-solid) 92%, transparent);
-  backdrop-filter: blur(12px);
+  backdrop-filter: none;
 }
 .sk {
   display: flex;
@@ -513,7 +513,7 @@ function close(): void {
   gap: 3px;
 }
 .k {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .v {
@@ -578,7 +578,7 @@ function close(): void {
   color: var(--accent);
 }
 .cur {
-  font-size: 11.5px;
+  font-size: 12px;
   margin-top: 1px;
   font-variant-numeric: tabular-nums;
 }
@@ -596,12 +596,12 @@ function close(): void {
 }
 .ferr {
   width: 100%;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--red);
   text-align: right;
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .spacer {
   flex: 1;

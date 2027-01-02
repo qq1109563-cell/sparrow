@@ -833,7 +833,7 @@ function startRelogin(a: AccountSummary): void {
   padding: 0 6px;
   border-radius: 999px;
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 18px;
   text-align: center;
   color: var(--text-2);
@@ -967,7 +967,7 @@ function startRelogin(a: AccountSummary): void {
 }
 .summary .hint {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .seg-scroll {
@@ -983,7 +983,7 @@ function startRelogin(a: AccountSummary): void {
   height: 16px;
   padding: 0 4px;
   border-radius: 8px;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 16px;
   text-align: center;
   color: var(--text-inverse);
@@ -995,7 +995,7 @@ function startRelogin(a: AccountSummary): void {
   gap: 8px;
   padding: 9px 12px;
   border-radius: var(--radius-md);
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
   background: var(--accent-soft);
 }
@@ -1039,7 +1039,7 @@ function startRelogin(a: AccountSummary): void {
 .refresh-failure-copy {
   min-width: 0;
   flex: 1;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .refresh-failure-copy strong { color: var(--text); }
 .refresh-failure-copy ul { margin: 4px 0 0; padding-left: 18px; }

@@ -121,7 +121,7 @@ li.off .lk {
 }
 .sub {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .media-source-card :deep(.card-title) {

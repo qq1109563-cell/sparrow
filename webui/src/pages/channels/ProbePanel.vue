@@ -199,7 +199,7 @@ li + li {
   color: var(--accent);
 }
 .ms {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
   min-width: 48px;
@@ -210,7 +210,7 @@ li + li {
   padding: 3px 7px;
   border-radius: var(--radius-pill);
   text-align: center;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-3);
   background: var(--fill-2);
 }
@@ -230,7 +230,7 @@ li + li {
 .reason,
 .note {
   margin: 0 0 4px 24px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
   word-break: break-word;
 }

@@ -513,7 +513,7 @@ function showLogs(): void {
   gap: 8px;
 }
 .hint {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--text-3);
 }
@@ -594,7 +594,7 @@ function showLogs(): void {
 .an {
   flex: 1;
   text-align: left;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .an:hover,
 .lk:hover {
@@ -622,7 +622,7 @@ function showLogs(): void {
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 550;
 }
 .ok .rt { color: var(--green); }

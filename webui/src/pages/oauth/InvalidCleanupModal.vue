@@ -154,7 +154,7 @@ async function execute(): Promise<void> {
 <style scoped>
 .lead {
   margin-bottom: 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--text-2);
 }
@@ -171,7 +171,7 @@ async function execute(): Promise<void> {
   scrollbar-width: none;
 }
 .sheet-steps::-webkit-scrollbar { display: none; }
-.sheet-steps span { flex: 1; padding: 5px 8px; border-radius: var(--radius-xs); color: var(--text-3); font-size: 11.5px; text-align: center; }
+.sheet-steps span { flex: 1; padding: 5px 8px; border-radius: var(--radius-xs); color: var(--text-3); font-size: 12px; text-align: center; }
 .sheet-steps span.current { color: var(--accent); background: var(--accent-soft); font-weight: 650; }
 .sheet-steps span.done { color: var(--text-green); }
 .plan {
@@ -188,7 +188,7 @@ async function execute(): Promise<void> {
   gap: 8px;
   padding: 6px 10px;
   border-radius: var(--radius-sm);
-  font-size: 12.5px;
+  font-size: 13px;
   background: color-mix(in srgb, var(--red) 8%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--red) 20%, var(--border));
 }

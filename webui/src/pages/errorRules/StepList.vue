@@ -206,7 +206,7 @@ function stepHint(s: Step): string {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text);
 }
 .sub {
@@ -215,7 +215,7 @@ function stepHint(s: Step): string {
 .sub small,
 .line small {
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .br {
   flex-basis: 100%;
@@ -231,7 +231,7 @@ function stepHint(s: Step): string {
   font-weight: 550;
 }
 .hint {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   line-height: 1.45;
 }

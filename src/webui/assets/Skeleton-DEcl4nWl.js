@@ -1,1 +1,0 @@
-import{Or as e,br as t,mr as n,qr as r}from"./vendor-CLla4Id0.js";import{t as i}from"./index-BasJ83mw.js";var a=i(t({__name:`Skeleton`,props:{w:{},h:{},r:{}},setup(t){return(i,a)=>(e(),n(`span`,{class:`sk`,"aria-hidden":`true`,role:`presentation`,style:r({width:t.w||`100%`,height:t.h||`12px`,borderRadius:t.r||`6px`})},null,4))}}),[[`__scopeId`,`data-v-c165096f`]]);export{a as t};

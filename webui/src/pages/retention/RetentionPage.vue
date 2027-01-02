@@ -365,7 +365,7 @@ const advancedSummary = computed(() => {
 }
 .overview-policy > span {
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .overview-policy > b {
   display: inline-flex;
@@ -403,7 +403,7 @@ const advancedSummary = computed(() => {
 .overview-action-guide {
   margin: 0;
   color: var(--text-2);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
   text-align: center;
@@ -473,7 +473,7 @@ const advancedSummary = computed(() => {
   flex-wrap: wrap;
   gap: 8px 18px;
   color: var(--text-2);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .storage-legend span {
   display: inline-flex;
@@ -497,7 +497,7 @@ const advancedSummary = computed(() => {
   min-width: 0;
 }
 .kv span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .kv b {
@@ -614,11 +614,11 @@ const advancedSummary = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .bad {

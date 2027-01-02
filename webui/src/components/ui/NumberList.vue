@@ -87,7 +87,7 @@ function add(): void {
   white-space: nowrap;
 }
 .cap {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   min-width: 0;
 }

@@ -291,7 +291,7 @@ const selected = computed(() => (inspector.open && inspector.key.startsWith('sea
   display: flex;
   align-items: baseline;
   gap: 12px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .sn {
   flex: 1;
@@ -305,7 +305,7 @@ const selected = computed(() => (inspector.open && inspector.key.startsWith('sea
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .small {
   font-size: 11px;
@@ -329,7 +329,7 @@ const selected = computed(() => (inspector.open && inspector.key.startsWith('sea
   min-height: 36px;
   padding: 0 14px;
   text-align: left;
-  font-size: 12.5px;
+  font-size: 13px;
   border-bottom: 0.5px solid var(--hairline);
 }
 .lrow:hover {
@@ -341,15 +341,15 @@ const selected = computed(() => (inspector.open && inspector.key.startsWith('sea
 .s-success { --tone: var(--green); }
 .s-error { --tone: var(--red); }
 .s-running { --tone: var(--blue); }
-.lt { grid-area: lt; font-size: 11.5px; color: var(--text-2); }
+.lt { grid-area: lt; font-size: 12px; color: var(--text-2); }
 .ls { grid-area: ls; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--tone); }
 .lsrc { grid-area: lsrc; color: var(--text-2); }
 .lq { grid-area: lq; display: flex; align-items: center; gap: 6px; min-width: 0; }
-.lm { grid-area: lm; text-align: right; font-size: 11.5px; white-space: nowrap; }
-.le { grid-area: le; font-size: 11.5px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lm { grid-area: lm; text-align: right; font-size: 12px; white-space: nowrap; }
+.le { grid-area: le; font-size: 12px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .op {
   flex-shrink: 0;
-  font-size: 10.5px;
+  font-size: 11px;
   padding: 1px 5px;
   border-radius: 4px;
   color: var(--text-2);

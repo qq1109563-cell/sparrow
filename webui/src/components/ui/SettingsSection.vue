@@ -163,7 +163,7 @@ h3 {
   border-radius: 10px;
   background: color-mix(in srgb, var(--red) 8%, transparent);
   color: var(--text);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .error-icon {
   width: 15px;

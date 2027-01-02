@@ -449,7 +449,7 @@ const selectedId = computed(() => (inspector.open && inspector.key.startsWith('m
   border-radius: 10px;
   background: color-mix(in srgb, var(--orange) 12%, transparent);
   color: var(--text-2);
-  font-size: 12.5px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 .compression-notice svg {

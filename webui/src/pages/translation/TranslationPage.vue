@@ -509,7 +509,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
   border-radius: var(--radius-md);
   color: var(--red);
   background: color-mix(in srgb, var(--red) 10%, transparent);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .cols {
   display: grid;
@@ -567,7 +567,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
   height: 22px;
   padding: 0 8px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--accent);
   background: var(--accent-soft);
   max-width: 100%;
@@ -582,7 +582,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
   height: 24px;
   padding: 0 4px 0 8px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   background: var(--fill-2);
 }
 .tag2 .x {
@@ -635,7 +635,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
   display: flex;
   gap: 6px;
   color: var(--red);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .rt svg {
   width: 14px;
@@ -666,7 +666,7 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
 }
 .cur {
   margin-bottom: 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .lk {
@@ -707,8 +707,8 @@ const langName = computed(() => langs.value.find((l) => l.id === res.data.value?
   background: color-mix(in srgb, var(--surface-raised) 78%, var(--surface));
   border: 0.5px solid color-mix(in srgb, var(--border) 76%, transparent);
   box-shadow: var(--card-highlight), var(--shadow-md);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .translation-section::before {
   content: '';

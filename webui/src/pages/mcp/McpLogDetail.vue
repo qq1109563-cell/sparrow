@@ -166,14 +166,14 @@ const isSearch = computed(() => l.value.toolName === 'web_search' || l.value.too
   font-weight: 650;
 }
 .sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .subject {
   padding: 10px 12px;
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-all;
@@ -190,7 +190,7 @@ const isSearch = computed(() => l.value.toolName === 'web_search' || l.value.too
 .ec {
   overflow-wrap: anywhere;
   font-weight: 600;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .em {
   font-family: var(--font-mono);
@@ -213,7 +213,7 @@ dt {
 }
 dd {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   min-width: 0;
   word-break: break-all;
 }
@@ -233,7 +233,7 @@ dd {
   border-radius: var(--radius-md);
   background: var(--surface-sunken);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-all;
@@ -241,7 +241,7 @@ dd {
   overflow: auto;
 }
 .hint {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .d .subject, .d .json { background: color-mix(in srgb, var(--surface-sunken) 78%, var(--accent-soft) 22%); }

@@ -67,7 +67,7 @@ h2 {
 }
 .sub {
   margin-top: 6px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--text-2);
   max-width: 680px;

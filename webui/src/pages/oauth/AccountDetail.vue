@@ -756,8 +756,8 @@ function onPanelChanged(): void {
   background: color-mix(in srgb, var(--surface-raised) 76%, transparent);
   border: 0.5px solid color-mix(in srgb, var(--border-strong) 72%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 58%, transparent), var(--shadow-sm);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
-  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   isolation: isolate;
 }
 .hero :deep(.provider-icon) {
@@ -827,7 +827,7 @@ function onPanelChanged(): void {
   gap: 8px;
   padding: 8px 10px;
   border-radius: var(--radius-md);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   min-width: 0;
 }
@@ -889,12 +889,12 @@ function onPanelChanged(): void {
 }
 .msg {
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   word-break: break-word;
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .progress {
   display: flex;
@@ -990,7 +990,7 @@ function onPanelChanged(): void {
 }
 .fact dd {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   word-break: break-word;
   overflow-wrap: anywhere;
@@ -1001,7 +1001,7 @@ function onPanelChanged(): void {
   gap: 4px;
 }
 .mt {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
 }
@@ -1012,7 +1012,7 @@ function onPanelChanged(): void {
 }
 .mtable th {
   padding: 6px 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
   text-align: right;

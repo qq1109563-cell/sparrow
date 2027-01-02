@@ -287,7 +287,7 @@ function onProjectSaved(): void {
   align-items: center;
   gap: 8px;
   min-height: 30px;
-  font-size: 12.5px;
+  font-size: 13px;
   border-bottom: 0.5px solid var(--hairline);
 }
 .hist li:last-child {
@@ -295,10 +295,10 @@ function onProjectSaved(): void {
 }
 .when {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .mono, .v {
   font-variant-numeric: tabular-nums;

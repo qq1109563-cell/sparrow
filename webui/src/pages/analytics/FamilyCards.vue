@@ -109,7 +109,7 @@ header {
   font-weight: 650;
 }
 .hint {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .share {
@@ -164,7 +164,7 @@ dt {
 }
 dd {
   margin: 1px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 550;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

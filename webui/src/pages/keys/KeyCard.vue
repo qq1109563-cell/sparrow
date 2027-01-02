@@ -145,7 +145,7 @@ const usage = computed(() => toUsage(props.k.monthStats))
 .name {
   flex: 1;
   min-width: 0;
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 650;
 }
 .st {

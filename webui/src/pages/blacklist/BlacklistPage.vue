@@ -206,7 +206,7 @@ async function delChannel(channelId: string, t: string): Promise<void> {
   background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface));
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--accent);
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .channel-disclosure { background: color-mix(in srgb, var(--surface-raised) 86%, var(--accent) 14%); }
@@ -286,8 +286,8 @@ async function delChannel(channelId: string, t: string): Promise<void> {
   background: color-mix(in srgb, var(--rome-glass) 76%, transparent);
   border: 0.5px solid var(--glass-border);
   box-shadow: var(--glass-specular), var(--shadow-sm);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .ch-head {
   display: flex;
@@ -334,7 +334,7 @@ async function delChannel(channelId: string, t: string): Promise<void> {
 }
 .foot {
   padding: 2px 2px 0;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .sk {
   display: flex;

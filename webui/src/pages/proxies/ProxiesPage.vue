@@ -260,7 +260,7 @@ onMounted(() => {
   color: var(--text-green);
   border: 0.5px solid color-mix(in srgb, var(--green) 30%, var(--hairline));
   background: color-mix(in srgb, var(--green) 14%, var(--surface-sunken));
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -282,7 +282,7 @@ onMounted(() => {
 }
 .url,
 .chain {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
 }
 .url {
@@ -298,7 +298,7 @@ onMounted(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 7px 10px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -326,7 +326,7 @@ onMounted(() => {
 .latency-pill b {
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

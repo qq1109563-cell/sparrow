@@ -124,10 +124,10 @@ const currentDescription = computed(() => ({ claude: '入口：/v1/messages，�
 .connect { display:flex; flex-direction:column; gap:10px; min-width:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
 .connect-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; min-width:0; }
 h3 { margin:0; font-size:13px; font-weight:700; }
-.connect-head p,.description,.placeholder-note { margin:3px 0 0; color:var(--text-3); font-size:11.5px; line-height:1.45; }
+.connect-head p,.description,.placeholder-note { margin:3px 0 0; color:var(--text-3); font-size:12px; line-height:1.45; }
 .copy-control { display:inline-flex; align-items:center; gap:5px; min-width:0; max-width:min(60%,320px); }
 .connect-head :deep(.ct) { max-width:100%; }
-.copy-feedback { flex:0 0 auto; color:var(--text-3); font-size:10.5px; white-space:nowrap; }
+.copy-feedback { flex:0 0 auto; color:var(--text-3); font-size:11px; white-space:nowrap; }
 .field-label { flex:0 0 auto; color:var(--text-3); font-size:11px; white-space:nowrap; }
 .tabs { align-self:flex-start; max-width:100%; }
 .snippet-box { display:flex; flex-direction:column; gap:8px; min-width:0; padding:11px; border-radius:12px; background:color-mix(in srgb,var(--surface-solid) 92%,var(--accent-soft)); }

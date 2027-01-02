@@ -250,7 +250,7 @@ const pulse = computed(() => {
 .name {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 15.5px;
+  font-size: 16px;
   letter-spacing: -0.015em;
 }
 .nav {
@@ -449,7 +449,7 @@ const pulse = computed(() => {
   border-radius: 999px;
   background: color-mix(in srgb, var(--teal) 16%, transparent);
   color: var(--teal);
-  font-size: 10.5px;
+  font-size: 11px;
   display: grid;
   place-items: center;
 }
@@ -505,7 +505,7 @@ const pulse = computed(() => {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .sc-state {
   flex: 1;
@@ -535,7 +535,7 @@ const pulse = computed(() => {
   position: relative;
   padding: 1px 6px;
   border-radius: 6px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-3);
   background: color-mix(in srgb, var(--fill-2) 80%, transparent);
   transition: background 0.15s ease, color 0.15s ease;

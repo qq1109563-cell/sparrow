@@ -122,14 +122,14 @@ input {
   outline: 0;
   background: none;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: inherit;
   text-align: right;
 }
 .unit {
   flex: 0 0 auto;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: color-mix(in srgb, var(--accent) 66%, var(--text-2));
   white-space: nowrap;
@@ -137,7 +137,7 @@ input {
 .err {
   margin-top: 5px;
   padding-left: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: color-mix(in srgb, var(--red) 78%, var(--text-2));
 }

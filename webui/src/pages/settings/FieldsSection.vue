@@ -235,7 +235,7 @@ defineExpose({ reload: res.load })
   min-width: 0;
 }
 .human {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
 }

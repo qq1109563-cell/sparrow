@@ -246,7 +246,7 @@ async function submitKey(): Promise<void> {
   min-height: 34px;
   padding: 0 11px;
   border-radius: 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   border: 0;
   white-space: nowrap;
@@ -324,9 +324,7 @@ async function submitKey(): Promise<void> {
   letter-spacing: -0.03em;
   color: var(--text);
   -webkit-text-stroke: 0;
-  text-shadow:
-    0 2px 18px color-mix(in srgb, var(--bg) 82%, transparent),
-    0 8px 32px color-mix(in srgb, var(--accent-glow, var(--accent)) 45%, transparent);
+  text-shadow: none;
 }
 .hero-art {
   width: min(100%, 620px);
@@ -365,25 +363,17 @@ async function submitKey(): Promise<void> {
   width: 100%;
   padding: clamp(32px, 4vw, 44px) clamp(24px, 3.2vw, 38px) clamp(28px, 3vw, 36px);
   border-radius: 26px;
-  background: color-mix(in srgb, var(--surface-solid) 76%, transparent);
-  backdrop-filter: blur(26px) saturate(165%);
-  -webkit-backdrop-filter: blur(26px) saturate(165%);
-  border: 1px solid rgb(255 255 255 / 54%);
-  box-shadow:
-    inset 0 1px 1.5px rgb(255 255 255 / 82%),
-    inset 0 -1px 2px rgb(255 255 255 / 24%),
-    0 24px 56px -22px var(--rome-glass-shadow, rgb(15 23 42 / 24%)),
-    0 4px 14px -4px var(--rome-glass-shadow-sm, rgb(15 23 42 / 10%));
-  animation: fade-up 0.55s var(--ease-out) both;
+  background: var(--surface-solid);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 32px -12px rgb(15 23 42 / 14%), 0 2px 6px rgb(15 23 42 / 6%);
+  animation: fade-up 0.3s var(--ease-out) both;
 }
 :root[data-theme='dark'] .panel {
-  background: color-mix(in srgb, var(--surface-solid) 68%, transparent);
-  border-color: rgb(255 255 255 / 14%);
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 18%),
-    inset 0 -1px 2px rgb(255 255 255 / 5%),
-    0 28px 64px -20px rgb(0 0 0 / 62%),
-    0 4px 16px -4px rgb(0 0 0 / 38%);
+  background: var(--surface-solid);
+  border-color: var(--border-strong);
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 56%), 0 2px 8px rgb(0 0 0 / 32%);
 }
 .brand {
   display: flex;
@@ -437,7 +427,7 @@ async function submitKey(): Promise<void> {
   order: 2;
   margin-top: 2px;
   color: var(--accent);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.18em;
 }
@@ -454,7 +444,7 @@ async function submitKey(): Promise<void> {
   margin-bottom: 16px;
   padding: 9px 12px;
   border-radius: var(--radius-md);
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-orange);
   background: var(--banner-overlay, color-mix(in srgb, var(--orange) 16%, transparent));
 }
@@ -470,7 +460,7 @@ async function submitKey(): Promise<void> {
   text-align: center;
 }
 .supporting {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--text-2);
   max-width: 300px;
@@ -497,7 +487,7 @@ async function submitKey(): Promise<void> {
 .key-form label {
   display: block;
   margin-bottom: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-2);
 }
@@ -586,7 +576,7 @@ async function submitKey(): Promise<void> {
 }
 .key-error {
   margin-top: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-red);
 }
 .sr-only {

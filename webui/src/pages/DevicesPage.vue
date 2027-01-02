@@ -172,7 +172,7 @@ async function revokeOthers(): Promise<void> {
 }
 .head p {
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
 }
 .head-actions {
@@ -183,7 +183,7 @@ async function revokeOthers(): Promise<void> {
   max-width: 100%;
 }
 .confirm-text {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .list {
@@ -286,7 +286,7 @@ async function revokeOthers(): Promise<void> {
 }
 .meta.faint {
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .method {
   display: inline-flex;

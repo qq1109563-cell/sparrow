@@ -639,7 +639,7 @@ async function remove(): Promise<void> {
   align-items: center;
   gap: 6px;
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 .state .faint {
@@ -672,17 +672,17 @@ async function remove(): Promise<void> {
 .quota {
   padding: 6px 8px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-orange);
   background: color-mix(in srgb, var(--orange) 10%, transparent);
 }
 .inline-link {
   margin-right: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   text-decoration: underline dotted;
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .err {
@@ -734,7 +734,7 @@ async function remove(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .probe svg {
   width: 14px;

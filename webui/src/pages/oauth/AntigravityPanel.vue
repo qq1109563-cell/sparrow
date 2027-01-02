@@ -218,9 +218,9 @@ async function execute(): Promise<void> {
 .message { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .warning { color: var(--orange); }
 .history { margin-top: 2px; padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-sunken); }
-summary { cursor: pointer; font-size: 11.5px; color: var(--text-2); }
+summary { cursor: pointer; font-size: 12px; color: var(--text-2); }
 .record, .result { font-size: 12px; margin-top: 8px; line-height: 1.6; }
-.availability { font-size: 11.5px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-top: 7px; overflow-wrap: anywhere; }
+.availability { font-size: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-top: 7px; overflow-wrap: anywhere; }
 .availability span { color: var(--text-3); }
 .confirm-facts { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; margin-bottom: 15px; font-size: 12px; }
 .confirm-facts dt { color: var(--text-3); }

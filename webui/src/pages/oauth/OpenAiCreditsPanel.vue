@@ -182,13 +182,13 @@ function reset(): void {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .hint {
   margin-right: auto;
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .mono {
   font-variant-numeric: tabular-nums;

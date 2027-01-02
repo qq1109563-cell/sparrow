@@ -626,7 +626,7 @@ const scopeNote = computed(() => {
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 26px rgba(15, 23, 42, 0.055);
-  backdrop-filter: blur(18px);
+  backdrop-filter: none;
 }
 .bar-row {
   display: flex;
@@ -699,7 +699,7 @@ const scopeNote = computed(() => {
   height: 28px;
   padding: 0 10px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
   background: color-mix(in srgb, var(--surface) 65%, transparent);
   border: 0.5px solid color-mix(in srgb, var(--border) 82%, transparent);
@@ -738,7 +738,7 @@ const scopeNote = computed(() => {
   }
 }
 .range {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
   white-space: nowrap;
 }
@@ -843,7 +843,7 @@ const scopeNote = computed(() => {
   align-items: center;
   justify-content: space-between;
   padding: 10px 4px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .faint {
   color: var(--text-3);
@@ -929,8 +929,8 @@ const scopeNote = computed(() => {
 .kpis :deep(.stat-tile),
 .ph-row,
 .more {
-  -webkit-backdrop-filter: blur(14px) saturate(1.35);
-  backdrop-filter: blur(14px) saturate(1.35);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .bar {
   background: color-mix(in srgb, var(--rome-glass, var(--surface)) 88%, var(--accent) 12%);

@@ -73,7 +73,7 @@ input {
   border: 0;
   outline: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: 13px;
   color: inherit;
 }
 .x {

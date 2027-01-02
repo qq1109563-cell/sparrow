@@ -50,8 +50,8 @@ const item = computed(() => findNav(props.navKey))
   border: 1px solid var(--border);
   background: color-mix(in srgb, var(--glass-bg) 92%, transparent);
   box-shadow: var(--glass-specular), 0 26px 68px -28px var(--accent-shadow, var(--accent));
-  backdrop-filter: blur(30px) saturate(170%);
-  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   animation: fade-up 0.5s var(--ease-out) both;
 }
 .card::before {
@@ -148,7 +148,7 @@ h2 {
   border-radius: 999px;
   color: var(--accent);
   background: color-mix(in srgb, var(--accent-soft) 76%, transparent);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
   text-decoration: none;
   transition: transform 0.2s var(--ease-spring), background 0.2s ease, border-color 0.2s ease;

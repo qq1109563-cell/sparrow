@@ -759,7 +759,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .alias-note svg,
@@ -825,7 +825,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   font-size: 13px;
 }
 .st-h {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
 }
 .stats-body {
@@ -870,7 +870,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   margin: 0 -8px;
   width: calc(100% + 16px);
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: left;
   transition: background-color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
 }
@@ -925,7 +925,7 @@ const unpriced = computed(() => stats.value?.metrics.unpricedSuccess || 0)
   gap: 6px;
 }
 .grp-t {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
 }
@@ -957,7 +957,7 @@ dd {
 }
 .sub-t {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
 }

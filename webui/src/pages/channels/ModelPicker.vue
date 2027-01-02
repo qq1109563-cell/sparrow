@@ -217,13 +217,13 @@ onMounted(() => {
 .section-title {
   margin: 0;
   color: var(--text-1);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
 }
 .section-subtitle {
   margin: 3px 0 0;
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
 }
 .section-count {
@@ -233,7 +233,7 @@ onMounted(() => {
   border-radius: var(--radius-pill);
   color: var(--accent);
   background: color-mix(in srgb, var(--accent-soft) 70%, var(--rome-glass));
-  font-size: 10.5px;
+  font-size: 11px;
   white-space: nowrap;
 }
 .section-icon {
@@ -289,7 +289,7 @@ onMounted(() => {
   flex: 1;
 }
 .err {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--red);
 }
 .sel {
@@ -342,7 +342,7 @@ onMounted(() => {
 .model-real {
   flex: 1;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .alias-pill {
   max-width: 42%;
@@ -350,7 +350,7 @@ onMounted(() => {
   border-radius: var(--radius-pill);
   color: var(--accent);
   background: color-mix(in srgb, var(--accent-soft) 78%, var(--rome-glass));
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .alias-pill.neutral {
   color: var(--text-3);

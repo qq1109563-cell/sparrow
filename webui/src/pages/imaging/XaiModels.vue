@@ -151,7 +151,7 @@ header {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 .t svg {
@@ -186,7 +186,7 @@ li:hover {
 .nm {
   flex: 1;
   text-align: left;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .nm:hover {
   color: var(--accent);

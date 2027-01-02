@@ -78,7 +78,7 @@ const rows = computed(() =>
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.45;
 }
@@ -105,7 +105,7 @@ li {
   gap: 8px;
   padding: 6px 0;
   border-top: 0.5px solid var(--hairline);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 li > svg {
   width: 14px;
@@ -143,7 +143,7 @@ li > svg {
   overflow-wrap: anywhere;
 }
 .ips {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   overflow-wrap: anywhere;
 }

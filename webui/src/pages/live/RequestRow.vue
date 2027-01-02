@@ -244,7 +244,7 @@ const costKind = computed(() => {
   font-variant-numeric: tabular-nums;
 }
 .sub {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 16px;
   color: var(--text-3);
 }

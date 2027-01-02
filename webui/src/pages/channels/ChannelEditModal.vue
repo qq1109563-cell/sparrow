@@ -202,7 +202,7 @@ async function save(): Promise<void> {
 .sub {
   margin: 3px 0 0;
   color: var(--text-2);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .group {
   display: flex;

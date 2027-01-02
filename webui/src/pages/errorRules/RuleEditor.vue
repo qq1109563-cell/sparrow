@@ -578,7 +578,7 @@ function save(): void {
   border: 0.5px solid var(--glass-border, var(--hairline));
   background: linear-gradient(145deg, var(--glass-bg-strong, var(--surface-raised)), var(--glass-bg, var(--surface-raised)));
   box-shadow: var(--glass-specular), var(--shadow-sm);
-  backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
+  backdrop-filter: none;
 }
 .step-head {
   display: flex;
@@ -617,7 +617,7 @@ function save(): void {
 }
 .advanced-head p {
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   line-height: 1.45;
 }
@@ -672,7 +672,7 @@ function save(): void {
   border: 0.5px solid var(--border);
   background: var(--surface-solid, var(--surface));
   cursor: pointer;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .fieldchip:hover {
   border-color: var(--accent);
@@ -732,7 +732,7 @@ function save(): void {
 }
 .cat-label {
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
 }
 .cat-desc {
@@ -757,7 +757,7 @@ function save(): void {
   height: 12px;
 }
 .sub-title {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
   color: var(--text-2);
 }
@@ -776,12 +776,12 @@ function save(): void {
   background: color-mix(in srgb, var(--accent) 4%, var(--fill-2));
 }
 .final-label {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
 }
 .final-hint {
   margin-top: -6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .row {
@@ -801,7 +801,7 @@ function save(): void {
   font-weight: 550;
 }
 .row-label small {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   line-height: 1.45;
 }
@@ -812,7 +812,7 @@ function save(): void {
   margin-top: 6px;
 }
 .var {
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 2px 7px;
   border-radius: 6px;
   background: var(--fill-2);
@@ -825,7 +825,7 @@ function save(): void {
 }
 .var code {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-3);
 }
 .pathvar {
@@ -839,7 +839,7 @@ function save(): void {
 }
 .reply-cap {
   margin-bottom: -6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .reply {
@@ -847,7 +847,7 @@ function save(): void {
   border-radius: 8px;
   background: var(--surface-sunken, var(--fill-2));
   border: 0.5px solid var(--hairline);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .reply-status {
   font-weight: 650;
@@ -885,7 +885,7 @@ function save(): void {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
   color: var(--text-3);
   letter-spacing: 0.02em;
@@ -903,8 +903,8 @@ function save(): void {
   border: 0.5px solid var(--glass-border, var(--hairline));
   background: linear-gradient(145deg, var(--glass-bg-strong, var(--surface-raised)), var(--glass-bg, var(--surface-raised)));
   box-shadow: var(--glass-specular), var(--shadow-sm);
-  backdrop-filter: var(--glass-blur, blur(18px) saturate(150%));
-  font-size: 12.5px;
+  backdrop-filter: none;
+  font-size: 13px;
   line-height: 1.6;
 }
 .s-when {
@@ -999,7 +999,7 @@ function save(): void {
   color: var(--text-red, var(--red));
 }
 .try-head {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
 }
 .try-head.matched {
@@ -1012,7 +1012,7 @@ function save(): void {
 .foot-err {
   margin-right: auto;
   align-self: center;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-red, var(--red));
 }
 @media (max-width: 900px) {

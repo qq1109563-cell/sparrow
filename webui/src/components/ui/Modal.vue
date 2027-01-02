@@ -214,7 +214,7 @@ onBeforeUnmount(() => {
 }
 .sub {
   margin-top: 3px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .close {

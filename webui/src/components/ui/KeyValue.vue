@@ -27,8 +27,8 @@ defineProps<{
   border-radius: var(--radius-lg, 20px);
   background: var(--rome-glass);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
-  backdrop-filter: blur(10px) saturate(1.4);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .item {
   display: grid;
@@ -54,7 +54,7 @@ dt {
 dd {
   min-width: 0;
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.4;
   text-align: right;
   overflow-wrap: anywhere;
@@ -64,7 +64,7 @@ dd {
 dd.mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: -0.015em;
 }
 @media (max-width: 640px) {

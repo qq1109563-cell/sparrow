@@ -115,7 +115,7 @@ async function confirm(): Promise<void> {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 14px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.6;
   background: color-mix(in srgb, var(--orange) 12%, transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--orange) 22%, transparent);

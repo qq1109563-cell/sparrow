@@ -174,7 +174,7 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   grid-template-columns: minmax(0, 1fr) 96px 56px;
   gap: 10px;
   padding: 0 0 6px 32px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .head .r {
@@ -218,7 +218,7 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   cursor: pointer;
   transition: background .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease;
   box-shadow: inset 0 1px 0 var(--glass-specular), var(--shadow-sm);
-  backdrop-filter: blur(var(--glass-blur, 12px));
+  backdrop-filter: none;
 }
 .item:hover {
   background: color-mix(in srgb, var(--surface-hover) 88%, var(--accent-soft));
@@ -251,11 +251,11 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
 }
 .quiet {
   padding: 8px 8px 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -286,7 +286,7 @@ function openRow(r: { id: string; failedRequest: string | null }): void {
   background: color-mix(in srgb, var(--red) 20%, var(--surface-raised));
 }
 .more {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--accent);
 }
 .empty-state {

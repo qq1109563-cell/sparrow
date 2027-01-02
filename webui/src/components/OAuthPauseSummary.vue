@@ -44,7 +44,7 @@ defineProps<{ status: PauseLines; title?: string }>()
   --pause-border: color-mix(in srgb, var(--border) 86%, var(--accent-line));
 }
 .pause-reason, .pause-time { margin: 0; line-height: 1.42; }
-.pause-reason { font-size: 11.5px; font-weight: 600; color: var(--pause-title); }
+.pause-reason { font-size: 12px; font-weight: 600; color: var(--pause-title); }
 .pause-time { font-size: 11px; color: color-mix(in srgb, var(--text-2) 86%, var(--text-3)); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-transparency: reduce) {
   .pause-compact {

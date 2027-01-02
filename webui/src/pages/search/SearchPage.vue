@@ -481,7 +481,7 @@ onMounted(() => {
   border-radius: var(--radius-md);
   color: var(--red);
   background: color-mix(in srgb, var(--red) 10%, transparent);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 :root[data-theme='light'][data-palette='snow'] .err { border: 1px solid var(--border); }
 .spotlight-search {
@@ -497,7 +497,7 @@ onMounted(() => {
   border-radius: 999px;
   background: color-mix(in srgb, var(--surface) 82%, var(--accent-soft) 18%);
   box-shadow: 0 14px 36px color-mix(in srgb, var(--text) 9%, transparent), inset 0 1px 0 color-mix(in srgb, var(--surface-solid) 42%, transparent);
-  backdrop-filter: blur(18px);
+  backdrop-filter: none;
 }
 .spotlight-search:focus-within {
   border-color: var(--accent);
@@ -580,7 +580,7 @@ onMounted(() => {
 }
 .pos {
   width: 18px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   text-align: right;
 }
@@ -599,7 +599,7 @@ onMounted(() => {
   font-weight: 550;
 }
 .meta {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -655,7 +655,7 @@ onMounted(() => {
   gap: 7px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.45;
 }
 .quick-result.ok { color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); }
@@ -694,7 +694,7 @@ onMounted(() => {
 }
 .note {
   margin-top: 12px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--text-3);
 }

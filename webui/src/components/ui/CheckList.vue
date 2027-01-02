@@ -81,8 +81,8 @@ function invertVisible(): void {
   border-radius: var(--radius-lg);
   background: var(--rome-glass);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
-  backdrop-filter: blur(10px) saturate(1.4);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   overflow: hidden;
 }
 .bar {
@@ -121,7 +121,7 @@ function invertVisible(): void {
   border: 0;
   outline: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .count {
   padding: 3px 8px;
@@ -207,7 +207,7 @@ function invertVisible(): void {
   min-width: 0;
 }
 .label {
-  font-size: 12.5px;
+  font-size: 13px;
   font-family: var(--font-mono);
   overflow: hidden;
   text-overflow: ellipsis;

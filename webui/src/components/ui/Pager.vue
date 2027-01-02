@@ -42,8 +42,8 @@ const pages = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)
   border-radius: 999px;
   background: var(--rome-glass);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 button {
   display: grid;

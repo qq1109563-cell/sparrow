@@ -183,7 +183,7 @@ const hasDetails = computed(() => rows.value.length > 1 || rows.value[0]?.sub ||
   display: flex;
   flex-direction: column;
   gap: 9px;
-  font-size: 12.5px;
+  font-size: 13px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -243,7 +243,7 @@ const hasDetails = computed(() => rows.value.length > 1 || rows.value[0]?.sub ||
 }
 .sec {
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
   color: var(--text-2);
   letter-spacing: 0.02em;

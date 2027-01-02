@@ -201,7 +201,7 @@ async function save(): Promise<void> {
   margin: 16px 0 0;
   padding: 7px 10px;
   border-radius: 10px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
   border-bottom: 0.5px solid var(--hairline);

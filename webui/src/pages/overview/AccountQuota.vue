@@ -130,7 +130,7 @@ const rows = computed(() => {
   transition: background .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease;
   cursor: pointer;
   box-shadow: inset 0 1px 0 var(--glass-specular), var(--shadow-sm);
-  backdrop-filter: blur(var(--glass-blur, 12px));
+  backdrop-filter: none;
 }
 .item + .item {
   border-top: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
@@ -170,7 +170,7 @@ const rows = computed(() => {
   min-width: 0;
 }
 .plan {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   min-width: 0;
 }
@@ -179,7 +179,7 @@ const rows = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .use b {
@@ -215,7 +215,7 @@ const rows = computed(() => {
   gap: 4px 8px;
   padding: 8px 0 0 30px;
   border-top: 1px solid color-mix(in srgb, var(--border) 56%, transparent);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .q {
   display: contents;
@@ -268,16 +268,16 @@ const rows = computed(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
 }
 .noq {
   padding-left: 30px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .more {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--accent);
 }
 .empty-state {

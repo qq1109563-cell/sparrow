@@ -277,8 +277,8 @@ const advancedSummary = computed(() => {
   border-radius: var(--radius-md, 16px);
   background: var(--rome-glass);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight), var(--shadow-sm);
-  -webkit-backdrop-filter: blur(10px) saturate(1.3);
-  backdrop-filter: blur(10px) saturate(1.3);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .overview-label {
   color: var(--text-3);
@@ -304,7 +304,7 @@ const advancedSummary = computed(() => {
 .overview-detail {
   overflow: hidden;
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -323,7 +323,7 @@ const advancedSummary = computed(() => {
   height: 30px;
   padding: 0 12px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
   background: color-mix(in srgb, var(--surface) 72%, var(--accent-soft));
   box-shadow: inset 0 0 0 0.5px var(--glass-border);
@@ -405,8 +405,8 @@ const advancedSummary = computed(() => {
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--rome-glass) 78%, transparent);
   box-shadow: var(--glass-specular), 0 4px 14px color-mix(in srgb, var(--text) 5%, transparent);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), border-color 0.18s;
 }
 .inc::after {
@@ -515,7 +515,7 @@ const advancedSummary = computed(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .err span {

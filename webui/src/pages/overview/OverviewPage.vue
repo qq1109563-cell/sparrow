@@ -373,7 +373,7 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
   margin-top: 0;
 }
 .clock {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-3);
   letter-spacing: 0.01em;

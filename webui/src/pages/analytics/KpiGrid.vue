@@ -276,7 +276,7 @@ function onClick(c: Cell): void {
 .delta {
   flex-shrink: 0;
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -309,7 +309,7 @@ function onClick(c: Cell): void {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .lines dt {
   color: var(--text-3);

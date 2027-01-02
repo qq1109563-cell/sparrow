@@ -394,7 +394,7 @@ async function requestClose(): Promise<void> {
 }
 .subhint {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--text-3);
 }
@@ -406,7 +406,7 @@ async function requestClose(): Promise<void> {
 }
 .validation {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: color-mix(in srgb, var(--red) 78%, var(--text-2));
 }
 .advanced-section :deep(.field) {

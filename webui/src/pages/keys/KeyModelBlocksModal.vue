@@ -163,10 +163,10 @@ async function save() {
 </template>
 
 <style scoped>
-.lead, .notice { font-size: 12.5px; line-height: 1.6; color: var(--text-2); margin-bottom: 12px; }
+.lead, .notice { font-size: 13px; line-height: 1.6; color: var(--text-2); margin-bottom: 12px; }
 .lead b { color: var(--text); }
 .notice { padding: 12px 13px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent-soft) 82%, var(--surface)); border-radius: 13px; box-shadow: inset 0 0 0 0.5px var(--accent-line); }
-.empty { padding: 24px 0; text-align: center; font-size: 12.5px; color: var(--text-3); }
+.empty { padding: 24px 0; text-align: center; font-size: 13px; color: var(--text-3); }
 .rules { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
 .rule { padding: 15px; border: 1px solid var(--border); border-radius: 16px; display: flex; flex-direction: column; gap: 12px; background: color-mix(in srgb, var(--surface-sunken) 52%, var(--surface)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-inverse) 35%, transparent); }
 .rule.disabled { border-style: dashed; border-color: color-mix(in srgb, var(--orange) 45%, var(--border)); background: var(--fill-3); }
@@ -174,22 +174,22 @@ async function save() {
 .rule.disabled .rule-body { opacity: 0.72; }
 .rule.disabled .rule-body:hover, .rule.disabled .rule-body:focus-within { opacity: 0.94; }
 header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.rule-title { flex: 1; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12.5px; font-weight: 600; min-width: 140px; }
+.rule-title { flex: 1; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; font-weight: 600; min-width: 140px; }
 .group-count { color: var(--text-3); font-weight: 400; }
 .disabled-banner, .disabled-summary { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius-md); font-size: 12px; line-height: 1.5; color: var(--orange); background: color-mix(in srgb, var(--orange) 12%, transparent); }
 .disabled-banner svg, .disabled-summary svg { width: 14px; height: 14px; flex-shrink: 0; }
 .disabled-banner span, .disabled-summary span { flex: 1; min-width: 0; }
 .disabled-summary { margin-top: 10px; }
 fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
-legend { padding: 0; margin-bottom: 6px; font-size: 12.5px; font-weight: 500; }
+legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
 .required { color: var(--red); margin-left: 3px; }
-.hint { font-size: 11.5px; line-height: 1.5; color: var(--text-3); margin-top: 6px; }
+.hint { font-size: 12px; line-height: 1.5; color: var(--text-3); margin-top: 6px; }
 .advanced { border-top: 1px solid var(--hairline); padding-top: 11px; }
 summary { cursor: pointer; font-size: 12px; color: var(--text-2); }
 summary::marker { color: var(--accent); }
 summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--radius-sm); }
 .advanced-body { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--surface-sunken) 88%, var(--accent-soft)); }
-.preview { padding-top: 10px; border-top: 1px solid var(--hairline); color: var(--text-3); font-size: 11.5px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
+.preview { padding-top: 10px; border-top: 1px solid var(--hairline); color: var(--text-3); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
 .add-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .load-status, .load-error, .validation { font-size: 12px; line-height: 1.6; }
 .load-status, .load-error { margin-bottom: 12px; }

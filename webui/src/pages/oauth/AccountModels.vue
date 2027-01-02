@@ -293,7 +293,7 @@ const hasMaxCtx = (m: ModelData) => Boolean(m.maxContextWindow && m.contextWindo
   margin-right: auto;
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .sk {
   display: flex;

@@ -104,12 +104,12 @@ function handleAction() {
   color: var(--text-3);
 }
 .title {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text);
 }
 .detail {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--text-2);
   max-width: 340px;

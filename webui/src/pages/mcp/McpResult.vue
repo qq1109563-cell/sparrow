@@ -147,7 +147,7 @@ function safeUrl(u: string): string | undefined {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--orange);
 }
 .warn svg {
@@ -173,7 +173,7 @@ function safeUrl(u: string): string | undefined {
   align-items: center;
   gap: 12px;
   width: 100%;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .meta :deep(.t) {
   color: var(--accent);
@@ -181,7 +181,7 @@ function safeUrl(u: string): string | undefined {
 .kv {
   display: flex;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   word-break: break-word;
 }
 .k {
@@ -244,7 +244,7 @@ a.ht:hover {
 }
 .body.mono {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .body.clip {
   max-height: 360px;
@@ -253,7 +253,7 @@ a.ht:hover {
   mask-image: linear-gradient(180deg, var(--overlay) 80%, transparent);
 }
 .small {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .body { border: 1px solid var(--accent-line); background: color-mix(in srgb, var(--surface-sunken) 86%, var(--accent-soft) 14%); color: var(--text); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--rome-glass-highlight) 70%, transparent); }
 .hits li { padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent)); border-radius: 12px; background: color-mix(in srgb, var(--surface-raised) 76%, var(--accent-soft) 24%); }

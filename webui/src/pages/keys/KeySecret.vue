@@ -86,7 +86,7 @@ async function copy(): Promise<void> {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text);
   user-select: all;
 }
@@ -96,7 +96,7 @@ async function copy(): Promise<void> {
   background: color-mix(in srgb, var(--surface-sunken) 74%, var(--accent-soft));
 }
 .md .v {
-  font-size: 12.5px;
+  font-size: 13px;
   white-space: normal;
   word-break: break-all;
 }

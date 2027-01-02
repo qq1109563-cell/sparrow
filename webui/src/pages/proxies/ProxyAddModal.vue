@@ -460,14 +460,14 @@ async function submitPaste(): Promise<void> {
 }
 .url {
   flex: 1;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   overflow-wrap: anywhere;
   white-space: normal;
 }
 .msg {
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   word-break: break-word;
 }
@@ -479,7 +479,7 @@ async function submitPaste(): Promise<void> {
   align-items: center;
   gap: 8px;
   margin-top: 12px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .grow {
   flex: 1;
@@ -521,7 +521,7 @@ async function submitPaste(): Promise<void> {
   margin-top: 12px;
   padding: 8px 10px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   word-break: break-word;
 }
 .result.ok {

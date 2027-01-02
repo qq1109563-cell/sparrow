@@ -293,8 +293,8 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   background: color-mix(in srgb, var(--popover) 96%, var(--surface-solid));
   border: 1px solid var(--border-strong);
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
-  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   box-shadow: var(--shadow-lg), inset 0 1px 0 var(--rome-glass-highlight);
   color: var(--text);
   font-size: 13px;
@@ -368,7 +368,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .sel-pop .oh {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .sel-pop .ok {

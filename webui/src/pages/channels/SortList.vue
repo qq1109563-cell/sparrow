@@ -180,7 +180,7 @@ li.dragging {
 .idx {
   width: 22px;
   text-align: right;
-  font-size: 11.5px;
+  font-size: 12px;
   color: color-mix(in srgb, var(--text-2) 80%, var(--accent) 20%);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
@@ -195,7 +195,7 @@ li.dragging {
   font-weight: 550;
 }
 .sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
 }
 .moves {

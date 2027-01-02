@@ -142,7 +142,7 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
 .tag {
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--accent);
   background: color-mix(in srgb, var(--accent-soft) 16%, transparent);
   transition: background 0.15s;
@@ -230,7 +230,7 @@ async function choose(mode: LoadBalancingData['mode']): Promise<void> {
   font-weight: 550;
 }
 .d {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   line-height: 1.45;
 }

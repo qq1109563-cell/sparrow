@@ -196,7 +196,7 @@ function lastHandler(g: RecentGroup): string {
   padding: 14px 16px;
   border-radius: 12px;
   border: 0.5px dashed var(--border);
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .link {
@@ -256,7 +256,7 @@ function lastHandler(g: RecentGroup): string {
   min-width: 0;
 }
 .prov {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -267,7 +267,7 @@ function lastHandler(g: RecentGroup): string {
   gap: 4px;
 }
 .msg {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
   white-space: nowrap;
   overflow: hidden;
@@ -363,7 +363,7 @@ function lastHandler(g: RecentGroup): string {
   border-radius: 8px;
   background: var(--surface-sunken, var(--fill-2));
   border: 0.5px solid var(--hairline);
-  font-size: 11.5px;
+  font-size: 12px;
   white-space: pre-wrap;
   word-break: break-all;
   max-height: min(300px, 42vh);
@@ -373,7 +373,7 @@ function lastHandler(g: RecentGroup): string {
 }
 .all {
   margin-top: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--accent);
   cursor: pointer;
 }

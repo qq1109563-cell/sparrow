@@ -80,7 +80,7 @@ function onFieldKeydown(event: KeyboardEvent, multiline = false): void {
 }
 .label {
   margin: 12px 0 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .field {

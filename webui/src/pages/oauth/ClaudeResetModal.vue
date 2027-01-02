@@ -634,7 +634,7 @@ const juniperReasonText = computed(() => {
   min-width: 0;
 }
 .sec-title {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 650;
   color: var(--text);
 }
@@ -654,12 +654,12 @@ const juniperReasonText = computed(() => {
   flex-shrink: 0;
 }
 .stamp {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
 .warn-line {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-orange);
 }
 .glist {
@@ -761,7 +761,7 @@ const juniperReasonText = computed(() => {
   padding: 2px 8px;
   border-radius: 6px;
   background: var(--fill-2);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
   white-space: nowrap;
@@ -798,7 +798,7 @@ const juniperReasonText = computed(() => {
 }
 .zero-hint {
   color: var(--text-3);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .gunavail {
   margin: 0;
@@ -843,11 +843,11 @@ const juniperReasonText = computed(() => {
   min-width: 0;
 }
 .juniper-state {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .juniper-meta {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .empty-line {

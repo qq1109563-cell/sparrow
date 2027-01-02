@@ -193,7 +193,7 @@ tr.all td {
   font-weight: 650;
 }
 .fam span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .g {

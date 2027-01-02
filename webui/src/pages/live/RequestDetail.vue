@@ -678,8 +678,8 @@ function bodyPurgedText(at: string | null | undefined): string {
   background: color-mix(in srgb, var(--rome-glass, var(--surface)) 88%, var(--accent) 12%);
   border: 1px solid color-mix(in srgb, var(--rome-glass-border, var(--border)) 80%, var(--accent) 20%);
   box-shadow: inset 0 1px 0 var(--rome-glass-highlight, rgb(255 255 255 / 34%)), var(--shadow-md);
-  -webkit-backdrop-filter: blur(14px) saturate(1.35);
-  backdrop-filter: blur(14px) saturate(1.35);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   isolation: isolate;
   overflow: hidden;
 }
@@ -715,7 +715,7 @@ function bodyPurgedText(at: string | null | undefined): string {
 }
 .summary-label {
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .summary-value {
   min-width: 0;
@@ -733,7 +733,7 @@ function bodyPurgedText(at: string | null | undefined): string {
 .summary-sub {
   min-width: 0;
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.3;
 }
 .summary-status :deep(.badge) {
@@ -816,7 +816,7 @@ function bodyPurgedText(at: string | null | undefined): string {
   height: 20px;
   padding: 0 7px;
   border-radius: 5px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   background: var(--fill-2);
   max-width: 100%;
@@ -887,7 +887,7 @@ dt {
 }
 dd {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   min-width: 0;
 }
 dd.ch {
@@ -941,7 +941,7 @@ dd.ch {
 }
 .s {
   margin-top: 1px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -959,7 +959,7 @@ dd.ch {
   justify-content: space-between;
 }
 .sec-title {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
 }
 .sec-title .faint {
@@ -987,7 +987,7 @@ dd.ch {
 }
 .line {
   word-break: break-word;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .sub-line {
   padding-left: 12px;
@@ -1049,7 +1049,7 @@ dd.ch {
   gap: 4px;
   padding: 1px 6px;
   border-radius: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   background: var(--fill-2);
   white-space: nowrap;
@@ -1108,7 +1108,7 @@ dd.ch {
   min-width: 0;
 }
 .t-order {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
   color: var(--text-2);
   white-space: nowrap;
@@ -1118,19 +1118,19 @@ dd.ch {
   font-weight: 550;
 }
 .t-meta {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   word-break: break-all;
 }
 .t-line,
 .r-line {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   word-break: break-all;
 }
 .t-err {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--red);
   word-break: break-word;
   font-style: italic;
@@ -1196,7 +1196,7 @@ dd.ch {
 }
 .s-line {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   word-break: break-all;
 }
 .s-line a {
@@ -1216,7 +1216,7 @@ dd.ch {
   background: color-mix(in srgb, var(--orange) 9%, transparent);
 }
 .e-sum {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--red);
   word-break: break-word;
 }
@@ -1224,7 +1224,7 @@ dd.ch {
   color: var(--orange);
 }
 .error-box summary {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   cursor: pointer;
   padding: 4px 0;

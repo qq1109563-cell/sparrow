@@ -231,11 +231,11 @@ async function toggle(): Promise<void> {
 }
 .name {
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 650;
 }
 .sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .c-key :deep(.ks) {
@@ -284,7 +284,7 @@ async function toggle(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .metric-primary .num,
 .metric-rate .num,
@@ -332,7 +332,7 @@ async function toggle(): Promise<void> {
   height: 30px;
   padding: 0 8px 0 10px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   color: var(--accent);
@@ -380,7 +380,7 @@ async function toggle(): Promise<void> {
   gap: 8px;
   padding: 8px 10px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .tile svg {
   width: 14px;
@@ -422,11 +422,11 @@ async function toggle(): Promise<void> {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 th {
   padding: 6px 8px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
   text-align: right;

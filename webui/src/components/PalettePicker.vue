@@ -387,7 +387,7 @@ onBeforeUnmount(() => {
 .char-group-label {
   padding: 2px 6px 5px;
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 650;
 }
 .char-grid {
@@ -454,7 +454,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -533,7 +533,7 @@ onBeforeUnmount(() => {
   padding: 8px 6px 2px;
   border-top: 0.5px solid var(--hairline);
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .menu-footer svg { width: 13px; height: 13px; color: var(--accent); }
 .inline-options {
@@ -566,7 +566,7 @@ onBeforeUnmount(() => {
 }
 .inline-name {
   color: var(--text-2);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 .inline-option.selected .inline-name { color: var(--accent); font-weight: 650; }

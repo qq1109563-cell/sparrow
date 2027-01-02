@@ -631,7 +631,7 @@ async function scrollTo(id: string): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .flow {
@@ -720,7 +720,7 @@ async function scrollTo(id: string): Promise<void> {
   color: var(--text-inverse);
 }
 .st-name {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 650;
 }
 .st-count {
@@ -729,7 +729,7 @@ async function scrollTo(id: string): Promise<void> {
   font-variant-numeric: tabular-nums;
 }
 .st-desc {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   line-height: 1.4;
 }
@@ -738,7 +738,7 @@ async function scrollTo(id: string): Promise<void> {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-orange, var(--orange));
 }
 .on-ico {
@@ -757,7 +757,7 @@ async function scrollTo(id: string): Promise<void> {
   gap: 8px 12px;
 }
 .tool-hint {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .invalid-rules {
@@ -765,7 +765,7 @@ async function scrollTo(id: string): Promise<void> {
   padding: 12px 14px;
   border-radius: 12px;
   border: 0.5px solid var(--orange);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .ir-title {
   display: flex;
@@ -808,12 +808,12 @@ async function scrollTo(id: string): Promise<void> {
   padding: 18px 20px;
   border-radius: 12px;
   border: 0.5px dashed var(--border);
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
   line-height: 1.6;
 }
 .em-title {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 650;
   color: var(--text);
 }
@@ -842,7 +842,7 @@ async function scrollTo(id: string): Promise<void> {
   font-weight: 650;
 }
 .g-n {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--text-3);
 }
@@ -925,7 +925,7 @@ async function scrollTo(id: string): Promise<void> {
     display: none;
   }
   .st-count {
-    font-size: 11.5px;
+    font-size: 12px;
   }
   .builtins li {
     flex-direction: column;

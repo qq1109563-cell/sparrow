@@ -160,7 +160,7 @@ async function toggle(v: boolean): Promise<void> {
 }
 .pv {
   margin-top: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   overflow-wrap: anywhere;
 }
@@ -172,7 +172,7 @@ async function toggle(v: boolean): Promise<void> {
   margin-top: 12px;
 }
 .exp {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .gap {

@@ -172,14 +172,14 @@ async function runNow(): Promise<void> {
   justify-content: space-between;
   margin: 22px 0 6px;
   padding: 0 2px 8px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
   overflow-wrap: anywhere;
   border-bottom: 0.5px solid color-mix(in srgb, var(--accent) 18%, var(--hairline));
 }
 .group small {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--text-3);
   letter-spacing: 0.02em;

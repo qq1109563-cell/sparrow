@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-md);
   color: var(--red);
   background: color-mix(in srgb, var(--red) 10%, transparent);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .empty-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
 .analytics-empty {

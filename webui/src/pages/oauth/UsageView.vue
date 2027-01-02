@@ -171,7 +171,7 @@ function localLine(it: UsageItem): string {
 }
 .v {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--text-3);
   text-align: right;
@@ -209,7 +209,7 @@ function localLine(it: UsageItem): string {
 }
 .compact .vrow {
   grid-template-columns: 78px minmax(0, 1fr);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .text {
   font-variant-numeric: tabular-nums;
@@ -236,12 +236,12 @@ function localLine(it: UsageItem): string {
   border-radius: 20px;
   background: color-mix(in srgb, var(--surface-raised) 64%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 42%, transparent), inset 0 0 0 0.5px var(--hairline);
-  -webkit-backdrop-filter: blur(16px) saturate(125%);
-  backdrop-filter: blur(16px) saturate(125%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   min-width: 0;
 }
 .st {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
 }
