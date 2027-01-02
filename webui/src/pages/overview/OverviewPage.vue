@@ -394,8 +394,8 @@ const waiting = computed(() => live.snapshot?.channelTotals.waiting ?? catalog.s
 .sec-actions :deep(.btn) {
   height: 32px;
   min-height: 32px;
-  border-radius: 999px;
-  padding-inline: 13px;
+  border-radius: 8px;
+  padding-inline: 12px;
 }
 .sec-actions .guide-btn {
   border-color: transparent;

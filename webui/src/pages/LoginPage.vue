@@ -567,22 +567,20 @@ async function submitKey(): Promise<void> {
 .key-row :deep(.btn.v-primary:disabled) {
   opacity: 0.72;
   color: var(--text-3);
-  background: color-mix(in srgb, var(--surface-solid) 64%, transparent);
-  border-color: rgb(15 23 42 / 8%);
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 80%),
-    0 4px 14px -6px rgb(15 23 42 / 10%);
+  background: var(--fill-2);
+  border-color: var(--border);
+  box-shadow: none;
   transform: none;
 }
 :root[data-theme='dark'] .key-row :deep(.btn.v-primary:disabled) {
-  background: color-mix(in srgb, var(--surface-raised) 56%, transparent);
+  background: var(--surface-raised);
   border-color: rgb(255 255 255 / 10%);
-  box-shadow: inset 0 1px 1px rgb(255 255 255 / 14%);
+  box-shadow: none;
 }
 .key-row :deep(.btn) {
   width: 100%;
   height: 44px;
-  border-radius: 999px;
+  border-radius: 11px;
   font-size: 14px;
   font-weight: 600;
 }

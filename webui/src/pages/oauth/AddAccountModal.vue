@@ -5,7 +5,6 @@ import { api, ApiError, enc, type Schemas } from '@/api/client'
 import { confirmAction } from '@/stores/dialogs'
 import { toast } from '@/stores/ui'
 import Btn from '@/components/ui/Btn.vue'
-import LiquidGlassLayer from '@/liquid-glass/LiquidGlassLayer.vue'
 import CopyText from '@/components/ui/CopyText.vue'
 import Disclosure from '@/components/ui/Disclosure.vue'
 import Field from '@/components/ui/Field.vue'
@@ -883,8 +882,7 @@ const JSON_HINT: Record<string, string> = {
       <template v-else-if="flow">
         <div v-if="flow && flow.authUrl && !choices.length" class="auth-card">
           <div class="auth-actions">
-            <a :href="flow.authUrl" target="_blank" rel="noopener noreferrer" class="open" data-glass-host>
-              <LiquidGlassLayer material="tinted" :pull="true" />
+            <a :href="flow.authUrl" target="_blank" rel="noopener noreferrer" class="open">
               <ExternalLink /> <span>去授权</span>
             </a>
             <div class="auth-meta">
@@ -893,11 +891,9 @@ const JSON_HINT: Record<string, string> = {
                 v-if="!isDeviceFlow"
                 type="button"
                 class="regen-btn"
-                :data-glass-host="!busy ? '' : undefined"
                 :disabled="busy"
                 @click="startFlow"
               >
-                <LiquidGlassLayer v-if="!busy" material="clear" surface="hybrid" :pull="false" :disabled="busy" />
                 <RefreshCw /> <span>重新生成</span>
               </button>
             </div>
@@ -1360,43 +1356,39 @@ const JSON_HINT: Record<string, string> = {
   flex-wrap: wrap;
 }
 .regen-btn {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 32px;
-  padding: 4px 13px;
-  border-radius: 999px;
-  border: 1px solid rgb(15 23 42 / 9%);
-  background: color-mix(in srgb, var(--surface-solid) 70%, transparent);
+  height: 30px;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-solid);
   color: var(--text);
   font-size: 12px;
-  font-weight: 500;
-  backdrop-filter: blur(14px) saturate(170%);
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 90%),
-    inset 0 -1px 1.5px rgb(255 255 255 / 40%),
-    0 4px 14px -4px rgb(15 23 42 / 12%),
-    0 1px 2px rgb(15 23 42 / 6%);
+  font-weight: 540;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 6%), inset 0 -1px 0 rgb(15 23 42 / 3%);
   touch-action: manipulation;
-  transition: background 0.2s var(--ease-out), box-shadow 0.22s var(--ease-out), transform 0.24s var(--ease-out);
+  transition: background-color 0.16s var(--ease-out), border-color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out), transform 0.14s var(--ease-out);
 }
-.regen-btn > :not(.lg-canvas) {
-  position: relative;
-  z-index: 1;
+.regen-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--surface-solid) 92%, var(--fill-2));
+  border-color: color-mix(in srgb, var(--text) 22%, transparent);
+  box-shadow: 0 2px 5px rgb(15 23 42 / 8%);
 }
-.regen-btn:hover:not(:disabled):not([data-glass-ready]) {
-  background: color-mix(in srgb, var(--surface-solid) 86%, transparent);
-  transform: scale(1.02);
-}
-.regen-btn:active:not(:disabled):not([data-glass-ready]) {
-  transform: scale(0.965);
+.regen-btn:active:not(:disabled) {
+  background: var(--fill);
+  box-shadow: none;
+  transform: scale(0.985);
 }
 :root[data-theme='dark'] .regen-btn {
-  border-color: rgb(255 255 255 / 12%);
-  background: color-mix(in srgb, var(--surface-raised) 66%, transparent);
-  box-shadow: inset 0 1px 1px rgb(255 255 255 / 22%), 0 6px 16px -4px rgb(0 0 0 / 45%);
+  border-color: rgb(255 255 255 / 14%);
+  background: var(--surface-raised);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%), 0 1px 2px rgb(0 0 0 / 32%);
+}
+:root[data-theme='dark'] .regen-btn:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 22%);
 }
 .regen-btn:disabled {
   opacity: 0.55;
@@ -1422,60 +1414,39 @@ const JSON_HINT: Record<string, string> = {
   min-width: 0;
 }
 .open {
-  position: relative;
-  padding: 10px 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 18px;
+  font-size: 13.5px;
   font-weight: 600;
-  border-radius: 999px;
+  border-radius: 10px;
   text-decoration: none;
   color: var(--rome-primary-contrast);
-  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 24%, transparent);
-  background: color-mix(in srgb, var(--rome-primary-solid) 92%, transparent);
-  backdrop-filter: blur(14px) saturate(165%);
-  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  border: 1px solid color-mix(in srgb, var(--rome-primary-solid) 84%, rgb(0 0 0 / 22%));
+  background: var(--rome-primary-solid);
   box-shadow:
-    inset 0 1px 1.5px rgb(255 255 255 / 42%),
-    inset 0 -1px 2px rgb(255 255 255 / 16%),
-    0 8px 22px -8px color-mix(in srgb, var(--rome-primary-solid) 52%, transparent),
-    0 2px 6px -1px rgb(15 23 42 / 10%);
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 1px 2px rgb(15 23 42 / 14%),
+    0 2px 6px -2px color-mix(in srgb, var(--rome-primary-solid) 32%, transparent);
   touch-action: manipulation;
-  transition: background 0.22s var(--ease-out), box-shadow 0.24s var(--ease-out), transform 0.28s var(--ease-out);
+  transition: background-color 0.16s var(--ease-out), border-color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out), transform 0.14s var(--ease-out);
 }
-.open::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    135deg,
-    rgb(255 255 255 / 68%) 0%,
-    rgb(255 255 255 / 14%) 35%,
-    rgb(255 255 255 / 6%) 58%,
-    rgb(255 255 255 / 48%) 100%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-}
-.open > :not(.lg-canvas) {
-  position: relative;
-  z-index: 1;
-}
-.open:hover:not([data-glass-ready]) {
-  background: color-mix(in srgb, var(--rome-primary-hover) 95%, transparent);
-  transform: scale(1.02);
+.open:hover {
+  background: var(--rome-primary-hover);
+  border-color: color-mix(in srgb, var(--rome-primary-hover) 82%, rgb(0 0 0 / 26%));
   box-shadow:
-    inset 0 1px 2px rgb(255 255 255 / 52%),
-    inset 0 -1px 2px rgb(255 255 255 / 20%),
-    0 12px 28px -8px color-mix(in srgb, var(--rome-primary-solid) 60%, transparent),
-    0 3px 8px -2px rgb(15 23 42 / 12%);
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 2px 4px rgb(15 23 42 / 14%),
+    0 4px 10px -3px color-mix(in srgb, var(--rome-primary-solid) 36%, transparent);
 }
-.open:active:not([data-glass-ready]) {
-  transform: scale(0.965);
+.open:active {
+  transform: scale(0.985);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 18%);
 }
-.open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .paste-field {
   min-width: 0;
 }

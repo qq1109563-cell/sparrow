@@ -108,13 +108,11 @@ test('glassMode store, AppearanceSection, and LiquidGlassLayer wiring obey hando
   assert.match(base, /\[data-glass-host\]\[data-glass-ready\]::before/)
 
   const btn = read('components/ui/Btn.vue')
-  assert.match(btn, /LiquidGlassLayer/)
-  assert.match(btn, /:data-glass-host=/)
-  assert.match(btn, /\.btn > :not\(\.lg-canvas\)/)
+  assert.doesNotMatch(btn, /LiquidGlassLayer/, 'Btn should use crisp precision CSS without WebGL2 halo')
+  assert.match(btn, /border-radius:\s*10px/)
 
   const empty = read('components/ui/Empty.vue')
-  assert.match(empty, /LiquidGlassLayer/)
-  assert.match(empty, /data-glass-host/)
+  assert.doesNotMatch(empty, /LiquidGlassLayer/, 'Empty action button should use crisp precision CSS')
 
   const tabbar = read('components/shell/TabBar.vue')
   assert.match(tabbar, /LiquidGlassLayer/)

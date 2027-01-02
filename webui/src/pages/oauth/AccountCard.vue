@@ -189,7 +189,7 @@ article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); ou
 .caption .exhausted { color: var(--red); }
 .stale { flex: 0 0 auto; color: var(--orange); font-size: 11px; white-space: nowrap; }
 .quota { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
-.controls { justify-content: flex-end; gap: 8px; }
+.controls { justify-content: flex-end; gap: 8px; flex-shrink: 0; }
 .controls :deep(.badge) {
   height: 22px;
   padding: 0 8px;
@@ -201,6 +201,7 @@ article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); ou
 }
 .act {
   gap: 2px;
+  flex-shrink: 0;
   border-radius: 8px;
   height: 30px;
   min-height: 30px;
@@ -208,15 +209,17 @@ article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); ou
   color: var(--text-2);
   font-size: 12.5px;
   font-weight: 500;
+  white-space: nowrap;
   transition: color 0.16s ease, background 0.16s ease;
 }
 .act:hover { color: var(--text); background: var(--fill-2); }
-.act svg { width: 14px; height: 14px; color: var(--text-3); }
+.act svg { width: 14px; height: 14px; color: var(--text-3); flex-shrink: 0; }
 .act:hover svg { color: var(--text-2); }
 .relogin {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
   min-height: 28px;
   padding: 0 8px;
   border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
@@ -225,6 +228,7 @@ article:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); ou
   background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
   transition: background 0.16s ease, border-color 0.16s ease;
 }
 .relogin:hover {

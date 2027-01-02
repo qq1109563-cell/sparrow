@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import LiquidGlassLayer from '@/liquid-glass/LiquidGlassLayer.vue'
-import type { GlassMaterial } from '@/liquid-glass/surface'
-
-const props = withDefaults(
+withDefaults(
   defineProps<{
     variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
     size?: 'sm' | 'md' | 'lg'
@@ -13,15 +9,11 @@ const props = withDefaults(
     icon?: boolean
     type?: 'button' | 'submit'
     glass?: boolean
-    material?: GlassMaterial
+    material?: string
     pull?: boolean
   }>(),
-  { variant: 'secondary', size: 'md', type: 'button', glass: true, pull: true },
+  { variant: 'secondary', size: 'md', type: 'button', glass: false, pull: false },
 )
-
-const useGlass = computed(() => props.glass && props.variant !== 'ghost' && !props.disabled && !props.loading)
-const glassMaterial = computed<GlassMaterial>(() => props.material ?? (props.variant === 'secondary' ? 'clear' : 'tinted'))
-const glassSurface = computed(() => (glassMaterial.value === 'clear' ? 'hybrid' : 'liquid'))
 </script>
 
 <template>
@@ -29,17 +21,9 @@ const glassSurface = computed(() => (glassMaterial.value === 'clear' ? 'hybrid' 
     :type="type"
     class="btn"
     :class="[`v-${variant}`, `s-${size}`, { block, icon, loading }]"
-    :data-glass-host="useGlass ? '' : undefined"
     :disabled="disabled || loading"
     :aria-busy="loading ? 'true' : undefined"
   >
-    <LiquidGlassLayer
-      v-if="useGlass"
-      :material="glassMaterial"
-      :surface="glassSurface"
-      :pull="pull"
-      :disabled="disabled || loading"
-    />
     <span v-if="loading" class="spinner" aria-hidden="true" />
     <slot />
   </button>
@@ -48,75 +32,46 @@ const glassSurface = computed(() => (glassMaterial.value === 'clear' ? 'hybrid' 
 <style scoped>
 .btn {
   position: relative;
-  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   height: 36px;
-  padding: 0 16px;
-  border-radius: 999px;
+  padding: 0 15px;
+  border-radius: 10px;
   border: 1px solid transparent;
   font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.008em;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  line-height: 1;
   white-space: nowrap;
   user-select: none;
+  cursor: pointer;
   transition:
-    background 0.22s var(--ease-out),
-    border-color 0.22s var(--ease-out),
-    color 0.22s var(--ease-out),
-    box-shadow 0.24s var(--ease-out),
-    transform 0.28s var(--ease-out),
-    opacity 0.2s var(--ease-out);
-  will-change: transform;
+    background-color 0.16s var(--ease-out),
+    border-color 0.16s var(--ease-out),
+    color 0.16s var(--ease-out),
+    box-shadow 0.16s var(--ease-out),
+    transform 0.14s var(--ease-out),
+    opacity 0.16s var(--ease-out);
   touch-action: manipulation;
-}
-/* Liquid Glass diagonal specular rim (pure CSS, zero dark outline) */
-.btn::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  z-index: 2;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    135deg,
-    rgb(255 255 255 / 88%) 0%,
-    rgb(255 255 255 / 18%) 34%,
-    rgb(255 255 255 / 4%) 56%,
-    rgb(255 255 255 / 62%) 100%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.22s var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
 }
 .btn::after {
   content: '';
   position: absolute;
-  z-index: 0;
   inset: 50% auto auto 50%;
   width: max(100%, 44px);
   height: max(100%, 44px);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.btn > :not(.lg-canvas) {
-  position: relative;
-  z-index: 1;
-}
-.btn:hover:not(:disabled):not([data-glass-ready]) {
-  transform: scale(1.02);
-}
-.btn:active:not(:disabled):not([data-glass-ready]) {
-  transform: scale(0.965);
+.btn:active:not(:disabled) {
+  transform: scale(0.985);
 }
 .btn:disabled {
-  opacity: 0.54;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .btn:focus-visible {
   outline: 2px solid var(--accent);
@@ -129,12 +84,14 @@ const glassSurface = computed(() => (glassMaterial.value === 'clear' ? 'hybrid' 
 }
 .s-sm {
   height: 30px;
-  padding: 0 12px;
+  padding: 0 11px;
+  border-radius: 8px;
   font-size: 12px;
 }
 .s-lg {
   height: 42px;
-  padding: 0 20px;
+  padding: 0 18px;
+  border-radius: 11px;
   font-size: 14px;
 }
 .s-lg :deep(svg) {
@@ -155,177 +112,124 @@ const glassSurface = computed(() => (glassMaterial.value === 'clear' ? 'hybrid' 
   display: flex;
   width: 100%;
 }
-/* Tinted Liquid Glass (Primary) */
+
+/* Primary — crisp Linear / Apple HIG precision solid */
 .v-primary {
-  background: color-mix(in srgb, var(--rome-primary-solid) 92%, transparent);
+  background: var(--rome-primary-solid);
   color: var(--rome-primary-contrast);
-  border-color: color-mix(in srgb, var(--rome-primary-solid) 24%, transparent);
-  backdrop-filter: blur(14px) saturate(165%);
-  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 84%, rgb(0 0 0 / 22%));
+  font-weight: 600;
   box-shadow:
-    inset 0 1px 1.5px rgb(255 255 255 / 42%),
-    inset 0 -1px 2px rgb(255 255 255 / 16%),
-    0 8px 22px -8px color-mix(in srgb, var(--rome-primary-solid) 52%, transparent),
-    0 2px 6px -1px rgb(15 23 42 / 10%);
-}
-.v-primary::before {
-  opacity: 0.92;
-  background: linear-gradient(
-    135deg,
-    rgb(255 255 255 / 68%) 0%,
-    rgb(255 255 255 / 14%) 35%,
-    rgb(255 255 255 / 6%) 58%,
-    rgb(255 255 255 / 48%) 100%
-  );
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 1px 2px rgb(15 23 42 / 14%),
+    0 2px 6px -2px color-mix(in srgb, var(--rome-primary-solid) 32%, transparent);
 }
 .v-primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--rome-primary-hover) 95%, transparent);
+  background: var(--rome-primary-hover);
+  border-color: color-mix(in srgb, var(--rome-primary-hover) 82%, rgb(0 0 0 / 26%));
   box-shadow:
-    inset 0 1px 2px rgb(255 255 255 / 52%),
-    inset 0 -1px 2px rgb(255 255 255 / 20%),
-    0 12px 28px -8px color-mix(in srgb, var(--rome-primary-solid) 60%, transparent),
-    0 3px 8px -2px rgb(15 23 42 / 12%);
-}
-.v-primary:hover:not(:disabled)::before {
-  opacity: 1;
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 2px 4px rgb(15 23 42 / 14%),
+    0 4px 10px -3px color-mix(in srgb, var(--rome-primary-solid) 36%, transparent);
 }
 .v-primary:active:not(:disabled) {
-  box-shadow:
-    inset 0 1px 2px rgb(255 255 255 / 32%),
-    0 4px 12px -6px color-mix(in srgb, var(--rome-primary-solid) 44%, transparent);
+  background: color-mix(in srgb, var(--rome-primary-hover) 92%, rgb(0 0 0 / 12%));
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 18%);
 }
 :root[data-theme='dark'] .v-primary {
+  border-color: color-mix(in srgb, var(--rome-primary-solid) 72%, rgb(255 255 255 / 14%));
   box-shadow:
-    inset 0 1px 1.5px rgb(255 255 255 / 54%),
-    inset 0 -1px 2px rgb(255 255 255 / 18%),
-    0 10px 26px -8px color-mix(in srgb, var(--rome-primary-solid) 45%, transparent),
-    0 2px 8px rgb(0 0 0 / 35%);
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    0 1px 2px rgb(0 0 0 / 36%);
 }
-/* Clear Liquid Glass (Secondary) */
+:root[data-theme='dark'] .v-primary:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 24%),
+    0 3px 10px -3px color-mix(in srgb, var(--rome-primary-solid) 42%, transparent);
+}
+
+/* Secondary — elevated crisp white / dark surface with hairline border */
 .v-secondary {
-  background: color-mix(in srgb, var(--surface-solid) 68%, transparent);
+  background: var(--surface-solid);
   color: var(--text);
-  border-color: rgb(15 23 42 / 9%);
-  font-weight: 500;
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border-color: var(--border-strong);
+  font-weight: 540;
   box-shadow:
-    inset 0 1px 1.5px rgb(255 255 255 / 92%),
-    inset 0 -1px 2px rgb(255 255 255 / 45%),
-    0 6px 20px -6px rgb(15 23 42 / 13%),
-    0 1px 3px rgb(15 23 42 / 6%);
-}
-.v-secondary::before {
-  opacity: 1;
+    0 1px 2px rgb(15 23 42 / 6%),
+    inset 0 -1px 0 rgb(15 23 42 / 3%);
 }
 .v-secondary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--surface-solid) 82%, transparent);
-  border-color: rgb(15 23 42 / 12%);
-  box-shadow:
-    inset 0 1px 2px rgb(255 255 255 / 98%),
-    inset 0 -1px 2px rgb(255 255 255 / 55%),
-    0 10px 26px -6px rgb(15 23 42 / 17%),
-    0 2px 6px rgb(15 23 42 / 8%);
+  background: color-mix(in srgb, var(--surface-solid) 92%, var(--fill-2));
+  border-color: color-mix(in srgb, var(--text) 22%, transparent);
+  box-shadow: 0 2px 5px rgb(15 23 42 / 8%);
 }
 .v-secondary:active:not(:disabled) {
-  background: color-mix(in srgb, var(--surface-solid) 76%, transparent);
-  box-shadow:
-    inset 0 1px 1.5px rgb(255 255 255 / 80%),
-    0 2px 8px -3px rgb(15 23 42 / 12%);
+  background: var(--fill);
+  box-shadow: none;
 }
 :root[data-theme='dark'] .v-secondary {
-  background: color-mix(in srgb, var(--surface-raised) 64%, transparent);
-  border-color: rgb(255 255 255 / 12%);
+  background: var(--surface-raised);
+  border-color: rgb(255 255 255 / 14%);
   box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 24%),
-    inset 0 -1px 2px rgb(255 255 255 / 6%),
-    0 8px 24px -6px rgb(0 0 0 / 48%),
-    0 1px 3px rgb(0 0 0 / 28%);
-}
-:root[data-theme='dark'] .v-secondary::before {
-  background: linear-gradient(
-    135deg,
-    rgb(255 255 255 / 38%) 0%,
-    rgb(255 255 255 / 8%) 36%,
-    rgb(255 255 255 / 2%) 60%,
-    rgb(255 255 255 / 24%) 100%
-  );
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 1px 2px rgb(0 0 0 / 32%);
 }
 :root[data-theme='dark'] .v-secondary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--surface-raised) 78%, transparent);
-  border-color: rgb(255 255 255 / 18%);
+  background: color-mix(in srgb, var(--surface-raised) 88%, rgb(255 255 255 / 12%));
+  border-color: rgb(255 255 255 / 22%);
   box-shadow:
-    inset 0 1px 1.5px rgb(255 255 255 / 30%),
-    inset 0 -1px 2px rgb(255 255 255 / 8%),
-    0 12px 28px -6px rgb(0 0 0 / 56%),
-    0 2px 6px rgb(0 0 0 / 34%);
+    inset 0 1px 0 rgb(255 255 255 / 9%),
+    0 2px 6px rgb(0 0 0 / 38%);
 }
-/* Ghost */
+:root[data-theme='dark'] .v-secondary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--surface-raised) 94%, rgb(0 0 0 / 12%));
+  box-shadow: none;
+}
+
+/* Ghost — clean quiet action */
 .v-ghost {
   color: var(--text-2);
   background: transparent;
   border-color: transparent;
-  font-weight: 500;
+  font-weight: 520;
   box-shadow: none;
 }
 .v-ghost:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--surface-solid) 62%, transparent);
-  border-color: rgb(15 23 42 / 7%);
+  background: var(--fill);
   color: var(--text);
-  backdrop-filter: blur(12px) saturate(150%);
-  -webkit-backdrop-filter: blur(12px) saturate(150%);
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 72%),
-    0 4px 12px -4px rgb(15 23 42 / 10%);
 }
-.v-ghost:hover:not(:disabled)::before {
-  opacity: 0.72;
+.v-ghost:active:not(:disabled) {
+  background: var(--fill-2);
 }
-:root[data-theme='dark'] .v-ghost:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--surface-raised) 56%, transparent);
-  border-color: rgb(255 255 255 / 10%);
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 16%),
-    0 4px 14px -4px rgb(0 0 0 / 40%);
-}
-:root[data-theme='dark'] .v-ghost:hover:not(:disabled)::before {
-  opacity: 0.45;
-}
-/* Tinted Danger Liquid Glass */
+
+/* Danger — crisp red tint with hairline */
 .v-danger {
-  background: color-mix(in srgb, var(--red) 14%, color-mix(in srgb, var(--surface-solid) 72%, transparent));
-  color: color-mix(in srgb, var(--text-red, var(--red)) 76%, var(--text));
+  background: color-mix(in srgb, var(--red) 9%, var(--surface-solid));
+  color: var(--text-red, var(--red));
   border-color: color-mix(in srgb, var(--red) 28%, transparent);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 70%),
-    inset 0 -1px 2px rgb(255 255 255 / 24%),
-    0 6px 18px -6px color-mix(in srgb, var(--red) 26%, transparent),
-    0 1px 3px rgb(15 23 42 / 6%);
-}
-.v-danger::before {
-  opacity: 0.85;
+  font-weight: 560;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
 }
 .v-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--red) 22%, color-mix(in srgb, var(--surface-solid) 76%, transparent));
-  color: color-mix(in srgb, var(--text-red, var(--red)) 76%, var(--text));
-  border-color: color-mix(in srgb, var(--red) 44%, transparent);
-  box-shadow:
-    inset 0 1px 1.5px rgb(255 255 255 / 76%),
-    0 10px 24px -6px color-mix(in srgb, var(--red) 34%, transparent);
+  background: color-mix(in srgb, var(--red) 15%, var(--surface-solid));
+  border-color: color-mix(in srgb, var(--red) 42%, transparent);
+}
+.v-danger:active:not(:disabled) {
+  background: color-mix(in srgb, var(--red) 20%, var(--surface-solid));
+  box-shadow: none;
 }
 :root[data-theme='dark'] .v-danger {
-  background: color-mix(in srgb, var(--red) 18%, color-mix(in srgb, var(--surface-raised) 70%, transparent));
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 18%),
-    0 8px 20px -6px rgb(0 0 0 / 44%);
+  background: color-mix(in srgb, var(--red) 14%, var(--surface-raised));
+  border-color: color-mix(in srgb, var(--red) 34%, transparent);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 28%);
 }
 :root[data-theme='dark'] .v-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--red) 25%, color-mix(in srgb, var(--surface-raised) 76%, transparent));
+  background: color-mix(in srgb, var(--red) 22%, var(--surface-raised));
+  border-color: color-mix(in srgb, var(--red) 48%, transparent);
 }
+
 :root[data-theme='light'][data-palette='snow'] .v-secondary {
-  border-color: rgb(15 23 42 / 12%);
+  border-color: #cbd5e1;
   color: var(--text);
 }
 :root[data-theme='light'][data-palette='snow'] .v-primary {
@@ -333,8 +237,9 @@ const glassSurface = computed(() => (glassMaterial.value === 'clear' ? 'hybrid' 
 }
 :root[data-theme='light'][data-palette='snow'] .btn:focus-visible {
   outline-color: var(--rome-primary-solid);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rome-primary-solid) 24%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rome-primary-solid) 22%, transparent);
 }
+
 .loading {
   color: transparent !important;
   cursor: wait;
@@ -366,20 +271,10 @@ const glassSurface = computed(() => (glassMaterial.value === 'clear' ? 'hybrid' 
     pointer-events: auto;
   }
 }
-@media (prefers-reduced-transparency: reduce) {
-  .btn {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-  .v-primary { background: var(--rome-primary-solid); }
-  .v-secondary { background: var(--surface-solid); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .btn,
-  .btn::before {
+  .btn {
     transition-duration: 0.01ms;
   }
-  .btn:hover:not(:disabled),
   .btn:active:not(:disabled) {
     transform: none;
   }

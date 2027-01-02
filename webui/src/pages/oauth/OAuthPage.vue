@@ -875,7 +875,7 @@ function startRelogin(a: AccountSummary): void {
   color: var(--text-3);
 }
 .atable {
-  --cols: minmax(0, 1fr) minmax(0, 1.25fr) 120px;
+  --cols: minmax(0, 1fr) minmax(0, 1.1fr) 196px;
   display: flex;
   flex-direction: column;
   gap: 8px;
